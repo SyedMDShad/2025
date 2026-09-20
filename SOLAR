@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☀️ Solar Guide - Syed MD Shad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(255, 210, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: pulse 3s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .header h1 {
+            color: #1a1a2e;
+            font-size: 1.8em;
+            font-weight: 800;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            color: #1a1a2e;
+            font-size: 0.9em;
+            margin-top: 5px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            overflow-x: auto;
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-tab {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.1);
+            color: #ccc;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+            box-shadow: 0 4px 15px rgba(255, 210, 0, 0.3);
+        }
+
+        /* Sections */
+        .section {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #ffd200;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Compass Section */
+        .compass-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .compass-wrapper {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 20px auto;
+        }
+
+        .compass-ring {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #1a1a3e 0%, #0d0d2b 100%);
+            border: 3px solid rgba(255, 210, 0, 0.5);
+            position: relative;
+            box-shadow: 0 0 30px rgba(255, 210, 0, 0.2), inset 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .compass-directions {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .dir-label {
+            position: absolute;
+            font-weight: 800;
+            font-size: 1.1em;
+        }
+
+        .dir-N { top: 8px; left: 50%; transform: translateX(-50%); color: #ff4444; }
+        .dir-S { bottom: 8px; left: 50%; transform: translateX(-50%); color: #fff; }
+        .dir-E { right: 10px; top: 50%; transform: translateY(-50%); color: #fff; }
+        .dir-W { left: 10px; top: 50%; transform: translateY(-50%); color: #fff; }
+        .dir-NE { top: 25px; right: 25px; font-size: 0.8em; color: rgba(255,255,255,0.5); }
+        .dir-NW { top: 25px; left: 25px; font-size: 0.8em; color: rgba(255,255,255,0.5); }
+        .dir-SE { bottom: 25px; right: 25px; font-size: 0.8em; color: rgba(255,255,255,0.5); }
+        .dir-SW { bottom: 25px; left: 25px; font-size: 0.8em; color: rgba(255,255,255,0.5); }
+
+        /* Degree marks */
+        .degree-marks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .compass-needle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 110px;
+            margin-left: -2px;
+            transform-origin: 50% 100%;
+            transition: transform 0.5s ease;
+        }
+
+        .needle-north {
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 100px solid #ff4444;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            filter: drop-shadow(0 0 6px #ff4444);
+        }
+
+        .needle-south {
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 100px solid rgba(255,255,255,0.6);
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .compass-needle-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            margin-left: -100px;
+            margin-top: -100px;
+            transform-origin: center;
+            transition: transform 0.5s ease;
+        }
+
+        .needle-up {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 95px solid #ff4444;
+            filter: drop-shadow(0 0 8px #ff4444);
+        }
+
+        .needle-down {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 95px solid rgba(200,200,255,0.7);
+        }
+
+        .compass-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffd200, #f7971e);
+            box-shadow: 0 0 10px #ffd200;
+            z-index: 10;
+        }
+
+        .compass-degree-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .heading-display {
+            background: rgba(255,210,0,0.1);
+            border: 1px solid rgba(255,210,0,0.3);
+            border-radius: 12px;
+            padding: 12px 24px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .heading-number {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: #ffd200;
+        }
+
+        .heading-dir {
+            font-size: 1em;
+            color: #ccc;
+        }
+
+        /* Panel Direction Indicator */
+        .panel-direction-box {
+            background: linear-gradient(135deg, rgba(247, 151, 30, 0.2), rgba(255, 210, 0, 0.1));
+            border: 2px solid #ffd200;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .panel-direction-box h3 {
+            color: #ffd200;
+            font-size: 1.3em;
+            margin-bottom: 10px;
+        }
+
+        .panel-direction-box p {
+            color: #fff;
+            font-size: 1em;
+            line-height: 1.6;
+        }
+
+        .highlight-green {
+            color: #4cff72;
+            font-weight: 700;
+        }
+
+        .highlight-red {
+            color: #ff6b6b;
+            font-weight: 700;
+        }
+
+        .highlight-yellow {
+            color: #ffd200;
+            font-weight: 700;
+        }
+
+        /* 3D Panel Visualization */
+        .panel-3d-container {
+            perspective: 600px;
+            display: flex;
+            justify-content: center;
+            padding: 30px 0;
+        }
+
+        .panel-3d-scene {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .panel-base {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 10px;
+            background: linear-gradient(90deg, #555, #888, #555);
+            border-radius: 3px;
+        }
+
+        .panel-stand {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            width: 8px;
+            height: 80px;
+            background: linear-gradient(90deg, #666, #aaa, #666);
+            transform: translateX(-50%) rotateX(0deg);
+            transform-origin: bottom center;
+        }
+
+        .panel-frame {
+            width: 160px;
+            height: 100px;
+            background: linear-gradient(135deg, #1a3a5c 0%, #0d4f8a 40%, #1565c0 60%, #0d47a1 100%);
+            border: 3px solid #64b5f6;
+            border-radius: 5px;
+            position: absolute;
+            bottom: 70px;
+            left: 50%;
+            transform: translateX(-50%) rotateX(45deg);
+            transform-origin: bottom center;
+            box-shadow: 0 0 20px rgba(100, 181, 246, 0.4);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            padding: 5px;
+            cursor: pointer;
+            transition: transform 0.5s ease;
+        }
+
+        .solar-cell {
+            background: linear-gradient(135deg, #0d3b6b, #1565c0);
+            border-radius: 2px;
+            border: 1px solid rgba(100,181,246,0.3);
+        }
+
+        .sun-animation {
+            position: absolute;
+            top: 0;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff 0%, #ffd200 40%, #f7971e 70%, transparent 100%);
+            animation: sunGlow 2s infinite alternate;
+        }
+
+        @keyframes sunGlow {
+            from { box-shadow: 0 0 20px #ffd200, 0 0 40px #f7971e; }
+            to { box-shadow: 0 0 40px #ffd200, 0 0 80px #f7971e; }
+        }
+
+        .sun-rays {
+            position: absolute;
+            top: 0;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            animation: rotateSun 10s linear infinite;
+        }
+
+        @keyframes rotateSun {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .ray {
+            position: absolute;
+            width: 2px;
+            height: 15px;
+            background: #ffd200;
+            top: -18px;
+            left: 50%;
+            transform-origin: 50% 48px;
+            opacity: 0.7;
+        }
+
+        /* Tilt Slider */
+        .tilt-control {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .tilt-control label {
+            display: block;
+            color: #ffd200;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .tilt-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #1a3a5c, #ffd200);
+            outline: none;
+        }
+
+        .tilt-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd200, #f7971e);
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(255,210,0,0.5);
+        }
+
+        .tilt-value {
+            min-width: 50px;
+            text-align: center;
+            background: rgba(255,210,0,0.2);
+            border-radius: 8px;
+            padding: 5px 10px;
+            color: #ffd200;
+            font-weight: 700;
+        }
+
+        /* Angle Visualization */
+        .angle-viz {
+            position: relative;
+            height: 120px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .ground-line {
+            position: absolute;
+            bottom: 20px;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background: rgba(255,255,255,0.3);
+        }
+
+        .angle-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            width: 5px;
+            height: 80px;
+            background: linear-gradient(to top, #0d47a1, #64b5f6);
+            transform-origin: bottom center;
+            border-radius: 3px;
+            transition: transform 0.3s ease;
+        }
+
+        .angle-arc {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            width: 60px;
+            height: 60px;
+            border: 2px dashed rgba(255,210,0,0.5);
+            border-radius: 50%;
+            clip-path: polygon(0 50%, 100% 50%, 100% 0, 0 0);
+            transform: translateX(-100%);
+        }
+
+        /* Sun Path */
+        .sun-path-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .sky-gradient {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 70%;
+            background: linear-gradient(180deg, #0d1b2a 0%, #1565c0 50%, #64b5f6 100%);
+            border-radius: 15px 15px 0 0;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 35%;
+            background: linear-gradient(180deg, #2d5016, #1a3409);
+        }
+
+        .horizon-line {
+            position: absolute;
+            top: 65%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255,255,255,0.3);
+        }
+
+        .sun-path-arc {
+            position: absolute;
+            top: 10%;
+            left: 5%;
+            right: 5%;
+            height: 60%;
+            border-top: 3px dashed rgba(255, 210, 0, 0.6);
+            border-radius: 50%;
+        }
+
+        .sun-on-path {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff, #ffd200);
+            box-shadow: 0 0 20px #ffd200;
+            animation: moveSun 6s linear infinite;
+        }
+
+        @keyframes moveSun {
+            0% { left: 5%; top: 55%; }
+            25% { left: 30%; top: 15%; }
+            50% { left: 50%; top: 10%; }
+            75% { left: 70%; top: 15%; }
+            100% { left: 90%; top: 55%; }
+        }
+
+        .time-label {
+            position: absolute;
+            font-size: 0.7em;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .label-sunrise { bottom: 38%; left: 8%; }
+        .label-noon { bottom: 90%; left: 47%; color: #ffd200; }
+        .label-sunset { bottom: 38%; right: 8%; }
+
+        /* System Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .stat-box:hover {
+            transform: scale(1.05);
+            border-color: rgba(255,210,0,0.3);
+        }
+
+        .stat-icon {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.4em;
+            font-weight: 800;
+            color: #ffd200;
+        }
+
+        .stat-label {
+            font-size: 0.75em;
+            color: #aaa;
+            margin-top: 3px;
+        }
+
+        /* Product Cards */
+        .product-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .product-icon {
+            font-size: 2.5em;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .product-info h4 {
+            color: #ffd200;
+            font-size: 0.95em;
+            margin-bottom: 5px;
+        }
+
+        .product-info p {
+            color: #aaa;
+            font-size: 0.8em;
+            line-height: 1.4;
+        }
+
+        .product-cost {
+            margin-left: auto;
+            background: rgba(255,210,0,0.2);
+            border-radius: 8px;
+            padding: 5px 10px;
+            color: #ffd200;
+            font-weight: 700;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+
+        /* Cost Summary */
+        .cost-bar {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            height: 30px;
+            margin: 8px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .cost-fill {
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            font-size: 0.8em;
+            font-weight: 600;
+            color: #1a1a2e;
+            transition: width 1s ease;
+        }
+
+        /* WiFi Flow Chart */
+        .flowchart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 0;
+        }
+
+        .flow-node {
+            background: rgba(255,255,255,0.08);
+            border: 2px solid rgba(255,210,0,0.4);
+            border-radius: 12px;
+            padding: 12px 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .flow-node:hover {
+            background: rgba(255,210,0,0.1);
+            border-color: #ffd200;
+            transform: scale(1.02);
+        }
+
+        .flow-node .node-icon {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .flow-node .node-title {
+            color: #ffd200;
+            font-weight: 700;
+            font-size: 0.9em;
+        }
+
+        .flow-node .node-desc {
+            color: #aaa;
+            font-size: 0.75em;
+            margin-top: 3px;
+        }
+
+        .flow-node.highlight {
+            border-color: #4cff72;
+            background: rgba(76,255,114,0.1);
+        }
+
+        .flow-node.highlight .node-title {
+            color: #4cff72;
+        }
+
+        .flow-arrow {
+            color: #ffd200;
+            font-size: 1.5em;
+            line-height: 1;
+        }
+
+        .flow-data {
+            background: rgba(100, 181, 246, 0.1);
+            border: 1px solid rgba(100, 181, 246, 0.3);
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.75em;
+            color: #64b5f6;
+        }
+
+        /* Live Monitor Mockup */
+        .monitor-mockup {
+            background: #0d0d1a;
+            border: 2px solid rgba(255,210,0,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .monitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .monitor-title {
+            color: #64b5f6;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .live-badge {
+            background: #4cff72;
+            color: #0d0d1a;
+            border-radius: 10px;
+            padding: 3px 10px;
+            font-size: 0.7em;
+            font-weight: 700;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .monitor-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .monitor-val {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #4cff72;
+        }
+
+        .monitor-unit {
+            font-size: 0.7em;
+            color: #aaa;
+        }
+
+        /* Device Info */
+        .device-info-box {
+            background: rgba(100, 181, 246, 0.05);
+            border: 1px solid rgba(100, 181, 246, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .device-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85em;
+        }
+
+        .device-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .device-info-key {
+            color: #aaa;
+        }
+
+        .device-info-val {
+            color: #64b5f6;
+            font-weight: 600;
+            font-family: monospace;
+        }
+
+        /* Steps */
+        .step-list {
+            counter-reset: step-counter;
+            list-style: none;
+        }
+
+        .step-item {
+            counter-increment: step-counter;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .step-number {
+            min-width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9em;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            color: #ffd200;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .step-desc {
+            color: #aaa;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+
+        /* Alert Box */
+        .alert-box {
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .alert-success {
+            background: rgba(76,255,114,0.1);
+            border: 1px solid rgba(76,255,114,0.3);
+        }
+
+        .alert-warning {
+            background: rgba(255,210,0,0.1);
+            border: 1px solid rgba(255,210,0,0.3);
+        }
+
+        .alert-info {
+            background: rgba(100,181,246,0.1);
+            border: 1px solid rgba(100,181,246,0.3);
+        }
+
+        .alert-icon {
+            font-size: 1.3em;
+        }
+
+        .alert-text {
+            font-size: 0.85em;
+            line-height: 1.5;
+            color: #ddd;
+        }
+
+        /* Responsive */
+        @media (max-width: 400px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .monitor-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Bottom padding */
+        .bottom-space {
+            height: 30px;
+        }
+
+        /* Compass permission btn */
+        .permission-btn {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 25px;
+            font-weight: 700;
+            font-size: 0.9em;
+            cursor: pointer;
+            display: block;
+            margin: 15px auto;
+            box-shadow: 0 4px 15px rgba(255,210,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .permission-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255,210,0,0.5);
+        }
+
+        /* Power flow animation */
+        .power-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+        }
+
+        .power-node {
+            text-align: center;
+            font-size: 0.75em;
+        }
+
+        .power-node-icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .power-line {
+            flex: 1;
+            height: 4px;
+            background: linear-gradient(90deg, #ffd200, #4cff72);
+            position: relative;
+            margin: 0 10px;
+            border-radius: 2px;
+            overflow: visible;
+        }
+
+        .power-dot {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            top: -3px;
+            animation: flowDot 2s linear infinite;
+            box-shadow: 0 0 6px #ffd200;
+        }
+
+        @keyframes flowDot {
+            from { left: 0%; }
+            to { left: 100%; }
+        }
+
+        .total-cost-box {
+            background: linear-gradient(135deg, rgba(247,151,30,0.2), rgba(255,210,0,0.1));
+            border: 2px solid #ffd200;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .total-cost-box h3 {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .total-cost-val {
+            font-size: 2.2em;
+            font-weight: 800;
+            color: #ffd200;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <h1>☀️ Solar Guide</h1>
+    <p>Syed MD Shad | Khanka Shorif, Nilphamari</p>
+</div>
+
+<!-- Navigation -->
+<div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('compass')">🧭 Compass</button>
+    <button class="nav-tab" onclick="showSection('panel')">⚡ Panel Setup</button>
+    <button class="nav-tab" onclick="showSection('system')">🔧 System</button>
+    <button class="nav-tab" onclick="showSection('wifi')">📡 WiFi Monitor</button>
+    <button class="nav-tab" onclick="showSection('cost')">💰 Cost</button>
+</div>
+
+<!-- ===== COMPASS SECTION ===== -->
+<div id="compass" class="section active">
+
+    <!-- Panel Direction Info -->
+    <div class="panel-direction-box">
+        <h3>📍 তোমার প্যানেলের সঠিক দিক</h3>
+        <p>Location: <span class="highlight-yellow">Nilphamari (26.3°N)</span></p>
+        <p>প্যানেলের মুখ: <span class="highlight-green">দক্ষিণ দিকে (South - 180°)</span></p>
+        <p>উপরের দিক: <span class="highlight-green">উত্তর দিকে উঁচু</span></p>
+        <p>নিচের দিক: <span class="highlight-red">দক্ষিণে নামানো</span></p>
+        <p>Tilt Angle: <span class="highlight-yellow">23° - 28°</span> হলে সবচেয়ে ভালো</p>
+    </div>
+
+    <!-- Compass -->
+    <div class="card">
+        <div class="card-title">🧭 Live Compass</div>
+
+        <div class="compass-container">
+            <div class="compass-wrapper">
+                <div class="compass-ring">
+                    <!-- Degree SVG -->
+                    <svg class="degree-marks" viewBox="0 0 280 280">
+                        <!-- Tick marks -->
+                        <g id="ticks"></g>
+                        <!-- South indicator ring -->
+                        <circle cx="140" cy="260" r="8" fill="rgba(76,255,114,0.8)" id="southDot"/>
+                        <text x="140" y="264" text-anchor="middle" fill="#1a1a2e" font-size="10" font-weight="bold">S</text>
+                    </svg>
+
+                    <!-- Direction Labels -->
+                    <div class="compass-directions">
+                        <div class="dir-label dir-N">N</div>
+                        <div class="dir-label dir-S">S</div>
+                        <div class="dir-label dir-E">E</div>
+                        <div class="dir-label dir-W">W</div>
+                        <div class="dir-label dir-NE">NE</div>
+                        <div class="dir-label dir-NW">NW</div>
+                        <div class="dir-label dir-SE">SE</div>
+                        <div class="dir-label dir-SW">SW</div>
+                    </div>
+
+                    <!-- Needle -->
+                    <div class="compass-needle-wrapper" id="compassNeedle">
+                        <div class="needle-up"></div>
+                        <div class="needle-down"></div>
+                    </div>
+
+                    <!-- Center dot -->
+                    <div class="compass-center"></div>
+                </div>
+            </div>
+
+            <!-- Heading Display -->
+            <div class="heading-display">
+                <div class="heading-number" id="headingDeg">---°</div>
+                <div class="heading-dir" id="headingDir">Compass চালু করুন</div>
+            </div>
+
+            <!-- Start Button -->
+            <button class="permission-btn" onclick="startCompass()" id="compassBtn">
+                🧭 Compass চালু করুন
+            </button>
+
+            <!-- Panel Alignment Status -->
+            <div id="alignmentStatus" style="display:none;" class="alert-box alert-info">
+                <span class="alert-icon">ℹ️</span>
+                <span class="alert-text" id="alignmentText">Phone টি ঘোরাও...</span>
+            </div>
+        </div>
+
+        <!-- Quick Guide -->
+        <div class="alert-box alert-success">
+            <span class="alert-icon">✅</span>
+            <div class="alert-text">
+                <strong>কীভাবে ব্যবহার করবে:</strong><br>
+                1. Compass চালু করো<br>
+                2. Phone হাতে নিয়ে ঘোরাও<br>
+                3. যখন <strong>180° (South)</strong> দেখাবে - সেই দিকেই প্যানেলের মুখ রাখো<br>
+                4. Green সূচক দেখালে সঠিক দিক!
+            </div>
+        </div>
+    </div>
+
+    <!-- Sun Path Today -->
+    <div class="card">
+        <div class="card-title">🌅 আজকের সূর্যের পথ</div>
+        <div class="sun-path-container">
+            <div class="sky-gradient"></div>
+            <div class="ground"></div>
+            <div class="horizon-line"></div>
+            <div class="sun-path-arc"></div>
+            <div class="sun-on-path"></div>
+            <div class="time-label label-sunrise">6:00 AM<br>↗️ পূর্ব-উত্তর</div>
+            <div class="time-label label-noon">12:00 PM<br>☀️ দক্ষিণ</div>
+            <div class="time-label label-sunset">5:30 PM<br>↘️ পশ্চিম</div>
+        </div>
+
+        <div class="alert-box alert-warning">
+            <span class="alert-icon">💡</span>
+            <div class="alert-text">
+                Nilphamari তে সূর্য সারাদিন <strong>দক্ষিণ আকাশে</strong> থাকে।
+                তাই প্যানেলের মুখ সবসময় <strong>দক্ষিণে</strong> রাখলে সর্বোচ্চ বিদ্যুৎ পাবে।
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PANEL SETUP SECTION ===== -->
+<div id="panel" class="section">
+
+    <!-- 3D Panel Vis -->
+    <div class="card">
+        <div class="card-title">📐 প্যানেল 3D ভিউ</div>
+        <div class="panel-3d-container">
+            <div class="panel-3d-scene">
+                <!-- Sun -->
+                <div class="sun-animation" style="width:50px;height:50px;top:5px;right:0;"></div>
+
+                <!-- Panel -->
+                <div class="panel-frame" id="panelFrame">
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                    <div class="solar-cell"></div>
+                </div>
+
+                <div class="panel-stand"></div>
+                <div class="panel-base"></div>
+            </div>
+        </div>
+
+        <!-- Tilt Control -->
+        <div class="tilt-control">
+            <label>📐 Tilt Angle পরিবর্তন করো:</label>
+            <div class="slider-wrapper">
+                <span>0°</span>
+                <input type="range" class="tilt-slider" id="tiltSlider" min="0" max="90" value="26" oninput="updateTilt(this.value)">
+                <span>90°</span>
+                <div class="tilt-value" id="tiltDisplay">26°</div>
+            </div>
+        </div>
+
+        <!-- Angle Viz -->
+        <div class="angle-viz">
+            <div class="ground-line"></div>
+            <div class="angle-panel" id="anglePanel" style="transform: translateX(-50%) rotate(-64deg);"></div>
+        </div>
+
+        <div id="tiltAdvice" class="alert-box alert-success">
+            <span class="alert-icon">✅</span>
+            <div class="alert-text">
+                <strong>26° - আদর্শ কোণ!</strong><br>
+                এটি Nilphamari র জন্য সারা বছরের গড়ে সেরা। শীতে 30° এবং গ্রীষ্মে 20° করো।
+            </div>
+        </div>
+    </div>
+
+    <!-- Installation Steps -->
+    <div class="card">
+        <div class="card-title">🔧 প্যানেল লাগানোর ধাপ</div>
+        <ol class="step-list">
+            <li class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">📍 দিক ঠিক করো</div>
+                    <div class="step-desc">Compass দিয়ে ঠিক <strong>দক্ষিণ (180°)</strong> খুঁজে বের করো। মাদ্রাসার ছাদে দাঁড়িয়ে South দিকটা mark করো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">🏗️ Structure তৈরি করো</div>
+                    <div class="step-desc">Iron frame বা এঙ্গেল দিয়ে stand বানাও। উত্তর দিকে উঁচু, দক্ষিণে নামানো - এই ভাবে রাখো যাতে South তে মুখ থাকে।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">📐 Angle সেট করো</div>
+                    <div class="step-desc"><strong>26°</strong> angle রাখো (Latitude ≈ 26°N)। Protractor দিয়ে মাপো। শীতকালে 30-32° করলে ভালো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <div class="step-title">⚡ 3টি প্যানেল সংযোগ</div>
+                    <div class="step-desc">3টি REC Alpha 400W প্যানেল <strong>Series</strong> এ লাগাও। মোট = 1200W। Inverter input হবে 24V/50A।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <div class="step-title">🌑 ছায়া পরীক্ষা</div>
+                    <div class="step-desc">দুপুর ১২টায় দেখো প্যানেলে কোনো ছায়া পড়ছে কিনা। ছায়া থাকলে সরিয়ে নাও।</div>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+    <!-- Direction Summary Card -->
+    <div class="card">
+        <div class="card-title">🗺️ সহজ সারসংক্ষেপ</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center;">
+            <div style="background:rgba(76,255,114,0.1);border:1px solid rgba(76,255,114,0.3);border-radius:12px;padding:15px;">
+                <div style="font-size:2em;">⬆️</div>
+                <div style="color:#4cff72;font-weight:700;">উত্তর দিক</div>
+                <div style="color:#aaa;font-size:0.8em;margin-top:5px;">Frame এর উঁচু দিক<br>(পিছনের অংশ উপরে)</div>
+            </div>
+            <div style="background:rgba(255,100,100,0.1);border:1px solid rgba(255,100,100,0.3);border-radius:12px;padding:15px;">
+                <div style="font-size:2em;">⬇️</div>
+                <div style="color:#ff6b6b;font-weight:700;">দক্ষিণ দিক</div>
+                <div style="color:#aaa;font-size:0.8em;margin-top:5px;">Frame এর নিচু দিক<br>(প্যানেলের মুখ এদিকে)</div>
+            </div>
+        </div>
+        <div class="alert-box alert-info" style="margin-top:15px;">
+            <span class="alert-icon">🌞</span>
+            <div class="alert-text">
+                মনে রাখো: বাংলাদেশে সূর্য সবসময় <strong>দক্ষিণ থেকে আলো দেয়</strong>।
+                প্যানেলের কালো মুখ দক্ষিণে রাখলে সর্বোচ্চ সূর্যালোক পাবে। ✅
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SYSTEM SECTION ===== -->
+<div id="system" class="section">
+
+    <!-- System Stats -->
+    <div class="card">
+        <div class="card-title">⚡ System Overview</div>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-icon">☀️</div>
+                <div class="stat-value">1200W</div>
+                <div class="stat-label">Panel Power</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon">🔋</div>
+                <div class="stat-value">24V</div>
+                <div class="stat-label">System Voltage</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-value">3.6kW</div>
+                <div class="stat-label">Inverter Power</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon">🔌</div>
+                <div class="stat-value">200Ah</div>
+                <div class="stat-label">Battery Total</div>
+            </div>
+        </div>
+
+        <!-- Daily Estimate -->
+        <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;margin-top:15px;">
+            <div style="color:#ffd200;font-weight:600;margin-bottom:10px;">📊 দৈনিক বিদ্যুৎ উৎপাদন (আনুমানিক)</div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0;font-size:0.85em;">
+                <span style="color:#aaa;">☀️ ভালো রোদে (5 hours):</span>
+                <span style="color:#4cff72;font-weight:700;">~6,000 Wh (6 units)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0;font-size:0.85em;">
+                <span style="color:#aaa;">🌤️ মেঘলা দিনে (3 hours):</span>
+                <span style="color:#ffd200;font-weight:700;">~3,600 Wh (3.6 units)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0;font-size:0.85em;">
+                <span style="color:#aaa;">🔋 Battery তে জমানো:</span>
+                <span style="color:#64b5f6;font-weight:700;">~2,400 Wh (2.4 units)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Power Flow -->
+    <div class="card">
+        <div class="card-title">🔄 Power Flow</div>
+        <div class="power-flow">
+            <div class="power-node">
+                <div class="power-node-icon">☀️</div>
+                <div>Panel<br>3×400W</div>
+            </div>
+            <div class="power-line">
+                <div class="power-dot"></div>
+            </div>
+            <div class="power-node">
+                <div class="power-node-icon">🔧</div>
+                <div>Inverter<br>3.6kW</div>
+            </div>
+            <div class="power-line">
+                <div class="power-dot" style="animation-delay:0.7s;"></div>
+            </div>
+            <div class="power-node">
+                <div class="power-node-icon">🏠</div>
+                <div>Load<br>~1200W</div>
+            </div>
+        </div>
+        <div class="power-flow" style="margin-top:5px;">
+            <div class="power-node">
+                <div class="power-node-icon">🔧</div>
+                <div>Inverter</div>
+            </div>
+            <div class="power-line" style="background:linear-gradient(90deg,#64b5f6,#4cff72);">
+                <div class="power-dot" style="animation-delay:0.3s;background:#64b5f6;"></div>
+            </div>
+            <div class="power-node">
+                <div class="power-node-icon">🔋</div>
+                <div>Battery<br>2×100Ah</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products -->
+    <div class="card">
+        <div class="card-title">📦 তোমার Products</div>
+
+        <div class="product-card">
+            <div class="product-icon">☀️</div>
+            <div class="product-info">
+                <h4>REC Alpha Pure R 400W</h4>
+                <p>3টি প্যানেল | মোট 1200W<br>Monocrystalline | 22.3% Efficiency</p>
+            </div>
+            <div class="product-cost">৳30,000</div>
+        </div>
+
+        <div class="product-card">
+            <div class="product-icon">⚡</div>
+            <div class="product-info">
+                <h4>Demuda 3.6kW 24V Hybrid Inverter</h4>
+                <p>DFHY-3.6kW | MPPT 60A<br>Grid-tie + Battery Hybrid</p>
+            </div>
+            <div class="product-cost">৳36,000</div>
+        </div>
+
+        <div class="product-card">
+            <div class="product-icon">📡</div>
+            <div class="product-info">
+                <h4>Demuda WiFi Module (Dongol)</h4>
+                <p>Remote Monitor | Real-time Data<br>SN: J26070326-0A00231</p>
+            </div>
+            <div class="product-cost">৳3,000</div>
+        </div>
+
+        <div class="product-card">
+            <div class="product-icon">🔋</div>
+            <div class="product-info">
+                <h4>Battery 100Ah × 2 (12V)</h4>
+                <p>Series: 24V 100Ah System<br>~1200Wh Storage</p>
+            </div>
+            <div class="product-cost">৳16,000</div>
+        </div>
+
+        <div class="product-card">
+            <div class="product-icon">🔌</div>
+            <div class="product-info">
+                <h4>Extra (Wire, MC4, Breaker)</h4>
+                <p>Installation materials</p>
+            </div>
+            <div class="product-cost">৳20,000</div>
+        </div>
+    </div>
+
+    <!-- Wiring Guide -->
+    <div class="card">
+        <div class="card-title">🔌 Wiring Connection</div>
+        <ol class="step-list">
+            <li class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">Panel → Inverter</div>
+                    <div class="step-desc">3টি 400W প্যানেল Series এ লাগাও। Open Circuit Voltage হবে ~114V। MC4 connector দিয়ে Inverter এর PV input এ লাগাও।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">Battery → Inverter</div>
+                    <div class="step-desc">2টি 12V Battery কে Series এ লাগাও (24V হবে)। Inverter এর Battery terminal এ লাগাও। Fuse/Breaker ব্যবহার করো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">WiFi Module</div>
+                    <div class="step-desc">Dongol module টি Inverter এর RS485/WiFi port এ লাগাও। "Solar of Things" app এ DTU ID দিয়ে connect করো।</div>
+                </div>
+            </li>
+        </ol>
+    </div>
+</div>
+
+<!-- ===== WIFI MONITOR SECTION ===== -->
+<div id="wifi" class="section">
+
+    <!-- Device Info -->
+    <div class="card">
+        <div class="card-title">📡 তোমার Device Info</div>
+        <div class="device-info-box">
+            <div class="device-info-row">
+                <span class="device-info-key">Device Name</span>
+                <span class="device-info-val">Syed MD Shad</span>
+            </div>
+            <div class="device-info-row">
+                <span class="device-info-key">DTU ID</span>
+                <span class="device-info-val" style="font-size:0.75em;">78152302262967356767</span>
+            </div>
+            <div class="device-info-row">
+                <span class="device-info-key">Serial Number</span>
+                <span class="device-info-val">J26070326-0A00231</span>
+            </div>
+            <div class="device-info-row">
+                <span class="device-info-key">App</span>
+                <span class="device-info-val">Solar of Things</span>
+            </div>
+            <div class="device-info-row">
+                <span class="device-info-key">Status</span>
+                <span class="device-info-val" style="color:#4cff72;">● Online</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Monitor Mockup -->
+    <div class="card">
+        <div class="card-title">📊 Live Monitor Mockup</div>
+        <div class="monitor-mockup">
+            <div class="monitor-header">
+                <div class="monitor-title">☀️ Solar of Things Dashboard</div>
+                <div class="live-badge">● LIVE</div>
+            </div>
+            <div class="monitor-grid">
+                <div class="monitor-item">
+                    <div class="monitor-val" id="pvPower">856</div>
+                    <div class="monitor-unit">W - PV Power</div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-val" id="pvVolt" style="color:#64b5f6;">84.3</div>
+                    <div class="monitor-unit">V - PV Voltage</div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-val" id="batVolt" style="color:#ffd200;">25.6</div>
+                    <div class="monitor-unit">V - Battery</div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-val" id="batSoc" style="color:#4cff72;">78%</div>
+                    <div class="monitor-unit">Battery SOC</div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-val" id="loadPwr" style="color:#ff9f43;">420</div>
+                    <div class="monitor-unit">W - Load</div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-val" id="todayE" style="color:#a29bfe;">4.2</div>
+                    <div class="monitor-unit">kWh Today</div>
+                </div>
+            </div>
+        </div>
+        <div class="alert-box alert-info">
+            <span class="alert-icon">ℹ️</span>
+            <div class="alert-text">উপরের data গুলো simulation। Real data দেখতে <strong>"Solar of Things"</strong> app এ login করো DTU ID দিয়ে।</div>
+        </div>
+    </div>
+
+    <!-- WiFi Flowchart -->
+    <div class="card">
+        <div class="card-title">📡 WiFi Monitoring Flow Chart</div>
+        <div class="flowchart">
+
+            <div class="flow-node">
+                <div class="node-icon">☀️</div>
+                <div class="node-title">3× REC Alpha 400W Panel</div>
+                <div class="node-desc">DC বিদ্যুৎ উৎপন্ন করে</div>
+            </div>
+
+            <div class="flow-arrow">↓</div>
+            <div class="flow-data">DC Power (84-90V)</div>
+            <div class="flow-arrow">↓</div>
+
+            <div class="flow-node">
+                <div class="node-icon">⚡</div>
+                <div class="node-title">Demuda 3.6kW Hybrid Inverter</div>
+                <div class="node-desc">DFHY-3.6kW | DC → AC | MPPT Control</div>
+            </div>
+
+            <div class="flow-arrow">↓</div>
+            <div class="flow-data">RS485 / WiFi Data Port</div>
+            <div class="flow-arrow">↓</div>
+
+            <div class="flow-node highlight">
+                <div class="node-icon">📡</div>
+                <div class="node-title">Demuda WiFi Module (Dongol)</div>
+                <div class="node-desc">SN: J26070326-0A00231<br>Inverter data collect করে</div>
+            </div>
+
+            <div class="flow-arrow">↓</div>
+            <div class="flow-data">📶 WiFi → Internet (HTTP/MQTT)</div>
+            <div class="flow-arrow">↓</div>
+
+            <div class="flow-node">
+                <div class="node-icon">☁️</div>
+                <div class="node-title">Cloud Server</div>
+                <div class="node-desc">Data store ও process করে</div>
+            </div>
+
+            <div class="flow-arrow">↓</div>
+            <div class="flow-data">DTU ID: 7815...6767</div>
+            <div class="flow-arrow">↓</div>
+
+            <div class="flow-node highlight">
+                <div class="node-icon">📱</div>
+                <div class="node-title">Solar of Things App</div>
+                <div class="node-desc">Syed MD Shad এর Phone এ<br>Real-time monitoring</div>
+            </div>
+
+            <div class="flow-arrow">↓</div>
+
+            <!-- What you can see -->
+            <div style="width:100%;max-width:300px;">
+                <div style="color:#ffd200;font-weight:600;margin:10px 0 8px;text-align:center;">📊 App এ যা দেখতে পাবে:</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <div style="background:rgba(76,255,114,0.1);border:1px solid rgba(76,255,114,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        ⚡<br><span style="color:#4cff72;">PV Power</span><br>এখন কত W
+                    </div>
+                    <div style="background:rgba(100,181,246,0.1);border:1px solid rgba(100,181,246,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        🔋<br><span style="color:#64b5f6;">Battery %</span><br>কত চার্জ আছে
+                    </div>
+                    <div style="background:rgba(255,210,0,0.1);border:1px solid rgba(255,210,0,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        🏠<br><span style="color:#ffd200;">Load</span><br>কত খরচ হচ্ছে
+                    </div>
+                    <div style="background:rgba(162,155,254,0.1);border:1px solid rgba(162,155,254,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        📈<br><span style="color:#a29bfe;">Today kWh</span><br>আজ কতটুকু
+                    </div>
+                    <div style="background:rgba(255,159,67,0.1);border:1px solid rgba(255,159,67,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        🌡️<br><span style="color:#ff9f43;">Temperature</span><br>Inverter temp
+                    </div>
+                    <div style="background:rgba(255,100,100,0.1);border:1px solid rgba(255,100,100,0.2);border-radius:10px;padding:10px;text-align:center;font-size:0.8em;">
+                        🚨<br><span style="color:#ff6b6b;">Alert</span><br>Fault/Warning
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Setup Steps for WiFi -->
+    <div class="card">
+        <div class="card-title">⚙️ WiFi Module Setup</div>
+        <ol class="step-list">
+            <li class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">Module লাগাও</div>
+                    <div class="step-desc">Demuda WiFi Module টি Inverter এর RS485 port এ cable দিয়ে লাগাও। Power পাবে Inverter থেকেই।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">App Install</div>
+                    <div class="step-desc">"Solar of Things" app Google Play বা App Store থেকে install করো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">Account ও Device</div>
+                    <div class="step-desc">App এ Login করো। "Add Device" তে গিয়ে DTU ID: <strong>78152302262967356767</strong> দিয়ে device যোগ করো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <div class="step-title">WiFi সংযোগ</div>
+                    <div class="step-desc">Module এর WiFi hotspot এ connect করো, তারপর App থেকে তোমার home WiFi password দাও। Module তোমার router এর সাথে connect হবে।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <div class="step-title">Live Data দেখো</div>
+                    <div class="step-desc">কয়েক মিনিট পর App এ Real-time data আসবে। SN: J26070326-0A00231 confirm হবে।</div>
+                </div>
+            </li>
+        </ol>
+    </div>
+</div>
+
+<!-- ===== COST SECTION ===== -->
+<div id="cost" class="section">
+
+    <!-- Total -->
+    <div class="total-cost-box">
+        <h3>মোট খরচ</h3>
+        <div class="total-cost-val">৳1,05,000</div>
+        <div style="color:#aaa;font-size:0.85em;margin-top:5px;">সম্পূর্ণ Solar System</div>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="card">
+        <div class="card-title">💰 খরচের বিস্তারিত</div>
+
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.85em;">
+                <span>☀️ Panel (3×400W REC)</span>
+                <span style="color:#ffd200;">৳30,000</span>
+            </div>
+            <div class="cost-bar">
+                <div class="cost-fill" style="width:28.5%;background:linear-gradient(90deg,#f7971e,#ffd200);">29%</div>
+            </div>
+        </div>
+
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.85em;">
+                <span>⚡ Inverter (Demuda 3.6kW)</span>
+                <span style="color:#ffd200;">৳36,000</span>
+            </div>
+            <div class="cost-bar">
+                <div class="cost-fill" style="width:34.3%;background:linear-gradient(90deg,#6c5ce7,#a29bfe);">34%</div>
+            </div>
+        </div>
+
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.85em;">
+                <span>🔋 Battery (2×100Ah)</span>
+                <span style="color:#ffd200;">৳16,000</span>
+            </div>
+            <div class="cost-bar">
+                <div class="cost-fill" style="width:15.2%;background:linear-gradient(90deg,#00b894,#55efc4);">15%</div>
+            </div>
+        </div>
+
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.85em;">
+                <span>🔌 Extra (Wire, Breaker etc)</span>
+                <span style="color:#ffd200;">৳20,000</span>
+            </div>
+            <div class="cost-bar">
+                <div class="cost-fill" style="width:19%;background:linear-gradient(90deg,#fd79a8,#e84393);">19%</div>
+            </div>
+        </div>
+
+        <div style="margin:10px 0;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:0.85em;">
+                <span>📡 WiFi Module (Dongol)</span>
+                <span style="color:#ffd200;">৳3,000</span>
+            </div>
+            <div class="cost-bar">
+                <div class="cost-fill" style="width:2.9%;background:linear-gradient(90deg,#74b9ff,#0984e3);">3%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROI Calculator -->
+    <div class="card">
+        <div class="card-title">📈 বিনিয়োগ ফেরত হিসাব</div>
+
+        <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em;">
+                <span style="color:#aaa;">দৈনিক উৎপাদন</span>
+                <span style="color:#4cff72;font-weight:700;">~5 kWh</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em;">
+                <span style="color:#aaa;">মাসিক উৎপাদন</span>
+                <span style="color:#4cff72;font-weight:700;">~150 kWh</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em;">
+                <span style="color:#aaa;">বিদ্যুৎ বিল সাশ্রয় (৳10/unit)</span>
+                <span style="color:#ffd200;font-weight:700;">৳1,500/মাস</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em;">
+                <span style="color:#aaa;">বার্ষিক সাশ্রয়</span>
+                <span style="color:#ffd200;font-weight:700;">৳18,000/বছর</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:0.85em;">
+                <span style="color:#aaa;">Investment ফেরত</span>
+                <span style="color:#64b5f6;font-weight:700;">~5-6 বছরে</span>
+            </div>
+        </div>
+
+        <div class="alert-box alert-success" style="margin-top:15px;">
+            <span class="alert-icon">🎉</span>
+            <div class="alert-text">
+                Panel এর lifetime <strong>25 বছর</strong>। তাই 6 বছর পর বাকি 19 বছর সম্পূর্ণ <strong>FREE বিদ্যুৎ!</strong> মোট লাভ হবে ~৳3,42,000! 🚀
+            </div>
+        </div>
+    </div>
+
+    <!-- Maintenance -->
+    <div class="card">
+        <div class="card-title">🔧 রক্ষণাবেক্ষণ টিপস</div>
+        <ol class="step-list">
+            <li class="step-item">
+                <div class="step-number">✅</div>
+                <div class="step-content">
+                    <div class="step-title">সপ্তাহে একবার</div>
+                    <div class="step-desc">Panel পরিষ্কার করো। ধুলো বা পাখির বিষ্ঠা পরিষ্কার পানি দিয়ে ধুয়ে ফেলো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">📱</div>
+                <div class="step-content">
+                    <div class="step-title">প্রতিদিন App চেক</div>
+                    <div class="step-desc">Solar of Things App এ Battery SOC ও PV Power দেখো। অস্বাভাবিক হলে চেক করো।</div>
+                </div>
+            </li>
+            <li class="step-item">
+                <div class="step-number">🔋</div>
+                <div class="step-content">
+                    <div class="step-title">Battery যত্ন</div>
+                    <div class="step-desc">Battery কখনো 20% এর নিচে নামতে দিও না। Overcharge ও এড়িয়ে চলো।</div>
+                </div>
+            </li>
+        </ol>
+    </div>
+
+    <div class="bottom-space"></div>
+</div>
+
+<script>
+    // Tab switching
+    function showSection(name) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(name).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // ===== COMPASS =====
+    let compassStarted = false;
+    let watchId = null;
+
+    function startCompass() {
+        if (compassStarted) return;
+
+        // Try DeviceOrientationEvent with permission (iOS 13+)
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission()
+                .then(response => {
+                    if (response === 'granted') {
+                        initCompass();
+                    } else {
+                        showCompassError('Permission denied');
+                    }
+                }).catch(err => showCompassError(err));
+        } else if ('DeviceOrientationEvent' in window) {
+            initCompass();
+        } else {
+            // Fallback: use Geolocation + heading (Android)
+            useGeolocationHeading();
+        }
+    }
+
+    function initCompass() {
+        compassStarted = true;
+        document.getElementById('compassBtn').textContent = '🧭 Compass চালু আছে ✅';
+        document.getElementById('alignmentStatus').style.display = 'flex';
+        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('deviceorientation', handleOrientation, true);
+    }
+
+    function useGeolocationHeading() {
+        if ('geolocation' in navigator) {
+            document.getElementById('compassBtn').textContent = '📍 Location দিয়ে চেষ্টা করছে...';
+            // Simulate for demo
+            simulateCompass();
+        } else {
+            showCompassError('এই browser এ compass support নেই। Chrome Android এ try করো।');
+        }
+    }
+
+    function showCompassError(msg) {
+        document.getElementById('headingDir').textContent = '⚠️ ' + msg;
+        // Start simulation anyway for demo
+        simulateCompass();
+    }
+
+    let simulatedAngle = 0;
+    let simInterval = null;
+
+    function simulateCompass() {
+        document.getElementById('compassBtn').textContent = '🎯 Simulation Mode';
+        document.getElementById('alignmentStatus').style.display = 'flex';
+        simInterval = setInterval(() => {
+            simulatedAngle = (simulatedAngle + 1) % 360;
+            updateCompassDisplay(simulatedAngle);
+        }, 50);
+    }
+
+    function handleOrientation(event) {
+        let heading = 0;
+        if (event.webkitCompassHeading !== undefined) {
+            heading = event.webkitCompassHeading; // iOS
+        } else if (event.alpha !== null) {
+            heading = 360 - event.alpha; // Android
+        }
+        if (simInterval) {
+            clearInterval(simInterval);
+            simInterval = null;
+        }
+        updateCompassDisplay(heading);
+    }
+
+    function updateCompassDisplay(heading) {
+        heading = Math.round(heading);
+
+        // Rotate needle (needle points North, so rotate by heading)
+        const needle = document.getElementById('compassNeedle');
+        needle.style.transform = `rotate(${heading}deg)`;
+
+        // Display
+        document.getElementById('headingDeg').textContent = heading + '°';
+
+        // Direction name
+        const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+                      'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+        const idx = Math.round(heading / 22.5) % 16;
+        const dirNames = {
+            'N':'উত্তর (North)', 'NNE':'উত্তর-উত্তরপূর্ব', 'NE':'উত্তরপূর্ব (NE)',
+            'ENE':'পূর্ব-উত্তরপূর্ব', 'E':'পূর্ব (East)', 'ESE':'পূর্ব-দক্ষিণপূর্ব',
+            'SE':'দক্ষিণপূর্ব (SE)', 'SSE':'দক্ষিণ-দক্ষিণপূর্ব',
+            'S':'দক্ষিণ (South) ✅', 'SSW':'দক্ষিণ-দক্ষিণপশ্চিম',
+            'SW':'দক্ষিণপশ্চিম (SW)', 'WSW':'পশ্চিম-দক্ষিণপশ্চিম',
+            'W':'পশ্চিম (West)', 'WNW':'পশ্চিম-উত্তরপশ্চিম',
+            'NW':'উত্তরপশ্চিম (NW)', 'NNW':'উত্তর-উত্তরপশ্চিম'
+        };
+        document.getElementById('headingDir').textContent = dirNames[dirs[idx]];
+
+        // Alignment check (South = 180°, tolerance ±15°)
+        const alignEl = document.getElementById('alignmentText');
+        const diff = Math.abs(heading - 180);
+        const minDiff = Math.min(diff, 360 - diff);
+
+        if (minDiff <= 10) {
+            alignEl.innerHTML = '🎯 <strong style="color:#4cff72;">PERFECT! এটাই দক্ষিণ দিক! প্যানেলের মুখ এদিকে রাখো ✅</strong>';
+            document.getElementById('alignmentStatus').className = 'alert-box alert-success';
+        } else if (minDiff <= 25) {
+            alignEl.innerHTML = '⚠️ <strong style="color:#ffd200;">কাছাকাছি! একটু ঘোরাও...</strong>';
+            document.getElementById('alignmentStatus').className = 'alert-box alert-warning';
+        } else {
+            alignEl.innerHTML = `📱 Phone ঘোরাও... দক্ষিণ খুঁজছো | এখন: ${heading}°`;
+            document.getElementById('alignmentStatus').className = 'alert-box alert-info';
+        }
+    }
+
+    // ===== TILT CONTROL =====
+    function updateTilt(val) {
+        document.getElementById('tiltDisplay').textContent = val + '°';
+
+        // Update 3D panel
+        const panel = document.getElementById('panelFrame');
+        panel.style.transform = `translateX(-50%) rotateX(${val}deg)`;
+
+        // Update angle viz
+        const anglePanel = document.getElementById('anglePanel');
+        const rotation = 90 - val;
+        anglePanel.style.transform = `translateX(-50%) rotate(-${rotation}deg)`;
+
+        // Advice
+        const advice = document.getElementById('tiltAdvice');
+        if (val < 15) {
+            advice.className = 'alert-box alert-warning';
+            advice.innerHTML = '<span class="alert-icon">⚠️</span><div class="alert-text"><strong>' + val + '° - অনেক কম!</strong><br>এতে বৃষ্টির পানি জমবে এবং কম সূর্যালোক পাবে। কমপক্ষে 20° করো।</div>';
+        } else if (val >= 20 && val <= 32) {
+            advice.className = 'alert-box alert-success';
+            advice.innerHTML = '<span class="alert-icon">✅</span><div class="alert-text"><strong>' + val + '° - ' + (val >= 24 && val <= 28 ? 'আদর্শ' : 'ভালো') + ' কোণ!</strong><br>Nilphamari তে ' + (val >= 24 && val <= 28 ? 'সারা বছরের জন্য সেরা।' : val < 24 ? 'গ্রীষ্মকালীন ভালো।' : 'শীতকালীন ভালো।') + '</div>';
+        } else if (val > 32 && val <= 45) {
+            advice.className = 'alert-box alert-warning';
+            advice.innerHTML = '<span class="alert-icon">⚠️</span><div class="alert-text"><strong>' + val + '° - একটু বেশি</strong><br>শুধু শীতকালে এই angle ভালো। সারা বছরের জন্য 26° রাখো।</div>';
+        } else {
+            advice.className = 'alert-box';
+            advice.style.background = 'rgba(255,100,100,0.1)';
+            advice.style.border = '1px solid rgba(255,100,100,0.3)';
+            advice.innerHTML = '<span class="alert-icon">❌</span><div class="alert-text"><strong>' + val + '° - অনেক বেশি!</strong><br>এত বেশি angle এ বায়ু প্রতিরোধ বাড়বে এবং সূর্যালোক কমবে।</div>';
+        }
+    }
+
+    // ===== LIVE MONITOR SIMULATION =====
+    function updateMonitor() {
+        const hour = new Date().getHours();
+        const isDaytime = hour >= 6 && hour <= 18;
+        const sunFactor = isDaytime ? Math.sin((hour - 6) / 12 * Math.PI) : 0;
+
+        const pvPower = Math.round(sunFactor * 1100 + (Math.random() - 0.5) * 50);
+        const pvVolt = (sunFactor * 25 + 70 + (Math.random() - 0.5) * 2).toFixed(1);
+        const batVolt = (24 + sunFactor * 2 + (Math.random() - 0.5) * 0.3).toFixed(1);
+        const batSoc = Math.min(100, Math.round(50 + sunFactor * 45 + (Math.random() - 0.5) * 5)) + '%';
+        const loadPwr = Math.round(300 + Math.random() * 300);
+        const todayE = (sunFactor * 5.5 + Math.random() * 0.2).toFixed(1);
+
+        const pvEl = document.getElementById('pvPower');
+        const pvVEl = document.getElementById('pvVolt');
+        const batVEl = document.getElementById('batVolt');
+        const batSEl = document.getElementById('batSoc');
+        const loadEl = document.getElementById('loadPwr');
+        const todayEl = document.getElementById('todayE');
+
+        if (pvEl) pvEl.textContent = isDaytime ? pvPower : '0';
+        if (pvVEl) pvVEl.textContent = isDaytime ? pvVolt : '0.0';
+        if (batVEl) batVEl.textContent = batVolt;
+        if (batSEl) batSEl.textContent = batSoc;
+        if (loadEl) loadEl.textContent = loadPwr;
+        if (todayEl) todayEl.textContent = todayE;
+    }
+
+    setInterval(updateMonitor, 3000);
+    updateMonitor();
+
+    // Draw tick marks on compass
+    (function drawTicks() {
+        const svg = document.querySelector('#ticks');
+        if (!svg) return;
+        for (let i = 0; i < 360; i += 10) {
+            const rad = (i - 90) * Math.PI / 180;
+            const r1 = i % 90 === 0 ? 118 : (i % 30 === 0 ? 120 : 122);
+            const r2 = 128;
+            const x1 = 140 + r1 * Math.cos(rad);
+            const y1 = 140 + r1 * Math.sin(rad);
+            const x2 = 140 + r2 * Math.cos(rad);
+            const y2 = 140 + r2 * Math.sin(rad);
+            const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            tick.setAttribute('x1', x1);
+            tick.setAttribute('y1', y1);
+            tick.setAttribute('x2', x2);
+            tick.setAttribute('y2', y2);
+            tick.setAttribute('stroke', i % 90 === 0 ? '#ffd200' : 'rgba(255,255,255,0.3)');
+            tick.setAttribute('stroke-width', i % 90 === 0 ? '2' : '1');
+            svg.appendChild(tick);
+        }
+    })();
+</script>
+
+</body>
+</html>
