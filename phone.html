@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf0fa">
+<title>PhoneMatch — Glass Edition</title>
+<style>
+:root{
+ --bg:#edf2fa;--ink:#152238;--muted:#68768b;--line:rgba(255,255,255,.82);
+ --glass:rgba(255,255,255,.63);--glass2:rgba(255,255,255,.78);
+ --blue:#4169f5;--blue2:#e7edff;--red:#c52b39;--teal:#078b83;
+ --shadow:0 12px 36px rgba(47,68,106,.10),inset 0 1px 0 rgba(255,255,255,.95);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+ radial-gradient(ellipse at 12% -5%,rgba(119,157,255,.30),transparent 36%),
+ radial-gradient(ellipse at 100% 12%,rgba(147,221,214,.30),transparent 34%),
+ linear-gradient(160deg,#f3f6fc 0%,#e9eff8 55%,#f5f7fb 100%);
+ color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",sans-serif;
+ min-height:100vh; padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit}
+button,select{cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+.shell{max-width:1040px;margin:auto;padding:0 15px}
+.top{padding:calc(17px + env(safe-area-inset-top)) 0 17px;position:relative}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brandmark{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:850;letter-spacing:-1.2px}
+.logo{height:38px;width:38px;border-radius:13px;background:linear-gradient(145deg,#6487ff,#3156e8);color:white;display:grid;place-items:center;box-shadow:0 7px 18px #4268ef45}
+.logo svg{width:22px;height:22px}
+.pill{background:rgba(255,255,255,.54);border:1px solid #ffffffb8;border-radius:99px;padding:8px 11px;font-size:10px;font-weight:800;color:#56657c;box-shadow:0 5px 18px #334d7610;white-space:nowrap}
+.hero{padding:22px 0 19px}
+.eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:850;text-transform:uppercase;color:var(--blue)}
+h1{font-size:clamp(31px,8vw,52px);line-height:.99;letter-spacing:-2px;margin:10px 0 12px;font-weight:850;max-width:680px}
+.grad{background:linear-gradient(100deg,#3e62ef,#1b9c9b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);line-height:1.55;font-size:13px;max-width:580px;margin:0}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{border:1px solid rgba(255,255,255,.9);border-radius:13px;padding:11px 14px;font-size:12px;font-weight:800;background:rgba(255,255,255,.68);color:#43516a;box-shadow:0 5px 15px #354a6d0c;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn.primary{background:linear-gradient(135deg,#5578ff,#3559e8);color:white;border-color:#5578ff;box-shadow:0 8px 20px #3f60ef35}
+.btn.danger{color:var(--red)}
+.btn:active{transform:scale(.98)}
+.glass{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border-radius:23px}
+.quickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:3px 0 18px}
+.quick{padding:14px 13px;min-height:119px;position:relative;overflow:hidden}
+.quick:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-35px;top:-35px;background:rgba(94,128,255,.10)}
+.quick .qicon{width:29px;height:29px;border-radius:10px;background:#e6ecff;color:#4264eb;display:grid;place-items:center;font-size:15px;margin-bottom:10px}
+.quick small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:850}
+.quick strong{display:block;font-size:13px;line-height:1.25;margin-top:5px;letter-spacing:-.2px}
+.quick span{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:5px}
+.section{margin-top:20px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:0 2px 12px}
+.sectionhead h2{font-size:20px;letter-spacing:-.7px;margin:0}
+.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
+.countpill{background:#ffffff88;border:1px solid white;padding:7px 10px;border-radius:99px;font-size:10px;font-weight:850;color:#59677c;white-space:nowrap}
+.filters{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.field{min-width:0}.field.wide{grid-column:1/-1}
+label.fieldlabel{display:block;font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:850;color:#718096;margin:0 0 6px 3px}
+.control{width:100%;appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.95);border-radius:13px;background:rgba(255,255,255,.76);padding:12px 34px 12px 12px;color:var(--ink);font-size:12px;outline:none;box-shadow:inset 0 1px 2px #2c42610b;min-height:43px}
+.selectwrap{position:relative}.selectwrap:after{content:"⌄";position:absolute;right:13px;top:8px;color:#78859b;font-size:17px;pointer-events:none}
+.control:focus{border-color:#8ca4ff;box-shadow:0 0 0 3px #5478ff18}
+.filterrow{display:flex;gap:12px;flex-wrap:wrap;padding:0 2px}
+.check{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:#5d6a80;line-height:1.3}
+.check input{appearance:none;width:17px;height:17px;border-radius:6px;border:1px solid #c8d1e0;background:#fff;display:grid;place-items:center;margin:0;flex-shrink:0}
+.check input:checked{background:var(--blue);border-color:var(--blue)}
+.check input:checked:after{content:"✓";font-size:11px;color:white;font-weight:900}
+.segment{display:flex;gap:7px;overflow-x:auto;padding:4px 1px 10px;scrollbar-width:none}
+.segment::-webkit-scrollbar{display:none}
+.seg{border:1px solid #ffffffd9;background:#ffffff70;color:#67758b;border-radius:99px;padding:10px 14px;white-space:nowrap;font-size:11px;font-weight:800;box-shadow:0 3px 12px #31466a09}
+.seg.active{background:#2f56e9;color:white;border-color:#6682f5;box-shadow:0 6px 15px #385de52b}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}
+.phonecard{padding:15px;border-radius:22px;position:relative;min-width:0;overflow:hidden;transition:transform .16s ease}
+.phonecard:active{transform:scale(.995)}
+.phonecard.low .pname,.phonecard.low .lowtext{color:var(--red)!important}
+.cardtop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ranktag{display:inline-flex;align-items:center;gap:6px;background:#e8edffbd;border:1px solid #fff;border-radius:99px;padding:6px 9px;color:#3d5ee5;font-size:9px;font-weight:900;letter-spacing:.3px}
+.scorebox{text-align:right}.score{font-size:24px;letter-spacing:-1px;font-weight:900;line-height:1}.score span{font-size:10px;color:#8490a3;font-weight:750;letter-spacing:0}
+.pname{font-size:18px;font-weight:850;letter-spacing:-.55px;line-height:1.16;margin:12px 0 4px}
+.pmeta{font-size:10px;color:var(--muted);line-height:1.5;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pmeta a{font-weight:800}
+.priceRow{display:flex;align-items:baseline;gap:7px;margin:12px 0}
+.price{font-size:22px;font-weight:900;letter-spacing:-.7px}.pricehint{font-size:9px;color:var(--muted);font-weight:700}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.spec{border-radius:13px;padding:10px;background:rgba(246,249,255,.76);border:1px solid rgba(255,255,255,.95);min-width:0}
+.spec b{display:block;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#77859a;margin-bottom:5px}
+.spec span{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere;color:#26364f}
+.details{margin-top:11px;border-top:1px solid #dce4f0b5;padding-top:10px}
+.details summary{font-size:11px;font-weight:850;color:#52617a;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.details summary::-webkit-details-marker{display:none}.details summary:after{content:"＋";font-size:15px;color:var(--blue)}
+.details[open] summary:after{content:"−"}
+.detailbody{font-size:11px;line-height:1.55;color:#596880;padding-top:10px;display:grid;gap:8px}
+.detailbody strong{color:#2d3b53}
+.cardactions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:12px}
+.comparecheck{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:#53617a}
+.comparecheck input{accent-color:var(--blue);width:16px;height:16px}
+.lownote{font-size:10px;color:var(--muted);line-height:1.5;margin-top:15px;padding:0 3px}
+.empty{padding:28px 17px;text-align:center;color:var(--muted);font-size:13px}
+.compareDock{position:fixed;z-index:15;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(238,243,251,.78);border-top:1px solid #fff;box-shadow:0 -10px 35px #2a40651a;backdrop-filter:blur(25px) saturate(160%);-webkit-backdrop-filter:blur(25px) saturate(160%)}
+.dockinner{max-width:1040px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.docktext{min-width:0}.docktext strong{font-size:11px;display:block}.docktext span{display:block;font-size:9px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:53vw}
+.dockbuttons{display:flex;gap:6px;flex-shrink:0}.dockbuttons .btn{padding:10px 12px;border-radius:12px}
+.overlay{position:fixed;inset:0;background:rgba(19,32,55,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:30;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{width:100%;max-width:850px;max-height:92vh;overflow:auto;background:rgba(245,248,253,.94);border:1px solid #fff;border-radius:26px 26px 0 0;padding:18px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -15px 60px #17243c30}
+.grabber{height:4px;width:38px;background:#ccd5e3;border-radius:99px;margin:0 auto 15px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.sheethead h2{font-size:20px;margin:0;letter-spacing:-.7px}
+.compareSelects{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.comparetablewrap{overflow-x:auto;border-radius:14px;margin-top:14px}
+.comparetable{border-collapse:separate;border-spacing:0;width:100%;min-width:530px;font-size:11px;background:#ffffff8c}
+.comparetable th,.comparetable td{padding:11px 10px;border-right:1px solid #dce4f0;border-bottom:1px solid #dce4f0;vertical-align:top;text-align:left;line-height:1.45;overflow-wrap:anywhere}
+.comparetable th{background:#e7edff;font-size:11px;font-weight:850}.comparetable td:first-child{font-weight:850;color:#68768b;width:112px;background:#f3f6fb}
+.comparetable tr:first-child th{border-top:1px solid #dce4f0}.comparetable th:first-child,.comparetable td:first-child{border-left:1px solid #dce4f0}
+.toast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;padding:10px 15px;background:#182941;color:white;border-radius:99px;font-size:11px;font-weight:800;box-shadow:0 8px 25px #17243c30;display:none;max-width:90vw;text-align:center}
+.toast.show{display:block}
+@media(min-width:650px){
+ .shell{padding:0 24px}.quickgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .field.wide{grid-column:span 2}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{padding:28px 0}.quick{min-height:135px}.phonecard{padding:17px}
+ .overlay{align-items:center;padding:20px}.sheet{border-radius:26px;max-height:88vh;padding:22px}
+}
+@media(min-width:900px){.shell{padding:0 30px}.filters{grid-template-columns:repeat(5,minmax(0,1fr))}.field.wide{grid-column:span 2}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:35px 0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+</style>
+<script type="text/javascript" nonce="c1df96d71ab94f7a9ab8e3149d5" src="//local.adguard.org?ts=1792689059309&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000abe48211855724d4f18e2570%26fn%3DPhoneMatch_Glass_Mobile.html%26cd%3Dattachment%26ts%3D497970%26p%3Dfs%26cid%3D1%26sig%3D1bd16c28c02a0fff99fd663934b918c79e8035f6016d1acbfbcb6df75edfee3e%26v%3D0&amp;app=com.google.Chrome&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="c1df96d71ab94f7a9ab8e3149d5" src="//local.adguard.org?ts=1792689059309&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+<body>
+<div class="top">
+ <div class="shell nav">
+  <div class="brandmark"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg></div><span>PhoneMatch</span></div>
+  <span class="pill">GLASS EDITION · BD</span>
+ </div>
+ <div class="shell hero">
+  <div class="eyebrow">Your personal phone shortlist</div>
+  <h1>Find the phone<br>that feels <span class="grad">right.</span></h1>
+  <p>Pick a brand, set your priorities, and compare phones side by side. Designed for one-hand mobile use.</p>
+  <div class="hero-actions"><button class="btn primary" id="jumpFilters">⌕ Find my phone</button><button class="btn" id="openCompareTop">⇄ Compare phones</button></div>
+ </div>
+</div>
+<main class="shell">
+ <section class="quickgrid">
+  <article class="quick glass"><div class="qicon">✦</div><small>Balanced pick</small><strong>Redmi Note 14 Pro 5G</strong><span>Main camera · display · durability</span></article>
+  <article class="quick glass"><div class="qicon">◎</div><small>Portrait zoom</small><strong>Motorola Edge 50 Neo</strong><span>Dedicated 3× telephoto camera</span></article>
+  <article class="quick glass"><div class="qicon">ϟ</div><small>Performance</small><strong>POCO X6 Pro</strong><span>Dimensity 8300-Ultra</span></article>
+  <article class="quick glass"><div class="qicon">◉</div><small>Battery focus</small><strong>realme 15T / OPPO A6 Max</strong><span>7,000mAh battery class</span></article>
+ </section>
+
+ <section class="section" id="filterSection">
+  <div class="sectionhead"><div><h2>Make it yours</h2><p>Every filter updates the list instantly.</p></div><span class="countpill" id="count">36 phones</span></div>
+  <div class="filters glass">
+   <div class="field wide"><label class="fieldlabel" for="search">Search model or spec</label><input class="control" id="search" type="search" placeholder="Try: Motorola, 200MP, 7000mAh"></div>
+   <div class="field"><label class="fieldlabel" for="brand">Brand</label><div class="selectwrap"><select class="control" id="brand"><option value="all">All brands</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="goal">Rank by</label><div class="selectwrap"><select class="control" id="goal"><option value="overall">Overall</option><option value="camera">Camera / zoom</option><option value="battery">Battery</option><option value="performance">Performance</option><option value="display">Display</option><option value="value">Value for money</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="budget">Maximum price</label><div class="selectwrap"><select class="control" id="budget"><option value="all">Any budget</option><option value="22000">৳22,000</option><option value="25000">৳25,000</option><option value="28000">৳28,000</option><option value="30000">৳30,000</option><option value="33000">৳33,000</option><option value="35000">৳35,000</option><option value="40000">৳40,000</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="minBattery">Battery size</label><div class="selectwrap"><select class="control" id="minBattery"><option value="0">Any capacity</option><option value="5000">5,000mAh+</option><option value="5500">5,500mAh+</option><option value="6000">6,000mAh+</option><option value="6500">6,500mAh+</option><option value="7000">7,000mAh+</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="displayFilter">Display</label><div class="selectwrap"><select class="control" id="displayFilter"><option value="all">Any display</option><option value="amoled">AMOLED</option><option value="poled">pOLED</option><option value="120hz">120Hz+</option><option value="1.5k">1.5K+</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="networkFilter">Network</label><div class="selectwrap"><select class="control" id="networkFilter"><option value="all">Any network</option><option value="5g">5G models</option><option value="4g">4G models</option></select></div></div>
+   <div class="field"><label class="fieldlabel" for="sort">Sort</label><div class="selectwrap"><select class="control" id="sort"><option value="recommended">Recommended</option><option value="priceLow">Price: low to high</option><option value="priceHigh">Price: high to low</option><option value="newest">Newest release</option><option value="score">Overall score</option></select></div></div>
+  </div>
+  <div class="filterrow" style="margin-top:12px">
+   <label class="check"><input id="hideLow" type="checkbox"> Hide low-priority</label>
+   <label class="check"><input id="onlyLow" type="checkbox"> Only low-priority</label>
+   <button class="btn" id="resetFilters" style="padding:8px 11px">Reset filters</button>
+  </div>
+ </section>
+
+ <section class="section">
+  <div class="sectionhead"><div><h2 id="listTitle">Overall picks</h2><p id="listSubtitle">Choose phones below to compare their full specifications.</p></div><span class="countpill" id="shown">36 shown</span></div>
+  <div class="segment" id="segments">
+   <button class="seg active" data-goal="overall">Overall</button><button class="seg" data-goal="camera">Camera</button><button class="seg" data-goal="battery">Battery</button><button class="seg" data-goal="performance">Performance</button><button class="seg" data-goal="display">Display</button><button class="seg" data-goal="value">Best value</button><button class="seg" data-goal="low">Low priority</button>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="lownote">Release dates refer to the first reported launch market and can differ by region. Prices are reference values from the provided comparison list, not live shop quotes. Low-priority marks are saved on this device only in this single HTML version.</p>
+ </section>
+</main>
+
+<div class="compareDock">
+ <div class="dockinner"><div class="docktext"><strong id="compareStatus">Phone-to-phone comparison</strong><span id="compareNames">Choose 2–3 phones to compare</span></div><div class="dockbuttons"><button class="btn" id="clearCompare">Clear</button><button class="btn primary" id="compareNow">Compare</button></div></div>
+</div>
+<div class="overlay" id="compareOverlay" role="dialog" aria-modal="true" aria-label="Phone comparison">
+ <div class="sheet"><div class="grabber"></div><div class="sheethead"><div><div class="eyebrow">Side by side</div><h2>Compare phones</h2></div><button class="btn" id="closeCompare">Done ✕</button></div>
+  <p style="font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 13px">Choose the phones directly, or select them from the cards. Full specification details appear below.</p>
+  <div class="compareSelects"><div><label class="fieldlabel" for="compareA">Phone 1</label><div class="selectwrap"><select class="control" id="compareA"></select></div></div><div><label class="fieldlabel" for="compareB">Phone 2</label><div class="selectwrap"><select class="control" id="compareB"></select></div></div><div class="field wide"><label class="fieldlabel" for="compareC">Phone 3 (optional)</label><div class="selectwrap"><select class="control" id="compareC"><option value="">None</option></select></div></div></div>
+  <div id="compareTable"></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const PHONES = [{"id": "xiaomi-redmi-note-14-pro-5g-global-8-256", "model": "Xiaomi Redmi Note 14 Pro 5G (Global, 8/256)", "name": "Xiaomi Redmi Note 14 Pro 5G", "brand": "Redmi", "price": 34500, "priceLabel": "৳34,500", "release": "Jan 2025", "chipset": "MediaTek Dimensity 7300-Ultra", "battery": "5,110mAh; 45W", "camera": "200MP OIS + 8MP ultrawide + 2MP macro; 20MP selfie", "display": "6.67-inch 1.5K AMOLED, 120Hz", "network": "5G; IP68", "score": 90, "category": "Strongly recommended", "why": "Best balanced package: strong main camera, high-quality display, capable midrange 5G chip and water resistance.", "risk": "Unofficial unit; check global ROM, bands, warranty and exact variant. Price is not a guaranteed shop quote.", "verdict": "Best overall if you accept unofficial-market risk.", "url": "https://www.mobiledokan.com/mobile/xiaomi-redmi-note-14-pro-5g-global-256gb", "lowPriority": false}, {"id": "xiaomi-poco-x6-pro-8-256", "model": "Xiaomi POCO X6 Pro (8/256)", "name": "POCO X6 Pro", "brand": "POCO", "price": 30999, "priceLabel": "৳30,999", "release": "Jan 2024", "chipset": "MediaTek Dimensity 8300-Ultra", "battery": "5,000mAh; 67W", "camera": "64MP OIS + 8MP ultrawide + 2MP macro; 16MP selfie", "display": "6.67-inch 1.5K AMOLED, 120Hz", "network": "5G", "score": 89, "category": "Strongly recommended", "why": "Best raw performance/gaming value in the list; excellent chipset and sharp display for the price.", "risk": "Older 2024 model; cameras are less versatile than top camera phones; unofficial warranty and remaining update runway matter.", "verdict": "Best gaming/performance pick.", "url": "https://www.mobiledokan.com/mobile/xiaomi-poco-x6-pro-5g", "lowPriority": false}, {"id": "motorola-edge-50-pro-8-256", "model": "Motorola Edge 50 Pro (8/256)", "name": "Motorola Edge 50 Pro", "brand": "Motorola", "price": 31500, "priceLabel": "৳31,500", "release": "Apr 2024", "chipset": "Qualcomm Snapdragon 7 Gen 3", "battery": "4,500mAh; 125W wired, up to 50W wireless", "camera": "50MP main + 13MP ultrawide + 10MP telephoto; 50MP selfie", "display": "6.7-inch 1.5K pOLED, 144Hz", "network": "5G; IP68", "score": 87, "category": "Strongly recommended", "why": "Premium display, versatile cameras, very fast wired/wireless charging and solid upper-midrange performance.", "risk": "Battery capacity is smaller than several rivals; unofficial set; launched 2024 so update runway is shorter.", "verdict": "Best feature-packed camera/charging option.", "url": "https://www.mobiledokan.com/mobile/motorola-edge-50-pro", "lowPriority": true}, {"id": "samsung-galaxy-a26-5g-8-256", "model": "Samsung Galaxy A26 5G (8/256)", "name": "Samsung Galaxy A26 5G", "brand": "Samsung", "price": 32500, "priceLabel": "৳32,500", "release": "Mar 2025", "chipset": "Samsung Exynos 1380 (market variant to confirm)", "battery": "5,000mAh; 25W", "camera": "50MP OIS + 8MP ultrawide + 2MP; 13MP selfie", "display": "6.7-inch FHD+ Super AMOLED, 120Hz", "network": "5G; IP67", "score": 86, "category": "Strongly recommended", "why": "Strongest long-term software-support story here: Samsung promises six OS generations and six years of security updates for A26 5G.", "risk": "Performance/charging are not class-leading; 8/256 price is listed unofficial, so verify warranty and exact SKU.", "verdict": "Best long-term software/support pick.", "url": "https://www.mobiledokan.com/mobile/samsung-galaxy-a26-8gb-256gb", "lowPriority": false}, {"id": "motorola-edge-50-neo-8-256", "model": "Motorola Edge 50 Neo (8/256)", "name": "Motorola Edge 50 Neo", "brand": "Motorola", "price": 30000, "priceLabel": "৳30,000", "release": "Sep 2024", "chipset": "MediaTek Dimensity 7300", "battery": "4,310mAh; 68W", "camera": "50MP OIS + 10MP 3x telephoto + 13MP ultrawide; 32MP selfie", "display": "6.4-inch 1.5K pOLED, 120Hz", "network": "5G; IP68", "score": 85, "category": "Strongly recommended", "why": "Compact size, high-quality screen, real telephoto camera and strong water/dust resistance.", "risk": "Smaller battery; unofficial set; verify current Android/security update status.", "verdict": "Best compact phone and camera versatility.", "url": "https://www.mobiledokan.com/mobile/motorola-edge-50-neo", "lowPriority": false}, {"id": "oneplus-nord-ce4-8-256", "model": "OnePlus Nord CE4 (8/256)", "name": "OnePlus Nord CE4", "brand": "OnePlus", "price": 31500, "priceLabel": "৳31,500", "release": "Apr 2024", "chipset": "Qualcomm Snapdragon 7 Gen 3", "battery": "5,500mAh; 100W", "camera": "50MP OIS + 8MP ultrawide; 16MP selfie", "display": "6.7-inch AMOLED, 120Hz", "network": "5G; IP54", "score": 84, "category": "Strongly recommended", "why": "Fast processor, big battery, very fast charging and a generally smooth experience.", "risk": "Official policy is at least two Android OS upgrades and three years of security updates from launch; unofficial warranty risk.", "verdict": "Great performance and battery option if priced near ৳31.5k.", "url": "https://www.mobiledokan.com/mobile/oneplus-nord-ce4-256gb", "lowPriority": false}, {"id": "samsung-galaxy-a35-8-256", "model": "Samsung Galaxy A35 (8/256)", "name": "Samsung Galaxy A35", "brand": "Samsung", "price": 29500, "priceLabel": "৳29,500", "release": "Mar 2024", "chipset": "Samsung Exynos 1380", "battery": "5,000mAh; 25W", "camera": "50MP OIS + 8MP ultrawide + 5MP macro; 13MP selfie", "display": "6.6-inch Super AMOLED, 120Hz", "network": "5G; IP67", "score": 83, "category": "Strongly recommended", "why": "Good all-round display/camera/build, IP67 and a more predictable software-support track record than many import-only phones.", "risk": "2024 model and unofficial listing; charging is relatively slow.", "verdict": "Reliable balanced choice if bought at the listed price with a trustworthy seller.", "url": "https://www.mobiledokan.com/mobile/samsung-galaxy-a35-256gb", "lowPriority": false}, {"id": "nothing-phone-2a-8-256", "model": "Nothing Phone (2a) (8/256)", "name": "Nothing Phone (2a)", "brand": "Nothing", "price": 32500, "priceLabel": "৳32,500", "release": "Mar 2024", "chipset": "MediaTek Dimensity 7200 Pro", "battery": "5,000mAh; 45W", "camera": "50MP main + 50MP ultrawide; 32MP selfie", "display": "6.7-inch AMOLED, 120Hz", "network": "5G; IP54", "score": 82, "category": "Strongly recommended", "why": "Clean, distinctive software experience, balanced chipset, dual 50MP cameras and good display.", "risk": "Price is high for a 2024 phone; unofficial set and IP54 is only splash resistance.", "verdict": "Best for clean software/design preference.", "url": "https://www.mobiledokan.com/mobile/nothing-phone-2a-256gb", "lowPriority": false}, {"id": "motorola-edge-50-8-256", "model": "Motorola Edge 50 (8/256)", "name": "Motorola Edge 50", "brand": "Motorola", "price": 32000, "priceLabel": "৳32,000", "release": "Apr 2024", "chipset": "MediaTek Dimensity 7300", "battery": "5,000mAh; 68W", "camera": "50MP main + 10MP telephoto + 13MP ultrawide; 32MP selfie", "display": "6.7-inch 1.5K pOLED", "network": "5G; IP68", "score": 81, "category": "Strongly recommended", "why": "Premium-feeling screen/build, useful telephoto camera, 5,000mAh battery and IP68.", "risk": "At the listed price, Edge 50 Neo or Edge 50 Pro may offer better value depending on priorities.", "verdict": "Good premium all-rounder, but compare price with Neo/Pro first.", "url": "https://www.mobiledokan.com/mobile/motorola-edge-50", "lowPriority": false}, {"id": "motorola-moto-g75-8-256", "model": "Motorola Moto G75 (8/256)", "name": "Motorola Moto G75", "brand": "Motorola", "price": 28500, "priceLabel": "৳28,500", "release": "Oct 2024", "chipset": "Qualcomm Snapdragon 6 Gen 3", "battery": "5,000mAh; 30W wired + 15W wireless", "camera": "50MP OIS + 8MP ultrawide; 16MP selfie", "display": "6.78-inch FHD+ IPS LCD, 120Hz", "network": "5G; IP68", "score": 80, "category": "Strongly recommended", "why": "Durable IP68 body, capable midrange chip, OIS camera and wireless charging at a lower price.", "risk": "LCD rather than AMOLED; unofficial import and update/warranty should be checked.", "verdict": "Best durable value pick below ৳30k.", "url": "https://www.mobiledokan.com/mobile/motorola-moto-g75", "lowPriority": false}, {"id": "xiaomi-poco-x6-8-256", "model": "Xiaomi POCO X6 (8/256)", "name": "POCO X6", "brand": "POCO", "price": 27300, "priceLabel": "৳27,300", "release": "Jan 2024", "chipset": "Qualcomm Snapdragon 7s Gen 2", "battery": "5,100mAh; 67W", "camera": "64MP OIS + 8MP ultrawide + 2MP macro; 16MP selfie", "display": "6.67-inch 1.5K AMOLED, 120Hz", "network": "5G", "score": 79, "category": "Strongly recommended", "why": "Sharp high-refresh AMOLED, good midrange performance and fast charging for under ৳28k.", "risk": "2024 model; software support runway and unofficial warranty are concerns.", "verdict": "Good value if substantially cheaper than X6 Pro.", "url": "https://www.mobiledokan.com/mobile/xiaomi-poco-x6", "lowPriority": true}, {"id": "realme-14-pro-lite-8-256", "model": "Realme 14 Pro Lite (8/256)", "name": "realme 14 Pro Lite", "brand": "realme", "price": 33500, "priceLabel": "৳33,500", "release": "Mar 2025", "chipset": "Qualcomm Snapdragon 7s Gen 2", "battery": "5,200mAh; 45W", "camera": "50MP OIS + 8MP ultrawide; 32MP selfie", "display": "6.7-inch FHD+ AMOLED, 120Hz", "network": "5G", "score": 78, "category": "Strongly recommended", "why": "Balanced screen, main-camera OIS, ultrawide and adequate battery.", "risk": "Price is high beside Poco X6 Pro, Edge 50 Neo and Nord CE4; unofficial set.", "verdict": "Buy only if you prefer Realme design/camera tuning.", "url": "https://www.mobiledokan.com/mobile/realme-14-pro-lite-256gb", "lowPriority": false}, {"id": "motorola-moto-g100-pro-8-256-cn", "model": "Motorola Moto G100 Pro (8/256 CN)", "name": "Motorola Moto G100 Pro", "brand": "Motorola", "price": 31000, "priceLabel": "৳31,000", "release": "Jul 2025", "chipset": "MediaTek Dimensity 7300", "battery": "6,720mAh", "camera": "50MP OIS + 8MP ultrawide; 32MP selfie", "display": "6.7-inch 1.5K pOLED, 120Hz", "network": "5G; CN SKU", "score": 77, "category": "Conditional / good hardware", "why": "Strong screen/chip combination and large battery; attractive hardware on paper.", "risk": "China variant: confirm Google services, language/ROM, LTE/5G bands, notifications, OTA updates and warranty before paying.", "verdict": "Good hardware, but not a safe default recommendation.", "url": "https://www.mobiledokan.com/mobile/motorola-moto-g100-pro", "lowPriority": false}, {"id": "tecno-camon-40-pro-8-256-4g", "model": "Tecno Camon 40 Pro (8/256, 4G)", "name": "TECNO Camon 40 Pro", "brand": "TECNO", "price": 27999, "priceLabel": "৳27,999", "release": "Mar 2025", "chipset": "MediaTek Helio G100 Ultimate", "battery": "5,200mAh; 45W", "camera": "50MP main + 8MP ultrawide; 50MP selfie", "display": "6.78-inch FHD+ AMOLED, 120Hz", "network": "4G only (for listed variant)", "score": 76, "category": "Good, with caveats", "why": "Very good AMOLED/selfie setup for the price and listed official status.", "risk": "No 5G on the 4G variant; performance is midrange rather than gaming-class.", "verdict": "Good camera/display option if 4G is acceptable.", "url": "https://www.mobiledokan.com/mobile/tecno-camon-40-pro", "lowPriority": false}, {"id": "oppo-reno13-f-8-256-4g", "model": "OPPO Reno13 F (8/256, 4G)", "name": "OPPO Reno13 F", "brand": "OPPO", "price": 30990, "priceLabel": "৳30,990", "release": "Jan 2025", "chipset": "MediaTek Helio G100", "battery": "5,800mAh; 45W", "camera": "50MP + 8MP ultrawide + 2MP; 32MP selfie", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G; IP68/IP69 listed", "score": 75, "category": "Good, with caveats", "why": "Large battery, good display, OIS main camera and strong water/dust rating on listed spec page.", "risk": "Performance is modest for ৳31k; confirm whether seller is offering 4G or a different 5G variant.", "verdict": "Consider only if build/water resistance matter more than speed.", "url": "https://www.mobiledokan.com/mobile/oppo-reno13-f", "lowPriority": false}, {"id": "tecno-camon-40-8-256", "model": "Tecno Camon 40 (8/256)", "name": "TECNO Camon 40", "brand": "TECNO", "price": 23999, "priceLabel": "৳23,999", "release": "Mar 2025", "chipset": "MediaTek Helio G100 Ultimate", "battery": "5,200mAh", "camera": "50MP + 8MP ultrawide; 32MP selfie", "display": "6.78-inch FHD+ display; 120Hz (verify exact panel on box)", "network": "4G", "score": 74, "category": "Good, with caveats", "why": "Strong value around ৳24k, good selfie camera and large high-refresh display.", "risk": "4G-only and performance is adequate rather than powerful; check panel/variant at seller.", "verdict": "Best lower-budget camera/display choice from the list.", "url": "https://www.mobiledokan.com/mobile/tecno-camon-40-256gb", "lowPriority": false}, {"id": "xiaomi-redmi-note-13-pro-4g-8-256", "model": "Xiaomi Redmi Note 13 Pro 4G (8/256)", "name": "Xiaomi Redmi Note 13 Pro 4G", "brand": "Redmi", "price": 26500, "priceLabel": "৳26,500", "release": "Jan 2024", "chipset": "MediaTek Helio G99 Ultra", "battery": "5,000mAh; 67W", "camera": "200MP OIS + 8MP ultrawide + 2MP macro", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G", "score": 74, "category": "Good, with caveats", "why": "High-resolution OIS main camera, bright AMOLED and fast charging.", "risk": "4G-only and 2024 hardware; avoid paying close to newer 5G alternatives.", "verdict": "Good camera-centric 4G option if discounted.", "url": "https://www.mobiledokan.com/mobile/xiaomi-redmi-note-13-pro-4g", "lowPriority": false}, {"id": "xiaomi-redmi-note-14s-8-256", "model": "Xiaomi Redmi Note 14S (8/256)", "name": "Xiaomi Redmi Note 14S", "brand": "Redmi", "price": 26000, "priceLabel": "৳26,000", "release": "Mar 2025", "chipset": "MediaTek Helio G99 Ultra", "battery": "5,000mAh", "camera": "200MP + 8MP ultrawide + 2MP macro", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G", "score": 73, "category": "Good, with caveats", "why": "High-resolution main camera and good AMOLED screen.", "risk": "4G-only; chip is not especially strong at this price; unofficial warranty.", "verdict": "Camera/display first, not gaming or long-term performance.", "url": "https://www.mobiledokan.com/mobile/xiaomi-redmi-note-14s", "lowPriority": false}, {"id": "realme-narzo-70-pro-8-256", "model": "Realme Narzo 70 Pro (8/256)", "name": "realme Narzo 70 Pro", "brand": "realme", "price": 28990, "priceLabel": "৳28,990", "release": "Mar 2024", "chipset": "MediaTek Dimensity 7050", "battery": "5,000mAh; 67W", "camera": "50MP OIS + 8MP ultrawide + 2MP macro", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "5G", "score": 72, "category": "Good, with caveats", "why": "Decent 5G performance, AMOLED screen, OIS and fast charging.", "risk": "2024 model; at nearly ৳29k, newer or better-supported options are more attractive.", "verdict": "Only at a lower negotiated price.", "url": "https://www.mobiledokan.com/mobile/realme-narzo-70-pro-256gb", "lowPriority": false}, {"id": "samsung-galaxy-a16-5g-8-256", "model": "Samsung Galaxy A16 5G (8/256)", "name": "Samsung Galaxy A16 5G", "brand": "Samsung", "price": 29000, "priceLabel": "৳29,000–৳30,999", "release": "Oct 2024", "chipset": "Exynos 1330 (market variant may differ)", "battery": "5,000mAh; 25W", "camera": "50MP + 5MP ultrawide + 2MP macro", "display": "6.7-inch Super AMOLED; up to 90Hz", "network": "5G", "score": 71, "category": "Middle / depends on price", "why": "Long software-support promise and Super AMOLED display for everyday use.", "risk": "Performance and charging are modest for ~৳30k; 8/256 may not be the best-value variant.", "verdict": "Choose for software longevity only if price is competitive.", "url": "https://www.mobiledokan.com/mobile/samsung-galaxy-a16-5g-8gb-256gb", "lowPriority": false}, {"id": "xiaomi-redmi-note-14-8-256", "model": "Xiaomi Redmi Note 14 (8/256)", "name": "Xiaomi Redmi Note 14", "brand": "Redmi", "price": 23500, "priceLabel": "৳23,500–৳28,999", "release": "Jan 2025", "chipset": "MediaTek Helio G99-Ultra", "battery": "5,500mAh; 33W", "camera": "108MP + 2MP + 2MP; 20MP selfie", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G", "score": 70, "category": "Middle / depends on price", "why": "Good everyday screen and battery; attractive only at the lower listed price.", "risk": "Different price values appear on the page; 4G-only and not a performance phone.", "verdict": "Worth considering around ৳24–27k, not at a high markup.", "url": "https://www.mobiledokan.com/mobile/xiaomi-redmi-note-14-8gb-256gb", "lowPriority": false}, {"id": "realme-15t-8-256", "model": "Realme 15T (8/256)", "name": "realme 15T", "brand": "realme", "price": 32999, "priceLabel": "৳32,999", "release": "Sep 2025", "chipset": "MediaTek Dimensity 6400 Max", "battery": "7,000mAh; fast charging (check exact charger)", "camera": "50MP + 2MP; 50MP selfie", "display": "6.57-inch FHD+ AMOLED, 120Hz", "network": "5G; IP68/IP69 listed", "score": 70, "category": "Middle / depends on price", "why": "Excellent battery size, AMOLED display and high-resolution selfie camera.", "risk": "Chipset/performance is weak for the price; camera system is basic beyond the main sensor.", "verdict": "Buy for battery endurance, not gaming/value.", "url": "https://www.mobiledokan.com/mobile/realme-15t", "lowPriority": false}, {"id": "motorola-moto-g100s-8-256-cn", "model": "Motorola Moto G100S (8/256 CN)", "name": "Motorola Moto G100S", "brand": "Motorola", "price": 26000, "priceLabel": "৳26,000", "release": "Nov 2025", "chipset": "Qualcomm Snapdragon 6s Gen 4", "battery": "7,000mAh", "camera": "50MP + 8MP; 8MP selfie", "display": "6.72-inch FHD+ LCD, 120Hz (listed)", "network": "5G; CN SKU", "score": 69, "category": "Middle / depends on price", "why": "Large battery and newer midrange chip.", "risk": "LCD and weak selfie camera for the price; China ROM/bands/Google services and warranty need verification.", "verdict": "Only if battery life is the top priority and ROM is confirmed.", "url": "https://www.mobiledokan.com/mobile/motorola-moto-g100s", "lowPriority": false}, {"id": "honor-200-lite-8-256", "model": "Honor 200 Lite (8/256)", "name": "Honor 200 Lite", "brand": "HONOR", "price": 22000, "priceLabel": "৳22,000", "release": "Apr 2024", "chipset": "MediaTek Dimensity 6080", "battery": "4,500mAh; 35W", "camera": "108MP + 5MP ultrawide + 2MP macro; 50MP selfie", "display": "6.7-inch FHD+ AMOLED, 90Hz", "network": "5G", "score": 68, "category": "Middle / depends on price", "why": "Reasonable lower-cost AMOLED and selfie/camera package.", "risk": "2024 model, smaller battery and 90Hz display; software-support horizon is shorter.", "verdict": "Acceptable only if bought cheaply.", "url": "https://www.mobiledokan.com/mobile/honor-200-lite", "lowPriority": false}, {"id": "vivo-v50-lite-5g-8-256", "model": "Vivo V50 Lite 5G (8/256)", "name": "Vivo V50 Lite 5G", "brand": "vivo", "price": 31500, "priceLabel": "৳31,500", "release": "Mar 2025", "chipset": "MediaTek Dimensity 6300", "battery": "6,500mAh", "camera": "50MP + 8MP; 32MP selfie", "display": "6.77-inch FHD+ AMOLED, 120Hz (listed)", "network": "5G", "score": 67, "category": "Middle / depends on price", "why": "Large battery and big AMOLED display.", "risk": "Dimensity 6300 is entry-level 5G for a ৳31.5k phone; poor performance-per-taka at this price.", "verdict": "Skip unless price drops substantially.", "url": "https://www.mobiledokan.com/mobile/vivo-v50-lite-5g-256gb", "lowPriority": false}, {"id": "oppo-reno12-f-4g-8-256", "model": "OPPO Reno12 F 4G (8/256)", "name": "OPPO Reno12 F 4G", "brand": "OPPO", "price": 27990, "priceLabel": "৳27,990", "release": "Aug 2024", "chipset": "Qualcomm Snapdragon 685", "battery": "5,000mAh; 45W", "camera": "50MP + 8MP ultrawide + 2MP macro; 32MP selfie", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G", "score": 66, "category": "Middle / depends on price", "why": "Nice screen, selfie camera and charging for general daily use.", "risk": "Snapdragon 685 is entry-level and 4G-only; expensive beside stronger 5G rivals.", "verdict": "Not a good buy near ৳28k unless discounted.", "url": "https://www.mobiledokan.com/mobile/oppo-reno12-f-4g", "lowPriority": false}, {"id": "motorola-s50-neo-8-256-cn", "model": "Motorola S50 Neo (8/256 CN)", "name": "Motorola S50 Neo", "brand": "Motorola", "price": 26500, "priceLabel": "৳26,500", "release": "Jun 2024", "chipset": "Qualcomm Snapdragon 6s Gen 3", "battery": "5,000mAh; 30W", "camera": "50MP OIS + 8MP ultrawide; 32MP selfie", "display": "6.7-inch FHD+ pOLED, 120Hz", "network": "5G; CN SKU", "score": 65, "category": "Middle / depends on price", "why": "Good OLED screen and OIS main camera.", "risk": "Older chipset and China variant; check Google services, bands, OTA, warranty and repair support.", "verdict": "Only for informed import buyers at a discount.", "url": "https://www.mobiledokan.com/mobile/motorola-s50-neo", "lowPriority": false}, {"id": "meizu-note-22-4g-8-256", "model": "Meizu Note 22 4G (8/256)", "name": "Meizu Note 22 4G", "brand": "Meizu", "price": 21000, "priceLabel": "৳21,000", "release": "Mar–May 2025*", "chipset": "MediaTek Helio G99", "battery": "5,000mAh", "camera": "108MP + 8MP + 2MP; 32MP selfie", "display": "6.78-inch FHD+ display (panel type to verify)", "network": "4G", "score": 64, "category": "Middle / depends on price", "why": "Affordable storage and high-megapixel main camera on paper.", "risk": "Unclear local service/parts and software-support reliability; 4G-only and chipset is older.", "verdict": "Safer brands are preferable unless service support is confirmed.", "url": "https://www.mobiledokan.com/mobile/meizu-note-22-4g-256gb", "lowPriority": false}, {"id": "motorola-moto-g55-8-256-listed", "model": "Motorola Moto G55 (8/256 listed)", "name": "Motorola Moto G55", "brand": "Motorola", "price": 20000, "priceLabel": "৳20,000–৳27,000", "release": "Sep 2024", "chipset": "MediaTek Dimensity 7025", "battery": "5,000mAh; 30W", "camera": "50MP OIS + 8MP ultrawide; 16MP selfie", "display": "6.49-inch FHD+ IPS LCD, 120Hz", "network": "5G", "score": 63, "category": "Avoid / low value", "why": "OIS main camera and FHD+ 120Hz display.", "risk": "Price on page conflicts; at ৳27k, the overall package is weak versus Poco X6/Moto G75.", "verdict": "Avoid at ৳27k; reconsider only near ৳20k.", "url": "https://www.mobiledokan.com/mobile/motorola-moto-g55", "lowPriority": false}, {"id": "xiaomi-redmi-note-13-4g-8-256", "model": "Xiaomi Redmi Note 13 4G (8/256)", "name": "Xiaomi Redmi Note 13 4G", "brand": "Redmi", "price": 22999, "priceLabel": "৳22,999", "release": "Jan 2024", "chipset": "Qualcomm Snapdragon 685", "battery": "5,000mAh; 33W", "camera": "108MP + 8MP ultrawide + 2MP macro", "display": "6.67-inch FHD+ AMOLED, 120Hz", "network": "4G", "score": 62, "category": "Avoid / low value", "why": "AMOLED display and decent basic camera for everyday use.", "risk": "2024 entry-level 4G platform; limited performance headroom for long-term use.", "verdict": "Buy only if much cheaper than newer alternatives.", "url": "https://www.mobiledokan.com/mobile/xiaomi-redmi-note-13-4g-8gb-256gb", "lowPriority": false}, {"id": "vivo-y400-8-256", "model": "Vivo Y400 (8/256)", "name": "Vivo Y400", "brand": "vivo", "price": 27999, "priceLabel": "৳27,999", "release": "Aug 2025", "chipset": "Qualcomm Snapdragon 685", "battery": "6,000mAh", "camera": "50MP + 2MP; 8MP selfie", "display": "6.67-inch FHD+ display, 120Hz (verify panel variant)", "network": "4G", "score": 61, "category": "Avoid / low value", "why": "Large battery and an everyday display.", "risk": "4G-only Snapdragon 685 at almost ৳28k is poor performance value.", "verdict": "Avoid at this price; only consider after a major discount.", "url": "https://www.mobiledokan.com/mobile/vivo-y400-256gb", "lowPriority": false}, {"id": "realme-15x-8-256-india-variant", "model": "Realme 15x (8/256 India variant)", "name": "realme 15x", "brand": "realme", "price": 27990, "priceLabel": "৳27,990", "release": "Oct 2025", "chipset": "MediaTek Dimensity 6300", "battery": "7,000mAh", "camera": "50MP rear; 50MP selfie", "display": "6.8-inch HD+ IPS LCD (720p), 144Hz", "network": "5G", "score": 60, "category": "Avoid / low value", "why": "Very large battery and high refresh rate.", "risk": "720p/HD+ screen at ~৳28k is the main deal-breaker; imported India variant.", "verdict": "Avoid unless screen sharpness does not matter and price falls sharply.", "url": "https://www.mobiledokan.com/mobile/realme-15x-8gb-256gb", "lowPriority": false}, {"id": "tecno-pova-7-ultra", "model": "Tecno Pova 7 Ultra", "name": "TECNO Pova 7 Ultra", "brand": "TECNO", "price": 25000, "priceLabel": "৳25,000", "release": "Aug 2025", "chipset": "MediaTek Dimensity 8350 Ultimate", "battery": "6,000mAh", "camera": "108MP + 8MP", "display": "6.67-inch 1.5K AMOLED, high refresh rate (listed)", "network": "5G", "score": 59, "category": "Availability / import risk", "why": "Potentially excellent gaming/performance hardware if genuinely available at this price.", "risk": "Source page still labels it upcoming/expected; no dependable local stock/official price verified in this check.", "verdict": "Do not pay in advance; reconsider only after stock, warranty and exact SKU are confirmed.", "url": "https://www.mobiledokan.com/mobile/tecno-pova-7-ultra", "lowPriority": false}, {"id": "oppo-k12-8-256-cn", "model": "OPPO K12 (8/256 CN)", "name": "OPPO K12", "brand": "OPPO", "price": 32000, "priceLabel": "৳32,000", "release": "Apr 2024", "chipset": "Qualcomm Snapdragon 7 Gen 3", "battery": "5,500mAh; 100W", "camera": "50MP OIS + 8MP ultrawide; 16MP selfie", "display": "6.7-inch FHD+ AMOLED, 120Hz", "network": "5G; CN SKU", "score": 58, "category": "Availability / import risk", "why": "Strong chipset and fast charging on paper.", "risk": "Page lists expected price/status despite old release date; China ROM/bands/warranty risk.", "verdict": "Not a safe buy until local availability and ROM are verified.", "url": "https://www.mobiledokan.com/mobile/oppo-k12", "lowPriority": false}, {"id": "oppo-a6-max", "model": "OPPO A6 Max", "name": "OPPO A6 Max", "brand": "OPPO", "price": 30000, "priceLabel": "৳30,000", "release": "Aug 2025", "chipset": "Qualcomm Snapdragon 7 Gen 3", "battery": "7,000mAh; 80W", "camera": "50MP + 2MP; 32MP selfie", "display": "6.8-inch AMOLED, 120Hz", "network": "5G likely; verify exact SKU; IP68/IP69 listed", "score": 57, "category": "Availability / import risk", "why": "Attractive theoretical specs: strong chip, huge battery, AMOLED and fast charging.", "risk": "Source page still labels it upcoming/expected; local stock, software variant and warranty are unverified.", "verdict": "Wait for a confirmed local listing and hands-on review.", "url": "https://www.mobiledokan.com/mobile/oppo-a6-max", "lowPriority": false}, {"id": "motorola-moto-g87", "model": "Motorola Moto G87", "name": "Motorola Moto G87", "brand": "Motorola", "price": 30000, "priceLabel": "৳30,000", "release": "May 2026", "chipset": "MediaTek Dimensity 6400 (listed)", "battery": "5,200mAh", "camera": "200MP OIS + 8MP ultrawide; 32MP selfie (listed)", "display": "6.78-inch FHD+ AMOLED, 120Hz (listed)", "network": "5G status/variant to verify", "score": 55, "category": "Availability / import risk", "why": "Specs look reasonable on paper.", "risk": "Duplicate entry removed; source page still says upcoming/expected despite a past listed release date, so availability/specs may be stale.", "verdict": "Do not rank as a real buying option until a verifiable seller and reviews exist.", "url": "https://www.mobiledokan.com/mobile/motorola-moto-g87", "lowPriority": false}];
+const $ = id => document.getElementById(id);
+const lowSet = new Set(PHONES.filter(p=>p.lowPriority).map(p=>p.model));
+let compareIds = [];
+const esc = s => String(s ?? "—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parseMah = s => {const m=String(s||"").match(/(\d{4,5})\s*mAh/i);return m?+m[1]:0};
+const parseW = s => Math.max(0,...[...String(s||"").matchAll(/(\d{2,3})\s*W/gi)].map(m=>+m[1]));
+const mp = s => [...String(s||"").matchAll(/(\d{2,3})\s*MP/gi)].map(m=>+m[1]);
+const brands = [...new Set(PHONES.map(p=>p.brand))].sort((a,b)=>a.localeCompare(b));
+brands.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;$("brand").appendChild(o)});
+function fillPhoneSelect(id, includeNone=false){
+ const sel=$(id);sel.innerHTML=includeNone?'<option value="">None</option>':'';
+ PHONES.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;sel.appendChild(o)});
+}
+["compareA","compareB","compareC"].forEach(id=>fillPhoneSelect(id,id==="compareC"));
+function getPhone(id){return PHONES.find(p=>p.id===id)}
+function cameraScore(p){const c=p.camera.toLowerCase(),m=mp(p.camera);let s=43+Math.min(18,Math.max(0,(Math.max(0,...m)-12)/5));if(/ois/.test(c))s+=10;if(/telephoto|tele\b|3x|2x optical/.test(c))s+=24;if(/ultrawide/.test(c))s+=7;if(/selfie/.test(c))s+=3;return Math.min(100,s)}
+function batteryScore(p){return Math.min(100,Math.max(20,(parseMah(p.battery)-4000)/32+parseW(p.battery)*.13))}
+function performanceScore(p){const c=p.chipset.toLowerCase();const rules=[["dimensity 8350",96],["dimensity 8300",94],["snapdragon 7 gen 3",85],["dimensity 8200",87],["dimensity 7300",76],["snapdragon 7s gen 2",72],["dimensity 7050",70],["snapdragon 6 gen 3",66],["exynos 1380",66],["dimensity 6400",58],["dimensity 6300",57],["snapdragon 4 gen 2",53],["helio g100",52],["snapdragon 685",42]];return (rules.find(([k])=>c.includes(k))||["",58])[1]}
+function displayScore(p){const d=p.display.toLowerCase();let s=43;if(/amoled|poled/.test(d))s+=22;if(/1\.5k|1220|1440/.test(d))s+=18;if(/120\s*hz|144\s*hz/.test(d))s+=12;if(/ips|lcd/.test(d))s-=5;return Math.min(100,s)}
+function valueScore(p){return p.price?Math.max(20,Math.min(100,p.score+(32000-p.price)/500)):p.score}
+function scoreFor(p,g){if(g==="camera")return cameraScore(p);if(g==="battery")return batteryScore(p);if(g==="performance")return performanceScore(p);if(g==="display")return displayScore(p);if(g==="value")return valueScore(p);return p.score-(lowSet.has(p.model)?8:0)}
+const titles={overall:"Overall picks",camera:"Camera & portrait zoom",battery:"Battery champions",performance:"Performance & gaming",display:"Display picks",value:"Best value for money",low:"Low-priority phones"};
+function activeGoal(){return $("goal").value}
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1900)}
+function render(){
+ const g=activeGoal(),q=$("search").value.trim().toLowerCase(),b=$("brand").value,budget=$("budget").value,minB=+$("minBattery").value,df=$("displayFilter").value,nf=$("networkFilter").value;
+ let list=PHONES.filter(p=>{
+  const blob=[p.model,p.brand,p.chipset,p.display,p.camera,p.battery,p.network,p.why,p.risk,p.release,p.category,p.verdict].join(" ").toLowerCase();
+  if(q&&!blob.includes(q))return false;
+  if(b!=="all"&&p.brand!==b)return false;
+  if(budget!=="all"&&p.price&&p.price>+budget)return false;
+  if(minB&&parseMah(p.battery)<minB)return false;
+  if(df==="amoled"&&!/amoled/i.test(p.display))return false;
+  if(df==="poled"&&!/poled/i.test(p.display))return false;
+  if(df==="120hz"&&!/(120|144)\s*hz/i.test(p.display))return false;
+  if(df==="1.5k"&&!/(1\.5k|1220|1440)/i.test(p.display))return false;
+  if(nf==="5g"&&!/5g/i.test(p.model+" "+p.network))return false;
+  if(nf==="4g"&&!/4g/i.test(p.model+" "+p.network))return false;
+  if($("hideLow").checked&&lowSet.has(p.model))return false;
+  if($("onlyLow").checked&&!lowSet.has(p.model))return false;
+  if(g==="low"&&!lowSet.has(p.model))return false;
+  return true;
+ });
+ const sort=$("sort").value;
+ if(sort==="priceLow")list.sort((a,b)=>(a.price||999999)-(b.price||999999));
+ else if(sort==="priceHigh")list.sort((a,b)=>(b.price||0)-(a.price||0));
+ else if(sort==="newest")list.sort((a,b)=>dateNum(b.release)-dateNum(a.release));
+ else if(sort==="score")list.sort((a,b)=>b.score-a.score);
+ else list.sort((a,b)=>scoreFor(b,g)-scoreFor(a,g));
+ $("listTitle").textContent=titles[g]||titles.overall;
+ $("listSubtitle").textContent=g==="low"?"Red text only; card background stays unchanged.":"Select phones to compare full specs, or open Details for the complete data.";
+ $("count").textContent=PHONES.length+" models";
+ $("shown").textContent=list.length+" shown";
+ document.querySelectorAll(".seg").forEach(el=>el.classList.toggle("active",el.dataset.goal===g||(g==="low"&&el.dataset.goal==="low")));
+ if(!list.length){$("cards").innerHTML='<div class="glass empty">No phones match these filters. Try another brand or reset a filter.</div>';updateCompare();return}
+ $("cards").innerHTML=list.map((p,i)=>{
+  const low=lowSet.has(p.model),selected=compareIds.includes(p.id);
+  return `<article class="phonecard glass ${low?"low":""}">
+   <div class="cardtop"><span class="ranktag">#${i+1} · ${g==="low"?"LOW PRIORITY":g.toUpperCase()}</span><div class="scorebox"><div class="score">${Math.round(scoreFor(p,g))}<span>/100</span></div></div></div>
+   <h3 class="pname">${esc(p.name)}</h3>
+   <div class="pmeta"><span>${esc(p.brand)}</span><span>·</span><span>Release ${esc(p.release)}</span><span>·</span><a href="${esc(p.url)}" target="_blank" rel="noopener">Source ↗</a></div>
+   <div class="priceRow"><div class="price">${esc(p.priceLabel)}</div><div class="pricehint">BDT reference</div></div>
+   <div class="specs">
+    <div class="spec"><b>Chipset</b><span>${esc(p.chipset)}</span></div>
+    <div class="spec"><b>Battery / charge</b><span>${esc(p.battery)}</span></div>
+    <div class="spec"><b>Camera</b><span>${esc(p.camera)}</span></div>
+    <div class="spec"><b>Display</b><span>${esc(p.display)}</span></div>
+   </div>
+   <details class="details"><summary>Full specifications & notes</summary><div class="detailbody">
+    <div><strong>Network / durability</strong><br>${esc(p.network)}</div>
+    <div><strong>Why consider it</strong><br>${esc(p.why)}</div>
+    <div><strong>Main drawback</strong><br>${esc(p.risk)}</div>
+    <div><strong>Category</strong><br>${esc(p.category)}</div>
+    <div><strong>Verdict</strong><br>${esc(p.verdict)}</div>
+    <div><strong>Release date note</strong><br>${esc(p.release)} — first reported release market; can vary by region.</div>
+   </div></details>
+   <div class="cardactions">
+    <label class="comparecheck"><input type="checkbox" data-compare="${esc(p.id)}" ${selected?"checked":""}> Compare</label>
+    <button class="btn ${low?"danger":""}" data-low="${esc(p.id)}">${low?"Remove low priority":"Mark low priority"}</button>
+   </div>
+  </article>`;
+ }).join("");
+ $("cards").querySelectorAll("[data-compare]").forEach(el=>el.addEventListener("change",()=>{
+  const id=el.dataset.compare;
+  if(el.checked&&!compareIds.includes(id)){if(compareIds.length>=3){el.checked=false;toast("Compare up to 3 phones at a time.");return}compareIds.push(id)}
+  else compareIds=compareIds.filter(x=>x!==id);
+  updateCompare();render();
+ }));
+ $("cards").querySelectorAll("[data-low]").forEach(el=>el.addEventListener("click",()=>{
+  const p=getPhone(el.dataset.low);if(lowSet.has(p.model))lowSet.delete(p.model);else lowSet.add(p.model);
+  try{localStorage.setItem("phonematch-low-v2",JSON.stringify([...lowSet]))}catch(e){}
+  render();toast(lowSet.has(p.model)?"Marked low priority":"Removed from low priority");
+ }));
+ updateCompare();
+}
+function dateNum(s){const m=String(s).match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[–-]? ?(\d{4})/i);if(!m)return 0;const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};return +m[2]*100+(months[m[1].slice(0,3).toLowerCase()]||0)}
+function updateCompare(){
+ const names=compareIds.map(id=>getPhone(id)?.name).filter(Boolean);
+ $("compareStatus").textContent=names.length?`${names.length} phone${names.length>1?"s":""} selected`:"Phone-to-phone comparison";
+ $("compareNames").textContent=names.length?names.join(" · "):"Choose 2–3 phones to compare";
+ $("compareNow").disabled=names.length<2;$("compareNow").style.opacity=names.length<2?".55":"1";
+ if(names.length>=2){
+  $("compareA").value=compareIds[0];$("compareB").value=compareIds[1];$("compareC").value=compareIds[2]||"";
+ }
+ renderCompareTable();
+}
+function renderCompareTable(){
+ const ids=[$("compareA").value,$("compareB").value,$("compareC").value].filter(Boolean);
+ const uniq=[...new Set(ids)].map(getPhone).filter(Boolean);
+ if(uniq.length<2){$("compareTable").innerHTML='<div class="empty">Choose at least two different phones above.</div>';return}
+ const fields=[["Price",p=>p.priceLabel],["Brand",p=>p.brand],["Release date",p=>p.release],["Overall score",p=>p.score+"/100"],["Chipset",p=>p.chipset],["Battery / charging",p=>p.battery],["Camera (rear / selfie)",p=>p.camera],["Display",p=>p.display],["Network / durability",p=>p.network],["Strengths",p=>p.why],["Main drawback",p=>p.risk],["Category",p=>p.category],["Verdict",p=>p.verdict],["Source",p=>p.url]];
+ $("compareTable").innerHTML='<div class="comparetablewrap"><table class="comparetable"><thead><tr><th>Specification</th>'+uniq.map(p=>'<th>'+esc(p.name)+'</th>').join("")+'</tr></thead><tbody>'+fields.map(([label,fn])=>'<tr><td>'+esc(label)+'</td>'+uniq.map(p=>'<td>'+ (label==="Source"?'<a target="_blank" rel="noopener" href="'+esc(fn(p))+'">Open source ↗</a>':esc(fn(p)))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function openCompare(){
+ $("compareOverlay").classList.add("open");
+ if(compareIds.length>=2){$("compareA").value=compareIds[0];$("compareB").value=compareIds[1];$("compareC").value=compareIds[2]||""}
+ renderCompareTable();
+}
+function setGoal(g){if(g==="low"){$("onlyLow").checked=true;$("hideLow").checked=false;$("goal").value="overall"}else{$("goal").value=g;$("onlyLow").checked=false}render()}
+document.querySelectorAll(".seg").forEach(el=>el.addEventListener("click",()=>setGoal(el.dataset.goal)));
+["search","brand","goal","budget","minBattery","displayFilter","networkFilter","sort","hideLow","onlyLow"].forEach(id=>$(id).addEventListener("input",()=>{
+ if(id==="onlyLow"&&$("onlyLow").checked)$("hideLow").checked=false;
+ if(id==="hideLow"&&$("hideLow").checked)$("onlyLow").checked=false;
+ if(id==="goal")$("onlyLow").checked=false;
+ render();
+}));
+$("resetFilters").addEventListener("click",()=>{
+ $("search").value="";$("brand").value="all";$("goal").value="overall";$("budget").value="all";$("minBattery").value="0";$("displayFilter").value="all";$("networkFilter").value="all";$("sort").value="recommended";$("hideLow").checked=false;$("onlyLow").checked=false;render();
+});
+$("jumpFilters").addEventListener("click",()=>$("filterSection").scrollIntoView({behavior:"smooth",block:"start"}));
+$("openCompareTop").addEventListener("click",openCompare);
+$("compareNow").addEventListener("click",openCompare);
+$("clearCompare").addEventListener("click",()=>{compareIds=[];updateCompare();render()});
+$("closeCompare").addEventListener("click",()=>$("compareOverlay").classList.remove("open"));
+$("compareOverlay").addEventListener("click",e=>{if(e.target===$("compareOverlay"))$("compareOverlay").classList.remove("open")});
+["compareA","compareB","compareC"].forEach(id=>$(id).addEventListener("change",()=>{
+ const values=[$("compareA").value,$("compareB").value,$("compareC").value].filter(Boolean);
+ compareIds=[...new Set(values)].slice(0,3);
+ renderCompareTable();updateCompare();
+}));
+try{const saved=JSON.parse(localStorage.getItem("phonematch-low-v2")||"null");if(Array.isArray(saved)){lowSet.clear();saved.forEach(x=>lowSet.add(x))}}catch(e){}
+render();
+</script>
+</body>
+</html>
