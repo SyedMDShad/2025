@@ -25,20 +25,18 @@
       if (m) asOf = m[1].trim();
       var d = body.match(/বিল\s*([\d,]+\.\d{2})\s*টাকা/);
       var rows = document.querySelectorAll('table tbody tr');
-      var last = null;
+      var rch = [];
       for (var j = 0; j < rows.length; j++) {
         var c = rows[j].querySelectorAll('td');
         if (c.length >= 14) {
-          last = {
-            paidDebt: c[7].innerText.trim(),
-            amount: c[10].innerText.trim(),
-            units: c[11].innerText.trim(),
-            date: c[13].innerText.trim()
-          };
-          break;
+          var t = function (n) { return c[n].innerText.trim(); };
+          rch.push({
+            rent: t(3), demand: t(4), pfc: t(5), vat: t(6), debt: t(7), rebate: t(8),
+            energy: t(9), amount: t(10), units: t(11), medium: t(12), date: t(13)
+          });
         }
       }
-      out = { state: 'result', balance: bal, asOf: asOf, dues: d ? d[1] : '', last: last };
+      out = { state: 'result', balance: bal, asOf: asOf, dues: d ? d[1] : '', recharges: rch };
     } else if (document.getElementById('cust_no')) {
       out.state = 'form';
     }
