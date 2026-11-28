@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
+def syncToken = (System.getenv('NESCO_SYNC_TOKEN') ?: '').trim()
+
 android {
     namespace 'bd.nesco.balance'
     compileSdk 34
@@ -12,6 +14,11 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0'
+        buildConfigField 'String', 'SYNC_TOKEN', '"' + syncToken + '"'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

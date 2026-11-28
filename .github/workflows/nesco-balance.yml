@@ -29,6 +29,8 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
+        env:
+          NESCO_SYNC_TOKEN: ${{ secrets.NESCO_SYNC_TOKEN }}
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK
