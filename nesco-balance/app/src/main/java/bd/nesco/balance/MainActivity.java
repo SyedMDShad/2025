@@ -390,6 +390,13 @@ public class MainActivity extends Activity {
         }
         h.addView(bv);
         if (st.status != OK) return;
+        if (!st.rcs.isEmpty() && st.asOfDate != null && st.rcs.get(0).time > st.asOfDate.getTime()) {
+            TextView nr = text(10.5f, YELLOW, true);
+            nr.setGravity(Gravity.CENTER);
+            nr.setText("আজ রিচার্জ হয়েছে, ব্যালেন্সে পরে যোগ হবে");
+            nr.setPadding(0, dp(2), 0, 0);
+            h.addView(nr);
+        }
 
         // month
         LinearLayout b1 = box(col, 1, "মাসের হিসাব");
