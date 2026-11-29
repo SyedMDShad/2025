@@ -1,0 +1,42 @@
+name: Build APK
+on:
+  push:
+    branches: [netpulse]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build release APK
+        shell: bash
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Publish release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk NetPulse.apk
+          gh release create "v1.0.${{ github.run_number }}" NetPulse.apk web/index.html pc-agent/netpulse_pc.py \
+            --title "NetPulse 1.0.${{ github.run_number }}" \
+            --notes "Install NetPulse.apk on Android. Open web/index.html on PC for the dashboard." --latest
+      - name: Save failure log to build-log branch
+        if: failure()
+        shell: bash
+        run: |
+          mkdir /tmp/bl
+          grep -E "^e: |error:|FAILED|What went wrong|Caused by|Execution failed" -A4 build.log | head -300 > /tmp/bl/errors.txt || true
+          tail -150 build.log > /tmp/bl/tail.txt
+          cd /tmp/bl && git init -q -b build-log && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm "build log ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-log

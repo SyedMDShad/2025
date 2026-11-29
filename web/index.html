@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#16181d;--mut:#6b7280;--m:#ff7043;--w:#42a5f5;--pri:#1e88e5}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--card:#1e1e1e;--fg:#eee;--mut:#a0a0a0}}
+body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
+h1{font-size:20px;margin:6px 0}
+button,input,select{font:inherit;padding:7px 12px;border-radius:9px;border:1px solid #8884;background:var(--card);color:var(--fg)}
+button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.big{font-size:30px;font-weight:700}
+.mut{color:var(--mut);font-size:13px}
+.m{color:var(--m)}.w{color:var(--w)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid #8883;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:190px}
+</style>
+</head>
+<body>
+<main>
+<h1>NetPulse Dashboard</h1>
+<div class="card" id="cfg">
+  <div class="row">
+    <input id="repo" placeholder="owner/private-repo" size="26">
+    <input id="tok" type="password" placeholder="fine-grained token (Contents: read)" size="30">
+    <button id="load">Load</button>
+  </div>
+  <div class="mut">Token stays in this browser only (localStorage). Data is read straight from your private GitHub repo.</div>
+  <div class="mut" id="msg"></div>
+</div>
+<div id="app" hidden>
+  <div class="card row" id="devs"></div>
+  <div class="card"><div class="mut">Today</div><div class="big" id="today">0</div><div class="row sp"><span class="m" id="tm"></span><span class="w" id="tw"></span></div></div>
+  <div class="card row" id="modes"></div>
+  <div class="card">
+    <div class="row sp"><button id="prev">◀</button><b id="ttl"></b><button id="next">▶</button></div>
+    <svg id="chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg>
+    <div class="row sp"><span class="m" id="sm"></span><span class="w" id="sw"></span><b id="st"></b></div>
+    <div class="mut" id="life"></div>
+  </div>
+  <div class="card"><table id="tbl"></table></div>
+  <div class="card"><button id="csv">Download CSV</button></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let devices={}, dev='ALL', mode=0, anchor=new Date();
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+$('repo').value=localStorage.np_repo||''; $('tok').value=localStorage.np_tok||'';
+function fmt(b){if(b<1024)return b+' B';const u=['KB','MB','GB','TB'];let v=b,i=-1;while(v>=1024&&i<3){v/=1024;i++}return v.toFixed(v>=100?0:v>=10?1:2)+' '+u[i]}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function gh(path){const r=await fetch('https://api.github.com/repos/'+$('repo').value.trim()+'/contents/'+path,{headers:{Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(path+' → '+r.status);return r.json()}
+async function loadAll(){
+  $('msg').textContent='Loading…';
+  localStorage.np_repo=$('repo').value.trim(); localStorage.np_tok=$('tok').value.trim();
+  try{
+    const list=await gh('data'); devices={};
+    for(const f of list){ if(!f.name.endsWith('.json'))continue;
+      const j=await gh('data/'+f.name); const o=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
+      devices[o.device||f.name]={kind:o.kind,daily:o.daily||{}}; }
+    $('msg').textContent='Loaded '+Object.keys(devices).length+' device(s)'; $('app').hidden=false; render();
+  }catch(e){$('msg').textContent='Error: '+e.message}
+}
+function rows(){const map={};for(const [n,d] of Object.entries(devices)){if(dev!=='ALL'&&dev!==n)continue;for(const [day,v] of Object.entries(d.daily)){const x=map[day]||(map[day]=[0,0]);x[0]+=v[0];x[1]+=v[1]}}return map}
+function buckets(map){
+  const out=[];const y=anchor.getFullYear();
+  if(mode===0){const mo=anchor.getMonth();const n=new Date(y,mo+1,0).getDate();for(let d=1;d<=n;d++){const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const v=map[k]||[0,0];out.push({l:''+d,k,m:v[0],w:v[1]})}}
+  else if(mode===1){let s=new Date(y,0,1);while(s.getDay()!==6)s.setDate(s.getDate()-1);let n=1;while(s.getFullYear()<=y){let m=0,w=0;for(let i=0;i<7;i++){const d=new Date(s);d.setDate(d.getDate()+i);if(d.getFullYear()===y){const v=map[iso(d)];if(v){m+=v[0];w+=v[1]}}}out.push({l:''+n,k:'W'+n+' from '+iso(s),m,w});s.setDate(s.getDate()+7);n++}}
+  else if(mode===2){for(let mo=0;mo<12;mo++){const p=y+'-'+String(mo+1).padStart(2,'0');let m=0,w=0;for(const k in map)if(k.startsWith(p)){m+=map[k][0];w+=map[k][1]}out.push({l:MN[mo],k:p,m,w})}}
+  else{const ys=Object.keys(map).map(k=>+k.slice(0,4));const lo=Math.min(new Date().getFullYear(),...ys),hi=Math.max(new Date().getFullYear(),...ys);for(let yy=lo;yy<=hi;yy++){let m=0,w=0;for(const k in map)if(k.startsWith(yy+'-')){m+=map[k][0];w+=map[k][1]}out.push({l:''+yy,k:''+yy,m,w})}}
+  return out}
+function render(){
+  const map=rows();
+  $('devs').innerHTML='';for(const n of ['ALL',...Object.keys(devices)]){const b=document.createElement('button');b.textContent=n;if(n===dev)b.className='on';b.onclick=()=>{dev=n;render()};$('devs').append(b)}
+  $('modes').innerHTML='';['Daily','Weekly','Monthly','Yearly'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;if(i===mode)b.className='on';b.onclick=()=>{mode=i;render()};$('modes').append(b)});
+  const t=map[iso(new Date())]||[0,0];$('today').textContent=fmt(t[0]+t[1]);$('tm').textContent='Mobile '+fmt(t[0]);$('tw').textContent='Wi-Fi/LAN '+fmt(t[1]);
+  const b=buckets(map);$('ttl').textContent=mode===0?MN[anchor.getMonth()]+' '+anchor.getFullYear():mode===3?'All time':''+anchor.getFullYear();
+  const mx=Math.max(1,...b.map(x=>x.m+x.w));let s='';const sl=600/b.length,bw=sl*.68;
+  b.forEach((x,i)=>{const hx=i*sl+(sl-bw)/2,hw=165*x.w/mx,hm=165*x.m/mx;s+=`<rect x="${hx}" y="${175-hw}" width="${bw}" height="${hw}" fill="#42a5f5"/><rect x="${hx}" y="${175-hw-hm}" width="${bw}" height="${hm}" fill="#ff7043"/>`;if(i%(b.length>24?5:b.length>12?2:1)===0)s+=`<text x="${hx+bw/2}" y="188" font-size="9" text-anchor="middle" fill="#888">${x.l}</text>`});
+  $('chart').innerHTML=s;
+  const sm=b.reduce((a,x)=>a+x.m,0),sw=b.reduce((a,x)=>a+x.w,0);$('sm').textContent='Mobile '+fmt(sm);$('sw').textContent='Wi-Fi/LAN '+fmt(sw);$('st').textContent='Total '+fmt(sm+sw);
+  const all=Object.values(map).reduce((a,v)=>a+v[0]+v[1],0);const first=Object.keys(map).sort()[0]||'-';$('life').textContent='Lifetime '+fmt(all)+' · since '+first;
+  $('tbl').innerHTML='<tr><th></th><th class="m">Mobile</th><th class="w">Wi-Fi/LAN</th><th>Total</th></tr>'+b.filter(x=>x.m+x.w>0).reverse().map(x=>`<tr><td>${x.k}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td><b>${fmt(x.m+x.w)}</b></td></tr>`).join('');
+}
+$('prev').onclick=()=>{mode===0?anchor.setMonth(anchor.getMonth()-1):anchor.setFullYear(anchor.getFullYear()-1);render()};
+$('next').onclick=()=>{mode===0?anchor.setMonth(anchor.getMonth()+1):anchor.setFullYear(anchor.getFullYear()+1);render()};
+$('load').onclick=loadAll;
+$('csv').onclick=()=>{const m=rows();let t='day,mobile_bytes,wifi_or_lan_bytes,total\n';Object.keys(m).sort().forEach(k=>t+=`${k},${m[k][0]},${m[k][1]},${m[k][0]+m[k][1]}\n`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='netpulse.csv';a.click()};
+if($('repo').value&&$('tok').value)loadAll();
+</script>
+</body>
+</html>
