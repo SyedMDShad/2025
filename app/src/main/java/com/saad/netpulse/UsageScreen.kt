@@ -146,10 +146,13 @@ fun UsageScreen() {
     var dayDialog by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        var lastFull = 0L
         while (true) {
+            val full = System.currentTimeMillis() - lastFull > 300_000L
+            if (full) lastFull = System.currentTimeMillis()
             val res = withContext(Dispatchers.IO) {
                 try { Traffic.tick(ctx) } catch (t: Throwable) { }
-                try { Collector.collect(ctx, 45) } catch (t: Throwable) { }
+                try { Collector.collect(ctx, if (full) 45 else 1) } catch (t: Throwable) { }
                 val db = Db.get(ctx)
                 val devs = db.devices()
                 Triple(db.daily(), devs, devs.associate { it.name to db.remoteDaily(it.name) })
@@ -257,6 +260,7 @@ fun UsageScreen() {
             TRow(title, fmtBytes(b.m), fmtBytes(b.w), fmtBytes(b.total), shade = i % 2 == 0,
                 mod = Modifier.clickable(enabled = mode == 0 && scope == "phone") { dayDialog = b.key })
         }
+        item { DevFooter() }
     }
 
     dayDialog?.let { day ->

@@ -21,7 +21,7 @@ data class Bk(val label: String, val m: Long, val w: Long, val key: String = "")
 }
 
 @Composable
-fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier, fmt: (Long) -> String = { fmtBytes(it) }) {
+fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier, fmt: (Long) -> String = { fmtBytes(it) }, small: ((Long) -> String)? = { fmtShort(it) }) {
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current.density
     Box(modifier.fillMaxWidth().height(170.dp)) {
@@ -50,6 +50,31 @@ fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier, fmt: (Long) -> St
                 drawRect(WifiColor, Offset(x, bottom - wh), Size(bw, wh))
                 drawRect(MobileColor, Offset(x, bottom - wh - mh), Size(bw, mh))
                 if (i % step == 0) drawContext.canvas.nativeCanvas.drawText(b.label, x + bw / 2f, size.height - 3f * density, paint)
+                if (small != null) {
+                    val inner = android.graphics.Paint(paint).apply {
+                        textSize = 9f * density
+                        color = android.graphics.Color.WHITE
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        isFakeBoldText = true
+                    }
+                    val nc = drawContext.canvas.nativeCanvas
+                    fun seg(v: Long, segH: Float, segBottom: Float) {
+                        if (v <= 0L) return
+                        val t = small(v)
+                        val tw = inner.measureText(t)
+                        val cx = x + bw / 2f
+                        if (data.size <= 12 && tw <= bw - 2f && segH >= 12f * density) {
+                            nc.drawText(t, cx, segBottom - segH / 2f + inner.textSize / 3f, inner)
+                        } else if (data.size > 12 && tw <= segH - 4f * density && bw >= 10f * density) {
+                            nc.save()
+                            nc.rotate(-90f, cx, segBottom - segH / 2f)
+                            nc.drawText(t, cx, segBottom - segH / 2f + inner.textSize / 3f, inner)
+                            nc.restore()
+                        }
+                    }
+                    seg(b.w, wh, bottom)
+                    seg(b.m, mh, bottom - wh)
+                }
             }
             paint.textAlign = android.graphics.Paint.Align.LEFT
             drawContext.canvas.nativeCanvas.drawText(fmt(maxV.toLong()), 2f, top - 3f * density, paint)

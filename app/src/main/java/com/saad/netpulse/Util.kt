@@ -33,7 +33,9 @@ object UiState {
     var theme by mutableStateOf("system")
     var accent by mutableIntStateOf(0)
     var bn by mutableStateOf(false)
+    var style by mutableStateOf("glass")
     fun load(c: Context) {
+        style = Prefs.s(c, "style", "glass")
         theme = Prefs.s(c, "theme", "system")
         accent = Prefs.i(c, "accent", 0)
         bn = Prefs.s(c, "lang", "en") == "bn"
@@ -54,9 +56,23 @@ fun fmtBytes(b: Long): String {
     return String.format(Locale.US, f, v, u[i])
 }
 
-/** Speed parts for a rate in bytes/second. Only two modes: "kbs" (KB/s) and "mbps" (Mbps). */
-fun speedParts(bytesPerSec: Double, mbps: Boolean): Pair<String, String> {
-    return if (mbps) {
+/** Short size for chart labels, e.g. "53G", "820M". */
+fun fmtShort(b: Long): String {
+    val g = b / 1073741824.0
+    val m = b / 1048576.0
+    return when {
+        g >= 100 -> String.format(Locale.US, "%.0fG", g)
+        g >= 1 -> String.format(Locale.US, "%.1fG", g).replace(".0G", "G")
+        m >= 1 -> String.format(Locale.US, "%.0fM", m)
+        b >= 1024 -> String.format(Locale.US, "%.0fK", b / 1024.0)
+        else -> "0"
+    }
+}
+
+/** Speed parts for a rate in bytes/second. mode: "kbs", "mbps" or "auto" (KB/s below ~1 MB/s, then Mbps). */
+fun speedParts(bytesPerSec: Double, mode: String): Pair<String, String> {
+    val useMbps = mode == "mbps" || (mode == "auto" && bytesPerSec >= 1_000_000.0)
+    return if (useMbps) {
         val v = bytesPerSec * 8 / 1_000_000.0
         (if (v >= 10) String.format(Locale.US, "%.0f", v) else String.format(Locale.US, "%.1f", v)) to "Mbps"
     } else {
@@ -64,10 +80,18 @@ fun speedParts(bytesPerSec: Double, mbps: Boolean): Pair<String, String> {
     }
 }
 
-fun fmtSpeed(bytesPerSec: Double, mbps: Boolean): String {
-    val (n, u) = speedParts(bytesPerSec, mbps)
+fun fmtSpeed(bytesPerSec: Double, mode: String): String {
+    val (n, u) = speedParts(bytesPerSec, mode)
     return "$n $u"
 }
+
+/** Speed test result: Kbps below 1 Mbps, else Mbps. */
+fun fmtMbps(mbps: Double): String =
+    if (mbps < 1.0) String.format(Locale.US, "%.0f Kbps", mbps * 1000)
+    else if (mbps >= 100) String.format(Locale.US, "%.0f Mbps", mbps)
+    else String.format(Locale.US, "%.1f Mbps", mbps)
+
+fun fmtMBs(mbps: Double): String = String.format(Locale.US, "%.2f MB/s", mbps / 8.0)
 
 fun fmtDur(ms: Long): String {
     val s = ms / 1000

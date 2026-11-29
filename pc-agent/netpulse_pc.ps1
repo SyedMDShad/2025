@@ -1,3 +1,4 @@
+# Developed by Syed MD Shad | Shad.Linux@Gmail.Com | +8801756684429
 # NetPulse PC agent for Windows (no Python needed).
 #   powershell -ExecutionPolicy Bypass -File netpulse_pc.ps1 setup     # paste GitHub token once
 #   powershell -ExecutionPolicy Bypass -File netpulse_pc.ps1 install   # auto-start at every login

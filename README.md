@@ -19,3 +19,7 @@ Download `NetPulse.apk` from the latest Release.
 3. Web: open `index.html`, paste the same token.
 
 The APK is signed with the keystore in this repo (personal-use signing so updates install over each other).
+
+
+---
+Developed by Syed MD Shad · Shad.Linux@Gmail.Com · +8801756684429

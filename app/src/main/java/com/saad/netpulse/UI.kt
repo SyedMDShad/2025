@@ -1,6 +1,9 @@
 package com.saad.netpulse
 
 import android.Manifest
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -36,11 +39,42 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun NCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val dark = isDarkNow()
+    val style = UiState.style
+    val shape = when (style) {
+        "glass" -> RoundedCornerShape(24.dp)
+        "flat" -> RoundedCornerShape(6.dp)
+        else -> RoundedCornerShape(12.dp)
+    }
+    val container = when (style) {
+        "glass" -> if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.62f)
+        "flat" -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
     Card(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = if (style == "glass") BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.18f else 0.9f))
+        else if (style == "flat") BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)) else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (style == "classic") 1.dp else 0.dp)
     ) {
         Column(Modifier.padding(14.dp), content = content)
+    }
+}
+
+@Composable
+fun DevFooter() {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text("Developed by Syed MD Shad", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c)
+        Text("Shad.Linux@Gmail.Com", fontSize = 12.sp, color = c, modifier = Modifier.clickable {
+            try { ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:Shad.Linux@Gmail.Com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (t: Throwable) { }
+        })
+        Text("+8801756684429", fontSize = 12.sp, color = c, modifier = Modifier.clickable {
+            try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+8801756684429")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (t: Throwable) { }
+        })
     }
 }
 

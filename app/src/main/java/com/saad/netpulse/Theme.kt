@@ -10,6 +10,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 
 val accents = listOf(
     Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFE53935),
@@ -54,4 +61,29 @@ fun NetPulseTheme(content: @Composable () -> Unit) {
         }
     }
     MaterialTheme(colorScheme = scheme, content = content)
+}
+
+@Composable
+fun isDarkNow(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+@Composable
+fun AppBackground(content: @Composable () -> Unit) {
+    val dark = isDarkNow()
+    val a = MaterialTheme.colorScheme.primary
+    if (UiState.style == "glass") {
+        val amoled = UiState.theme == "amoled"
+        val cols = when {
+            dark && amoled -> listOf(Color(0xFF000000), Color(0xFF0B0616))
+            dark -> listOf(Color(0xFF0A0F1E), Color(0xFF170E2A))
+            else -> listOf(Color(0xFFE3EEFF), Color(0xFFF4E8FF))
+        }
+        Box(
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(cols))
+                .background(Brush.radialGradient(listOf(a.copy(alpha = if (dark) 0.30f else 0.22f), Color.Transparent), center = Offset(150f, 250f), radius = 1000f))
+                .background(Brush.radialGradient(listOf(Color(0xFFE040FB).copy(alpha = if (dark) 0.16f else 0.12f), Color.Transparent), center = Offset(1000f, 1700f), radius = 1100f))
+        ) { content() }
+    } else {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+    }
 }

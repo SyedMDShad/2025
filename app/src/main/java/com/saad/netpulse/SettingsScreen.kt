@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -104,7 +108,7 @@ fun SettingsScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
-    var units by remember { mutableStateOf(Prefs.s(ctx, "units", "kbs")) }
+    var units by remember { mutableStateOf(Prefs.s(ctx, "units", "auto")) }
     var tap by remember { mutableStateOf(Prefs.s(ctx, "tap", "app")) }
     var packStart by remember { mutableStateOf(Prefs.s(ctx, "packStart", "")) }
 
@@ -135,11 +139,18 @@ fun SettingsScreen() {
         item {
             NCard {
                 Title(L.t("Appearance", "চেহারা"))
+                Text(L.t("Style", "স্টাইল"), fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
+                ChipRow(
+                    listOf("glass" to "Glass (iOS)", "classic" to "Classic", "flat" to "Flat"),
+                    UiState.style
+                ) { UiState.style = it; Prefs.put(ctx, "style", it) }
+                Text(L.t("Theme", "থিম"), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                 ChipRow(
                     listOf("system" to "System", "light" to "Light", "dark" to "Dark", "amoled" to "AMOLED"),
                     UiState.theme
                 ) { UiState.theme = it; Prefs.put(ctx, "theme", it) }
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(L.t("Accent colour", "অ্যাকসেন্ট রং"), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     accents.forEachIndexed { i, c ->
                         Box(Modifier.size(34.dp).clip(CircleShape).background(c).clickable { UiState.accent = i; Prefs.put(ctx, "accent", i) })
                     }
@@ -159,7 +170,7 @@ fun SettingsScreen() {
                 SwitchRow(L.t("Speed in status bar icon", "স্ট্যাটাস বার আইকনে স্পিড"), "", "iconSpeed", true)
                 SwitchRow(L.t("Hide on lock screen", "লক স্ক্রিনে লুকান"), "", "hideLock", false)
                 Text(L.t("Speed unit", "স্পিড ইউনিট"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                ChipRow(listOf("kbs" to "KB/s", "mbps" to "Mbps"), units) { units = it; Prefs.put(ctx, "units", it) }
+                ChipRow(listOf("auto" to "Auto", "kbs" to "KB/s", "mbps" to "Mbps"), units) { units = it; Prefs.put(ctx, "units", it) }
                 Text(L.t("Notification tap opens", "নোটিফিকেশনে ট্যাপ করলে খুলবে"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                 ChipRow(listOf("app" to L.t("Usage", "ব্যবহার"), "network" to L.t("Network", "নেটওয়ার্ক")), tap) { tap = it; Prefs.put(ctx, "tap", it) }
             }
@@ -183,12 +194,13 @@ fun SettingsScreen() {
                 }
             }
         }
+        item { BlockCard() }
         item {
             NCard {
                 Title(L.t("Network", "নেটওয়ার্ক"))
                 Text(
-                    L.t("Tower distance: get a free key at opencellid.org (sign up > API token) and paste it here.",
-                        "টাওয়ারের দূরত্বের জন্য opencellid.org থেকে বিনামূল্যের key (sign up > API token) নিয়ে এখানে দিন।"),
+                    L.t("Tower distance works automatically. Optional: a free OpenCellID key (opencellid.org) adds exact tower positions.",
+                        "টাওয়ারের দূরত্ব নিজে নিজেই হয়। ঐচ্ছিক: opencellid.org-এর বিনামূল্যের key দিলে টাওয়ারের সঠিক অবস্থান পাওয়া যায়।"),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 PrefText("OpenCellID API key", "ocidKey")
@@ -239,11 +251,58 @@ fun SettingsScreen() {
             NCard {
                 Title("NetPulse $ver")
                 Text(
-                    L.t("All settings are free. History is kept forever in a local database and, with sync, in your private repo. Planned: band lock via Shizuku, per-app alerts, widgets.",
-                        "সব সেটিংস ফ্রি। ইতিহাস ফোনের ডেটাবেসে চিরকাল থাকে, সিঙ্ক চালু থাকলে আপনার private repo-তেও। আসছে: Shizuku দিয়ে band lock, অ্যাপ-ভিত্তিক অ্যালার্ট, স্পিডটেস্ট হিস্ট্রি, উইজেট।"),
+                    L.t("All settings are free. History is kept forever on the phone, in Download/NetPulse (auto backup) and, with sync, in your private repo.",
+                        "সব সেটিংস ফ্রি। ইতিহাস ফোনে চিরকাল থাকে, Download/NetPulse-এ অটো ব্যাকআপ হয়, আর সিঙ্ক চালু থাকলে আপনার private repo-তেও।"),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(8.dp))
+                Text("Developed by Syed MD Shad", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("Shad.Linux@Gmail.Com", fontSize = 13.sp)
+                Text("+8801756684429", fontSize = 13.sp)
             }
         }
+        item { DevFooter() }
+    }
+}
+
+@Composable
+fun BlockCard() {
+    val ctx = LocalContext.current
+    var tick by remember { mutableStateOf(0) }
+    var msg by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(2000); tick++ } }
+    val running = remember(tick) { Blocker.running() }
+    val granted = remember(tick) { Blocker.granted() }
+    val blocked = remember(tick, msg) { Prefs.b(ctx, "blockedByUs", false) }
+    NCard {
+        Title(L.t("Auto block mobile data", "মোবাইল ডেটা অটো ব্লক"))
+        Text(
+            L.t("Set a GB limit. When the SIM pack usage reaches it, NetPulse turns mobile data off by itself (and back on when usage is below the limit). It counts from the pack start date above, else from the 1st of the month. Android only allows this through Shizuku.",
+                "একটা GB লিমিট দিন। SIM প্যাকের ব্যবহার সেই লিমিটে পৌঁছালে NetPulse নিজে মোবাইল ডেটা বন্ধ করবে (লিমিটের নিচে নামলে আবার চালু)। গোনা শুরু উপরের প্যাক শুরুর তারিখ থেকে, না থাকলে মাসের ১ তারিখ থেকে। Android এটা শুধু Shizuku দিয়েই দেয়।"),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        PrefGb(L.t("Block at (GB, 0 = off)", "ব্লক হবে (GB, 0 = বন্ধ)"), "blockMb")
+        KvRow("Shizuku", when {
+            !Blocker.installed(ctx) && !running -> L.t("not installed", "ইনস্টল নেই")
+            !running -> L.t("not running – start it", "চালু নেই – চালু করুন")
+            !granted -> L.t("running – permission needed", "চালু – অনুমতি দরকার")
+            else -> L.t("ready ✓", "প্রস্তুত ✓")
+        }, if (granted) Color(0xFF2E9E4F) else Color(0xFFE0A100))
+        if (blocked) KvRow(L.t("Status", "অবস্থা"), L.t("Mobile data is OFF (limit reached)", "মোবাইল ডেটা বন্ধ (লিমিট শেষ)"), Color(0xFFE5483B))
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!running) {
+                OutlinedButton(onClick = { Blocker.openShizuku(ctx) }) { Text(L.t("Open Shizuku", "Shizuku খুলুন")) }
+            } else if (!granted) {
+                Button(onClick = { Blocker.request() }) { Text(L.t("Allow NetPulse", "অনুমতি দিন")) }
+            } else {
+                OutlinedButton(onClick = {
+                    msg = if (Blocker.setData(false)) { Prefs.put(ctx, "blockedByUs", true); "OFF" } else "Failed"
+                }) { Text(L.t("Block now", "এখনই ব্লক")) }
+                OutlinedButton(onClick = {
+                    msg = if (Blocker.setData(true)) { Prefs.put(ctx, "blockedByUs", false); "ON" } else "Failed"
+                }) { Text(L.t("Unblock", "চালু করুন")) }
+            }
+        }
+        if (msg.isNotEmpty()) Text(msg, fontSize = 12.sp)
     }
 }

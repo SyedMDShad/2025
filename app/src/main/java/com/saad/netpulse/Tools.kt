@@ -84,6 +84,14 @@ object NetTools {
         if (r.isEmpty()) 0 else r.average().toInt()
     }
 
+    /** Average ICMP round trip in ms (0 if no reply) and packet loss percent. */
+    suspend fun pingStats(host: String, count: Int): Pair<Int, Int> = withContext(Dispatchers.IO) {
+        val o = runPing(host, null, count)
+        val avg = Regex("= [0-9.]+/([0-9.]+)/").find(o)?.groupValues?.get(1)?.toDoubleOrNull()?.toInt() ?: 0
+        val loss = Regex("([0-9]+)% packet loss").find(o)?.groupValues?.get(1)?.toIntOrNull() ?: 100
+        avg to loss
+    }
+
     suspend fun ping(host: String, count: Int, emit: (String) -> Unit) = withContext(Dispatchers.IO) {
         emit("ping $host x$count ...")
         emit(runPing(host, null, count).trim())

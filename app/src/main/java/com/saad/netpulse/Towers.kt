@@ -96,4 +96,53 @@ object Towers {
             null
         }
     }
+
+    private fun freqMhz(c: CellRow): Double {
+        c.freq.substringBefore(' ').toDoubleOrNull()?.let { if (it > 100) return it }
+        return when {
+            c.tech.startsWith("5G") -> 3500.0
+            c.tech.startsWith("4G") -> 1800.0
+            c.tech.startsWith("3G") -> 2100.0
+            else -> 900.0
+        }
+    }
+
+    /** Rough distance from signal strength (Hata / COST-231, suburban). Accurate only to a few hundred metres to km. */
+    fun estimateM(c: CellRow): Double? {
+        val p = c.rsrp ?: c.rssi ?: return null
+        val f = freqMhz(c)
+        val eirp = if (c.rsrp != null) 30.0 else 40.0
+        val hb = 35.0
+        val hm = 1.5
+        val lf = Math.log10(f)
+        val ahm = (1.1 * lf - 0.7) * hm - (1.56 * lf - 0.8)
+        val a = if (f > 1500) 46.3 + 33.9 * lf - 13.82 * Math.log10(hb) - ahm
+        else 69.55 + 26.16 * lf - 13.82 * Math.log10(hb) - ahm - 2 * Math.log10(f / 28).pow(2) - 5.4
+        val b = 44.9 - 6.55 * Math.log10(hb)
+        val km = 10.0.pow((eirp - p - a) / b)
+        return (km * 1000).coerceIn(50.0, 35000.0)
+    }
+
+    /** Records where I was and how strong the signal was; the strongest spots point at the tower. */
+    fun learn(ctx: Context, c: CellRow, loc: Location) {
+        val p = c.rsrp ?: c.rssi ?: return
+        if (c.ciRaw < 0 || loc.accuracy > 150f) return
+        Db.get(ctx).addSample(key(c), loc.latitude, loc.longitude, p)
+    }
+
+    /** Signal-weighted centroid of my samples; needs 10+ samples spread over 300 m or more. */
+    fun learned(ctx: Context, c: CellRow): TowerRow? {
+        val s = Db.get(ctx).samples(key(c))
+        if (s.size < 10) return null
+        var sw = 0.0; var la = 0.0; var lo = 0.0
+        for ((y, x, p) in s) {
+            val w = 10.0.pow((p + 140) / 10.0)
+            sw += w; la += y * w; lo += x * w
+        }
+        if (sw <= 0) return null
+        la /= sw; lo /= sw
+        val spread = s.maxOf { distanceM(it.first, it.second, s[0].first, s[0].second) }
+        if (spread < 300) return null
+        return TowerRow(la, lo, "learned", System.currentTimeMillis())
+    }
 }

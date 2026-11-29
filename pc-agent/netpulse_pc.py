@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""NetPulse PC agent: records daily network usage of this computer forever and
+"""
+Developed by Syed MD Shad | Shad.Linux@Gmail.Com | +8801756684429
+NetPulse PC agent: records daily network usage of this computer forever and
 syncs it to your private GitHub repo (data/<device>.json), same format as the phone app.
 
   pip install psutil

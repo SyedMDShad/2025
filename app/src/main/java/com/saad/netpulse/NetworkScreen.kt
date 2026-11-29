@@ -1,6 +1,7 @@
 package com.saad.netpulse
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,11 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +49,6 @@ fun NetworkScreen() {
     var towers by remember { mutableStateOf(mapOf<String, TowerRow>()) }
     var loc by remember { mutableStateOf<android.location.Location?>(null) }
     var events by remember { mutableStateOf(listOf<Pair<Long, String>>()) }
-    var editCell by remember { mutableStateOf<CellRow?>(null) }
     val hist = remember { mutableStateListOf<Int>() }
 
     // Fast loop: live radio + Wi-Fi + connection (about once a second)
@@ -80,7 +77,12 @@ fun NetworkScreen() {
                 val l = Towers.myLocation(ctx, true)
                 val m = HashMap<String, TowerRow>()
                 for (c in (snap?.cells ?: emptyList()).filter { it.registered }) {
-                    Towers.lookup(ctx, c)?.let { m[Towers.key(c)] = it }
+                    val known = Towers.lookup(ctx, c)
+                    if (known != null) m[Towers.key(c)] = known
+                    else {
+                        if (l != null) Towers.learn(ctx, c, l)
+                        Towers.learned(ctx, c)?.let { m[Towers.key(c)] = it }
+                    }
                 }
                 Triple(l, m, Db.get(ctx).events(25))
             }
@@ -101,7 +103,7 @@ fun NetworkScreen() {
                 item { NCard { Text(L.t("No cell info. Grant Location + Phone permission and make sure a SIM is active.", "সেল তথ্য নেই। Location + Phone permission দিন এবং SIM সক্রিয় আছে কিনা দেখুন।"), fontSize = 13.sp) } }
             }
             items(s.cells.filter { it.registered }) { c ->
-                CellCard(c, towers[Towers.key(c)], loc) { editCell = c }
+                CellCard(c, towers[Towers.key(c)], loc)
             }
             if (hist.size > 1) {
                 item {
@@ -153,7 +155,7 @@ fun NetworkScreen() {
                     NCard {
                         Title(L.t("2.4 GHz channel crowding", "২.৪ GHz চ্যানেল ভিড়"))
                         val bk = (1..13).map { ch -> Bk("$ch", 0L, s.scan.count { it.chan == ch && it.freq < 3000 }.toLong()) }
-                        StackedBars(bk, fmt = { it.toString() })
+                        StackedBars(bk, fmt = { it.toString() }, small = null)
                         Text(L.t("Fewer networks on a channel = less interference. Pick the emptiest of 1, 6, 11 for your router.", "যে চ্যানেলে কম নেটওয়ার্ক সেটাই ভালো। রাউটারের জন্য ১, ৬, ১১-এর মধ্যে ফাঁকা চ্যানেল বাছুন।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -186,41 +188,34 @@ fun NetworkScreen() {
                 }
             }
         }
-    }
-
-    editCell?.let { c ->
-        var text by remember(c) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { editCell = null },
-            title = { Text(L.t("Set tower location", "টাওয়ারের অবস্থান দিন")) },
-            text = {
-                Column {
-                    Text(L.t("Paste coordinates as: lat, lon (e.g. copy from Google Maps).", "এভাবে দিন: lat, lon (Google Maps থেকে কপি করা যায়)।"), fontSize = 12.sp)
-                    OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val p = text.split(",", " ").filter { it.isNotBlank() }
-                    val la = p.getOrNull(0)?.toDoubleOrNull()
-                    val lo = p.getOrNull(1)?.toDoubleOrNull()
-                    if (la != null && lo != null) {
-                        Db.get(ctx).putTower(Towers.key(c), la, lo, "manual")
-                        towers = towers + (Towers.key(c) to TowerRow(la, lo, "manual", System.currentTimeMillis()))
-                    }
-                    editCell = null
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { editCell = null }) { Text(L.t("Cancel", "বাতিল")) } }
-        )
+        item { DevFooter() }
     }
 }
 
 @Composable
-fun CellCard(c: CellRow, tower: TowerRow?, loc: android.location.Location?, onTap: () -> Unit) {
-    NCard(Modifier.clickable { onTap() }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text((if (c.sim.isNotEmpty()) c.sim + " · " else "") + c.title.uppercase(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+fun GenChip(tech: String) {
+    val (txt, col) = when {
+        tech.startsWith("5G") -> "5G" to Color(0xFF9C27B0)
+        tech.startsWith("4G") -> "4G" to Color(0xFF2E9E4F)
+        tech.startsWith("3G") -> "3G" to Color(0xFFFB8C00)
+        tech.startsWith("2G") -> "2G" to Color(0xFFE5483B)
+        else -> tech to Color.Gray
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.background(col.copy(alpha = 0.18f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .border(1.dp, col, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) { Text(txt, color = col, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+}
+
+@Composable
+fun CellCard(c: CellRow, tower: TowerRow?, loc: android.location.Location?) {
+    NCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GenChip(c.tech)
+                Text((if (c.sim.isNotEmpty()) c.sim + " · " else "") + c.title.uppercase(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
             Text(c.plmn, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(listOf(c.tech, c.band, c.freq, c.bw).filter { it.isNotEmpty() && it != "-" }.joinToString("  |  "), fontSize = 13.sp)
@@ -242,17 +237,21 @@ fun CellCard(c: CellRow, tower: TowerRow?, loc: android.location.Location?, onTa
             }
         }
         Text(NetInfo.quality(c.rsrp ?: c.rssi), fontSize = 13.sp, color = rsrpColor(c.rsrp ?: c.rssi), fontWeight = FontWeight.Medium)
+        val est = Towers.estimateM(c)
         if (tower != null && loc != null) {
             val d = Towers.distanceM(loc.latitude, loc.longitude, tower.lat, tower.lon)
             val dir = Towers.direction(loc.latitude, loc.longitude, tower.lat, tower.lon)
             Text("${L.t("Tower", "টাওয়ার")}: ${Towers.fmtDist(d)} $dir  (${tower.src})", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
-        } else if (tower != null) {
-            Text(L.t("Tower position known, waiting for your location fix…", "টাওয়ারের অবস্থান জানা, আপনার লোকেশন ফিক্সের অপেক্ষা…"), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        } else {
-            Text(L.t("Tower distance: tap to enter lat,lon, or add a free OpenCellID key in Settings.", "টাওয়ারের দূরত্ব: ট্যাপ করে lat,lon দিন, অথবা Settings-এ বিনামূল্যের OpenCellID key দিন।"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        } else if (c.taM != null) {
+            Text("${L.t("Tower", "টাওয়ার")}: ~${Towers.fmtDist(c.taM.toDouble())}  (${L.t("timing advance", "টাইমিং অ্যাডভান্স")})", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+        } else if (est != null) {
+            Text("${L.t("Tower", "টাওয়ার")}: ~${Towers.fmtDist(est)}  (${L.t("from signal, rough", "সিগন্যাল থেকে, মোটামুটি")})", fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
         }
-        c.taM?.let {
-            Text("${L.t("Timing-advance distance", "Timing-advance দূরত্ব")}: ~${Towers.fmtDist(it.toDouble())}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (est != null && (tower != null || c.taM != null)) {
+            Text("${L.t("Signal-based estimate", "সিগন্যাল অনুযায়ী আনুমানিক")}: ~${Towers.fmtDist(est)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (tower == null) {
+            Text(L.t("Moving around teaches the app the exact tower direction automatically.", "ঘোরাফেরা করলে অ্যাপ নিজে টাওয়ারের দিক শিখে নেবে।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

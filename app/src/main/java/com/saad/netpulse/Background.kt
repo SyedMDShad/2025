@@ -69,6 +69,8 @@ class CollectWorker(private val c: Context, p: WorkerParameters) : CoroutineWork
         try {
             Collector.collect(c, 10)
             Traffic.tick(c)
+            Backup.restoreIfEmpty(c)
+            if (System.currentTimeMillis() - Prefs.l(c, "lastBackup", 0L) > 6 * 3600_000L) Backup.save(c)
             val last = Prefs.l(c, "lastPush", 0L)
             if (Prefs.b(c, "autoSync", true) && System.currentTimeMillis() - last > 3 * 3600_000L) {
                 Sync.push(c)
@@ -263,13 +265,18 @@ class SpeedService : Service() {
                         val used = rows.filter { it.day >= packStart }.sumOf { it.m }
                         Alerts.check(this, "p$packStart", "Data pack", used, packMb * 1024 * 1024)
                     }
+                    if (Prefs.l(this, "blockMb", 0L) > 0L || Prefs.b(this, "blockedByUs", false)) {
+                        val usedBlock = if (packStart.isNotEmpty()) rows.filter { it.day >= packStart }.sumOf { it.m }
+                        else monthM
+                        Blocker.enforce(this, usedBlock)
+                    }
                     signal = NetInfo.signalPercent(this)
                 } catch (e: Throwable) {
                 }
             }
             tick++
 
-            val mbps = Prefs.s(this, "units", "kbs") == "mbps"
+            val mbps = Prefs.s(this, "units", "auto")
             val title = "↓ ${fmtSpeed(down, mbps)}   ↑ ${fmtSpeed(up, mbps)}" + (signal?.let { "   📶 $it%" } ?: "")
             val text = "Mobile ${fmtBytes(todayM)}  ·  Wi-Fi ${fmtBytes(todayW)}"
             val icon = if (Prefs.b(this, "iconSpeed", true)) {

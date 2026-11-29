@@ -13,10 +13,15 @@ data class AppRow(val pkg: String, val m: Long, val w: Long) {
 }
 
 data class Dev(val name: String, val kind: String)
-data class SpeedRow(val ts: Long, val down: Double, val up: Double, val ping: Int, val used: Long, val net: String)
+data class SpeedRow(
+    val ts: Long, val down: Double, val up: Double, val ping: Int, val used: Long, val net: String,
+    val id: Long = 0, val ip: String = "", val isp: String = "", val loc: String = "", val vpn: Boolean = false,
+    val link: String = "", val jitter: Int = 0, val loss: Int = 0, val dns: Int = 0, val hops: Int = 0,
+    val svc: String = "", val gen: String = ""
+)
 data class TowerRow(val lat: Double, val lon: Double, val src: String, val ts: Long)
 
-class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null, 2) {
+class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null, 3) {
     companion object {
         @Volatile private var inst: Db? = null
         fun get(c: Context): Db = inst ?: synchronized(this) {
@@ -27,6 +32,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
     private fun createExtra(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS events(ts INTEGER, text TEXT)")
         db.execSQL("CREATE TABLE IF NOT EXISTS speedtests(ts INTEGER, down REAL, up REAL, ping INTEGER, used INTEGER, net TEXT)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS samples(k TEXT NOT NULL, lat REAL, lon REAL, p INTEGER, ts INTEGER)")
         db.execSQL("CREATE TABLE IF NOT EXISTS tower(k TEXT PRIMARY KEY, lat REAL, lon REAL, src TEXT, ts INTEGER)")
     }
 
@@ -42,6 +48,22 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
         if (o < 2) {
             db.execSQL("ALTER TABLE remote ADD COLUMN kind TEXT NOT NULL DEFAULT 'pc'")
             createExtra(db)
+        }
+        if (o < 3) {
+            createExtra(db)
+            for (c in listOf("ip TEXT", "isp TEXT", "loc TEXT", "vpn INTEGER", "link TEXT", "jitter INTEGER", "loss INTEGER", "dns INTEGER", "hops INTEGER", "svc TEXT", "gen TEXT")) {
+                try { db.execSQL("ALTER TABLE speedtests ADD COLUMN $c") } catch (t: Throwable) { }
+            }
+        }
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        // fresh installs get the extra speedtest columns here (idempotent)
+        val have = HashSet<String>()
+        db.rawQuery("PRAGMA table_info(speedtests)", null).use { while (it.moveToNext()) have.add(it.getString(1)) }
+        for (c in listOf("ip TEXT", "isp TEXT", "loc TEXT", "vpn INTEGER", "link TEXT", "jitter INTEGER", "loss INTEGER", "dns INTEGER", "hops INTEGER", "svc TEXT", "gen TEXT")) {
+            if (c.substringBefore(' ') !in have) try { db.execSQL("ALTER TABLE speedtests ADD COLUMN $c") } catch (t: Throwable) { }
         }
     }
 
@@ -119,15 +141,45 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
 
     fun addSpeed(r: SpeedRow) {
         writableDatabase.execSQL(
-            "INSERT INTO speedtests(ts,down,up,ping,used,net) VALUES(?,?,?,?,?,?)",
-            arrayOf<Any?>(r.ts, r.down, r.up, r.ping, r.used, r.net)
+            "INSERT INTO speedtests(ts,down,up,ping,used,net,ip,isp,loc,vpn,link,jitter,loss,dns,hops,svc,gen) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            arrayOf<Any?>(r.ts, r.down, r.up, r.ping, r.used, r.net, r.ip, r.isp, r.loc, if (r.vpn) 1 else 0, r.link, r.jitter, r.loss, r.dns, r.hops, r.svc, r.gen)
         )
     }
 
     fun speeds(limit: Int): List<SpeedRow> {
         val out = ArrayList<SpeedRow>()
-        readableDatabase.rawQuery("SELECT ts,down,up,ping,used,net FROM speedtests ORDER BY ts DESC LIMIT $limit", null).use {
-            while (it.moveToNext()) out.add(SpeedRow(it.getLong(0), it.getDouble(1), it.getDouble(2), it.getInt(3), it.getLong(4), it.getString(5) ?: ""))
+        readableDatabase.rawQuery(
+            "SELECT rowid,ts,down,up,ping,used,net,ip,isp,loc,vpn,link,jitter,loss,dns,hops,svc,gen FROM speedtests ORDER BY ts DESC LIMIT $limit", null
+        ).use {
+            while (it.moveToNext()) out.add(
+                SpeedRow(
+                    it.getLong(1), it.getDouble(2), it.getDouble(3), it.getInt(4), it.getLong(5), it.getString(6) ?: "",
+                    it.getLong(0), it.getString(7) ?: "", it.getString(8) ?: "", it.getString(9) ?: "", it.getInt(10) == 1,
+                    it.getString(11) ?: "", it.getInt(12), it.getInt(13), it.getInt(14), it.getInt(15), it.getString(16) ?: "", it.getString(17) ?: ""
+                )
+            )
+        }
+        return out
+    }
+
+    fun deleteSpeed(id: Long) {
+        writableDatabase.execSQL("DELETE FROM speedtests WHERE rowid=?", arrayOf<Any?>(id))
+    }
+
+    fun clearSpeeds() {
+        writableDatabase.execSQL("DELETE FROM speedtests")
+    }
+
+    fun addSample(k: String, lat: Double, lon: Double, p: Int) {
+        val d = writableDatabase
+        d.execSQL("INSERT INTO samples(k,lat,lon,p,ts) VALUES(?,?,?,?,?)", arrayOf<Any?>(k, lat, lon, p, System.currentTimeMillis()))
+        d.execSQL("DELETE FROM samples WHERE k=? AND rowid NOT IN (SELECT rowid FROM samples WHERE k=? ORDER BY ts DESC LIMIT 400)", arrayOf<Any?>(k, k))
+    }
+
+    fun samples(k: String): List<Triple<Double, Double, Int>> {
+        val out = ArrayList<Triple<Double, Double, Int>>()
+        readableDatabase.rawQuery("SELECT lat,lon,p FROM samples WHERE k=?", arrayOf(k)).use {
+            while (it.moveToNext()) out.add(Triple(it.getDouble(0), it.getDouble(1), it.getInt(2)))
         }
         return out
     }

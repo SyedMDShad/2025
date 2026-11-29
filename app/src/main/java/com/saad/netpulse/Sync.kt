@@ -111,6 +111,14 @@ object Sync {
             val url = "https://api.github.com/repos/$repo/contents/$path"
             val (gc, gb) = call("GET", url, tok, null)
             val sha = if (gc == 200) JSONObject(gb).optString("sha") else null
+            if (gc == 200) {
+                // never overwrite newer remote history with an emptier local copy (e.g. right after a reinstall)
+                try {
+                    val enc = JSONObject(gb).optString("content").replace("\n", "")
+                    if (enc.isNotEmpty()) mergeJson(ctx, String(Base64.decode(enc, Base64.DEFAULT)), true)
+                } catch (t: Throwable) {
+                }
+            }
             val b = JSONObject()
             b.put("message", "sync ${deviceName(ctx)}")
             b.put("content", Base64.encodeToString(buildJson(ctx).toByteArray(), Base64.NO_WRAP))

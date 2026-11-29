@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -38,6 +40,14 @@ class MainActivity : ComponentActivity() {
         UiState.load(this)
         startTab.intValue = intent?.getIntExtra("tab", 0) ?: 0
         Boot.schedule(this)
+        Thread {
+            try {
+                val r = Backup.restoreIfEmpty(this)
+                if (r.isNotEmpty()) Prefs.put(this, "restoreMsg", r)
+                if (System.currentTimeMillis() - Prefs.l(this, "lastBackup", 0L) > 6 * 3600_000L) Backup.save(this)
+            } catch (t: Throwable) {
+            }
+        }.start()
         if (Prefs.b(this, "svc", true)) Boot.startService(this)
         setContent { NetPulseTheme { App(startTab) } }
     }
@@ -60,8 +70,9 @@ fun App(startTab: MutableIntState) {
     )
     var tab by remember { mutableIntStateOf(startTab.intValue) }
     LaunchedEffect(startTab.intValue) { tab = startTab.intValue }
-    Scaffold(bottomBar = {
-        NavigationBar {
+    AppBackground {
+    Scaffold(containerColor = Color.Transparent, bottomBar = {
+        NavigationBar(containerColor = if (UiState.style == "glass") MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface) {
             tabs.forEachIndexed { i, t ->
                 NavigationBarItem(
                     selected = tab == i, onClick = { tab = i },
@@ -79,5 +90,6 @@ fun App(startTab: MutableIntState) {
                 else -> SettingsScreen()
             }
         }
+    }
     }
 }

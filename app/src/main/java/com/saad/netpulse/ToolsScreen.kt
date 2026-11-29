@@ -2,7 +2,12 @@ package com.saad.netpulse
 
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,26 +43,77 @@ fun ToolsScreen() {
     val ctx = LocalContext.current
     var hist by remember { mutableStateOf(listOf<SpeedRow>()) }
     var histTick by remember { mutableStateOf(0) }
-    LaunchedEffect(histTick) { hist = withContext(Dispatchers.IO) { Db.get(ctx).speeds(15) } }
+    var more by remember { mutableStateOf(false) }
+    LaunchedEffect(histTick) { hist = withContext(Dispatchers.IO) { Db.get(ctx).speeds(40) } }
     LazyColumn(Modifier.fillMaxWidth()) {
-        item { ToolSettingsCard() }
         item { SpeedTestCard { histTick++ } }
+        item { ToolSettingsCard() }
         item { QualityCard(histTick) }
+        item { HistoryCard(hist) { histTick++ } }
         item { ServicesCard() }
-        item { RunnerCard(L.t("Public IP / ISP", "পাবলিক IP / ISP"), null) { _, e -> NetTools.publicIp(e) } }
-        item { RunnerCard(L.t("Latency (TCP, jitter, loss)", "ল্যাটেন্সি (TCP)"), "1.1.1.1") { h, e -> NetTools.tcpLatency(h, e) } }
-        item { RunnerCard("Ping (ICMP)", "8.8.8.8") { h, e -> NetTools.ping(h, Prefs.i(ctx, "pingN", 5), e) } }
-        item { RunnerCard("Traceroute", "google.com") { h, e -> NetTools.traceroute(h, Prefs.i(ctx, "hops", 24), e) } }
-        item { RunnerCard("DNS lookup", "google.com") { h, e -> NetTools.dns(h, e) } }
-        item { RunnerCard(L.t("Port check (host:port)", "পোর্ট চেক (host:port)"), "google.com:443") { h, e -> NetTools.port(h, e) } }
         item {
-            NCard {
-                Title(L.t("Speed test history", "স্পিড টেস্ট ইতিহাস"))
-                if (hist.isEmpty()) Text(L.t("No tests yet.", "এখনো কোনো টেস্ট নেই।"), fontSize = 13.sp)
-                hist.forEach {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(fmtTime12(it.ts), fontSize = 12.sp)
-                        Text("↓ ${String.format(Locale.US, "%.1f", it.down)}  ↑ ${String.format(Locale.US, "%.1f", it.up)} Mbps  ${it.ping} ms  ${it.net}", fontSize = 12.sp)
+            NCard(Modifier.clickable { more = !more }) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Title(L.t("More tools (IP, ping, traceroute, DNS, port)", "আরও টুল (IP, ping, traceroute, DNS, port)"))
+                    Text(if (more) "▾" else "▸", fontSize = 16.sp)
+                }
+            }
+        }
+        if (more) {
+            item { RunnerCard(L.t("Public IP / ISP", "পাবলিক IP / ISP"), null) { _, e -> NetTools.publicIp(e) } }
+            item { RunnerCard(L.t("Latency (TCP, jitter, loss)", "ল্যাটেন্সি (TCP)"), "1.1.1.1") { h, e -> NetTools.tcpLatency(h, e) } }
+            item { RunnerCard("Ping (ICMP)", "8.8.8.8") { h, e -> NetTools.ping(h, Prefs.i(ctx, "pingN", 5), e) } }
+            item { RunnerCard("Traceroute", "google.com") { h, e -> NetTools.traceroute(h, Prefs.i(ctx, "hops", 24), e) } }
+            item { RunnerCard("DNS lookup", "google.com") { h, e -> NetTools.dns(h, e) } }
+            item { RunnerCard(L.t("Port check (host:port)", "পোর্ট চেক (host:port)"), "google.com:443") { h, e -> NetTools.port(h, e) } }
+        }
+        item { DevFooter() }
+    }
+}
+
+@Composable
+fun HistoryCard(hist: List<SpeedRow>, onChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(-1L) }
+    NCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Title(L.t("Speed test history", "স্পিড টেস্ট ইতিহাস"))
+            if (hist.isNotEmpty()) {
+                Text(L.t("Delete all", "সব মুছুন"), fontSize = 11.sp, color = Color(0xFFE5483B), modifier = Modifier.clickable {
+                    scope.launch(Dispatchers.IO) { Db.get(ctx).clearSpeeds(); withContext(Dispatchers.Main) { onChanged() } }
+                })
+            }
+        }
+        if (hist.isEmpty()) Text(L.t("No tests yet.", "এখনো কোনো টেস্ট নেই।"), fontSize = 13.sp)
+        hist.forEach { r ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { open = if (open == r.id) -1L else r.id }) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("↓ ${fmtMbps(r.down)}   ↑ ${fmtMbps(r.up)}   ${r.ping} ms", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(fmtTime12(r.ts) + "  ·  " + r.link.ifEmpty { r.net } + (if (r.gen.isNotEmpty()) "  ·  ${r.gen}" else ""), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (r.ip.isNotEmpty() || r.loc.isNotEmpty()) {
+                            Text(r.loc + "  ·  " + (if (r.vpn) "VPN" else "No VPN"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Filled.Close, contentDescription = "Delete",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp).clickable {
+                            scope.launch(Dispatchers.IO) { Db.get(ctx).deleteSpeed(r.id); withContext(Dispatchers.Main) { onChanged() } }
+                        }
+                    )
+                }
+                if (open == r.id) {
+                    Column(Modifier.padding(top = 4.dp)) {
+                        KvRow("IP", r.ip.ifEmpty { "-" })
+                        KvRow("ISP", r.isp.ifEmpty { "-" })
+                        KvRow(L.t("Speed", "স্পিড"), "${fmtMBs(r.down)} ↓  ${fmtMBs(r.up)} ↑")
+                        KvRow("Jitter / loss", "${r.jitter} ms / ${r.loss}%")
+                        KvRow("DNS", "${r.dns} ms")
+                        KvRow("Hops", "${r.hops}")
+                        KvRow(L.t("Services OK", "সার্ভিস OK"), r.svc.ifEmpty { "-" })
+                        KvRow(L.t("Data used", "ডেটা খরচ"), fmtBytes(r.used))
                     }
                 }
             }
@@ -68,21 +124,28 @@ fun ToolsScreen() {
 @Composable
 fun ToolSettingsCard() {
     val ctx = LocalContext.current
-    var dur by remember { mutableStateOf(Prefs.i(ctx, "dur", 8)) }
+    var openS by remember { mutableStateOf(false) }
+    var dur by remember { mutableStateOf(Prefs.i(ctx, "dur", 10)) }
     var streams by remember { mutableStateOf(Prefs.i(ctx, "streams", 4)) }
     var cap by remember { mutableStateOf(Prefs.i(ctx, "capMb", 0)) }
     var pingN by remember { mutableStateOf(Prefs.i(ctx, "pingN", 5)) }
     var hops by remember { mutableStateOf(Prefs.i(ctx, "hops", 24)) }
-    NCard {
-        Title(L.t("Tool settings", "টুল সেটিংস"))
+    NCard(Modifier.clickable { openS = !openS }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Title(L.t("Test settings", "টেস্ট সেটিংস"))
+            Text(if (openS) "▾" else "▸", fontSize = 16.sp)
+        }
+        Text("${dur}s · $streams ${L.t("streams", "স্ট্রিম")} · ping $pingN · ${hops} hops · " + if (cap == 0) L.t("no cap", "ক্যাপ নেই") else "$cap MB", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (openS) NCard {
         Text(L.t("Test duration (seconds)", "টেস্টের সময় (সেকেন্ড)"), fontSize = 12.sp)
-        ChipRow(listOf(5, 8, 12, 20).map { "$it" to "${it}s" }, "$dur") { dur = it.toInt(); Prefs.put(ctx, "dur", dur) }
+        ChipRow(listOf(5, 10, 15, 30).map { "$it" to "${it}s" }, "$dur") { dur = it.toInt(); Prefs.put(ctx, "dur", dur) }
         Text(L.t("Parallel streams", "প্যারালাল স্ট্রিম"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         ChipRow(listOf(1, 2, 4, 8).map { "$it" to "$it" }, "$streams") { streams = it.toInt(); Prefs.put(ctx, "streams", streams) }
         Text(L.t("Data cap per test direction", "প্রতি টেস্টে ডেটা ক্যাপ"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         ChipRow(listOf("0" to L.t("No cap", "ক্যাপ নেই"), "25" to "25 MB", "50" to "50 MB", "100" to "100 MB"), "$cap") { cap = it.toInt(); Prefs.put(ctx, "capMb", cap) }
         Text(L.t("Ping count", "Ping সংখ্যা"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-        ChipRow(listOf(4, 10, 20).map { "$it" to "$it" }, "$pingN") { pingN = it.toInt(); Prefs.put(ctx, "pingN", pingN) }
+        ChipRow(listOf(5, 10, 20).map { "$it" to "$it" }, "$pingN") { pingN = it.toInt(); Prefs.put(ctx, "pingN", pingN) }
         Text(L.t("Traceroute max hops", "Traceroute সর্বোচ্চ hop"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         ChipRow(listOf(15, 24, 30).map { "$it" to "$it" }, "$hops") { hops = it.toInt(); Prefs.put(ctx, "hops", hops) }
     }
@@ -121,6 +184,7 @@ fun RunnerCard(title: String, default: String?, run: suspend (String, (String) -
 fun SpeedTestCard(onSaved: () -> Unit) {
     val ctx = LocalContext.current
     var status by remember { mutableStateOf("") }
+    var steps by remember { mutableStateOf(listOf<String>()) }
     var dl by remember { mutableStateOf(0.0) }
     var ul by remember { mutableStateOf(0.0) }
     var pg by remember { mutableStateOf(0) }
@@ -129,54 +193,42 @@ fun SpeedTestCard(onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
     val handler = remember { Handler(Looper.getMainLooper()) }
     NCard {
-        Title(L.t("Speed test", "স্পিড টেস্ট"))
+        Title(L.t("Speed test (runs everything)", "স্পিড টেস্ট (সব কিছু চলবে)"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("↓ ${String.format(Locale.US, "%.1f", dl)} Mbps", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("↑ ${String.format(Locale.US, "%.1f", ul)} Mbps", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text("↓ ${fmtMbps(dl)}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(fmtMBs(dl), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Text("↑ ${fmtMbps(ul)}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(fmtMBs(ul), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text("${String.format(Locale.US, "%.0f", dl * 1000 / 8)} KB/s  ·  ${String.format(Locale.US, "%.0f", ul * 1000 / 8)} KB/s  ·  ping $pg ms", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(status, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-        Text("${L.t("Data used", "ডেটা খরচ")}: ${fmtBytes(used)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("ping $pg ms  ·  ${L.t("Data used", "ডেটা খরচ")}: ${fmtBytes(used)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (status.isNotEmpty()) Text(status, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        steps.forEach { Text("✓ $it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Button(enabled = !busy, modifier = Modifier.padding(top = 6.dp), onClick = {
-            busy = true; dl = 0.0; ul = 0.0; used = 0L; pg = 0
-            val dur = Prefs.i(ctx, "dur", 8)
-            val streams = Prefs.i(ctx, "streams", 4)
-            val cap = Prefs.i(ctx, "capMb", 0) * 1_000_000L
+            busy = true; dl = 0.0; ul = 0.0; used = 0L; pg = 0; steps = emptyList()
             scope.launch {
-                var lastPost = 0L
-                var base = 0L
-                var d = 0.0
-                var u = 0.0
-                var ping = 0
                 try {
-                    handler.post { status = L.t("Measuring latency…", "ল্যাটেন্সি মাপা হচ্ছে…") }
-                    ping = NetTools.quickPing("1.1.1.1")
-                    handler.post { pg = ping; status = L.t("Testing download…", "ডাউনলোড টেস্ট…") }
-                    d = NetTools.download(dur, streams, cap) { mbps, b ->
-                        val now = System.nanoTime()
-                        if (now - lastPost > 200_000_000L) { lastPost = now; handler.post { dl = mbps; used = b } }
-                    }
-                    base = used
-                    handler.post { dl = d; status = L.t("Testing upload…", "আপলোড টেস্ট…") }
-                    u = NetTools.upload(dur, streams, cap) { mbps, b ->
-                        val now = System.nanoTime()
-                        if (now - lastPost > 200_000_000L) { lastPost = now; handler.post { ul = mbps; used = base + b } }
-                    }
-                    handler.post { ul = u; status = L.t("Done (server: Cloudflare)", "শেষ (সার্ভার: Cloudflare)") }
-                    Prefs.put(ctx, "lastDl", (d * 100).toLong())
-                    Prefs.put(ctx, "lastUl", (u * 100).toLong())
-                    Prefs.put(ctx, "lastPing", ping.toLong())
-                    withContext(Dispatchers.IO) {
-                        Db.get(ctx).addSpeed(SpeedRow(System.currentTimeMillis(), d, u, ping, used, NetInfo.connKv(ctx).firstOrNull()?.second ?: ""))
-                    }
-                    handler.post { onSaved() }
+                    val r = FullTest.runAll(ctx,
+                        step = { s -> handler.post { status = s } },
+                        done = { s -> handler.post { steps = steps + s } },
+                        liveDown = { m, b -> handler.post { dl = m; used = b } },
+                        liveUp = { m, b -> handler.post { ul = m; used = b } },
+                        pingOut = { p -> handler.post { pg = p } })
+                    Prefs.put(ctx, "lastDl", (r.down * 100).toLong())
+                    Prefs.put(ctx, "lastUl", (r.up * 100).toLong())
+                    Prefs.put(ctx, "lastPing", r.ping.toLong())
+                    withContext(Dispatchers.IO) { Db.get(ctx).addSpeed(r) }
+                    handler.post { status = L.t("Done · saved to history", "শেষ · ইতিহাসে সেভ হয়েছে"); onSaved() }
                 } catch (t: Throwable) {
                     handler.post { status = "Error: ${t.message}" }
                 } finally {
                     handler.post { busy = false }
                 }
             }
-        }) { Text(if (busy) "…" else L.t("Start", "শুরু")) }
+        }) { Text(if (busy) "…" else L.t("Start full test", "ফুল টেস্ট শুরু")) }
     }
 }
 
@@ -206,7 +258,7 @@ fun QualityCard(tick: Int) {
     }
 }
 
-private val services = listOf(
+val services = listOf(
     "Facebook" to "www.facebook.com", "Instagram" to "www.instagram.com", "WhatsApp" to "web.whatsapp.com",
     "YouTube" to "www.youtube.com", "YouTube video CDN" to "i.ytimg.com", "TikTok" to "www.tiktok.com",
     "X / Twitter" to "x.com", "Telegram" to "telegram.org", "Google" to "www.google.com",

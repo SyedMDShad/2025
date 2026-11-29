@@ -94,5 +94,6 @@ $('load').onclick=loadAll;
 $('csv').onclick=()=>{const m=rows();let t='day,mobile_bytes,wifi_or_lan_bytes,total\n';Object.keys(m).sort().forEach(k=>t+=`${k},${m[k][0]},${m[k][1]},${m[k][0]+m[k][1]}\n`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='netpulse.csv';a.click()};
 if($('tok').value)loadAll();
 </script>
+<footer style="text-align:center;opacity:.6;font-size:12px;padding:20px">Developed by Syed MD Shad · Shad.Linux@Gmail.Com · +8801756684429</footer>
 </body>
 </html>
