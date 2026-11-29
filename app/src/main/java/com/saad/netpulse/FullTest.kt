@@ -61,23 +61,10 @@ object FullTest {
         return LinkInfo("Offline", "Offline", vpn)
     }
 
-    class Cfg(val dur: Int, val streams: Int, val capBytes: Long, val pingN: Int, val hops: Int)
+    class IpInfo(val ip: String, val isp: String, val loc: String, val link: LinkInfo)
 
-    fun cfg(ctx: Context) = Cfg(
-        Prefs.i(ctx, "dur", 10), Prefs.i(ctx, "streams", 4), Prefs.i(ctx, "capMb", 0) * 1_000_000L,
-        Prefs.i(ctx, "pingN", 5), Prefs.i(ctx, "hops", 24)
-    )
-
-    /**
-     * Runs every tool in order and returns the saved-ready record.
-     * step(text) reports progress; liveDown/liveUp report Mbps and bytes used so far.
-     */
-    suspend fun runAll(
-        ctx: Context, step: (String) -> Unit, done: (String) -> Unit,
-        liveDown: (Double, Long) -> Unit, liveUp: (Double, Long) -> Unit, pingOut: (Int) -> Unit
-    ): SpeedRow = withContext(Dispatchers.IO) {
-        val c = cfg(ctx)
-        step(L.t("Finding IP and location…", "IP ও লোকেশন খোঁজা হচ্ছে…"))
+    /** Public IP, ISP, country/city, VPN flag and the active link. Used by the standalone IP card and the full test. */
+    fun ipInfo(ctx: Context): IpInfo {
         var ip = ""
         var isp = ""
         var loc = ""
@@ -96,7 +83,31 @@ object FullTest {
             ip = Regex("ip=(\\S+)").find(t)?.groupValues?.get(1) ?: ""
             loc = Regex("loc=(\\S+)").find(t)?.groupValues?.get(1) ?: ""
         }
-        val lk = link(ctx)
+        return IpInfo(ip, isp, loc, link(ctx))
+    }
+
+    class Cfg(val dur: Int, val streams: Int, val capBytes: Long, val pingN: Int, val hops: Int)
+
+    fun cfg(ctx: Context) = Cfg(
+        Prefs.i(ctx, "dur", 10), Prefs.i(ctx, "streams", 4), Prefs.i(ctx, "capMb", 0) * 1_000_000L,
+        Prefs.i(ctx, "pingN", 5), Prefs.i(ctx, "hops", 24)
+    )
+
+    /**
+     * Runs every tool in order and returns the saved-ready record.
+     * step(text) reports progress; liveDown/liveUp report Mbps and bytes used so far.
+     */
+    suspend fun runAll(
+        ctx: Context, step: (String) -> Unit, done: (String) -> Unit,
+        liveDown: (Double, Long) -> Unit, liveUp: (Double, Long) -> Unit, pingOut: (Int) -> Unit
+    ): SpeedRow = withContext(Dispatchers.IO) {
+        val c = cfg(ctx)
+        step(L.t("Finding IP and location…", "IP ও লোকেশন খোঁজা হচ্ছে…"))
+        val info = ipInfo(ctx)
+        val ip = info.ip
+        val isp = info.isp
+        val loc = info.loc
+        val lk = info.link
         done("IP $ip · $loc · ${if (lk.vpn) "VPN" else "No VPN"} · ${lk.label}")
 
         step(L.t("Latency, jitter, loss…", "ল্যাটেন্সি, জিটার, লস…"))
@@ -147,17 +158,21 @@ object FullTest {
         val svc = "$ok/${res.size}" + if (slow.isNotEmpty()) " · $slow" else ""
         done("Services $svc")
 
+        step(L.t("Choosing best server…", "সেরা সার্ভার বাছাই…"))
+        val src = Servers.pick(Prefs.s(ctx, "srv", "auto"))
+        done("Server: ${src.name}")
         step(L.t("Testing download…", "ডাউনলোড টেস্ট…"))
         var used = 0L
         var lastPost = 0L
-        val d = NetTools.download(c.dur, c.streams, c.capBytes) { mbps, b ->
+        Servers.lastErr = ""
+        val d = NetTools.download(src, c.dur, c.streams, c.capBytes) { mbps, b ->
             val now = System.nanoTime()
             if (now - lastPost > 200_000_000L) { lastPost = now; liveDown(mbps, b) }
             used = b
         }
         liveDown(d, used)
         val base = used
-        done("↓ ${fmtMbps(d)}")
+        done(if (d > 0) "↓ ${fmtMbps(d)}" else "↓ failed ${Servers.lastErr}")
 
         step(L.t("Testing upload…", "আপলোড টেস্ট…"))
         var upBytes = 0L

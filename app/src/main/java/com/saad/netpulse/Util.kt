@@ -35,7 +35,7 @@ object UiState {
     var bn by mutableStateOf(false)
     var style by mutableStateOf("glass")
     fun load(c: Context) {
-        style = Prefs.s(c, "style", "glass")
+        style = "glass"
         theme = Prefs.s(c, "theme", "system")
         accent = Prefs.i(c, "accent", 0)
         bn = Prefs.s(c, "lang", "en") == "bn"

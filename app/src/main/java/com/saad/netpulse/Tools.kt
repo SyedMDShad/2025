@@ -138,72 +138,100 @@ object NetTools {
         }
     }
 
-    /** Multi-stream download test against Cloudflare. Returns Mbps. */
-    suspend fun download(secs: Int, streams: Int, capBytes: Long, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
+    /** Multi-stream download. Speed is measured after a 1 s warm-up so slow start does not distort it. Returns Mbps. */
+    suspend fun download(src: Src, secs: Int, streams: Int, capBytes: Long, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
         val total = AtomicLong(0)
+        val warmT = AtomicLong(0)
+        val warmB = AtomicLong(0)
         val t0 = System.nanoTime()
         val deadline = t0 + secs * 1_000_000_000L
+        fun rate(now: Long): Double {
+            val w = warmT.get()
+            return if (w != 0L && now - w > 400_000_000L) (total.get() - warmB.get()) * 8.0 / ((now - w) / 1e9) / 1e6
+            else total.get() * 8.0 / ((now - t0) / 1e9).coerceAtLeast(0.001) / 1e6
+        }
         coroutineScope {
-            val jobs = (1..streams).map {
+            val jobs = (0 until streams).map { idx ->
                 async {
-                    try {
-                        while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
-                            val c = URL("https://speed.cloudflare.com/__down?bytes=25000000").openConnection() as HttpURLConnection
-                            c.connectTimeout = 8000
-                            c.readTimeout = 8000
+                    var k = idx
+                    var fails = 0
+                    while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes) && fails < 6) {
+                        try {
+                            val c = Servers.open(src.urls[k % src.urls.size])
                             val buf = ByteArray(64 * 1024)
                             c.inputStream.use { ins ->
                                 while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
                                     val n = ins.read(buf)
                                     if (n < 0) break
                                     total.addAndGet(n.toLong())
-                                    val el = (System.nanoTime() - t0) / 1e9
-                                    if (el > 0.3) onProgress(total.get() * 8 / el / 1e6, total.get())
+                                    val now = System.nanoTime()
+                                    if (warmT.get() == 0L && now - t0 > 1_000_000_000L && warmT.compareAndSet(0L, now)) warmB.set(total.get())
+                                    if (now - t0 > 300_000_000L) onProgress(rate(now), total.get())
                                 }
                             }
                             c.disconnect()
+                            fails = 0
+                        } catch (t: Throwable) {
+                            Servers.lastErr = t.javaClass.simpleName + (t.message?.let { ": " + it.take(60) } ?: "")
+                            fails++
+                            k++
+                            Thread.sleep(150)
                         }
-                    } catch (t: Throwable) {
                     }
                 }
             }
             jobs.forEach { it.await() }
         }
-        val el = (System.nanoTime() - t0) / 1e9
-        if (el <= 0) 0.0 else total.get() * 8 / el / 1e6
+        if (total.get() <= 0L) 0.0 else rate(System.nanoTime())
     }
 
     suspend fun upload(secs: Int, streams: Int, capBytes: Long, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
         val total = AtomicLong(0)
+        val warmT = AtomicLong(0)
+        val warmB = AtomicLong(0)
         val t0 = System.nanoTime()
         val deadline = t0 + secs * 1_000_000_000L
+        fun rate(now: Long): Double {
+            val w = warmT.get()
+            return if (w != 0L && now - w > 400_000_000L) (total.get() - warmB.get()) * 8.0 / ((now - w) / 1e9) / 1e6
+            else total.get() * 8.0 / ((now - t0) / 1e9).coerceAtLeast(0.001) / 1e6
+        }
         coroutineScope {
             val jobs = (1..streams).map {
                 async {
+                    var fails = 0
                     try {
                         val chunk = ByteArray(32 * 1024) { (it * 31).toByte() }
-                        val size = 4_000_000
-                        while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
-                            val c = URL("https://speed.cloudflare.com/__up").openConnection() as HttpURLConnection
-                            c.requestMethod = "POST"
-                            c.doOutput = true
-                            c.connectTimeout = 8000
-                            c.readTimeout = 8000
-                            c.setFixedLengthStreamingMode(size)
-                            c.outputStream.use { os ->
-                                var sent = 0
-                                while (sent < size && System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
-                                    val n = minOf(chunk.size, size - sent)
-                                    os.write(chunk, 0, n)
-                                    sent += n
-                                    total.addAndGet(n.toLong())
-                                    val el = (System.nanoTime() - t0) / 1e9
-                                    if (el > 0.3) onProgress(total.get() * 8 / el / 1e6, total.get())
+                        val size = 2_000_000
+                        while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes) && fails < 6) {
+                            try {
+                                val c = Servers.open("https://speed.cloudflare.com/__up")
+                                c.requestMethod = "POST"
+                                c.doOutput = true
+                                c.setFixedLengthStreamingMode(size)
+                                c.outputStream.use { os ->
+                                    var sent = 0
+                                    while (sent < size && System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
+                                        val n = minOf(chunk.size, size - sent)
+                                        os.write(chunk, 0, n)
+                                        os.flush()
+                                        sent += n
+                                        total.addAndGet(n.toLong())
+                                        val now = System.nanoTime()
+                                        if (warmT.get() == 0L && now - t0 > 1_000_000_000L && warmT.compareAndSet(0L, now)) warmB.set(total.get())
+                                        if (now - t0 > 300_000_000L) onProgress(rate(now), total.get())
+                                    }
+                                    if (sent < size) throw RuntimeException("stop")
                                 }
-                                if (sent < size) throw RuntimeException("stop")
+                                c.responseCode
+                                c.disconnect()
+                                fails = 0
+                            } catch (t: Throwable) {
+                                if (t.message == "stop") break
+                                Servers.lastErr = t.javaClass.simpleName
+                                fails++
+                                Thread.sleep(150)
                             }
-                            c.responseCode
-                            c.disconnect()
                         }
                     } catch (t: Throwable) {
                     }
@@ -211,8 +239,7 @@ object NetTools {
             }
             jobs.forEach { it.await() }
         }
-        val el = (System.nanoTime() - t0) / 1e9
-        if (el <= 0) 0.0 else total.get() * 8 / el / 1e6
+        if (total.get() <= 0L) 0.0 else rate(System.nanoTime())
     }
 
     data class SvcResult(val name: String, val host: String, val dns: Long, val http: Long, val code: Int, val err: String)

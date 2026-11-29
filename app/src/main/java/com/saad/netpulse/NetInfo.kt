@@ -253,8 +253,13 @@ object NetInfo {
         return out
     }
 
+    @Suppress("DEPRECATION")
     fun signalPercent(ctx: Context): Int? = try {
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (FullTest.link(ctx).kind == "Wi-Fi") {
+            val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val r = wm.connectionInfo?.rssi ?: -127
+            if (r <= -127) null else WifiManager.calculateSignalLevel(r, 101)
+        } else if (Build.VERSION.SDK_INT >= 28) {
             val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
             tm.signalStrength?.level?.let { it * 25 }
         } else null

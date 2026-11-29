@@ -46,6 +46,7 @@ fun ToolsScreen() {
     var more by remember { mutableStateOf(false) }
     LaunchedEffect(histTick) { hist = withContext(Dispatchers.IO) { Db.get(ctx).speeds(40) } }
     LazyColumn(Modifier.fillMaxWidth()) {
+        item { IpCard() }
         item { SpeedTestCard { histTick++ } }
         item { ToolSettingsCard() }
         item { QualityCard(histTick) }
@@ -68,6 +69,41 @@ fun ToolsScreen() {
             item { RunnerCard(L.t("Port check (host:port)", "পোর্ট চেক (host:port)"), "google.com:443") { h, e -> NetTools.port(h, e) } }
         }
         item { DevFooter() }
+    }
+}
+
+@Composable
+fun IpCard() {
+    val ctx = LocalContext.current
+    var info by remember { mutableStateOf<FullTest.IpInfo?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    NCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Title(L.t("IP & location", "IP ও লোকেশন"))
+            Button(enabled = !busy, onClick = {
+                busy = true; failed = false
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { FullTest.ipInfo(ctx) }
+                    info = r; failed = r.ip.isEmpty(); busy = false
+                }
+            }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                Text(if (busy) "…" else L.t("Check", "চেক"), fontSize = 13.sp)
+            }
+        }
+        val i = info
+        if (i != null && !failed) {
+            KvRow("IP", i.ip)
+            KvRow("ISP", i.isp.ifEmpty { "-" })
+            KvRow(L.t("Location", "লোকেশন"), i.loc.ifEmpty { "-" })
+            KvRow("VPN", if (i.link.vpn) L.t("Yes", "হ্যাঁ") else L.t("No", "না"), if (i.link.vpn) Color(0xFFE0A100) else Color(0xFF2E9E4F))
+            KvRow(L.t("Connection", "সংযোগ"), i.link.label)
+        } else if (failed) {
+            Text(L.t("Could not get IP (no internet?)", "IP পাওয়া যায়নি (ইন্টারনেট নেই?)"), fontSize = 13.sp)
+        } else {
+            Text(L.t("Also runs automatically inside the full speed test.", "ফুল স্পিড টেস্টের ভেতরেও অটো চলে।"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -125,6 +161,7 @@ fun HistoryCard(hist: List<SpeedRow>, onChanged: () -> Unit) {
 fun ToolSettingsCard() {
     val ctx = LocalContext.current
     var openS by remember { mutableStateOf(false) }
+    var srv by remember { mutableStateOf(Prefs.s(ctx, "srv", "auto")) }
     var dur by remember { mutableStateOf(Prefs.i(ctx, "dur", 10)) }
     var streams by remember { mutableStateOf(Prefs.i(ctx, "streams", 4)) }
     var cap by remember { mutableStateOf(Prefs.i(ctx, "capMb", 0)) }
@@ -140,6 +177,8 @@ fun ToolSettingsCard() {
     if (openS) NCard {
         Text(L.t("Test duration (seconds)", "টেস্টের সময় (সেকেন্ড)"), fontSize = 12.sp)
         ChipRow(listOf(5, 10, 15, 30).map { "$it" to "${it}s" }, "$dur") { dur = it.toInt(); Prefs.put(ctx, "dur", dur) }
+        Text(L.t("Test server", "টেস্ট সার্ভার"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        ChipRow(listOf("auto" to "Auto", "fast" to "Fast.com", "cf" to "Cloudflare", "other" to L.t("Others", "অন্যান্য")), srv) { srv = it; Prefs.put(ctx, "srv", it) }
         Text(L.t("Parallel streams", "প্যারালাল স্ট্রিম"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         ChipRow(listOf(1, 2, 4, 8).map { "$it" to "$it" }, "$streams") { streams = it.toInt(); Prefs.put(ctx, "streams", streams) }
         Text(L.t("Data cap per test direction", "প্রতি টেস্টে ডেটা ক্যাপ"), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

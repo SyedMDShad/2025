@@ -108,8 +108,16 @@ object Towers {
     }
 
     /** Rough distance from signal strength (Hata / COST-231, suburban). Accurate only to a few hundred metres to km. */
+    private val ema = HashMap<String, Double>()
+
     fun estimateM(c: CellRow): Double? {
-        val p = c.rsrp ?: c.rssi ?: return null
+        val raw = c.rsrp ?: c.rssi ?: return null
+        // smooth the signal so the distance does not jump around while standing still
+        val k = key(c) + (if (c.rsrp != null) "r" else "s")
+        val prev = ema[k]
+        val sm = if (prev == null) raw.toDouble() else prev + (raw - prev) * 0.08
+        ema[k] = sm
+        val p = sm
         val f = freqMhz(c)
         val eirp = if (c.rsrp != null) 30.0 else 40.0
         val hb = 35.0
@@ -120,7 +128,7 @@ object Towers {
         else 69.55 + 26.16 * lf - 13.82 * Math.log10(hb) - ahm - 2 * Math.log10(f / 28).pow(2) - 5.4
         val b = 44.9 - 6.55 * Math.log10(hb)
         val km = 10.0.pow((eirp - p - a) / b)
-        return (km * 1000).coerceIn(50.0, 35000.0)
+        return (Math.round(km * 20.0) / 20.0 * 1000).coerceIn(50.0, 35000.0)
     }
 
     /** Records where I was and how strong the signal was; the strongest spots point at the tower. */

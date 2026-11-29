@@ -139,14 +139,9 @@ fun SettingsScreen() {
         item {
             NCard {
                 Title(L.t("Appearance", "চেহারা"))
-                Text(L.t("Style", "স্টাইল"), fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
+                Text(L.t("Mode", "মোড"), fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
                 ChipRow(
-                    listOf("glass" to "Glass (iOS)", "classic" to "Classic", "flat" to "Flat"),
-                    UiState.style
-                ) { UiState.style = it; Prefs.put(ctx, "style", it) }
-                Text(L.t("Theme", "থিম"), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-                ChipRow(
-                    listOf("system" to "System", "light" to "Light", "dark" to "Dark", "amoled" to "AMOLED"),
+                    listOf("system" to "System", "light" to L.t("White", "সাদা"), "dark" to L.t("Dark", "ডার্ক"), "amoled" to "AMOLED"),
                     UiState.theme
                 ) { UiState.theme = it; Prefs.put(ctx, "theme", it) }
                 Text(L.t("Accent colour", "অ্যাকসেন্ট রং"), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
