@@ -62,7 +62,7 @@ object Collector {
         if (!hasAccess(ctx)) return
         val nsm = ctx.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
         val db = Db.get(ctx)
-        val sh = Prefs.i(ctx, "startHour", 0)
+        val sh = 0
         val now = System.currentTimeMillis()
         val today = dayOf(now, sh)
         val cache = HashMap<Int, String>()

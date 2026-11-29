@@ -23,7 +23,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -105,8 +104,7 @@ fun SettingsScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
-    var startHour by remember { mutableIntStateOf(Prefs.i(ctx, "startHour", 0)) }
-    var units by remember { mutableStateOf(Prefs.s(ctx, "units", "bytes")) }
+    var units by remember { mutableStateOf(Prefs.s(ctx, "units", "kbs")) }
     var tap by remember { mutableStateOf(Prefs.s(ctx, "tap", "app")) }
     var packStart by remember { mutableStateOf(Prefs.s(ctx, "packStart", "")) }
 
@@ -159,11 +157,9 @@ fun SettingsScreen() {
                     if (it) Boot.startService(ctx) else Boot.stopService(ctx)
                 }
                 SwitchRow(L.t("Speed in status bar icon", "স্ট্যাটাস বার আইকনে স্পিড"), "", "iconSpeed", true)
-                SwitchRow(L.t("Show today's usage", "আজকের ব্যবহার দেখান"), "", "notifUsage", true)
-                SwitchRow(L.t("Show signal %", "সিগন্যাল % দেখান"), "", "notifSignal", true)
                 SwitchRow(L.t("Hide on lock screen", "লক স্ক্রিনে লুকান"), "", "hideLock", false)
-                Text(L.t("Speed units", "স্পিড ইউনিট"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                ChipRow(listOf("bytes" to "Bytes/s (KB/s, MB/s)", "bits" to "Bits/s (Kbps, Mbps)"), units) { units = it; Prefs.put(ctx, "units", it) }
+                Text(L.t("Speed unit", "স্পিড ইউনিট"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                ChipRow(listOf("kbs" to "KB/s", "mbps" to "Mbps"), units) { units = it; Prefs.put(ctx, "units", it) }
                 Text(L.t("Notification tap opens", "নোটিফিকেশনে ট্যাপ করলে খুলবে"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                 ChipRow(listOf("app" to L.t("Usage", "ব্যবহার"), "network" to L.t("Network", "নেটওয়ার্ক")), tap) { tap = it; Prefs.put(ctx, "tap", it) }
             }
@@ -171,13 +167,8 @@ fun SettingsScreen() {
         item {
             NCard {
                 Title(L.t("Data & billing", "ডেটা ও বিলিং"))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(L.t("Day starts at hour", "দিন শুরু হয় ঘণ্টায়"), modifier = Modifier.weight(1f), fontSize = 14.sp)
-                    OutlinedButton(onClick = { startHour = (startHour + 23) % 24; Prefs.put(ctx, "startHour", startHour) }) { Text("−") }
-                    Text("  $startHour:00  ", fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = { startHour = (startHour + 1) % 24; Prefs.put(ctx, "startHour", startHour) }) { Text("+") }
-                }
-                Text(L.t("Change this before you have history; old days keep the old boundary.", "ইতিহাস জমার আগেই বদলান; পুরনো দিনগুলো আগের সীমা ধরেই থাকে।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L.t("Day runs 12:00 AM to 11:59 PM; month starts on the 1st at 12:00 AM.", "দিন চলে রাত ১২:০০ থেকে ১১:৫৯ পর্যন্ত; মাস শুরু ১ তারিখ রাত ১২:০০-এ।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SwitchRow(L.t("Alert at 80% and 100%", "৮০% ও ১০০% হলে অ্যালার্ট"), "", "alerts", true)
                 PrefGb(L.t("Monthly mobile limit (GB, 0 = off)", "মাসিক মোবাইল লিমিট (GB, 0 = বন্ধ)"), "limitMb")
                 Text(L.t("Data pack tracker", "ডেটা প্যাক ট্র্যাকার"), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                 PrefGb(L.t("Pack size (GB)", "প্যাক সাইজ (GB)"), "packMb")
@@ -194,13 +185,31 @@ fun SettingsScreen() {
         }
         item {
             NCard {
-                Title(L.t("Sync (phone ↔ PC ↔ web)", "সিঙ্ক (ফোন ↔ পিসি ↔ ওয়েব)"))
+                Title(L.t("Network", "নেটওয়ার্ক"))
                 Text(
-                    L.t("Create a PRIVATE GitHub repo, then a fine-grained token with Contents read/write for that repo only. Each device writes data/<name>.json; every device reads all.",
-                        "একটি PRIVATE GitHub repo বানান, তারপর শুধু ওই repo-র জন্য Contents read/write দিয়ে fine-grained token বানান। প্রতিটি ডিভাইস data/<name>.json লেখে, সবাই সব পড়ে।"),
+                    L.t("Tower distance: get a free key at opencellid.org (sign up > API token) and paste it here.",
+                        "টাওয়ারের দূরত্বের জন্য opencellid.org থেকে বিনামূল্যের key (sign up > API token) নিয়ে এখানে দিন।"),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                PrefText("Repo (owner/name)", "syncRepo")
+                PrefText("OpenCellID API key", "ocidKey")
+            }
+        }
+        item {
+            NCard {
+                Title(L.t("Sync (phone + PC + web)", "সিঙ্ক (ফোন + PC + ওয়েব)"))
+                Text(
+                    L.t("1) Tap the button, press Generate token on GitHub, copy it. 2) Paste below. NetPulse creates a PRIVATE repo 'netpulse-data' by itself.",
+                        "১) বাটনে চাপুন, GitHub-এ Generate token চাপুন, কপি করুন। ২) নিচে paste করুন। NetPulse নিজেই PRIVATE repo 'netpulse-data' বানিয়ে নেবে।"),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(onClick = {
+                    try {
+                        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/settings/tokens/new?scopes=repo&description=NetPulse"))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (t: Throwable) {
+                    }
+                }, modifier = Modifier.padding(top = 6.dp)) { Text(L.t("Get GitHub token (1 tap)", "GitHub token আনুন (১ ট্যাপ)")) }
                 PrefText("Token", "syncToken", password = true)
                 PrefText(L.t("Device name", "ডিভাইসের নাম"), "device")
                 SwitchRow(L.t("Auto sync (every few hours)", "অটো সিঙ্ক (কয়েক ঘণ্টা পরপর)"), "", "autoSync", true)
@@ -230,7 +239,7 @@ fun SettingsScreen() {
             NCard {
                 Title("NetPulse $ver")
                 Text(
-                    L.t("All settings are free. History is kept forever in a local database and, with sync, in your private repo. Planned: band lock via Shizuku, per-app alerts, speed-test history, widgets.",
+                    L.t("All settings are free. History is kept forever in a local database and, with sync, in your private repo. Planned: band lock via Shizuku, per-app alerts, widgets.",
                         "সব সেটিংস ফ্রি। ইতিহাস ফোনের ডেটাবেসে চিরকাল থাকে, সিঙ্ক চালু থাকলে আপনার private repo-তেও। আসছে: Shizuku দিয়ে band lock, অ্যাপ-ভিত্তিক অ্যালার্ট, স্পিডটেস্ট হিস্ট্রি, উইজেট।"),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

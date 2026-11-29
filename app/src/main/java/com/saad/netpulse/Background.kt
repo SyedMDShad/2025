@@ -14,6 +14,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.TrafficStats
 import android.os.IBinder
 import android.os.SystemClock
@@ -65,7 +68,7 @@ class CollectWorker(private val c: Context, p: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         try {
             Collector.collect(c, 10)
-            NetInfo.logCell(c)
+            Traffic.tick(c)
             val last = Prefs.l(c, "lastPush", 0L)
             if (Prefs.b(c, "autoSync", true) && System.currentTimeMillis() - last > 3 * 3600_000L) {
                 Sync.push(c)
@@ -76,25 +79,102 @@ class CollectWorker(private val c: Context, p: WorkerParameters) : CoroutineWork
     }
 }
 
+object Alerts {
+    fun check(ctx: Context, key: String, title: String, used: Long, limit: Long) {
+        if (limit <= 0 || !Prefs.b(ctx, "alerts", true)) return
+        val pct = used * 100 / limit
+        for (t in listOf(100, 80)) {
+            val k = "al_${key}_$t"
+            if (pct >= t) {
+                if (!Prefs.b(ctx, k, false)) {
+                    Prefs.put(ctx, k, true)
+                    try {
+                        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                        if (nm.getNotificationChannel("np_alert") == null) {
+                            nm.createNotificationChannel(NotificationChannel("np_alert", "Data alerts", NotificationManager.IMPORTANCE_DEFAULT))
+                        }
+                        val n = NotificationCompat.Builder(ctx, "np_alert")
+                            .setSmallIcon(R.drawable.ic_stat)
+                            .setContentTitle("$title: $t% used")
+                            .setContentText("${fmtBytes(used)} of ${fmtBytes(limit)}")
+                            .setAutoCancel(true).build()
+                        nm.notify(100 + t + key.hashCode() % 1000, n)
+                    } catch (e: Throwable) {
+                    }
+                }
+                break
+            }
+        }
+    }
+}
+
 class SpeedService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: kotlinx.coroutines.Job? = null
     private var lastIconKey = ""
     private var lastIcon: IconCompat? = null
+    private var netCb: ConnectivityManager.NetworkCallback? = null
 
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         ensureChannel()
-        val n = build("NetPulse", "…", null, null)
+        val n = build("NetPulse", "…", null)
         ServiceCompat.startForeground(this, 1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         if (job == null) job = scope.launch { loop() }
+        watchNet()
         return START_STICKY
     }
 
     override fun onDestroy() {
+        try {
+            netCb?.let { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) }
+        } catch (t: Throwable) {
+        }
         scope.cancel()
         super.onDestroy()
+    }
+
+    private fun kindOf(c: NetworkCapabilities?): String = when {
+        c == null -> "None"
+        c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+        c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile"
+        c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+        c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+        else -> "Other"
+    }
+
+    private fun watchNet() {
+        if (netCb != null) return
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val db = Db.get(this)
+            var lastKind = ""
+            var lostAt = 0L
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    val now = System.currentTimeMillis()
+                    if (lostAt > 0) db.addEvent(now, "Back online (offline ${fmtDur(now - lostAt)})")
+                    lostAt = 0
+                }
+
+                override fun onLost(network: Network) {
+                    lostAt = System.currentTimeMillis()
+                    db.addEvent(lostAt, "Connection lost")
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    val k = kindOf(caps)
+                    if (k != lastKind) {
+                        if (lastKind.isNotEmpty()) db.addEvent(System.currentTimeMillis(), "Switched: $lastKind → $k")
+                        lastKind = k
+                    }
+                }
+            }
+            cm.registerDefaultNetworkCallback(cb)
+            netCb = cb
+        } catch (t: Throwable) {
+        }
     }
 
     private fun ensureChannel() {
@@ -108,7 +188,8 @@ class SpeedService : Service() {
 
     private fun speedIcon(top: String, bottom: String): IconCompat {
         val key = "$top|$bottom"
-        if (key == lastIconKey && lastIcon != null) return lastIcon!!
+        val cached = lastIcon
+        if (key == lastIconKey && cached != null) return cached
         val s = 96
         val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -128,13 +209,13 @@ class SpeedService : Service() {
         return ic
     }
 
-    private fun build(title: String, text: String, icon: IconCompat?, big: String?): Notification {
+    private fun build(title: String, text: String, icon: IconCompat?): Notification {
         val tap = Prefs.s(this, "tap", "app")
         val intent = Intent(this, MainActivity::class.java)
             .putExtra("tab", if (tap == "network") 1 else 0)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = NotificationCompat.Builder(this, CH)
+        return NotificationCompat.Builder(this, CH)
             .setContentTitle(title).setContentText(text)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -142,8 +223,7 @@ class SpeedService : Service() {
             .setContentIntent(pi)
             .setVisibility(if (Prefs.b(this, "hideLock", false)) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setSmallIcon(icon ?: IconCompat.createWithResource(this, R.drawable.ic_stat))
-        if (big != null) b.setStyle(NotificationCompat.BigTextStyle().bigText(big))
-        return b.build()
+            .build()
     }
 
     private suspend fun loop() {
@@ -153,7 +233,7 @@ class SpeedService : Service() {
         var tick = 0
         var todayM = 0L
         var todayW = 0L
-        var monthM = 0L
+        var signal: Int? = null
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         while (scope.isActive) {
             delay(1000)
@@ -165,38 +245,40 @@ class SpeedService : Service() {
             val up = if (tx >= 0 && lastTx >= 0 && dt > 0) maxOf(0.0, (tx - lastTx) / dt) else 0.0
             lastRx = rx; lastTx = tx; lastT = t
 
+            if (tick % 5 == 0) {
+                try { Traffic.tick(this) } catch (e: Throwable) { }
+            }
             if (tick % 30 == 0) {
                 try {
                     Collector.collect(this, 1, 0)
-                    val sh = Prefs.i(this, "startHour", 0)
-                    val today = dayOf(System.currentTimeMillis(), sh)
+                    val today = dayOf(System.currentTimeMillis(), 0)
                     val rows = Db.get(this).daily()
                     rows.lastOrNull { it.day == today.toString() }?.let { todayM = it.m; todayW = it.w }
                     val ym = today.toString().substring(0, 7)
-                    monthM = rows.filter { it.day.startsWith(ym) }.sumOf { it.m }
-                } catch (t2: Throwable) {
+                    val monthM = rows.filter { it.day.startsWith(ym) }.sumOf { it.m }
+                    Alerts.check(this, "m$ym", "Monthly limit", monthM, Prefs.l(this, "limitMb", 0L) * 1024 * 1024)
+                    val packStart = Prefs.s(this, "packStart", "")
+                    val packMb = Prefs.l(this, "packMb", 0L)
+                    if (packStart.isNotEmpty() && packMb > 0) {
+                        val used = rows.filter { it.day >= packStart }.sumOf { it.m }
+                        Alerts.check(this, "p$packStart", "Data pack", used, packMb * 1024 * 1024)
+                    }
+                    signal = NetInfo.signalPercent(this)
+                } catch (e: Throwable) {
                 }
             }
             tick++
 
-            val bits = Prefs.s(this, "units", "bytes") == "bits"
-            val title = "↓ ${fmtSpeed(down, bits)}   ↑ ${fmtSpeed(up, bits)}"
-            val sb = StringBuilder()
-            if (Prefs.b(this, "notifUsage", true)) {
-                sb.append("Today: 📶 ${fmtBytes(todayM)}  Wi-Fi ${fmtBytes(todayW)}")
-            }
-            val limit = Prefs.l(this, "limitMb", 0L)
-            if (limit > 0) sb.append("  |  Month ${fmtBytes(monthM)} / ${fmtBytes(limit * 1024 * 1024)}")
-            if (Prefs.b(this, "notifSignal", true)) {
-                NetInfo.signalPercent(this)?.let { sb.append("  |  Signal $it%") }
-            }
+            val mbps = Prefs.s(this, "units", "kbs") == "mbps"
+            val title = "↓ ${fmtSpeed(down, mbps)}   ↑ ${fmtSpeed(up, mbps)}" + (signal?.let { "   📶 $it%" } ?: "")
+            val text = "Mobile ${fmtBytes(todayM)}  ·  Wi-Fi ${fmtBytes(todayW)}"
             val icon = if (Prefs.b(this, "iconSpeed", true)) {
-                val (n, u) = speedParts(down + up, bits)
+                val (n, u) = speedParts(down + up, mbps)
                 speedIcon(n, u)
             } else null
             try {
-                nm.notify(1, build(title, sb.toString(), icon, sb.toString()))
-            } catch (t3: Throwable) {
+                nm.notify(1, build(title, text, icon))
+            } catch (e: Throwable) {
             }
         }
     }

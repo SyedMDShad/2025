@@ -89,9 +89,10 @@ fun PermissionCard() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     if (!(usage && loc && phone && notif)) {
         NCard {
-            Title(L.t("Permissions needed", "প্রয়োজনীয় permission"))
+            Title(L.t("Permissions", "Permission"))
             if (!usage) {
-                Text(L.t("Usage access lets NetPulse read data usage history.", "ডেটা ব্যবহারের হিসাব পড়তে Usage access দরকার।"), fontSize = 13.sp)
+                Text(L.t("Optional: Usage access adds history from before install and per-app usage. Counting works without it. If Android blocks it: Settings > Apps > NetPulse > ⋮ > Allow restricted settings.",
+                    "ঐচ্ছিক: Usage access দিলে install-এর আগের হিসাব ও অ্যাপ-ভিত্তিক ব্যবহার পাওয়া যায়। না দিলেও গণনা চলে। Android ব্লক করলে: Settings > Apps > NetPulse > ⋮ > Allow restricted settings।"), fontSize = 13.sp)
                 Button(onClick = {
                     try {
                         ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

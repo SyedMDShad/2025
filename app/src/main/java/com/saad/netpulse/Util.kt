@@ -54,24 +54,33 @@ fun fmtBytes(b: Long): String {
     return String.format(Locale.US, f, v, u[i])
 }
 
-/** Returns (number, unit) for a speed given in bytes per second. */
-fun speedParts(bytesPerSec: Double, bits: Boolean): Pair<String, String> {
-    var v = if (bits) bytesPerSec * 8 else bytesPerSec
-    val base = if (bits) 1000.0 else 1024.0
-    val units = if (bits) arrayOf("bps", "Kbps", "Mbps", "Gbps") else arrayOf("B/s", "KB/s", "MB/s", "GB/s")
-    var i = 0
-    if (!bits && v < 1024) { // show 0..1023 B/s as KB/s so it stays calm
-        return String.format(Locale.US, "%.0f", v / 1024.0) to "KB/s"
+/** Speed parts for a rate in bytes/second. Only two modes: "kbs" (KB/s) and "mbps" (Mbps). */
+fun speedParts(bytesPerSec: Double, mbps: Boolean): Pair<String, String> {
+    return if (mbps) {
+        val v = bytesPerSec * 8 / 1_000_000.0
+        (if (v >= 10) String.format(Locale.US, "%.0f", v) else String.format(Locale.US, "%.1f", v)) to "Mbps"
+    } else {
+        String.format(Locale.US, "%.0f", bytesPerSec / 1024.0) to "KB/s"
     }
-    while (v >= base && i < 3) { v /= base; i++ }
-    val s = if (v >= 10) String.format(Locale.US, "%.0f", v) else String.format(Locale.US, "%.1f", v)
-    return s to units[i]
 }
 
-fun fmtSpeed(bytesPerSec: Double, bits: Boolean): String {
-    val (n, u) = speedParts(bytesPerSec, bits)
+fun fmtSpeed(bytesPerSec: Double, mbps: Boolean): String {
+    val (n, u) = speedParts(bytesPerSec, mbps)
     return "$n $u"
 }
+
+fun fmtDur(ms: Long): String {
+    val s = ms / 1000
+    return when {
+        s < 60 -> "${s}s"
+        s < 3600 -> "${s / 60}m ${s % 60}s"
+        else -> "${s / 3600}h ${(s % 3600) / 60}m"
+    }
+}
+
+/** 12-hour clock, e.g. "29 Nov, 09:48 AM". */
+fun fmtTime12(ms: Long): String =
+    java.text.SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(java.util.Date(ms))
 
 fun zone(): ZoneId = ZoneId.systemDefault()
 

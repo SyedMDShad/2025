@@ -27,11 +27,10 @@ svg{width:100%;height:190px}
 <h1>NetPulse Dashboard</h1>
 <div class="card" id="cfg">
   <div class="row">
-    <input id="repo" placeholder="owner/private-repo" size="26">
-    <input id="tok" type="password" placeholder="fine-grained token (Contents: read)" size="30">
+    <input id="tok" type="password" placeholder="GitHub token (same as in the app)" size="34">
     <button id="load">Load</button>
   </div>
-  <div class="mut">Token stays in this browser only (localStorage). Data is read straight from your private GitHub repo.</div>
+  <div class="mut">Token stays in this browser only (localStorage). Data is read from your private repo netpulse-data.</div>
   <div class="mut" id="msg"></div>
 </div>
 <div id="app" hidden>
@@ -50,16 +49,17 @@ svg{width:100%;height:190px}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let devices={}, dev='ALL', mode=0, anchor=new Date();
+let devices={}, dev='both', mode=0, anchor=new Date();
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-$('repo').value=localStorage.np_repo||''; $('tok').value=localStorage.np_tok||'';
+$('tok').value=localStorage.np_tok||''; let REPO='';
 function fmt(b){if(b<1024)return b+' B';const u=['KB','MB','GB','TB'];let v=b,i=-1;while(v>=1024&&i<3){v/=1024;i++}return v.toFixed(v>=100?0:v>=10?1:2)+' '+u[i]}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-async function gh(path){const r=await fetch('https://api.github.com/repos/'+$('repo').value.trim()+'/contents/'+path,{headers:{Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(path+' → '+r.status);return r.json()}
+async function gh(path){const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{headers:{Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(path+' → '+r.status);return r.json()}
 async function loadAll(){
   $('msg').textContent='Loading…';
-  localStorage.np_repo=$('repo').value.trim(); localStorage.np_tok=$('tok').value.trim();
+  localStorage.np_tok=$('tok').value.trim();
   try{
+    const me=await (await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+$('tok').value.trim()}})).json(); if(!me.login)throw new Error('token rejected'); REPO=me.login+'/netpulse-data';
     const list=await gh('data'); devices={};
     for(const f of list){ if(!f.name.endsWith('.json'))continue;
       const j=await gh('data/'+f.name); const o=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));
@@ -67,7 +67,7 @@ async function loadAll(){
     $('msg').textContent='Loaded '+Object.keys(devices).length+' device(s)'; $('app').hidden=false; render();
   }catch(e){$('msg').textContent='Error: '+e.message}
 }
-function rows(){const map={};for(const [n,d] of Object.entries(devices)){if(dev!=='ALL'&&dev!==n)continue;for(const [day,v] of Object.entries(d.daily)){const x=map[day]||(map[day]=[0,0]);x[0]+=v[0];x[1]+=v[1]}}return map}
+function rows(){const map={};for(const [n,d] of Object.entries(devices)){if(dev==='phone'&&d.kind==='pc')continue;if(dev==='pc'&&d.kind!=='pc')continue;for(const [day,v] of Object.entries(d.daily)){const x=map[day]||(map[day]=[0,0]);x[0]+=v[0];x[1]+=v[1]}}return map}
 function buckets(map){
   const out=[];const y=anchor.getFullYear();
   if(mode===0){const mo=anchor.getMonth();const n=new Date(y,mo+1,0).getDate();for(let d=1;d<=n;d++){const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const v=map[k]||[0,0];out.push({l:''+d,k,m:v[0],w:v[1]})}}
@@ -77,7 +77,7 @@ function buckets(map){
   return out}
 function render(){
   const map=rows();
-  $('devs').innerHTML='';for(const n of ['ALL',...Object.keys(devices)]){const b=document.createElement('button');b.textContent=n;if(n===dev)b.className='on';b.onclick=()=>{dev=n;render()};$('devs').append(b)}
+  $('devs').innerHTML='';for(const [n,t] of [['phone','Only phone'],['pc','Only PC'],['both','Both together']]){const b=document.createElement('button');b.textContent=t;if(n===dev)b.className='on';b.onclick=()=>{dev=n;render()};$('devs').append(b)}
   $('modes').innerHTML='';['Daily','Weekly','Monthly','Yearly'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;if(i===mode)b.className='on';b.onclick=()=>{mode=i;render()};$('modes').append(b)});
   const t=map[iso(new Date())]||[0,0];$('today').textContent=fmt(t[0]+t[1]);$('tm').textContent='Mobile '+fmt(t[0]);$('tw').textContent='Wi-Fi/LAN '+fmt(t[1]);
   const b=buckets(map);$('ttl').textContent=mode===0?MN[anchor.getMonth()]+' '+anchor.getFullYear():mode===3?'All time':''+anchor.getFullYear();
@@ -92,7 +92,7 @@ $('prev').onclick=()=>{mode===0?anchor.setMonth(anchor.getMonth()-1):anchor.setF
 $('next').onclick=()=>{mode===0?anchor.setMonth(anchor.getMonth()+1):anchor.setFullYear(anchor.getFullYear()+1);render()};
 $('load').onclick=loadAll;
 $('csv').onclick=()=>{const m=rows();let t='day,mobile_bytes,wifi_or_lan_bytes,total\n';Object.keys(m).sort().forEach(k=>t+=`${k},${m[k][0]},${m[k][1]},${m[k][0]+m[k][1]}\n`);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='netpulse.csv';a.click()};
-if($('repo').value&&$('tok').value)loadAll();
+if($('tok').value)loadAll();
 </script>
 </body>
 </html>

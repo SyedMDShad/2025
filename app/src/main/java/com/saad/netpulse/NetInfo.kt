@@ -19,11 +19,16 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
 data class CellRow(
     val title: String, val plmn: String, val tech: String, val band: String, val registered: Boolean,
     val rsrp: Int?, val rsrq: Int?, val snr: Int?, val rssi: Int?, val pci: Int?,
-    val ci: String, val enb: String, val tac: String, val chan: String, val bw: String, val freq: String
+    val ci: String, val enb: String, val tac: String, val chan: String, val bw: String, val freq: String,
+    val sim: String = "", val mcc: String = "", val mnc: String = "", val ciRaw: Long = -1L,
+    val tacRaw: Int = -1, val taM: Int? = null
 )
 
 data class WifiRow(val ssid: String, val bssid: String, val level: Int, val freq: Int, val chan: Int, val sec: String)
@@ -99,10 +104,7 @@ object NetInfo {
     }
 
     @SuppressLint("MissingPermission", "NewApi")
-    fun readCells(ctx: Context): List<CellRow> {
-        if (!hasLocation(ctx)) return emptyList()
-        val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return emptyList()
-        val list: List<CellInfo> = try { tm.allCellInfo ?: emptyList() } catch (t: Throwable) { emptyList() }
+    fun parseCells(list: List<CellInfo>, sim: String): List<CellRow> {
         val out = ArrayList<CellRow>()
         for (ci in list) {
             try {
@@ -126,7 +128,9 @@ object NetInfo {
                             enb = cid?.let { "${it shr 8}:${it and 255}" } ?: "-",
                             tac = ok(id.tac)?.toString() ?: "-", chan = earfcn?.toString() ?: "-",
                             bw = if (bw != null) "${bw / 1000} MHz" else "-",
-                            freq = if (f > 0) String.format(Locale.US, "%.1f MHz", f) else "-"
+                            freq = if (f > 0) String.format(Locale.US, "%.1f MHz", f) else "-",
+                            sim = sim, mcc = mcc, mnc = mnc, ciRaw = cid?.toLong() ?: -1L,
+                            tacRaw = ok(id.tac) ?: -1, taM = ok(ss.timingAdvance)?.let { (it * 78.12).toInt() }
                         ))
                     }
                     is CellInfoNr -> {
@@ -143,7 +147,9 @@ object NetInfo {
                             rsrp = ok(ss.ssRsrp), rsrq = ok(ss.ssRsrq), snr = ok(ss.ssSinr), rssi = null,
                             pci = ok(id.pci), ci = if (id.nci == Long.MAX_VALUE) "-" else id.nci.toString(),
                             enb = "-", tac = ok(id.tac)?.toString() ?: "-", chan = n?.toString() ?: "-",
-                            bw = "-", freq = if (f > 0) String.format(Locale.US, "%.1f MHz", f) else "-"
+                            bw = "-", freq = if (f > 0) String.format(Locale.US, "%.1f MHz", f) else "-",
+                            sim = sim, mcc = mcc, mnc = mnc, ciRaw = if (id.nci == Long.MAX_VALUE) -1L else id.nci,
+                            tacRaw = ok(id.tac) ?: -1
                         ))
                     }
                     is CellInfoWcdma -> {
@@ -156,7 +162,7 @@ object NetInfo {
                             band = "", registered = ci.isRegistered, rsrp = null, rsrq = null, snr = null,
                             rssi = ok(ss.dbm), pci = ok(id.psc), ci = ok(id.cid)?.toString() ?: "-", enb = "-",
                             tac = ok(id.lac)?.toString() ?: "-", chan = ok(id.uarfcn)?.toString() ?: "-",
-                            bw = "-", freq = "-"
+                            bw = "-", freq = "-", sim = sim, mcc = mcc, mnc = mnc
                         ))
                     }
                     is CellInfoGsm -> {
@@ -169,7 +175,7 @@ object NetInfo {
                             band = "", registered = ci.isRegistered, rsrp = null, rsrq = null, snr = null,
                             rssi = ok(ss.dbm), pci = ok(id.bsic), ci = ok(id.cid)?.toString() ?: "-", enb = "-",
                             tac = ok(id.lac)?.toString() ?: "-", chan = ok(id.arfcn)?.toString() ?: "-",
-                            bw = "-", freq = "-"
+                            bw = "-", freq = "-", sim = sim, mcc = mcc, mnc = mnc
                         ))
                     }
                 }
@@ -177,6 +183,41 @@ object NetInfo {
             }
         }
         return out.sortedWith(compareByDescending<CellRow> { it.registered }.thenByDescending { it.rsrp ?: it.rssi ?: -999 })
+    }
+
+    @SuppressLint("MissingPermission", "NewApi")
+    fun readCells(ctx: Context): List<CellRow> {
+        if (!hasLocation(ctx)) return emptyList()
+        val base = ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return emptyList()
+        val targets = ArrayList<Pair<String, TelephonyManager>>()
+        try {
+            if (hasPhone(ctx)) {
+                val sm = ctx.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+                for (s in sm.activeSubscriptionInfoList ?: emptyList()) {
+                    targets.add("SIM${s.simSlotIndex + 1}" to base.createForSubscriptionId(s.subscriptionId))
+                }
+            }
+        } catch (t: Throwable) {
+        }
+        if (targets.isEmpty()) targets.add("" to base)
+        val out = ArrayList<CellRow>()
+        for ((label, tm) in targets) {
+            var list: List<CellInfo>? = null
+            if (Build.VERSION.SDK_INT >= 29) {
+                val latch = CountDownLatch(1)
+                try {
+                    tm.requestCellInfoUpdate(Executor { it.run() }, object : TelephonyManager.CellInfoCallback() {
+                        override fun onCellInfo(cellInfo: MutableList<CellInfo>) { list = cellInfo; latch.countDown() }
+                        override fun onError(errorCode: Int, detail: Throwable?) { latch.countDown() }
+                    })
+                    latch.await(1500, TimeUnit.MILLISECONDS)
+                } catch (t: Throwable) {
+                }
+            }
+            if (list == null) list = try { tm.allCellInfo } catch (t: Throwable) { null }
+            out.addAll(parseCells(list ?: emptyList(), label))
+        }
+        return out
     }
 
     @SuppressLint("MissingPermission", "NewApi")
@@ -324,14 +365,5 @@ object NetInfo {
         } catch (t: Throwable) {
         }
         return out
-    }
-
-    /** Stores one row for the currently registered cell. Used by the background worker. */
-    fun logCell(ctx: Context) {
-        val c = readCells(ctx).firstOrNull { it.registered } ?: return
-        Db.get(ctx).insertCell(
-            LogRow(System.currentTimeMillis(), c.title, c.tech, c.band, c.rsrp ?: 0, c.rsrq ?: 0, c.snr ?: 0,
-                c.pci ?: 0, c.ci, c.tac.toIntOrNull() ?: 0)
-        )
     }
 }

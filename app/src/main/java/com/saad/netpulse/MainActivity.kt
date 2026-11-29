@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -57,7 +56,6 @@ fun App(startTab: MutableIntState) {
         Tab(Icons.Filled.DateRange, "Usage", "ব্যবহার"),
         Tab(Icons.Filled.Phone, "Network", "নেটওয়ার্ক"),
         Tab(Icons.Filled.Build, "Tools", "টুলস"),
-        Tab(Icons.Filled.List, "Log", "লগ"),
         Tab(Icons.Filled.Settings, "Settings", "সেটিংস")
     )
     var tab by remember { mutableIntStateOf(startTab.intValue) }
@@ -78,7 +76,6 @@ fun App(startTab: MutableIntState) {
                 0 -> UsageScreen()
                 1 -> NetworkScreen()
                 2 -> ToolsScreen()
-                3 -> LogScreen()
                 else -> SettingsScreen()
             }
         }

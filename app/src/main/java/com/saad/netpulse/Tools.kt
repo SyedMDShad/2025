@@ -70,18 +70,32 @@ object NetTools {
         "ping failed: ${t.message}"
     }
 
-    suspend fun ping(host: String, emit: (String) -> Unit) = withContext(Dispatchers.IO) {
-        emit("ping $host ...")
-        emit(runPing(host, null, 5).trim())
+    /** Average TCP connect time in ms over 3 tries; 0 if unreachable. */
+    suspend fun quickPing(host: String): Int = withContext(Dispatchers.IO) {
+        val r = ArrayList<Long>()
+        for (i in 1..3) {
+            val t0 = System.nanoTime()
+            try {
+                Socket().use { it.connect(InetSocketAddress(host, 443), 2500) }
+                r.add((System.nanoTime() - t0) / 1_000_000)
+            } catch (t: Throwable) {
+            }
+        }
+        if (r.isEmpty()) 0 else r.average().toInt()
     }
 
-    suspend fun traceroute(host: String, emit: (String) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun ping(host: String, count: Int, emit: (String) -> Unit) = withContext(Dispatchers.IO) {
+        emit("ping $host x$count ...")
+        emit(runPing(host, null, count).trim())
+    }
+
+    suspend fun traceroute(host: String, maxHops: Int, emit: (String) -> Unit) = withContext(Dispatchers.IO) {
         val target = try { InetAddress.getByName(host).hostAddress ?: host } catch (t: Throwable) { host }
         emit("traceroute to $host ($target)")
         val from = Regex("[Ff]rom ([0-9a-fA-F.:]+)")
         val bytesFrom = Regex("bytes from ([0-9a-fA-F.:]+)")
         val time = Regex("time=([0-9.]+) ms")
-        for (ttl in 1..24) {
+        for (ttl in 1..maxHops) {
             val o = runPing(host, ttl, 1)
             val reached = bytesFrom.find(o)
             val hop = reached?.groupValues?.get(1) ?: from.find(o)?.groupValues?.get(1)
@@ -117,21 +131,21 @@ object NetTools {
     }
 
     /** Multi-stream download test against Cloudflare. Returns Mbps. */
-    suspend fun download(secs: Int, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
+    suspend fun download(secs: Int, streams: Int, capBytes: Long, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
         val total = AtomicLong(0)
         val t0 = System.nanoTime()
         val deadline = t0 + secs * 1_000_000_000L
         coroutineScope {
-            val jobs = (1..4).map {
+            val jobs = (1..streams).map {
                 async {
                     try {
-                        while (System.nanoTime() < deadline) {
+                        while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
                             val c = URL("https://speed.cloudflare.com/__down?bytes=25000000").openConnection() as HttpURLConnection
                             c.connectTimeout = 8000
                             c.readTimeout = 8000
                             val buf = ByteArray(64 * 1024)
                             c.inputStream.use { ins ->
-                                while (System.nanoTime() < deadline) {
+                                while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
                                     val n = ins.read(buf)
                                     if (n < 0) break
                                     total.addAndGet(n.toLong())
@@ -151,17 +165,17 @@ object NetTools {
         if (el <= 0) 0.0 else total.get() * 8 / el / 1e6
     }
 
-    suspend fun upload(secs: Int, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
+    suspend fun upload(secs: Int, streams: Int, capBytes: Long, onProgress: (Double, Long) -> Unit): Double = withContext(Dispatchers.IO) {
         val total = AtomicLong(0)
         val t0 = System.nanoTime()
         val deadline = t0 + secs * 1_000_000_000L
         coroutineScope {
-            val jobs = (1..3).map {
+            val jobs = (1..streams).map {
                 async {
                     try {
                         val chunk = ByteArray(32 * 1024) { (it * 31).toByte() }
                         val size = 4_000_000
-                        while (System.nanoTime() < deadline) {
+                        while (System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
                             val c = URL("https://speed.cloudflare.com/__up").openConnection() as HttpURLConnection
                             c.requestMethod = "POST"
                             c.doOutput = true
@@ -170,7 +184,7 @@ object NetTools {
                             c.setFixedLengthStreamingMode(size)
                             c.outputStream.use { os ->
                                 var sent = 0
-                                while (sent < size && System.nanoTime() < deadline) {
+                                while (sent < size && System.nanoTime() < deadline && (capBytes <= 0 || total.get() < capBytes)) {
                                     val n = minOf(chunk.size, size - sent)
                                     os.write(chunk, 0, n)
                                     sent += n
@@ -178,7 +192,7 @@ object NetTools {
                                     val el = (System.nanoTime() - t0) / 1e9
                                     if (el > 0.3) onProgress(total.get() * 8 / el / 1e6, total.get())
                                 }
-                                if (sent < size) throw RuntimeException("deadline")
+                                if (sent < size) throw RuntimeException("stop")
                             }
                             c.responseCode
                             c.disconnect()
@@ -191,5 +205,31 @@ object NetTools {
         }
         val el = (System.nanoTime() - t0) / 1e9
         if (el <= 0) 0.0 else total.get() * 8 / el / 1e6
+    }
+
+    data class SvcResult(val name: String, val host: String, val dns: Long, val http: Long, val code: Int, val err: String)
+
+    suspend fun checkService(name: String, host: String): SvcResult = withContext(Dispatchers.IO) {
+        val t0 = System.nanoTime()
+        var dns = -1L
+        try {
+            InetAddress.getAllByName(host)
+            dns = (System.nanoTime() - t0) / 1_000_000
+        } catch (t: Throwable) {
+            return@withContext SvcResult(name, host, -1, -1, 0, "DNS failed")
+        }
+        val t1 = System.nanoTime()
+        try {
+            val c = URL("https://$host/").openConnection() as HttpURLConnection
+            c.requestMethod = "HEAD"
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 6000
+            c.readTimeout = 6000
+            val code = c.responseCode
+            c.disconnect()
+            SvcResult(name, host, dns, (System.nanoTime() - t1) / 1_000_000, code, "")
+        } catch (t: Throwable) {
+            SvcResult(name, host, dns, -1, 0, t.javaClass.simpleName)
+        }
     }
 }

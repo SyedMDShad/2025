@@ -21,7 +21,7 @@ data class Bk(val label: String, val m: Long, val w: Long, val key: String = "")
 }
 
 @Composable
-fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier) {
+fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier, fmt: (Long) -> String = { fmtBytes(it) }) {
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current.density
     Box(modifier.fillMaxWidth().height(170.dp)) {
@@ -52,7 +52,7 @@ fun StackedBars(data: List<Bk>, modifier: Modifier = Modifier) {
                 if (i % step == 0) drawContext.canvas.nativeCanvas.drawText(b.label, x + bw / 2f, size.height - 3f * density, paint)
             }
             paint.textAlign = android.graphics.Paint.Align.LEFT
-            drawContext.canvas.nativeCanvas.drawText(fmtBytes(maxV.toLong()), 2f, top - 3f * density, paint)
+            drawContext.canvas.nativeCanvas.drawText(fmt(maxV.toLong()), 2f, top - 3f * density, paint)
         }
     }
 }

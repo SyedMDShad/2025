@@ -28,7 +28,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk NetPulse.apk
-          gh release create "v1.0.${{ github.run_number }}" NetPulse.apk web/index.html pc-agent/netpulse_pc.py \
+          gh release create "v1.0.${{ github.run_number }}" NetPulse.apk web/index.html pc-agent/netpulse_pc.py pc-agent/netpulse_pc.ps1 \
             --title "NetPulse 1.0.${{ github.run_number }}" \
             --notes "Install NetPulse.apk on Android. Open web/index.html on PC for the dashboard." --latest
       - name: Save failure log to build-log branch

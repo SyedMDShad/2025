@@ -12,12 +12,11 @@ data class AppRow(val pkg: String, val m: Long, val w: Long) {
     val total: Long get() = m + w
 }
 
-data class LogRow(
-    val ts: Long, val net: String, val tech: String, val band: String,
-    val rsrp: Int, val rsrq: Int, val snr: Int, val pci: Int, val cid: String, val tac: Int
-)
+data class Dev(val name: String, val kind: String)
+data class SpeedRow(val ts: Long, val down: Double, val up: Double, val ping: Int, val used: Long, val net: String)
+data class TowerRow(val lat: Double, val lon: Double, val src: String, val ts: Long)
 
-class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null, 1) {
+class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null, 2) {
     companion object {
         @Volatile private var inst: Db? = null
         fun get(c: Context): Db = inst ?: synchronized(this) {
@@ -25,20 +24,39 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
         }
     }
 
+    private fun createExtra(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS events(ts INTEGER, text TEXT)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS speedtests(ts INTEGER, down REAL, up REAL, ping INTEGER, used INTEGER, net TEXT)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS tower(k TEXT PRIMARY KEY, lat REAL, lon REAL, src TEXT, ts INTEGER)")
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE daily(day TEXT PRIMARY KEY, m INTEGER NOT NULL, w INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE app_daily(day TEXT NOT NULL, pkg TEXT NOT NULL, m INTEGER NOT NULL, w INTEGER NOT NULL, PRIMARY KEY(day, pkg))")
-        db.execSQL("CREATE TABLE remote(dev TEXT NOT NULL, day TEXT NOT NULL, m INTEGER NOT NULL, w INTEGER NOT NULL, PRIMARY KEY(dev, day))")
+        db.execSQL("CREATE TABLE remote(dev TEXT NOT NULL, day TEXT NOT NULL, m INTEGER NOT NULL, w INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'pc', PRIMARY KEY(dev, day))")
         db.execSQL("CREATE TABLE cell_log(ts INTEGER, net TEXT, tech TEXT, band TEXT, rsrp INTEGER, rsrq INTEGER, snr INTEGER, pci INTEGER, cid TEXT, tac INTEGER)")
+        createExtra(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, o: Int, n: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, o: Int, n: Int) {
+        if (o < 2) {
+            db.execSQL("ALTER TABLE remote ADD COLUMN kind TEXT NOT NULL DEFAULT 'pc'")
+            createExtra(db)
+        }
+    }
 
     /** History only ever grows: the Android system purges old stats, we never lower a stored value. */
     fun upsertDay(day: String, m: Long, w: Long) {
         val d = writableDatabase
         d.execSQL("INSERT OR IGNORE INTO daily(day,m,w) VALUES(?,?,?)", arrayOf<Any?>(day, m, w))
         d.execSQL("UPDATE daily SET m=MAX(m,?), w=MAX(w,?) WHERE day=?", arrayOf<Any?>(m, w, day))
+    }
+
+    /** Used by the permission-free counter (TrafficStats). */
+    fun addDelta(day: String, dm: Long, dw: Long) {
+        val d = writableDatabase
+        d.execSQL("INSERT OR IGNORE INTO daily(day,m,w) VALUES(?,0,0)", arrayOf<Any?>(day))
+        d.execSQL("UPDATE daily SET m=m+?, w=w+? WHERE day=?", arrayOf<Any?>(dm, dw, day))
     }
 
     fun daily(): List<DayRow> {
@@ -49,16 +67,16 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
         return out
     }
 
-    fun upsertRemote(dev: String, day: String, m: Long, w: Long) {
+    fun upsertRemote(dev: String, kind: String, day: String, m: Long, w: Long) {
         val d = writableDatabase
-        d.execSQL("INSERT OR IGNORE INTO remote(dev,day,m,w) VALUES(?,?,?,?)", arrayOf<Any?>(dev, day, m, w))
-        d.execSQL("UPDATE remote SET m=MAX(m,?), w=MAX(w,?) WHERE dev=? AND day=?", arrayOf<Any?>(m, w, dev, day))
+        d.execSQL("INSERT OR IGNORE INTO remote(dev,day,m,w,kind) VALUES(?,?,?,?,?)", arrayOf<Any?>(dev, day, m, w, kind))
+        d.execSQL("UPDATE remote SET m=MAX(m,?), w=MAX(w,?), kind=? WHERE dev=? AND day=?", arrayOf<Any?>(m, w, kind, dev, day))
     }
 
-    fun devices(): List<String> {
-        val out = ArrayList<String>()
-        readableDatabase.rawQuery("SELECT DISTINCT dev FROM remote ORDER BY dev", null).use {
-            while (it.moveToNext()) out.add(it.getString(0))
+    fun devices(): List<Dev> {
+        val out = ArrayList<Dev>()
+        readableDatabase.rawQuery("SELECT dev, MAX(kind) FROM remote GROUP BY dev ORDER BY dev", null).use {
+            while (it.moveToNext()) out.add(Dev(it.getString(0), it.getString(1) ?: "pc"))
         }
         return out
     }
@@ -87,23 +105,51 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "np.db", null
         return out
     }
 
-    fun insertCell(r: LogRow) {
+    fun addEvent(ts: Long, text: String) {
+        writableDatabase.execSQL("INSERT INTO events(ts,text) VALUES(?,?)", arrayOf<Any?>(ts, text))
+    }
+
+    fun events(limit: Int): List<Pair<Long, String>> {
+        val out = ArrayList<Pair<Long, String>>()
+        readableDatabase.rawQuery("SELECT ts,text FROM events ORDER BY ts DESC LIMIT $limit", null).use {
+            while (it.moveToNext()) out.add(it.getLong(0) to (it.getString(1) ?: ""))
+        }
+        return out
+    }
+
+    fun addSpeed(r: SpeedRow) {
         writableDatabase.execSQL(
-            "INSERT INTO cell_log(ts,net,tech,band,rsrp,rsrq,snr,pci,cid,tac) VALUES(?,?,?,?,?,?,?,?,?,?)",
-            arrayOf<Any?>(r.ts, r.net, r.tech, r.band, r.rsrp, r.rsrq, r.snr, r.pci, r.cid, r.tac)
+            "INSERT INTO speedtests(ts,down,up,ping,used,net) VALUES(?,?,?,?,?,?)",
+            arrayOf<Any?>(r.ts, r.down, r.up, r.ping, r.used, r.net)
         )
     }
 
-    fun cells(limit: Int): List<LogRow> {
-        val out = ArrayList<LogRow>()
-        readableDatabase.rawQuery(
-            "SELECT ts,net,tech,band,rsrp,rsrq,snr,pci,cid,tac FROM cell_log ORDER BY ts DESC LIMIT $limit", null
-        ).use {
-            while (it.moveToNext()) out.add(
-                LogRow(it.getLong(0), it.getString(1) ?: "", it.getString(2) ?: "", it.getString(3) ?: "",
-                    it.getInt(4), it.getInt(5), it.getInt(6), it.getInt(7), it.getString(8) ?: "", it.getInt(9))
-            )
+    fun speeds(limit: Int): List<SpeedRow> {
+        val out = ArrayList<SpeedRow>()
+        readableDatabase.rawQuery("SELECT ts,down,up,ping,used,net FROM speedtests ORDER BY ts DESC LIMIT $limit", null).use {
+            while (it.moveToNext()) out.add(SpeedRow(it.getLong(0), it.getDouble(1), it.getDouble(2), it.getInt(3), it.getLong(4), it.getString(5) ?: ""))
         }
         return out
+    }
+
+    fun tower(k: String): TowerRow? {
+        readableDatabase.rawQuery("SELECT lat,lon,src,ts FROM tower WHERE k=?", arrayOf(k)).use {
+            if (it.moveToFirst()) return TowerRow(it.getDouble(0), it.getDouble(1), it.getString(2) ?: "", it.getLong(3))
+        }
+        return null
+    }
+
+    fun putTower(k: String, lat: Double, lon: Double, src: String) {
+        writableDatabase.execSQL(
+            "INSERT OR REPLACE INTO tower(k,lat,lon,src,ts) VALUES(?,?,?,?,?)",
+            arrayOf<Any?>(k, lat, lon, src, System.currentTimeMillis())
+        )
+    }
+
+    fun insertCell(ts: Long, net: String, tech: String, band: String, rsrp: Int, rsrq: Int, snr: Int, pci: Int, cid: String, tac: Int) {
+        writableDatabase.execSQL(
+            "INSERT INTO cell_log(ts,net,tech,band,rsrp,rsrq,snr,pci,cid,tac) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            arrayOf<Any?>(ts, net, tech, band, rsrp, rsrq, snr, pci, cid, tac)
+        )
     }
 }

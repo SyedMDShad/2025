@@ -35,6 +35,7 @@ object Sync {
     fun mergeJson(ctx: Context, text: String, intoLocal: Boolean): Int {
         val o = JSONObject(text)
         val dev = o.optString("device", "unknown")
+        val kind = o.optString("kind", "phone")
         val d = o.optJSONObject("daily") ?: return 0
         val db = Db.get(ctx)
         var n = 0
@@ -44,7 +45,7 @@ object Sync {
             val a = d.optJSONArray(day) ?: continue
             val m = a.optLong(0)
             val w = a.optLong(1)
-            if (intoLocal) db.upsertDay(day, m, w) else db.upsertRemote(dev, day, m, w)
+            if (intoLocal) db.upsertDay(day, m, w) else db.upsertRemote(dev, kind, day, m, w)
             n++
         }
         return n
@@ -76,15 +77,36 @@ object Sync {
         return code to txt
     }
 
-    private fun cfg(ctx: Context): Pair<String, String>? {
-        val repo = Prefs.s(ctx, "syncRepo").trim()
-        val tok = Prefs.s(ctx, "syncToken").trim()
-        return if (repo.contains("/") && tok.isNotEmpty()) repo to tok else null
+    private fun token(ctx: Context): String? = Prefs.s(ctx, "syncToken").trim().ifEmpty { null }
+
+    /** Finds (or creates, private) the user's netpulse-data repo from the token alone. */
+    private fun ensureRepo(ctx: Context, tok: String): String {
+        val saved = Prefs.s(ctx, "syncRepo").trim()
+        if (saved.contains("/")) return saved
+        val (uc, ub) = call("GET", "https://api.github.com/user", tok, null)
+        if (uc != 200) throw RuntimeException("Token rejected ($uc)")
+        val login = JSONObject(ub).getString("login")
+        val repo = "$login/netpulse-data"
+        val (rc, _) = call("GET", "https://api.github.com/repos/$repo", tok, null)
+        if (rc == 404) {
+            val b = JSONObject()
+            b.put("name", "netpulse-data")
+            b.put("private", true)
+            b.put("auto_init", true)
+            b.put("description", "NetPulse usage data (private)")
+            val (cc, cb) = call("POST", "https://api.github.com/user/repos", tok, b.toString())
+            if (cc !in 200..201) throw RuntimeException("Could not create repo ($cc): ${cb.take(120)}")
+        } else if (rc != 200) {
+            throw RuntimeException("Repo check failed ($rc)")
+        }
+        Prefs.put(ctx, "syncRepo", repo)
+        return repo
     }
 
     fun push(ctx: Context): String {
-        val (repo, tok) = cfg(ctx) ?: return L.t("Set repo and token first", "আগে repo ও token দিন")
+        val tok = token(ctx) ?: return L.t("Paste your GitHub token first", "আগে GitHub token দিন")
         return try {
+            val repo = ensureRepo(ctx, tok)
             val path = "data/${fileName(ctx)}"
             val url = "https://api.github.com/repos/$repo/contents/$path"
             val (gc, gb) = call("GET", url, tok, null)
@@ -96,7 +118,7 @@ object Sync {
             val (pc, pb) = call("PUT", url, tok, b.toString())
             if (pc in 200..201) {
                 Prefs.put(ctx, "lastPush", System.currentTimeMillis())
-                "OK: pushed"
+                "OK: pushed to $repo"
             } else "Push failed ($pc): ${pb.take(160)}"
         } catch (t: Throwable) {
             "Push error: ${t.message}"
@@ -104,10 +126,11 @@ object Sync {
     }
 
     fun pull(ctx: Context): String {
-        val (repo, tok) = cfg(ctx) ?: return L.t("Set repo and token first", "আগে repo ও token দিন")
+        val tok = token(ctx) ?: return L.t("Paste your GitHub token first", "আগে GitHub token দিন")
         return try {
+            val repo = ensureRepo(ctx, tok)
             val (lc, lb) = call("GET", "https://api.github.com/repos/$repo/contents/data", tok, null)
-            if (lc == 404) return "No data yet in repo (push first)"
+            if (lc == 404) return "No data yet (push first)"
             if (lc != 200) return "Pull failed ($lc): ${lb.take(160)}"
             val arr = JSONArray(lb)
             var files = 0

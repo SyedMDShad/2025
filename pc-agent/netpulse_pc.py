@@ -74,7 +74,29 @@ def api(method, url, token, body=None):
             return e.code, {}
 
 
+def ensure_repo(cfg):
+    if cfg.get("repo"):
+        return cfg["repo"]
+    code, me = api("GET", "https://api.github.com/user", cfg["token"])
+    if code != 200:
+        raise RuntimeError("token rejected (%s)" % code)
+    repo = me["login"] + "/netpulse-data"
+    code, _ = api("GET", "https://api.github.com/repos/" + repo, cfg["token"])
+    if code == 404:
+        code, res = api("POST", "https://api.github.com/user/repos", cfg["token"],
+                        {"name": "netpulse-data", "private": True, "auto_init": True, "description": "NetPulse usage data (private)"})
+        if code not in (200, 201):
+            raise RuntimeError("could not create repo: %s %s" % (code, str(res)[:100]))
+    cfg["repo"] = repo
+    save(CFG, cfg)
+    return repo
+
+
 def push(cfg, state):
+    try:
+        ensure_repo(cfg)
+    except Exception as e:
+        return False, str(e)
     device = cfg["device"]
     fname = re.sub(r"[^A-Za-z0-9_-]", "_", device) + ".json"
     url = "https://api.github.com/repos/%s/contents/data/%s" % (cfg["repo"], fname)
@@ -106,8 +128,8 @@ def push(cfg, state):
 def setup():
     os.makedirs(DIR, exist_ok=True)
     cfg = load(CFG, {})
-    cfg["repo"] = input("Private GitHub repo (owner/name) [%s]: " % cfg.get("repo", "")).strip() or cfg.get("repo", "")
-    cfg["token"] = input("Fine-grained token (Contents read/write) [keep]: ").strip() or cfg.get("token", "")
+    print("Create a token at: https://github.com/settings/tokens/new?scopes=repo&description=NetPulse")
+    cfg["token"] = input("Paste GitHub token [keep]: ").strip() or cfg.get("token", "")
     cfg["device"] = input("Device name [%s]: " % cfg.get("device", socket.gethostname())).strip() or cfg.get("device", socket.gethostname())
     save(CFG, cfg)
     print("Saved to", CFG)
@@ -118,7 +140,7 @@ def main():
     if cmd == "setup":
         return setup()
     cfg = load(CFG, {})
-    if not cfg.get("repo") or not cfg.get("token"):
+    if not cfg.get("token"):
         sys.exit("Run: python netpulse_pc.py setup")
     state = load(STATE, {})
     if cmd == "once":

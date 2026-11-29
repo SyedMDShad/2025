@@ -1,5 +1,6 @@
 package com.saad.netpulse
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -103,66 +106,100 @@ fun buildBuckets(mode: Int, anchor: LocalDate, map: Map<String, DayRow>): List<B
     return out
 }
 
+private val fDay = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
+private val fMonth = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+private val fShort = java.time.format.DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
+
+private fun sumRange(map: Map<String, DayRow>, from: LocalDate, to: LocalDate): Pair<Long, Long> {
+    var m = 0L
+    var w = 0L
+    var d = from
+    while (!d.isAfter(to)) {
+        val r = map[d.toString()]
+        if (r != null) { m += r.m; w += r.w }
+        d = d.plusDays(1)
+    }
+    return m to w
+}
+
+@Composable
+fun TRow(a: String, m: String, w: String, t: String, bold: Boolean = false, shade: Boolean = false, mod: Modifier = Modifier) {
+    val bg = if (shade) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent
+    Row(mod.fillMaxWidth().background(bg).padding(horizontal = 12.dp, vertical = 3.dp)) {
+        val fw = if (bold) FontWeight.Bold else FontWeight.Normal
+        Text(a, Modifier.weight(1.35f), fontSize = 12.sp, fontWeight = fw, maxLines = 1)
+        Text(m, Modifier.weight(1f), fontSize = 12.sp, fontWeight = fw, textAlign = TextAlign.End, color = MobileColor)
+        Text(w, Modifier.weight(1f), fontSize = 12.sp, fontWeight = fw, textAlign = TextAlign.End, color = WifiColor)
+        Text(t, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+    }
+}
+
 @Composable
 fun UsageScreen() {
     val ctx = LocalContext.current
     var mode by remember { mutableIntStateOf(0) }
     var anchor by remember { mutableStateOf(LocalDate.now()) }
-    var scope by remember { mutableStateOf("local") }
+    var scope by remember { mutableStateOf("phone") }
     var local by remember { mutableStateOf(listOf<DayRow>()) }
     var remote by remember { mutableStateOf(mapOf<String, List<DayRow>>()) }
+    var devList by remember { mutableStateOf(listOf<Dev>()) }
     var dayDialog by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
             val res = withContext(Dispatchers.IO) {
+                try { Traffic.tick(ctx) } catch (t: Throwable) { }
                 try { Collector.collect(ctx, 45) } catch (t: Throwable) { }
                 val db = Db.get(ctx)
-                db.daily() to db.devices().associateWith { db.remoteDaily(it) }
+                val devs = db.devices()
+                Triple(db.daily(), devs, devs.associate { it.name to db.remoteDaily(it.name) })
             }
             local = res.first
-            remote = res.second
-            delay(20_000)
+            devList = res.second
+            remote = res.third
+            delay(5_000)
         }
     }
 
     val own = Sync.deviceName(ctx)
-    val devs = remote.keys.filter { it != own }
+    val others = devList.filter { it.name != own }
+    val phoneRows = mergeRows(local, others.filter { it.kind == "phone" }.flatMap { remote[it.name] ?: emptyList() })
+    val pcRows = mergeRows(emptyList(), others.filter { it.kind == "pc" }.flatMap { remote[it.name] ?: emptyList() })
     val rows: List<DayRow> = when (scope) {
-        "local" -> local
-        "all" -> mergeRows(local, devs.flatMap { remote[it] ?: emptyList() })
-        else -> remote[scope] ?: emptyList()
+        "phone" -> phoneRows
+        "pc" -> pcRows
+        else -> mergeRows(phoneRows, pcRows)
     }
     val map = rows.associateBy { it.day }
-    val sh = Prefs.i(ctx, "startHour", 0)
-    val todayKey = dayOf(System.currentTimeMillis(), sh).toString()
-    val today = map[todayKey]
+    val todayD = LocalDate.now()
     val buckets = buildBuckets(mode, anchor, map)
     val sumM = buckets.sumOf { it.m }
     val sumW = buckets.sumOf { it.w }
-    val active = buckets.count { it.total > 0 }
     val lifetime = rows.sumOf { it.total }
     val since = rows.firstOrNull { it.total > 0 }?.day ?: "-"
+    val wifiName = if (scope == "pc") "LAN/Wi-Fi" else "WiFi"
 
     LazyColumn(Modifier.fillMaxWidth()) {
         item { PermissionCard() }
-        if (devs.isNotEmpty()) {
-            item {
-                val opts = ArrayList<Pair<String, String>>()
-                opts.add("local" to L.t("This device", "এই ডিভাইস"))
-                devs.forEach { opts.add(it to it) }
-                opts.add("all" to L.t("All", "সব"))
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { ChipRow(opts, scope) { scope = it } }
+        item {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                ChipRow(
+                    listOf("phone" to L.t("Only phone", "শুধু ফোন"), "pc" to L.t("Only PC", "শুধু PC"), "both" to L.t("Both", "দুটো একসাথে")),
+                    scope
+                ) { scope = it }
             }
         }
         item {
+            val t = sumRange(map, todayD, todayD)
+            val w7 = sumRange(map, todayD.minusDays(6), todayD)
+            val w30 = sumRange(map, todayD.minusDays(29), todayD)
+            val mo = sumRange(map, todayD.withDayOfMonth(1), todayD)
             NCard {
-                Text(L.t("Today", "আজ"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(fmtBytes((today?.total) ?: 0L), fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("● ${L.t("Mobile", "মোবাইল")} ${fmtBytes(today?.m ?: 0L)}", color = MobileColor, fontSize = 14.sp)
-                    Text("● Wi-Fi ${fmtBytes(today?.w ?: 0L)}", color = WifiColor, fontSize = 14.sp)
-                }
+                TRow("", L.t("Mobile", "মোবাইল"), wifiName, L.t("Total", "মোট"), bold = true)
+                TRow(L.t("Today", "আজ"), fmtBytes(t.first), fmtBytes(t.second), fmtBytes(t.first + t.second), shade = true)
+                TRow(L.t("Last 7 days", "শেষ ৭ দিন"), fmtBytes(w7.first), fmtBytes(w7.second), fmtBytes(w7.first + w7.second))
+                TRow(L.t("Last 30 days", "শেষ ৩০ দিন"), fmtBytes(w30.first), fmtBytes(w30.second), fmtBytes(w30.first + w30.second), shade = true)
+                TRow(L.t("This month", "এই মাস"), fmtBytes(mo.first), fmtBytes(mo.second), fmtBytes(mo.first + mo.second))
             }
         }
         item { PackCard(local) }
@@ -197,36 +234,28 @@ fun UsageScreen() {
                     } else Spacer(Modifier.width(48.dp))
                 }
                 StackedBars(buckets)
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("■ ${L.t("Mobile", "মোবাইল")} ${fmtBytes(sumM)}", color = MobileColor, fontSize = 13.sp)
-                    Text("■ Wi-Fi ${fmtBytes(sumW)}", color = WifiColor, fontSize = 13.sp)
-                }
-                KvRow(L.t("Total", "মোট"), fmtBytes(sumM + sumW))
-                KvRow(L.t("Average / active period", "গড় / সক্রিয় সময়"), fmtBytes(if (active == 0) 0L else (sumM + sumW) / active))
-            }
-        }
-        item {
-            NCard {
                 KvRow(L.t("Lifetime total (kept forever)", "সারাজীবনের মোট (চিরকাল সংরক্ষিত)"), fmtBytes(lifetime))
                 KvRow(L.t("Tracking since", "ট্র্যাকিং শুরু"), since)
             }
         }
+        item {
+            Column(Modifier.padding(top = 6.dp)) {
+                TRow("", L.t("Mobile", "মোবাইল"), wifiName, L.t("Total", "মোট"), bold = true)
+                TRow(L.t("Period total", "সময়ের মোট"), fmtBytes(sumM), fmtBytes(sumW), fmtBytes(sumM + sumW), bold = true, shade = true)
+            }
+        }
         val list = buckets.filter { it.total > 0 }.reversed()
-        items(list) { b ->
-            val title = when (mode) {
-                1 -> "W${b.label} · ${b.key}"
-                else -> b.key.ifEmpty { b.label }
-            }
-            NCard(Modifier.clickable(enabled = mode == 0 && scope == "local") { dayDialog = b.key }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(title, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(fmtBytes(b.total), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        itemsIndexed(list) { i, b ->
+            val title = try {
+                when (mode) {
+                    0 -> LocalDate.parse(b.key).format(fDay)
+                    1 -> "W${b.label}  ${LocalDate.parse(b.key).format(fShort)}"
+                    2 -> YearMonth.parse(b.key).format(fMonth)
+                    else -> b.label
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(fmtBytes(b.m), color = MobileColor, fontSize = 12.sp)
-                    Text(fmtBytes(b.w), color = WifiColor, fontSize = 12.sp)
-                }
-            }
+            } catch (t: Throwable) { b.key }
+            TRow(title, fmtBytes(b.m), fmtBytes(b.w), fmtBytes(b.total), shade = i % 2 == 0,
+                mod = Modifier.clickable(enabled = mode == 0 && scope == "phone") { dayDialog = b.key })
         }
     }
 
@@ -240,7 +269,7 @@ fun UsageScreen() {
             title = { Text(day) },
             text = {
                 if (labeled.isEmpty()) {
-                    Text(L.t("Per-app data is recorded for recent days only.", "অ্যাপ-ভিত্তিক হিসাব শুধু সাম্প্রতিক দিনের জন্য রাখা হয়।"))
+                    Text(L.t("Per-app data needs Usage access and is kept for recent days only.", "অ্যাপ-ভিত্তিক হিসাবের জন্য Usage access লাগে, আর শুধু সাম্প্রতিক দিনের জন্য থাকে।"))
                 } else {
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         items(labeled) { (name, a) ->
@@ -249,7 +278,7 @@ fun UsageScreen() {
                                     Text(name, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                     Text(fmtBytes(a.total), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
-                                Text("📶 ${fmtBytes(a.m)}   Wi-Fi ${fmtBytes(a.w)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Mobile ${fmtBytes(a.m)}   Wi-Fi ${fmtBytes(a.w)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
