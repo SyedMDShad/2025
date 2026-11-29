@@ -61,17 +61,19 @@ object FullTest {
         return LinkInfo("Offline", "Offline", vpn)
     }
 
-    class IpInfo(val ip: String, val isp: String, val loc: String, val link: LinkInfo)
+    class IpInfo(val ip: String, val isp: String, val loc: String, val link: LinkInfo, val extra: List<Pair<String, String>> = emptyList())
 
     /** Public IP, ISP, country/city, VPN flag and the active link. Used by the standalone IP card and the full test. */
     fun ipInfo(ctx: Context): IpInfo {
         var ip = ""
         var isp = ""
         var loc = ""
+        val extra = ArrayList<Pair<String, String>>()
         val j = NetTools.httpGet("https://ipinfo.io/json", 8000)
         try {
             if (j != null) {
                 val o = JSONObject(j)
+                for (k in o.keys()) if (k != "readme") extra.add(k to o.optString(k))
                 ip = o.optString("ip")
                 isp = o.optString("org")
                 loc = listOf(o.optString("city"), o.optString("region"), o.optString("country")).filter { it.isNotEmpty() }.joinToString(", ")
@@ -83,7 +85,7 @@ object FullTest {
             ip = Regex("ip=(\\S+)").find(t)?.groupValues?.get(1) ?: ""
             loc = Regex("loc=(\\S+)").find(t)?.groupValues?.get(1) ?: ""
         }
-        return IpInfo(ip, isp, loc, link(ctx))
+        return IpInfo(ip, isp, loc, link(ctx), extra)
     }
 
     class Cfg(val dur: Int, val streams: Int, val capBytes: Long, val pingN: Int, val hops: Int)
@@ -99,7 +101,8 @@ object FullTest {
      */
     suspend fun runAll(
         ctx: Context, step: (String) -> Unit, done: (String) -> Unit,
-        liveDown: (Double, Long) -> Unit, liveUp: (Double, Long) -> Unit, pingOut: (Int) -> Unit
+        liveDown: (Double, Long) -> Unit, liveUp: (Double, Long) -> Unit, pingOut: (Int) -> Unit,
+        svcOut: (List<NetTools.SvcResult>) -> Unit = {}
     ): SpeedRow = withContext(Dispatchers.IO) {
         val c = cfg(ctx)
         step(L.t("Finding IP and location…", "IP ও লোকেশন খোঁজা হচ্ছে…"))
@@ -153,6 +156,7 @@ object FullTest {
         val res = try {
             coroutineScope { services.map { (n, h) -> async { NetTools.checkService(n, h) } }.awaitAll() }
         } catch (t: Throwable) { emptyList() }
+        svcOut(res)
         val ok = res.count { it.http >= 0 }
         val slow = res.filter { it.http > 1500 || it.http < 0 }.joinToString(",") { it.name }
         val svc = "$ok/${res.size}" + if (slow.isNotEmpty()) " · $slow" else ""

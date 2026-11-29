@@ -212,9 +212,8 @@ class SpeedService : Service() {
     }
 
     private fun build(title: String, text: String, icon: IconCompat?): Notification {
-        val tap = Prefs.s(this, "tap", "app")
         val intent = Intent(this, MainActivity::class.java)
-            .putExtra("tab", if (tap == "network") 1 else 0)
+            .putExtra("tab", 0)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, CH)

@@ -166,8 +166,6 @@ fun SettingsScreen() {
                 SwitchRow(L.t("Hide on lock screen", "লক স্ক্রিনে লুকান"), "", "hideLock", false)
                 Text(L.t("Speed unit", "স্পিড ইউনিট"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                 ChipRow(listOf("auto" to "Auto", "kbs" to "KB/s", "mbps" to "Mbps"), units) { units = it; Prefs.put(ctx, "units", it) }
-                Text(L.t("Notification tap opens", "নোটিফিকেশনে ট্যাপ করলে খুলবে"), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                ChipRow(listOf("app" to L.t("Usage", "ব্যবহার"), "network" to L.t("Network", "নেটওয়ার্ক")), tap) { tap = it; Prefs.put(ctx, "tap", it) }
             }
         }
         item {
@@ -256,7 +254,6 @@ fun SettingsScreen() {
                 Text("+8801756684429", fontSize = 13.sp)
             }
         }
-        item { DevFooter() }
     }
 }
 

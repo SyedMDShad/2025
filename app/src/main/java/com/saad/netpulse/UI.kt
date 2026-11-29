@@ -54,7 +54,7 @@ fun NCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Card(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = container),
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface),
         border = if (style == "glass") BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.18f else 0.9f))
         else if (style == "flat") BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)) else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (style == "classic") 1.dp else 0.dp)

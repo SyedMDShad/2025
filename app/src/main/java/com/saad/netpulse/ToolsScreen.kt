@@ -43,32 +43,12 @@ fun ToolsScreen() {
     val ctx = LocalContext.current
     var hist by remember { mutableStateOf(listOf<SpeedRow>()) }
     var histTick by remember { mutableStateOf(0) }
-    var more by remember { mutableStateOf(false) }
     LaunchedEffect(histTick) { hist = withContext(Dispatchers.IO) { Db.get(ctx).speeds(40) } }
     LazyColumn(Modifier.fillMaxWidth()) {
         item { IpCard() }
         item { SpeedTestCard { histTick++ } }
         item { ToolSettingsCard() }
-        item { QualityCard(histTick) }
         item { HistoryCard(hist) { histTick++ } }
-        item { ServicesCard() }
-        item {
-            NCard(Modifier.clickable { more = !more }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Title(L.t("More tools (IP, ping, traceroute, DNS, port)", "আরও টুল (IP, ping, traceroute, DNS, port)"))
-                    Text(if (more) "▾" else "▸", fontSize = 16.sp)
-                }
-            }
-        }
-        if (more) {
-            item { RunnerCard(L.t("Public IP / ISP", "পাবলিক IP / ISP"), null) { _, e -> NetTools.publicIp(e) } }
-            item { RunnerCard(L.t("Latency (TCP, jitter, loss)", "ল্যাটেন্সি (TCP)"), "1.1.1.1") { h, e -> NetTools.tcpLatency(h, e) } }
-            item { RunnerCard("Ping (ICMP)", "8.8.8.8") { h, e -> NetTools.ping(h, Prefs.i(ctx, "pingN", 5), e) } }
-            item { RunnerCard("Traceroute", "google.com") { h, e -> NetTools.traceroute(h, Prefs.i(ctx, "hops", 24), e) } }
-            item { RunnerCard("DNS lookup", "google.com") { h, e -> NetTools.dns(h, e) } }
-            item { RunnerCard(L.t("Port check (host:port)", "পোর্ট চেক (host:port)"), "google.com:443") { h, e -> NetTools.port(h, e) } }
-        }
-        item { DevFooter() }
     }
 }
 
@@ -94,9 +74,12 @@ fun IpCard() {
         }
         val i = info
         if (i != null && !failed) {
-            KvRow("IP", i.ip)
-            KvRow("ISP", i.isp.ifEmpty { "-" })
-            KvRow(L.t("Location", "লোকেশন"), i.loc.ifEmpty { "-" })
+            i.extra.forEach { KvRow(it.first, it.second) }
+            if (i.extra.isEmpty()) {
+                KvRow("IP", i.ip)
+                KvRow("ISP", i.isp.ifEmpty { "-" })
+                KvRow(L.t("Location", "লোকেশন"), i.loc.ifEmpty { "-" })
+            }
             KvRow("VPN", if (i.link.vpn) L.t("Yes", "হ্যাঁ") else L.t("No", "না"), if (i.link.vpn) Color(0xFFE0A100) else Color(0xFF2E9E4F))
             KvRow(L.t("Connection", "সংযোগ"), i.link.label)
         } else if (failed) {
@@ -149,6 +132,7 @@ fun HistoryCard(hist: List<SpeedRow>, onChanged: () -> Unit) {
                         KvRow("DNS", "${r.dns} ms")
                         KvRow("Hops", "${r.hops}")
                         KvRow(L.t("Services OK", "সার্ভিস OK"), r.svc.ifEmpty { "-" })
+                        KvRow("YouTube", L.t("smooth up to ${ytBest(r.down)}", "স্মুথ সর্বোচ্চ ${ytBest(r.down)}"))
                         KvRow(L.t("Data used", "ডেটা খরচ"), fmtBytes(r.used))
                     }
                 }
@@ -229,6 +213,8 @@ fun SpeedTestCard(onSaved: () -> Unit) {
     var pg by remember { mutableStateOf(0) }
     var used by remember { mutableStateOf(0L) }
     var busy by remember { mutableStateOf(false) }
+    var svcRes by remember { mutableStateOf(listOf<NetTools.SvcResult>()) }
+    var finished by remember { mutableStateOf<SpeedRow?>(null) }
     val scope = rememberCoroutineScope()
     val handler = remember { Handler(Looper.getMainLooper()) }
     NCard {
@@ -247,7 +233,7 @@ fun SpeedTestCard(onSaved: () -> Unit) {
         if (status.isNotEmpty()) Text(status, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         steps.forEach { Text("✓ $it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Button(enabled = !busy, modifier = Modifier.padding(top = 6.dp), onClick = {
-            busy = true; dl = 0.0; ul = 0.0; used = 0L; pg = 0; steps = emptyList()
+            busy = true; dl = 0.0; ul = 0.0; used = 0L; pg = 0; steps = emptyList(); svcRes = emptyList(); finished = null
             scope.launch {
                 try {
                     val r = FullTest.runAll(ctx,
@@ -255,12 +241,13 @@ fun SpeedTestCard(onSaved: () -> Unit) {
                         done = { s -> handler.post { steps = steps + s } },
                         liveDown = { m, b -> handler.post { dl = m; used = b } },
                         liveUp = { m, b -> handler.post { ul = m; used = b } },
-                        pingOut = { p -> handler.post { pg = p } })
+                        pingOut = { p -> handler.post { pg = p } },
+                        svcOut = { l -> handler.post { svcRes = l } })
                     Prefs.put(ctx, "lastDl", (r.down * 100).toLong())
                     Prefs.put(ctx, "lastUl", (r.up * 100).toLong())
                     Prefs.put(ctx, "lastPing", r.ping.toLong())
                     withContext(Dispatchers.IO) { Db.get(ctx).addSpeed(r) }
-                    handler.post { status = L.t("Done · saved to history", "শেষ · ইতিহাসে সেভ হয়েছে"); onSaved() }
+                    handler.post { finished = r; status = L.t("Done · saved to history", "শেষ · ইতিহাসে সেভ হয়েছে"); onSaved() }
                 } catch (t: Throwable) {
                     handler.post { status = "Error: ${t.message}" }
                 } finally {
@@ -268,31 +255,49 @@ fun SpeedTestCard(onSaved: () -> Unit) {
                 }
             }
         }) { Text(if (busy) "…" else L.t("Start full test", "ফুল টেস্ট শুরু")) }
+        finished?.let { r ->
+            SvcBody(svcRes)
+            QualityBody(r.down, r.up, r.ping)
+        }
     }
 }
 
 private fun mark(ok: Boolean) = if (ok) "✓" else "✗"
 
+fun ytBest(dl: Double): String {
+    val yt = listOf("144p" to 0.3, "240p" to 0.5, "360p" to 1.0, "480p" to 2.5, "720p" to 5.0, "1080p" to 8.0, "1440p" to 16.0, "4K" to 35.0)
+    return yt.lastOrNull { it.second <= dl * 0.7 }?.first ?: "—"
+}
+
 @Composable
-fun QualityCard(tick: Int) {
-    val ctx = LocalContext.current
-    val dl = Prefs.l(ctx, "lastDl", 0L) / 100.0
-    val ul = Prefs.l(ctx, "lastUl", 0L) / 100.0
-    val ping = Prefs.l(ctx, "lastPing", 0L).toInt()
-    NCard {
-        Title(L.t("What can your speed do?", "আপনার স্পিডে কী চলবে?"))
-        if (dl <= 0.0) {
-            Text(L.t("Run the speed test first.", "আগে স্পিড টেস্ট চালান।"), fontSize = 13.sp)
-        } else {
-            val yt = listOf("144p" to 0.3, "240p" to 0.5, "360p" to 1.0, "480p" to 2.5, "720p" to 5.0, "1080p" to 8.0, "1440p" to 16.0, "4K" to 35.0)
-            val best = yt.lastOrNull { it.second <= dl * 0.7 }?.first ?: "—"
-            val live = listOf("480p" to 3.0, "720p" to 5.0, "1080p" to 9.0).lastOrNull { it.second <= ul * 0.7 }?.first ?: "—"
-            KvRow("YouTube", L.t("up to $best", "সর্বোচ্চ $best"))
-            KvRow("Facebook / Instagram video", if (dl >= 5) "HD" else if (dl >= 2) "SD" else L.t("low", "কম"))
-            KvRow(L.t("Live streaming (upload)", "লাইভ স্ট্রিমিং (আপলোড)"), live)
-            KvRow(L.t("Video call (WhatsApp / Messenger)", "ভিডিও কল (WhatsApp / Messenger)"), mark(dl >= 2 && ul >= 1.5 && ping < 200))
-            KvRow(L.t("Online games (ping)", "অনলাইন গেম (ping)"), "$ping ms " + if (ping in 1..60) "✓" else if (ping in 61..120) "~" else "✗")
-            Text(L.t("Estimates based on your last test.", "শেষ টেস্টের উপর ভিত্তি করে আনুমানিক।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun QualityBody(dl: Double, ul: Double, ping: Int) {
+    val live = listOf("480p" to 3.0, "720p" to 5.0, "1080p" to 9.0).lastOrNull { it.second <= ul * 0.7 }?.first ?: "—"
+    Text(L.t("What your speed can do", "আপনার স্পিডে কী চলবে"), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    KvRow("YouTube", L.t("smooth up to ${ytBest(dl)}", "স্মুথ সর্বোচ্চ ${ytBest(dl)}"))
+    KvRow("Facebook / Instagram video", if (dl >= 5) "HD" else if (dl >= 2) "SD" else L.t("low", "কম"))
+    KvRow(L.t("Live streaming (upload)", "লাইভ স্ট্রিমিং (আপলোড)"), live)
+    KvRow(L.t("Video call (WhatsApp / Messenger)", "ভিডিও কল (WhatsApp / Messenger)"), mark(dl >= 2 && ul >= 1.5 && ping < 200))
+    KvRow(L.t("Online games (ping)", "অনলাইন গেম (ping)"), "$ping ms " + if (ping in 1..60) "✓" else if (ping in 61..120) "~" else "✗")
+    Text(L.t("Estimates from this test.", "এই টেস্ট থেকে আনুমানিক।"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun SvcBody(res: List<NetTools.SvcResult>) {
+    if (res.isEmpty()) return
+    Text(L.t("Facebook / YouTube / apps", "Facebook / YouTube / অ্যাপ"), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    res.forEach {
+        val color = when {
+            it.http < 0 -> Color(0xFFE5483B)
+            it.http > 1500 -> Color(0xFFE0A100)
+            else -> Color(0xFF2E9E4F)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(it.name, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(
+                if (it.http < 0) (if (it.err.isEmpty()) "failed" else it.err) + (if (it.dns >= 0) " · DNS ${it.dns} ms" else "")
+                else "DNS ${it.dns} ms · HTTPS ${it.http} ms",
+                fontSize = 11.sp, color = color
+            )
         }
     }
 }
@@ -303,39 +308,3 @@ val services = listOf(
     "X / Twitter" to "x.com", "Telegram" to "telegram.org", "Google" to "www.google.com",
     "Cloudflare" to "www.cloudflare.com", "GitHub" to "github.com"
 )
-
-@Composable
-fun ServicesCard() {
-    var res by remember { mutableStateOf(listOf<NetTools.SvcResult>()) }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    NCard {
-        Title(L.t("Facebook / YouTube / app reachability", "Facebook / YouTube / অ্যাপ রিচেবিলিটি"))
-        Text(L.t("Checks DNS and HTTPS response time for popular services, so you can see which one is slow or blocked.", "জনপ্রিয় সার্ভিসের DNS ও HTTPS সময় মাপে, কোনটা ধীর বা ব্লক দেখা যায়।"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(enabled = !busy, modifier = Modifier.padding(top = 6.dp), onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    res = coroutineScope { services.map { (n, h) -> async { NetTools.checkService(n, h) } }.awaitAll() }
-                } finally {
-                    busy = false
-                }
-            }
-        }) { Text(if (busy) "…" else L.t("Check now", "এখন চেক করুন")) }
-        res.forEach {
-            val color = when {
-                it.http < 0 -> Color(0xFFE5483B)
-                it.http > 1500 -> Color(0xFFE0A100)
-                else -> Color(0xFF2E9E4F)
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(it.name, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    if (it.http < 0) (if (it.err.isEmpty()) "failed" else it.err) + (if (it.dns >= 0) " · DNS ${it.dns} ms" else "")
-                    else "DNS ${it.dns} ms · HTTPS ${it.http} ms",
-                    fontSize = 12.sp, color = color
-                )
-            }
-        }
-    }
-}

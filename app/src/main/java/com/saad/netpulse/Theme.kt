@@ -68,6 +68,13 @@ fun isDarkNow(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.
 
 @Composable
 fun AppBackground(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground
+    ) { AppBackgroundInner(content) }
+}
+
+@Composable
+private fun AppBackgroundInner(content: @Composable () -> Unit) {
     val dark = isDarkNow()
     val a = MaterialTheme.colorScheme.primary
     if (UiState.style == "glass") {

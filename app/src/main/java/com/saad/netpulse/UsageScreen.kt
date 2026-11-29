@@ -260,7 +260,6 @@ fun UsageScreen() {
             TRow(title, fmtBytes(b.m), fmtBytes(b.w), fmtBytes(b.total), shade = i % 2 == 0,
                 mod = Modifier.clickable(enabled = mode == 0 && scope == "phone") { dayDialog = b.key })
         }
-        item { DevFooter() }
     }
 
     dayDialog?.let { day ->

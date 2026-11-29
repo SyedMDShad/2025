@@ -188,7 +188,6 @@ fun NetworkScreen() {
                 }
             }
         }
-        item { DevFooter() }
     }
 }
 
