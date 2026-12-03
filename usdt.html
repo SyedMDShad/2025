@@ -1054,9 +1054,9 @@
 
   // Define default coin lists
   const defaultCoins = [
-    {symbol:'GRAMUSDT',name:'TON (GRAM)', label:'Layer 1 ⚖️'},
     {symbol:'ARBUSDT',name:'ARB', label:'Layer 2 🔵'},
-    {symbol:'FILUSDT',name:'FIL', label:'Storage'},
+    {symbol:'BNBUSDT',name:'BNB', label:'Exchange'},
+    {symbol:'LTCUSDT',name:'LTC', label:'Payments 💳'},
     {symbol:'BTCUSDT',name:'BTC', label:'Layer 1', highlight:'btc-red'},
     {symbol:'ETHUSDT',name:'ETH', label:'Layer 1 ⚖️'},
     {symbol:'SOLUSDT',name:'SOL', label:'Layer 1 ⚖️'},
@@ -1086,21 +1086,21 @@
   const coinGeckoIdMap = {
       'BTCUSDT': 'bitcoin', 'ETHUSDT': 'ethereum', 'XRPUSDT': 'ripple', 'SUIUSDT': 'sui',
       'WIFUSDT': 'dogwifcoin', 'PEPEUSDT': 'pepe', 'SHIBUSDT': 'shiba-inu', 'SOLUSDT': 'solana',
-      'DOGEUSDT': 'dogecoin', 'ADAUSDT': 'cardano', 'GRAMUSDT': 'the-open-network', 'ARBUSDT': 'arbitrum', 'FILUSDT': 'filecoin', 'DOTUSDT': 'polkadot',
+      'DOGEUSDT': 'dogecoin', 'ADAUSDT': 'cardano', 'ARBUSDT': 'arbitrum', 'BNBUSDT': 'binancecoin', 'LTCUSDT': 'litecoin', 'DOTUSDT': 'polkadot',
       'LINKUSDT': 'chainlink', 'BCHUSDT': 'bitcoin-cash', 'XLMUSDT': 'stellar', 'ENAUSDT': 'ena',
       'ONDOUSDT': 'ondo',
       // Add more mappings as needed
   };
 
   // Precision mapping for formatting prices (can be extended for new coins)
-  const precision = {GRAMUSDT:4,ARBUSDT:4,FILUSDT:4,BTCUSDT:2,ETHUSDT:2,TRUMPUSDT:4,DOTUSDT:2,SOLUSDT:2,AUCTIONUSDT:2,LINKUSDT:2,BCHUSDT:2,PNUTUSDT:5,SUIUSDT:4,XRPUSDT:4,GUNUSDT:3,BABYUSDT:3,ONDOUSDT:4,DOGEUSDT:5,XLMUSDT:4,ADAUSDT:4,TONUSDT:2,ORCAUSDT:2,BERAUSDT:2,ENAUSDT:4,PEPEUSDT:8,SHIBUSDT:8,WIFUSDT:4,MOVEUSDT:4};
+  const precision = {ARBUSDT:4,BNBUSDT:2,LTCUSDT:2,BTCUSDT:2,ETHUSDT:2,TRUMPUSDT:4,DOTUSDT:2,SOLUSDT:2,AUCTIONUSDT:2,LINKUSDT:2,BCHUSDT:2,PNUTUSDT:5,SUIUSDT:4,XRPUSDT:4,GUNUSDT:3,BABYUSDT:3,ONDOUSDT:4,DOGEUSDT:5,XLMUSDT:4,ADAUSDT:4,TONUSDT:2,ORCAUSDT:2,BERAUSDT:2,ENAUSDT:4,PEPEUSDT:8,SHIBUSDT:8,WIFUSDT:4,MOVEUSDT:4};
 
 
   // --- Local Storage Functions ---
   function saveCoins() {
       try {
-          localStorage.setItem('cryptoTrackerCoinsV2', JSON.stringify(coins));
-          localStorage.setItem('cryptoTrackerTopCoinsV2', JSON.stringify(topCoins)); // Save top coins
+          localStorage.setItem('cryptoTrackerCoinsV3', JSON.stringify(coins));
+          localStorage.setItem('cryptoTrackerTopCoinsV3', JSON.stringify(topCoins)); // Save top coins
           // console.log('Coins and Top Coins saved to localStorage.');
       } catch (e) {
           console.error('Failed to save coins to localStorage:', e);
@@ -1110,8 +1110,8 @@
 
   function loadCoins() {
       try {
-          const savedCoins = localStorage.getItem('cryptoTrackerCoinsV2');
-          const savedTopCoins = localStorage.getItem('cryptoTrackerTopCoinsV2'); // Load top coins
+          const savedCoins = localStorage.getItem('cryptoTrackerCoinsV3');
+          const savedTopCoins = localStorage.getItem('cryptoTrackerTopCoinsV3'); // Load top coins
 
           if (savedCoins) {
               const parsedCoins = JSON.parse(savedCoins);
