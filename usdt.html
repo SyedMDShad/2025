@@ -804,6 +804,21 @@
     <div id="error" class="text-sm text-red-600 mb-4"></div>
 
 
+    <div class="data-container mb-6" id="portfolio">
+      <div class="font-bold mb-2">My Portfolio</div>
+      <div id="pfSummary" class="text-sm mb-2">No holdings saved yet. Open "Edit holdings" below.</div>
+      <div class="overflow-x-auto"><table class="min-w-full text-sm">
+        <thead><tr><th class="text-left">Coin</th><th class="text-right">Qty</th><th class="text-right">Buy Price</th><th class="text-right">Invested</th><th class="text-right">Now</th><th class="text-right">Value</th><th class="text-right">Profit / Loss</th></tr></thead>
+        <tbody id="pfBody"></tbody>
+      </table></div>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-sm">Edit holdings</summary>
+        <div class="text-xs text-gray-500 my-1">One coin per line: COIN QUANTITY BUYPRICE. Saved only in this browser.</div>
+        <textarea id="pfInput" class="input w-full" rows="12" placeholder="BTC 0.001 50000"></textarea>
+        <button class="btn btn-sm mt-1" onclick="savePortfolio()">Save</button>
+      </details>
+    </div>
+
     <div class="data-container">
       <div class="compact-calc-row mb-6">
         <div class="flex items-center gap-1">
@@ -1607,6 +1622,77 @@
       calculateTotalManualProfit();
   }
 
+  // --- My Portfolio (holdings stay in this browser, never in the code) ---
+  const PORTFOLIO_KEY = 'myPortfolioV1';
+
+  function readPortfolioText() {
+      try { return localStorage.getItem(PORTFOLIO_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function parsePortfolio(text) {
+      const rows = [], bad = [];
+      text.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+          const [name, qty, cost] = line.split(/\s+/);
+          const coin = name.toUpperCase().replace(/USDT$/, '') || 'USDT';
+          const q = Number(qty), c = coin === 'USDT' ? 1 : Number(cost);
+          if (/^[A-Z0-9]+$/.test(coin) && q > 0 && c > 0) rows.push({ coin, qty: q, cost: c });
+          else bad.push(line);
+      });
+      return { rows, bad };
+  }
+
+  function savePortfolio() {
+      const text = document.getElementById('pfInput').value;
+      const { bad } = parsePortfolio(text);
+      if (bad.length) { alert('Please check these lines:\n' + bad.join('\n')); return; }
+      try { localStorage.setItem(PORTFOLIO_KEY, text); }
+      catch (e) { alert('Could not save in this browser.'); return; }
+      // make sure every held coin gets a live price
+      let added = false;
+      parsePortfolio(text).rows.forEach(({ coin }) => {
+          if (coin !== 'USDT' && !coins.some(c => c.symbol === coin + 'USDT')) {
+              coins.push({ symbol: coin + 'USDT', name: coin, label: 'Custom' }); added = true;
+          }
+      });
+      if (added) { saveCoins(); populateManualCoinSelect(); loadData(); }
+      renderPortfolio();
+  }
+
+  function renderPortfolio() {
+      const body = document.getElementById('pfBody');
+      const summary = document.getElementById('pfSummary');
+      const { rows } = parsePortfolio(readPortfolioText());
+      body.textContent = '';
+      if (!rows.length) { summary.textContent = 'No holdings saved yet. Open "Edit holdings" below.'; return; }
+      let invested = 0, value = 0;
+      const missing = [];
+      const num = n => n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : n.toFixed(8).replace(/0+$/, '');
+      const signed = n => (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(2);
+      rows.forEach(({ coin, qty, cost }) => {
+          const data = allTableData.find(d => d.symbol === coin + 'USDT');
+          const price = coin === 'USDT' ? 1 : (data ? data.last : NaN);
+          const spent = qty * cost, now = qty * price, diff = now - spent;
+          if (isNaN(price)) missing.push(coin); else { invested += spent; value += now; }
+          const tr = document.createElement('tr');
+          [coin, num(qty), num(cost), spent.toFixed(2), isNaN(price) ? 'N/A' : num(price),
+           isNaN(now) ? 'N/A' : now.toFixed(2),
+           isNaN(diff) ? 'N/A' : `${signed(diff)} (${signed(diff / spent * 100)}%)`].forEach((text, i) => {
+              const td = document.createElement('td');
+              td.textContent = text;
+              td.className = i ? 'text-right' : 'text-left';
+              if (i === 6 && !isNaN(diff)) td.classList.add(diff >= 0 ? 'pct-green' : 'pct-red');
+              tr.appendChild(td);
+          });
+          body.appendChild(tr);
+      });
+      const total = value - invested;
+      summary.textContent = invested
+          ? `Invested: ${invested.toFixed(2)} USDT | Value now: ${value.toFixed(2)} USDT | Profit / Loss: ${signed(total)} USDT (${signed(total / invested * 100)}%)`
+          : 'Waiting for prices...';
+      if (missing.length) summary.textContent += ` | Not counted (no price): ${missing.join(', ')}`;
+      summary.className = 'text-sm mb-2 font-bold ' + (total >= 0 ? 'pct-green' : 'pct-red');
+  }
+
   // --- Coin Management Functions ---
   function addCoin() {
       const input = document.getElementById('coinSymbolInput');
@@ -2028,6 +2114,7 @@
 
         renderTable();
         updateAllManualCalcs();
+        renderPortfolio();
     } catch (error) {
         console.error("Critical Error in loadData:", error);
         updateErrorDisplay('Failed to load data. Check console.');
@@ -2446,6 +2533,8 @@
       loadDarkModeSetting(); // Load dark mode setting from localStorage
 
       loadCoins(); // Load coins and topCoins from localStorage or use defaults
+      document.getElementById('pfInput').value = readPortfolioText();
+      renderPortfolio();
       updateCalc(); // Ensure calculator is updated initially
       populateManualCoinSelect(); // Populate all manual coin dropdowns and set defaults
 
