@@ -1,0 +1,28 @@
+name: Build Crypto APK
+on:
+  push:
+    branches: [cryptoapp]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export KEY_PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore app/release.jks -storepass "$KEY_PASS" -keypass "$KEY_PASS" -alias crypto -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Syed MD Shad"
+          gradle :app:assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk MyCrypto.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "crypto-v1.0.${{ github.run_number }}" MyCrypto.apk --target "${{ github.sha }}" --title "My Crypto 1.0.${{ github.run_number }}" --notes "Android app for the crypto tracker. Developed by Syed MD Shad." --latest=false
