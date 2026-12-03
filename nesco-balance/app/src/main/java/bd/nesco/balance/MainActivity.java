@@ -90,8 +90,7 @@ public class MainActivity extends Activity {
 
     /** Developer credit; the contact address comes from the build (NESCO_CREDIT_EMAIL). */
     static String creditText() {
-        String mail = BuildConfig.CREDIT_EMAIL;
-        return "Developed by Syed MD Shad\n" + (mail.length() > 0 ? mail + " / " : "") + "+8801756684429";
+        return "Developed by Syed MD Shad\nShad.Linux@Gmail.Com / +8801756684429";
     }
 
     private static final int GREEN = 0xFF2E7D32;
