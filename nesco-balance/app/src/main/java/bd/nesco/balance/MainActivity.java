@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
         double bal = Double.NaN;
         String asOf = "", dues = "", dayKey = null;
         Date asOfDate;
+        String err = "";
         List<Rc> rcs = new ArrayList<Rc>();
         long firstRc = Long.MAX_VALUE;
     }
@@ -170,7 +171,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (loadingIdx >= 0) {
-                markError(loadingIdx);
+                markError(loadingIdx, "সময় শেষ, NESCO সাইট সাড়া দেয়নি");
                 nextInQueue();
             }
         }
@@ -207,7 +208,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame() && loadingIdx >= 0) {
-                    markError(loadingIdx);
+                    markError(loadingIdx, "সাইট খুলছে না (" + error.getDescription() + ")");
                     nextInQueue();
                 }
             }
@@ -226,8 +227,33 @@ public class MainActivity extends Activity {
         frame.addView(web, new FrameLayout.LayoutParams(1, 1));
         setContentView(frame);
 
+        FetchJob.Net.bindDirect(this);
+        FetchJob.schedule(this, false);
+        restoreCached();
         render();
         loadAll();
+    }
+
+    /** Shows the last saved data at once (and picks up anything the midnight job saved). */
+    private void restoreCached() {
+        for (MeterState st : states) {
+            String pend = prefs.getString("pend_" + st.cust, null);
+            if (pend != null) {
+                try {
+                    JSONArray a = new JSONArray(pend);
+                    for (int i = 0; i < a.length(); i++) onMeterResult(st.idx, a.getJSONObject(i));
+                } catch (Exception ignored) {
+                }
+                prefs.edit().remove("pend_" + st.cust).apply();
+            }
+            String raw = prefs.getString("raw_" + st.cust, null);
+            if (raw != null) {
+                try {
+                    onMeterResult(st.idx, new JSONObject(raw));
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 
     @Override
@@ -278,8 +304,16 @@ public class MainActivity extends Activity {
         upFill = null;
         upRest = null;
         content.removeAllViews();
-        if (screen == 0) home();
-        else detail();
+        try {
+            if (screen == 0) home();
+            else detail();
+        } catch (Throwable t) {
+            content.removeAllViews();
+            TextView e = text(14, RED, true);
+            StackTraceElement[] st = t.getStackTrace();
+            e.setText("পর্দা আঁকতে ভুল হয়েছে। এটা ডেভেলপারকে দেখান:\n" + t + (st.length > 0 ? "\n" + st[0] : "") + (st.length > 1 ? "\n" + st[1] : ""));
+            content.addView(e);
+        }
     }
 
     static int colorFor(double bal) {
@@ -429,6 +463,17 @@ public class MainActivity extends Activity {
         });
         head.addView(refreshBtn);
         content.addView(head);
+
+        if (!busy) {
+            for (MeterState st : states) {
+                if (st.err.length() > 0) {
+                    TextView er = text(12.5f, RED, true);
+                    er.setText(st.name + ": নতুন ডেটা আনা যায়নি। " + st.err + (Double.isNaN(st.bal) ? "" : " (আগের ডেটা দেখাচ্ছে)"));
+                    er.setPadding(dp(4), dp(8), dp(4), 0);
+                    content.addView(er);
+                }
+            }
+        }
 
         M[] ms = new M[states.length];
         for (int i = 0; i < states.length; i++) ms[i] = calc(states[i]);
@@ -1072,13 +1117,14 @@ public class MainActivity extends Activity {
         busy = true;
         lastLoad = System.currentTimeMillis();
         for (int i = 0; i < states.length; i++) {
-            states[i].status = LOADING;
+            if (states[i].status != OK) states[i].status = LOADING;
             updateCard(i);
         }
         renderDetail();
         new Thread(new Runnable() {
             @Override
             public void run() {
+                FetchJob.Net.await(2500);
                 pullHistory();
                 checkUpdate();
                 runOnUiThread(new Runnable() {
@@ -1118,7 +1164,13 @@ public class MainActivity extends Activity {
     }
 
     private void markError(int idx) {
-        states[idx].status = ERROR;
+        markError(idx, "ব্যালেন্সের পাতা পড়া যায়নি");
+    }
+
+    private void markError(int idx, String msg) {
+        states[idx].err = msg;
+        if (Double.isNaN(states[idx].bal)) states[idx].status = ERROR;
+        else states[idx].status = OK;
         updateCard(idx);
         renderDetail();
     }
@@ -1150,7 +1202,11 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject(String.valueOf(v));
             String state = o.optString("state");
             if ("result".equals(state)) {
-                onMeterResult(idx, o);
+                try {
+                    onMeterResult(idx, o);
+                } catch (Exception e) {
+                    markError(idx, "ডেটা সাজাতে ভুল: " + e);
+                }
                 nextInQueue();
             } else if ("form".equals(state) && !submitted) {
                 submitted = true;
@@ -1164,6 +1220,8 @@ public class MainActivity extends Activity {
 
     private void onMeterResult(int idx, JSONObject o) {
         MeterState st = states[idx];
+        st.err = "";
+        prefs.edit().putString("raw_" + st.cust, o.toString()).apply();
         st.rcs.clear();
         st.dues = o.optString("dues", "");
         st.asOf = o.optString("asOf", "");
