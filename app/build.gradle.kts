@@ -3,10 +3,10 @@ plugins { id("com.android.application") }
 val vc = (System.getenv("VERSION_CODE") ?: "1").toInt()
 
 android {
-    namespace = "com.saad.cryptotracker"
+    namespace = "com.saad.systools"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.saad.cryptotracker"
+        applicationId = "com.saad.systools"
         minSdk = 26
         targetSdk = 35
         versionCode = vc
@@ -17,7 +17,7 @@ android {
         create("release") {
             storeFile = file("release.jks")
             storePassword = System.getenv("KEY_PASS")
-            keyAlias = "crypto"
+            keyAlias = "tools"
             keyPassword = System.getenv("KEY_PASS")
         }
     }
