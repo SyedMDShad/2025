@@ -116,6 +116,16 @@
     body.dark-mode .highlight-suggestion { background-color: #495057 !important; /* Darker highlight */ }
 
 
+    /* Row colours for BTC, ETH, SOL, XRP only */
+    tbody tr.coin-BTC, tbody tr.coin-BTC:hover { background-color: #ffedd5 !important; }
+    body.dark-mode tbody tr.coin-BTC, body.dark-mode tbody tr.coin-BTC:hover { background-color: #4a3320 !important; }
+    tbody tr.coin-ETH, tbody tr.coin-ETH:hover { background-color: #ede9fe !important; }
+    body.dark-mode tbody tr.coin-ETH, body.dark-mode tbody tr.coin-ETH:hover { background-color: #352f55 !important; }
+    tbody tr.coin-SOL, tbody tr.coin-SOL:hover { background-color: #ccfbf1 !important; }
+    body.dark-mode tbody tr.coin-SOL, body.dark-mode tbody tr.coin-SOL:hover { background-color: #1f4a44 !important; }
+    tbody tr.coin-XRP, tbody tr.coin-XRP:hover { background-color: #dbeafe !important; }
+    body.dark-mode tbody tr.coin-XRP, body.dark-mode tbody tr.coin-XRP:hover { background-color: #223a57 !important; }
+
     /* Custom highlight colors for specific coins (Light Mode) */
     .highlight-btc-red { background-color: #fee2e2 !important; } /* Light Red */
     .highlight-sui-yellow { background-color: #fef9c3 !important; } /* Light Yellow */
@@ -808,14 +818,15 @@
       <div class="font-bold mb-2">My Portfolio</div>
       <div id="pfSummary" class="text-sm mb-2">No holdings saved yet. Open "Edit holdings" below.</div>
       <div class="overflow-x-auto"><table class="min-w-full text-sm">
-        <thead><tr><th class="text-left">Coin</th><th class="text-right">Qty</th><th class="text-right">Buy Price</th><th class="text-right">Invested</th><th class="text-right">Now</th><th class="text-right">Value</th><th class="text-right">Profit / Loss</th></tr></thead>
+        <thead><tr><th class="text-left">Coin</th><th class="text-right">Qty</th><th class="text-right">Buy Price</th><th class="text-right">Invested</th><th class="text-right">Now</th><th class="text-right">Value</th><th class="text-right">Profit / Loss</th><th></th></tr></thead>
         <tbody id="pfBody"></tbody>
       </table></div>
       <details class="mt-2">
         <summary class="cursor-pointer text-sm">Edit holdings</summary>
-        <div class="text-xs text-gray-500 my-1">One coin per line: COIN QUANTITY BUYPRICE. Saved only in this browser.</div>
+        <div class="text-xs text-gray-500 my-1">One coin per line: COIN QUANTITY BUYPRICE. Changes apply to this device only.</div>
         <textarea id="pfInput" class="input w-full" rows="12" placeholder="BTC 0.001 50000"></textarea>
         <button class="btn btn-sm mt-1" onclick="savePortfolio()">Save</button>
+        <button class="btn btn-sm mt-1" onclick="resetPortfolio()">Reset to code list</button>
       </details>
     </div>
 
@@ -1623,10 +1634,60 @@
   }
 
   // --- My Portfolio (holdings stay in this browser, never in the code) ---
-  const PORTFOLIO_KEY = 'myPortfolioV1';
+  // Holdings shown on every device. Format: COIN QUANTITY BUYPRICE
+  const DEFAULT_HOLDINGS = `XRP 86.2646 0.8469
+SOL 0.74078366 67.44
+ETH 0.0314874 1583.06
+BTC 0.00095102 53257.98
+ADA 218.03513957 0.13746
+PEPE 3045731.22 0.00000328
+LTC 0.249 40.05
+DOGE 180.819 0.05501
+LINK 1.17 8.477
+BNB 0.01873206 511.61
+USDT 0.07426407 1`;
+  const PORTFOLIO_KEY = 'myPortfolioV2';
 
+  // Edits made on the page are kept in this browser until the list in the code changes
   function readPortfolioText() {
-      try { return localStorage.getItem(PORTFOLIO_KEY) || ''; } catch (e) { return ''; }
+      try {
+          const saved = JSON.parse(localStorage.getItem(PORTFOLIO_KEY));
+          if (saved && saved.base === DEFAULT_HOLDINGS) return saved.text;
+      } catch (e) { console.warn('Could not read saved holdings', e); }
+      return DEFAULT_HOLDINGS;
+  }
+
+  function writePortfolio(rows) {
+      const text = rows.map(r => `${r.coin} ${r.qty} ${r.cost}`).join('\n');
+      try { localStorage.setItem(PORTFOLIO_KEY, JSON.stringify({ base: DEFAULT_HOLDINGS, text })); }
+      catch (e) { alert('Could not save in this browser.'); return; }
+      document.getElementById('pfInput').value = text;
+      renderPortfolio();
+  }
+
+  function updateHolding(index) {
+      const { rows } = parsePortfolio(readPortfolioText());
+      const row = rows[index];
+      const answer = prompt(`${row.coin}: quantity and buy price`, `${row.qty} ${row.cost}`);
+      if (answer === null) return;
+      const [changed] = parsePortfolio(`${row.coin} ${answer}`).rows;
+      if (!changed) { alert('Write two numbers: quantity, space, buy price.'); return; }
+      rows[index] = changed;
+      writePortfolio(rows);
+  }
+
+  function removeHolding(index) {
+      const { rows } = parsePortfolio(readPortfolioText());
+      if (!confirm(`Remove ${rows[index].coin} from portfolio?`)) return;
+      rows.splice(index, 1);
+      writePortfolio(rows);
+  }
+
+  function resetPortfolio() {
+      if (!confirm('Discard changes made on this device?')) return;
+      try { localStorage.removeItem(PORTFOLIO_KEY); } catch (e) { console.warn(e); }
+      document.getElementById('pfInput').value = DEFAULT_HOLDINGS;
+      renderPortfolio();
   }
 
   function parsePortfolio(text) {
@@ -1643,19 +1704,17 @@
 
   function savePortfolio() {
       const text = document.getElementById('pfInput').value;
-      const { bad } = parsePortfolio(text);
+      const { rows, bad } = parsePortfolio(text);
       if (bad.length) { alert('Please check these lines:\n' + bad.join('\n')); return; }
-      try { localStorage.setItem(PORTFOLIO_KEY, text); }
-      catch (e) { alert('Could not save in this browser.'); return; }
+      writePortfolio(rows);
       // make sure every held coin gets a live price
       let added = false;
-      parsePortfolio(text).rows.forEach(({ coin }) => {
+      rows.forEach(({ coin }) => {
           if (coin !== 'USDT' && !coins.some(c => c.symbol === coin + 'USDT')) {
               coins.push({ symbol: coin + 'USDT', name: coin, label: 'Custom' }); added = true;
           }
       });
       if (added) { saveCoins(); populateManualCoinSelect(); loadData(); }
-      renderPortfolio();
   }
 
   function renderPortfolio() {
@@ -1668,7 +1727,7 @@
       const missing = [];
       const num = n => n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : n.toFixed(8).replace(/0+$/, '');
       const signed = n => (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(2);
-      rows.forEach(({ coin, qty, cost }) => {
+      rows.forEach(({ coin, qty, cost }, index) => {
           const data = allTableData.find(d => d.symbol === coin + 'USDT');
           const price = coin === 'USDT' ? 1 : (data ? data.last : NaN);
           const spent = qty * cost, now = qty * price, diff = now - spent;
@@ -1683,6 +1742,17 @@
               if (i === 6 && !isNaN(diff)) td.classList.add(diff >= 0 ? 'pct-green' : 'pct-red');
               tr.appendChild(td);
           });
+          const actions = document.createElement('td');
+          actions.className = 'text-right whitespace-nowrap';
+          [['Update', updateHolding], ['Remove', removeHolding]].forEach(([label, action]) => {
+              const button = document.createElement('button');
+              button.className = 'btn btn-sm ml-1';
+              button.textContent = label;
+              button.onclick = () => action(index);
+              actions.appendChild(button);
+          });
+          tr.appendChild(actions);
+          tr.className = 'coin-' + coin;
           body.appendChild(tr);
       });
       const total = value - invested;
@@ -2257,7 +2327,7 @@
       const tr = document.createElement('tr');
       tr.dataset.symbol = r.symbol; // Add data-symbol attribute to row
       // Only apply highlight if the highlight property exists
-      if(r.highlight) { tr.classList.add('highlight-' + r.highlight); } // Apply highlight class
+      tr.classList.add('coin-' + r.name); // colour comes from CSS (BTC, ETH, SOL, XRP)
 
       const profitLowToHigh = r.low > 0 ? ((r.high - r.low) / r.low) * currentInvestment : NaN;
       const profitCurrentToHigh = r.last > 0 ? ((r.high - r.last) / r.last) * currentInvestment : NaN;
