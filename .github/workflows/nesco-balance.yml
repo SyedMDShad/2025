@@ -28,10 +28,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # One fixed signing key for every build, kept in the repo's private Actions cache (never
+      # committed), so each new APK can install over the previous one.
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: nesco-balance/app/nesco-release.jks
+          key: nesco-signing-key-v1
+
+      - name: Create signing key (first time only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: >
+          keytool -genkeypair -keystore app/nesco-release.jks -storetype JKS
+          -storepass nescoshad -keypass nescoshad -alias nesco -keyalg RSA -keysize 2048
+          -validity 36500 -dname "CN=NESCO Balance"
+
       - name: Build debug APK
         env:
           NESCO_SYNC_TOKEN: ${{ secrets.NESCO_SYNC_TOKEN }}
-        run: gradle assembleDebug --no-daemon
+          NESCO_CREDIT_EMAIL: ${{ vars.NESCO_CREDIT_EMAIL }}
+        run: gradle assembleDebug --no-daemon -PverCode=${{ github.run_number }}
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk nesco-balance.apk

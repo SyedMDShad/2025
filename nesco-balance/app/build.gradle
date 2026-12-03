@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
+def verCode = (project.findProperty('verCode') ?: '1').toString().toInteger()
+def creditMail = (System.getenv('NESCO_CREDIT_EMAIL') ?: '').trim()
 def syncToken = (System.getenv('NESCO_SYNC_TOKEN') ?: '').trim()
 
 android {
@@ -12,9 +14,20 @@ android {
         applicationId 'bd.nesco.balance'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode verCode
+        versionName "1.${verCode}"
+        buildConfigField 'String', 'CREDIT_EMAIL', '"' + creditMail + '"'
         buildConfigField 'String', 'SYNC_TOKEN', '"' + syncToken + '"'
+    }
+
+    // One fixed key for every build, so a new APK can install over the old one (in-app update)
+    signingConfigs {
+        shared {
+            storeFile file('nesco-release.jks')
+            storePassword 'nescoshad'
+            keyAlias 'nesco'
+            keyPassword 'nescoshad'
+        }
     }
 
     buildFeatures {
@@ -22,7 +35,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.shared
+        }
         release {
+            signingConfig signingConfigs.shared
             minifyEnabled false
         }
     }

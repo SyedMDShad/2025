@@ -1,13 +1,21 @@
 package bd.nesco.balance;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+import android.text.SpannableStringBuilder;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -28,6 +36,8 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -45,19 +55,20 @@ import java.util.Locale;
 import java.util.TreeMap;
 
 /**
- * NESCO prepaid balance checker for elders. Opens with both meters' balances on the home
- * screen; tap a meter for the full details. Daily usage is worked out from a history of
- * balance snapshots kept on the phone and (when a token was baked in at build time)
- * synced through a JSON file in the GitHub repo so every phone shows the same history.
+ * NESCO prepaid balance checker for elders. The home screen shows colour blocks for both
+ * meters; "বিস্তারিত তথ্য" shows a slip-style page. Daily usage is worked out from a history of
+ * balance snapshots kept on the phone and (when a token was baked in at build time) synced
+ * through a JSON file in the GitHub repo. New builds are found through GitHub releases and
+ * installed from inside the app.
  */
 public class MainActivity extends Activity {
 
     static final String PANEL_URL = "https://customer.nesco.gov.bd/pre/panel";
 
-    // { meter label, consumer number } -- edit here to add or rename meters
+    // { meter label, consumer number, sanctioned load in kW } -- edit here to add or rename meters
     static final String[][] METERS = {
-            {"আব্বুর মিটার", "21004406"},
-            {"সায়াদের মিটার", "21902119"},
+            {"আব্বুর মিটার", "21004406", "4"},
+            {"সায়াদের মিটার", "21902119", "2"},
     };
 
     // Shared history file in GitHub (read is public, write needs the build-time token)
@@ -72,10 +83,16 @@ public class MainActivity extends Activity {
     // Residential LT-A slabs (monthly units) and rates in Tk/unit, from June 2026
     static final double[] LIM = {50, 75, 200, 300, 400, 600, Double.MAX_VALUE};
     static final double[] RATE = {4.63, 5.26, 8.50, 9.10, 9.62, 15.01, 17.35};
-    static final String[] SLAB_NAME = {"০–৫০", "৫১–৭৫", "৭৬–২০০", "২০১–৩০০", "৩০১–৪০০", "৪০১–৬০০", "৬০০+"};
+    static final String[] SLAB_TXT = {"০ থেকে ৫০ ইউনিট", "৫১ থেকে ৭৫ ইউনিট", "৭৬ থেকে ২০০ ইউনিট",
+            "২০১ থেকে ৩০০ ইউনিট", "৩০১ থেকে ৪০০ ইউনিট", "৪০১ থেকে ৬০০ ইউনিট", "৬০০ ইউনিটের বেশি"};
     static final String[] BN_MONTHS = {"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
             "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"};
-    static final String[] BN_DOW = {"র", "সো", "ম", "বু", "বৃ", "শু", "শ"};
+
+    /** Developer credit; the contact address comes from the build (NESCO_CREDIT_EMAIL). */
+    static String creditText() {
+        String mail = BuildConfig.CREDIT_EMAIL;
+        return "Developed by Syed MD Shad\n" + (mail.length() > 0 ? mail + " / " : "") + "+8801756684429";
+    }
 
     private static final int GREEN = 0xFF2E7D32;
     private static final int YELLOW = 0xFFE08A00;
@@ -86,6 +103,7 @@ public class MainActivity extends Activity {
     private static final int DARK = 0xFF263238;
 
     private static final int LOADING = 0, OK = 1, ERROR = 2;
+    private static final int U_NONE = 0, U_AVAIL = 1, U_ASK = 2, U_DOWN = 3, U_FAIL = 4;
 
     private static class Rc {
         double rent, demand, pfc, vat, debt, rebate, energy, amount, units;
@@ -95,6 +113,7 @@ public class MainActivity extends Activity {
 
     private static class MeterState {
         String name, cust;
+        double kw;
         int idx;
         int status = LOADING;
         double bal = Double.NaN;
@@ -108,6 +127,15 @@ public class MainActivity extends Activity {
         double tk, units, mtdTk, mtdUnits, bal;
         int gap = 1;
         boolean partial;
+    }
+
+    /** Everything the home and details screens need for one meter. */
+    private static class M {
+        boolean ok, yHas, mHas, daysHas, hasUsed;
+        double bal, yTk, yU, mTk, mU, rate, left, avg, units, usedTk, usedU;
+        long days;
+        int slab;
+        Rc rc;
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -129,9 +157,14 @@ public class MainActivity extends Activity {
     private boolean busy = false;
     private long lastLoad = 0;
 
-    // calendar state
-    private int calYear, calMonth;
-    private String calSel = null;
+    // in-app update state
+    private int upState = U_NONE;
+    private int upPct = 0;
+    private String upUrl = null;
+    private File apkFile = null;
+    private boolean awaitingPerm = false;
+    private TextView upPctTv;
+    private View upFill, upRest;
 
     private final Runnable timeout = new Runnable() {
         @Override
@@ -156,6 +189,7 @@ public class MainActivity extends Activity {
             states[i] = new MeterState();
             states[i].name = METERS[i][0];
             states[i].cust = METERS[i][1];
+            states[i].kw = num(METERS[i][2]);
             states[i].idx = i;
         }
 
@@ -199,6 +233,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (awaitingPerm) {
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                installApk();
+            } else {
+                awaitingPerm = false;
+                upState = U_AVAIL;
+                render();
+            }
+            return;
+        }
         if (!busy && lastLoad > 0 && System.currentTimeMillis() - lastLoad > 10 * 60 * 1000L) {
             loadAll();
         }
@@ -215,10 +259,6 @@ public class MainActivity extends Activity {
 
     private void open(int s) {
         screen = s;
-        if (s == 0 || s == 4) {
-            calSel = null;
-            calYear = 0;
-        }
         render();
         scroll.scrollTo(0, 0);
     }
@@ -234,6 +274,9 @@ public class MainActivity extends Activity {
     private void render() {
         if (content == null) return;
         target = content;
+        upPctTv = null;
+        upFill = null;
+        upRest = null;
         content.removeAllViews();
         if (screen == 0) home();
         else detail();
@@ -264,19 +307,104 @@ public class MainActivity extends Activity {
         }
     }
 
-    private List<double[]> planFor(MeterState st) {
-        double u0 = isCurrentMonth(st) ? unitsFor(mtdTk(st)) : 0;
-        return plan(u0, st.bal);
+    /** Average daily spend over up to the last 7 recorded days (0 when unknown). */
+    private double avgDaily(MeterState st) {
+        TreeMap<String, double[]> h = hist.get(st.cust);
+        if (h == null || st.dayKey == null) return 0;
+        double[] cur = h.get(st.dayKey);
+        if (cur == null) return 0;
+        String k = st.dayKey;
+        int steps = 0;
+        while (steps < 7) {
+            String p = h.lowerKey(k);
+            if (p == null) break;
+            k = p;
+            steps++;
+        }
+        try {
+            if (steps > 0) {
+                long days = Math.round((kf.parse(st.dayKey).getTime() - kf.parse(k).getTime()) / 86400000.0);
+                if (days < 1) return 0;
+                return Math.max(0, (cur[0] - h.get(k)[0]) / days);
+            }
+        } catch (Exception e) {
+            return 0;
+        }
+        DayUse d = dayUse(st, st.dayKey, true);
+        return d == null ? 0 : d.tk / Math.max(1, d.gap);
     }
 
-    private String monthName(MeterState st) {
-        try {
-            Calendar c = Calendar.getInstance();
-            c.setTime(kf.parse(st.dayKey));
-            return BN_MONTHS[c.get(Calendar.MONTH)];
-        } catch (Exception e) {
-            return "এ";
+    /** Spend and units since the given recharge, using the day-level history. */
+    private double[] usedSince(MeterState st, Rc rc) {
+        TreeMap<String, double[]> h = hist.get(st.cust);
+        if (st.dayKey == null || h == null || h.get(st.dayKey) == null) return null;
+        if (st.asOfDate != null && rc.time > st.asOfDate.getTime()) return new double[]{0, 0};
+        String bk = h.lowerKey(kf.format(new Date(rc.time)));
+        double base = bk == null ? 0 : h.get(bk)[0];
+        double used = Math.max(0, h.get(st.dayKey)[0] - base);
+        double mt = mtdTk(st);
+        double units = Math.max(0, unitsFor(mt) - unitsFor(Math.max(0, mt - used)));
+        return new double[]{used, units};
+    }
+
+    private M calc(MeterState st) {
+        M m = new M();
+        if (st.status != OK || Double.isNaN(st.bal)) return m;
+        m.ok = true;
+        m.bal = st.bal;
+        m.rc = st.rcs.isEmpty() ? null : st.rcs.get(0);
+        double u0 = 0;
+        if (st.dayKey != null) {
+            DayUse d = dayUse(st, st.dayKey, true);
+            if (d != null) {
+                m.yHas = true;
+                m.yTk = d.tk;
+                m.yU = d.units;
+            }
+            m.mHas = true;
+            m.mTk = mtdTk(st);
+            m.mU = unitsFor(m.mTk);
+            if (isCurrentMonth(st)) u0 = m.mU;
         }
+        m.slab = slabIndex(u0);
+        m.rate = RATE[m.slab];
+        m.left = m.slab < LIM.length - 1 ? LIM[m.slab] - u0 : 0;
+        double tu = 0;
+        for (double[] seg : plan(u0, st.bal)) tu += seg[0];
+        m.units = tu;
+        m.avg = avgDaily(st);
+        if (m.avg > 0.5) {
+            m.daysHas = true;
+            m.days = rnd(st.bal / m.avg);
+        }
+        if (m.rc != null) {
+            double[] u = usedSince(st, m.rc);
+            if (u != null) {
+                m.hasUsed = true;
+                m.usedTk = u[0];
+                m.usedU = u[1];
+            }
+        }
+        return m;
+    }
+
+    /** Whole taka: under 50 paisa rounds down, 50 paisa or more rounds up. */
+    static long rnd(double v) {
+        return (long) Math.floor(v + 0.5);
+    }
+
+    static String wn(long v) {
+        return bn(String.valueOf(v));
+    }
+
+    static String f1(double v) {
+        return bn(String.format(Locale.US, "%.1f", v));
+    }
+
+    /** Money as in a slip: no ".00" unless there is real paisa. */
+    static String fm(double v) {
+        if (Math.abs(v - Math.rint(v)) < 0.005) return bn(String.valueOf((long) Math.rint(v)));
+        return bn(String.format(Locale.US, "%.2f", v));
     }
 
     // ---------------------------------------------------------------- home
@@ -286,11 +414,11 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text(19, NAVY, true);
-        title.setText("⚡ বিদ্যুৎ ব্যালেন্স");
+        title.setText("বিদ্যুৎ ব্যালেন্স");
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         refreshBtn = text(13, Color.WHITE, true);
-        refreshBtn.setText("⟳ রিফ্রেশ");
-        refreshBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
+        refreshBtn.setText("রিফ্রেশ");
+        refreshBtn.setPadding(dp(14), dp(7), dp(14), dp(7));
         refreshBtn.setBackground(rounded(BLUE, 18));
         refreshBtn.setAlpha(busy ? 0.5f : 1f);
         refreshBtn.setOnClickListener(new View.OnClickListener() {
@@ -302,233 +430,640 @@ public class MainActivity extends Activity {
         head.addView(refreshBtn);
         content.addView(head);
 
-        // combined total
-        double sum = 0, mtd = 0, yTk = 0;
-        boolean any = false, yAny = false;
-        String asOf = "";
-        for (MeterState st : states) {
-            if (st.status == OK && !Double.isNaN(st.bal)) {
-                sum += st.bal;
-                any = true;
-                mtd += mtdTk(st);
-                if (st.asOf.length() > 0) asOf = st.asOf;
-                if (st.dayKey != null) {
-                    DayUse d = dayUse(st, st.dayKey, false);
-                    if (d != null) {
-                        yTk += d.tk;
-                        yAny = true;
-                    }
-                }
+        M[] ms = new M[states.length];
+        for (int i = 0; i < states.length; i++) ms[i] = calc(states[i]);
+        boolean any = false;
+        for (M m : ms) if (m.ok) any = true;
+
+        // 1. balance
+        long sBal = 0;
+        double sBalRaw = 0, sUnits = 0, sAvg = 0;
+        boolean anyAvg = false;
+        for (M m : ms) {
+            if (!m.ok) continue;
+            sBal += rnd(m.bal);
+            sBalRaw += m.bal;
+            sUnits += m.units;
+            if (m.daysHas) {
+                sAvg += m.avg;
+                anyAvg = true;
             }
         }
-        LinearLayout tot = card(content, 0xFFE3F2FD, 10, 12);
-        TextView tl = text(12, GRAY, false);
-        tl.setText("দুই মিটার মিলিয়ে মোট");
-        tl.setGravity(Gravity.CENTER);
-        tot.addView(tl);
-        TextView tv = text(27, any ? colorFor(sum) : GRAY, true);
-        tv.setText(any ? "৳ " + f2(sum) : "...");
-        tv.setGravity(Gravity.CENTER);
-        tot.addView(tv);
-        if (any) {
-            TextView ts = text(11, GRAY, false);
-            ts.setGravity(Gravity.CENTER);
-            ts.setText("এ মাসে কেটেছে ৳ " + f2(mtd) + (yAny ? " • গতকাল ৳ " + f2(yTk) : ""));
-            tot.addView(ts);
-        }
-        if (asOf.length() > 0) {
-            TextView ta = text(10.5f, GRAY, false);
-            ta.setGravity(Gravity.CENTER);
-            ta.setText("ব্যালেন্স আপডেট: " + bn(asOf) + " (দিনে একবার, রাত ১২টায়)");
-            ta.setPadding(0, dp(3), 0, 0);
-            tot.addView(ta);
-        }
-
-        LinearLayout cols = new LinearLayout(this);
-        cols.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams colsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        colsLp.topMargin = dp(8);
-        content.addView(cols, colsLp);
+        LinearLayout g1 = block(0xFFD7E8F8);
+        bigTop(g1, "টাকা আছে", true, any ? taka(wn(sBal), 42, 21, colorFor(sBalRaw)) : dash(42),
+                anyAvg && sAvg > 0.5 ? "প্রায় " + wn(rnd(sBalRaw / sAvg)) + " দিন চলবে" : null,
+                any ? wn(rnd(sUnits)) + " ইউনিট" : null);
+        LinearLayout r1 = cols(g1);
         for (int i = 0; i < states.length; i++) {
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.leftMargin = dp(i == 0 ? 0 : 3);
-            lp.rightMargin = dp(i == states.length - 1 ? 0 : 3);
-            cols.addView(col, lp);
-            meterColumn(col, states[i]);
-        }
-    }
-
-    private void meterColumn(LinearLayout col, MeterState st) {
-        LinearLayout h = card(col, Color.WHITE, 8, 10);
-        h.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView n = text(14, DARK, true);
-        n.setText(st.name);
-        n.setGravity(Gravity.CENTER);
-        h.addView(n);
-        TextView cn = text(11, GRAY, false);
-        cn.setText(st.cust);
-        cn.setGravity(Gravity.CENTER);
-        h.addView(cn);
-        TextView bv = text(20, GRAY, true);
-        bv.setGravity(Gravity.CENTER);
-        if (st.status == LOADING) {
-            bv.setText("...");
-        } else if (st.status == ERROR || Double.isNaN(st.bal)) {
-            bv.setText("—");
-            TextView er = text(11, RED, true);
-            er.setGravity(Gravity.CENTER);
-            er.setText(st.status == ERROR ? "আনা যায়নি" : "আপডেট হয়নি");
-            h.addView(bv);
-            h.addView(er);
-            return;
-        } else {
-            bv.setText("৳ " + f2(st.bal));
-            bv.setTextColor(colorFor(st.bal));
-        }
-        h.addView(bv);
-        if (st.status != OK) return;
-        if (!st.rcs.isEmpty() && st.asOfDate != null && st.rcs.get(0).time > st.asOfDate.getTime()) {
-            TextView nr = text(10.5f, YELLOW, true);
-            nr.setGravity(Gravity.CENTER);
-            nr.setText("আজ রিচার্জ হয়েছে, ব্যালেন্সে পরে যোগ হবে");
-            nr.setPadding(0, dp(2), 0, 0);
-            h.addView(nr);
+            M m = ms[i];
+            colHead(r1, i, states[i], m.ok ? taka(wn(rnd(m.bal)), 32, 18, colorFor(m.bal)) : dash(32),
+                    m.ok && m.daysHas ? "প্রায় " + wn(m.days) + " দিন" : null,
+                    m.ok ? wn(rnd(m.units)) + " ইউনিট" : null);
         }
 
-        // month
-        LinearLayout b1 = box(col, 1, "মাসের হিসাব");
-        if (st.dayKey != null) {
-            double mt = mtdTk(st);
-            double mu = unitsFor(mt);
-            crow(b1, "কাটা", "৳ " + f2(mt), DARK);
-            crow(b1, "ব্যবহার", f2(mu) + " ইউ.", DARK);
-            crow(b1, "রেট", "৳ " + f2(RATE[slabIndex(mu)]), BLUE);
-        } else {
-            cnote(b1, "হিসাব জমছে");
-        }
-
-        // remaining
-        LinearLayout b2 = box(col, 2, "বাকি টাকায় চলবে");
-        List<double[]> p = planFor(st);
-        double tu = 0;
-        int shown = 0;
-        for (double[] seg : p) {
-            tu += seg[0];
-            if (shown < 2) {
-                crow(b2, f2(seg[0]) + " × " + f2(seg[1]), "৳ " + Math.round(seg[2]), DARK);
-                shown++;
+        // 2. yesterday
+        long sY = 0;
+        double sYU = 0;
+        boolean anyY = false;
+        for (M m : ms) {
+            if (m.ok && m.yHas) {
+                sY += rnd(m.yTk);
+                sYU += m.yU;
+                anyY = true;
             }
         }
-        if (shown == 1) crow(b2, " ", " ", DARK);
-        crow(b2, "মোট", f2(tu) + " ইউ.", GREEN);
-
-        // last recharge
-        LinearLayout b3 = box(col, 3, "শেষ রিচার্জ");
-        if (!st.rcs.isEmpty()) {
-            Rc rc = st.rcs.get(0);
-            crow(b3, "তারিখ", dayLabel(kf.format(new Date(rc.time))), DARK);
-            crow(b3, "মোট", "৳ " + bn(trimZeros(rc.amount)), DARK);
-            crow(b3, "বিদ্যুৎ", "৳ " + f2(rc.energy), GREEN);
-            crow(b3, "চার্জ ও ভ্যাট", "৳ " + f2(Math.max(0, rc.amount - rc.energy)), DARK);
-        } else {
-            cnote(b3, "রিচার্জ নেই");
+        LinearLayout g2 = block(0xFFFBE8CB);
+        bigTop(g2, "কালকের খরচ", true, anyY ? taka(wn(sY), 42, 21, DARK) : dash(42), null, anyY ? f1(sYU) + " ইউনিট" : null);
+        LinearLayout r2 = cols(g2);
+        for (int i = 0; i < states.length; i++) {
+            M m = ms[i];
+            boolean has = m.ok && m.yHas;
+            colHead(r2, i, states[i], has ? taka(wn(rnd(m.yTk)), 32, 18, DARK) : dash(32), null, has ? f1(m.yU) + " ইউনিট" : null);
         }
 
-        // yesterday
-        LinearLayout b4 = box(col, 4, "গতকাল");
-        DayUse d = st.dayKey == null ? null : dayUse(st, st.dayKey, true);
-        if (d != null) {
-            crow(b4, "কেটেছে", "৳ " + f2(d.tk), DARK);
-            crow(b4, "ইউনিট", f2(d.units), DARK);
-        } else {
-            cnote(b4, "কাল থেকে দেখাবে");
-        }
-        miniCal(b4, st);
-    }
-
-    private void miniCal(LinearLayout parent, MeterState st) {
-        if (st.dayKey == null) return;
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rl.topMargin = dp(4);
-        TreeMap<String, double[]> h = hist.get(st.cust);
-        try {
-            Calendar c = Calendar.getInstance();
-            c.setTime(kf.parse(st.dayKey));
-            c.add(Calendar.DAY_OF_MONTH, -4);
-            for (int k = 0; k < 7; k++) {
-                String key = kf.format(c.getTime());
-                TextView t = text(10.5f, 0xFF90A4AE, false);
-                t.setGravity(Gravity.CENTER);
-                t.setText(bn(String.valueOf(c.get(Calendar.DAY_OF_MONTH))));
-                t.setPadding(0, dp(3), 0, dp(3));
-                boolean has = h != null && h.containsKey(key);
-                if (key.equals(st.dayKey)) {
-                    t.setTextColor(Color.WHITE);
-                    t.setBackground(rounded(BLUE, 5));
-                    t.setTypeface(Typeface.DEFAULT_BOLD);
-                } else if (has) {
-                    t.setTextColor(BLUE);
-                    t.setBackground(rounded(0xFFE3F2FD, 5));
-                    t.setTypeface(Typeface.DEFAULT_BOLD);
-                }
-                row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                c.add(Calendar.DAY_OF_MONTH, 1);
+        // 3. month
+        long sM = 0;
+        double sMU = 0;
+        boolean anyM = false;
+        for (M m : ms) {
+            if (m.ok && m.mHas) {
+                sM += rnd(m.mTk);
+                sMU += m.mU;
+                anyM = true;
             }
-        } catch (Exception ignored) {
         }
-        parent.addView(row, rl);
-    }
+        LinearLayout g3 = block(0xFFE0DEF7);
+        bigTop(g3, "এই মাসের খরচ", true, anyM ? taka(wn(sM), 42, 21, DARK) : dash(42), null, anyM ? f1(sMU) + " ইউনিট" : null);
+        LinearLayout r3 = cols(g3);
+        for (int i = 0; i < states.length; i++) {
+            M m = ms[i];
+            boolean has = m.ok && m.mHas;
+            colHead(r3, i, states[i], has ? taka(wn(rnd(m.mTk)), 32, 18, DARK) : dash(32), null, has ? f1(m.mU) + " ইউনিট" : null);
+        }
 
-    /** A tappable box on the home screen: title with an arrow, content added by the caller. */
-    private LinearLayout box(LinearLayout col, final int targetScreen, String title) {
-        LinearLayout b = card(col, Color.WHITE, 8, 10);
-        b.setOnClickListener(new View.OnClickListener() {
+        // 4. last recharge
+        LinearLayout g4 = block(0xFFCCDCEB);
+        bigTop(g4, "শেষ রিচার্জ", false, null, null, null);
+        LinearLayout r4 = cols(g4);
+        for (int i = 0; i < states.length; i++) {
+            Rc rc = ms[i].rc;
+            colHead(r4, i, states[i], rc != null ? taka(fm(rc.amount), 32, 18, DARK) : dash(32), null,
+                    rc != null && rc.time > 0 ? dayLabel(kf.format(new Date(rc.time))) : null);
+        }
+
+        // 5. rate
+        LinearLayout g5 = block(0xFFCDEAE1);
+        double topRate = 0;
+        boolean anyRate = false;
+        for (M m : ms) {
+            if (m.ok) {
+                anyRate = true;
+                topRate = Math.max(topRate, m.rate);
+            }
+        }
+        bigTop(g5, "এখন রেট চলছে", false, anyRate ? taka(f2(topRate), 42, 21, DARK) : dash(42), "প্রতি ইউনিট", null);
+        LinearLayout r5 = cols(g5);
+        for (int i = 0; i < states.length; i++) {
+            M m = ms[i];
+            colHead(r5, i, states[i], m.ok ? taka(f2(m.rate), 32, 18, DARK) : dash(32), null,
+                    m.ok ? (m.slab < LIM.length - 1 ? "আরও " + wn(rnd(m.left)) + " ইউনিট বাকি" : "সবচেয়ে বেশি রেট") : null);
+        }
+        slabList(g5, ms);
+
+        // 6. daily
+        dailyBlock();
+
+        // details button
+        LinearLayout btn = new LinearLayout(this);
+        btn.setOrientation(LinearLayout.HORIZONTAL);
+        btn.setGravity(Gravity.CENTER_VERTICAL);
+        btn.setPadding(dp(16), dp(15), dp(16), dp(15));
+        btn.setBackground(rounded(Color.WHITE, 14));
+        TextView bt = text(16, BLUE, true);
+        bt.setText("বিস্তারিত তথ্য দেখুন");
+        btn.addView(bt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView ba = text(20, BLUE, true);
+        ba.setText("›");
+        btn.addView(ba);
+        btn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                open(targetScreen);
+                open(1);
             }
         });
-        LinearLayout t = new LinearLayout(this);
-        t.setOrientation(LinearLayout.HORIZONTAL);
-        TextView a = text(11.5f, BLUE, true);
-        a.setText(title);
-        t.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ar = text(14, BLUE, true);
-        ar.setText("›");
-        t.addView(ar);
-        b.addView(t);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.topMargin = dp(14);
+        content.addView(btn, bl);
+
+        updateRow();
+        credit();
+    }
+
+    private void credit() {
+        TextView c = text(10.5f, 0xFF90A4AE, false);
+        c.setText(creditText());
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(0, dp(16), 0, 0);
+        content.addView(c);
+    }
+
+    private LinearLayout block(int bg) {
+        LinearLayout g = new LinearLayout(this);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setBackground(rounded(bg, 18));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        content.addView(g, lp);
+        return g;
+    }
+
+    /** Number with a smaller unit word after a clear gap. */
+    private CharSequence taka(String num, int numSp, int unitSp, int color) {
+        SpannableStringBuilder b = new SpannableStringBuilder(num);
+        b.setSpan(new AbsoluteSizeSpan(numSp, true), 0, b.length(), 0);
+        b.setSpan(new ForegroundColorSpan(color), 0, b.length(), 0);
+        int s = b.length();
+        b.append("   টাকা");
+        b.setSpan(new AbsoluteSizeSpan(unitSp, true), s, b.length(), 0);
+        b.setSpan(new ForegroundColorSpan(GRAY), s, b.length(), 0);
+        b.setSpan(new StyleSpan(Typeface.NORMAL), s, b.length(), 0);
         return b;
     }
 
-    /** Compact label/value row used inside the narrow home columns. */
-    private void crow(LinearLayout c, String label, String value, int valColor) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setPadding(0, dp(2), 0, dp(2));
-        TextView l = text(11, GRAY, false);
-        l.setText(label);
-        r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView v = text(11.5f, valColor, true);
-        v.setText(value);
-        v.setGravity(Gravity.END);
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.leftMargin = dp(4);
-        r.addView(v, vp);
-        c.addView(r);
+    private CharSequence dash(int sp) {
+        SpannableStringBuilder b = new SpannableStringBuilder("—");
+        b.setSpan(new AbsoluteSizeSpan(sp, true), 0, b.length(), 0);
+        b.setSpan(new ForegroundColorSpan(GRAY), 0, b.length(), 0);
+        return b;
     }
 
-    private void cnote(LinearLayout c, String t) {
-        TextView v = text(11, GRAY, false);
+    private void bigTop(LinearLayout g, String title, boolean both, CharSequence val, String l1, String l2) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(10), dp(12), dp(10), dp(10));
+        TextView t = text(16, DARK, true);
+        SpannableStringBuilder sb = new SpannableStringBuilder(title);
+        if (both) {
+            int s = sb.length();
+            sb.append(" (২ মিটার মিলে)");
+            sb.setSpan(new AbsoluteSizeSpan(12, true), s, sb.length(), 0);
+            sb.setSpan(new ForegroundColorSpan(GRAY), s, sb.length(), 0);
+            sb.setSpan(new StyleSpan(Typeface.NORMAL), s, sb.length(), 0);
+        }
+        t.setText(sb);
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        if (val != null) {
+            TextView v = text(42, DARK, true);
+            v.setText(val);
+            v.setGravity(Gravity.CENTER);
+            box.addView(v);
+        }
+        if (l1 != null) {
+            TextView a = text(17, DARK, true);
+            a.setText(l1);
+            a.setGravity(Gravity.CENTER);
+            box.addView(a);
+        }
+        if (l2 != null) {
+            TextView b = text(13, GRAY, false);
+            b.setText(l2);
+            b.setGravity(Gravity.CENTER);
+            box.addView(b);
+        }
+        g.addView(box);
+    }
+
+    private LinearLayout cols(LinearLayout g) {
+        View line = new View(this);
+        line.setBackgroundColor(0x59808080);
+        g.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        g.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return r;
+    }
+
+    private void colHead(LinearLayout row, int i, MeterState st, CharSequence val, String l1, String l2) {
+        if (i > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(0x59808080);
+            row.addView(line, new LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(dp(6), dp(10), dp(6), dp(12));
+        TextView n = text(15, DARK, true);
+        n.setText(st.name);
+        n.setGravity(Gravity.CENTER);
+        c.addView(n);
+        TextView cn = text(12, GRAY, false);
+        cn.setText(st.cust);
+        cn.setGravity(Gravity.CENTER);
+        c.addView(cn);
+        if (val != null) {
+            TextView v = text(32, DARK, true);
+            v.setText(val);
+            v.setGravity(Gravity.CENTER);
+            c.addView(v);
+        }
+        if (l1 != null) {
+            TextView a = text(15, DARK, true);
+            a.setText(l1);
+            a.setGravity(Gravity.CENTER);
+            c.addView(a);
+        }
+        if (l2 != null) {
+            TextView b = text(12, GRAY, false);
+            b.setText(l2);
+            b.setGravity(Gravity.CENTER);
+            c.addView(b);
+        }
+        row.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    }
+
+    private void slabList(LinearLayout g, M[] ms) {
+        View line = new View(this);
+        line.setBackgroundColor(0x59808080);
+        g.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(12), dp(8), dp(12), dp(10));
+        TextView h = text(14, DARK, true);
+        h.setText("সব স্ল্যাবের রেট");
+        h.setGravity(Gravity.CENTER);
+        h.setPadding(0, 0, 0, dp(4));
+        box.addView(h);
+        for (int i = 0; i < LIM.length; i++) {
+            boolean on = false;
+            for (M m : ms) if (m.ok && m.slab == i) on = true;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setPadding(dp(8), dp(4), dp(8), dp(4));
+            if (on) r.setBackground(rounded(0x4D1D9E75, 8));
+            TextView a = text(15, on ? DARK : GRAY, on);
+            a.setText(SLAB_TXT[i]);
+            r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView b = text(15, DARK, true);
+            b.setText(f2(RATE[i]) + " টাকা");
+            r.addView(b);
+            box.addView(r);
+        }
+        g.addView(box);
+    }
+
+    private TextView cell(CharSequence t, float sp, int color, boolean bold) {
+        TextView v = text(sp, color, bold);
         v.setText(t);
-        v.setPadding(0, dp(3), 0, dp(3));
-        c.addView(v);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(2), dp(7), dp(2), dp(7));
+        return v;
+    }
+
+    private void dailyBlock() {
+        LinearLayout g = block(0xFFF6DDE5);
+        bigTop(g, "দিনের খরচ", false, null, null, null);
+        float[] w = {0.7f, 1.1f, 1f, 1f};
+        String[] hd = {"দিন", "দুই মিটার মিলে", "আব্বু", "সায়াদ"};
+        LinearLayout hr = dRow(g);
+        for (int i = 0; i < 4; i++) {
+            hr.addView(cell(hd[i], 12, GRAY, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w[i]));
+        }
+
+        Calendar now = Calendar.getInstance();
+        LinearLayout tr = dRow(g);
+        tr.addView(dayCell(now), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w[0]));
+        for (int i = 1; i < 4; i++) {
+            TextView t = cell("রাতে যোগ হবে", 12, GRAY, false);
+            t.setGravity(Gravity.CENTER);
+            tr.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w[i]));
+        }
+
+        Calendar c = Calendar.getInstance();
+        int shown = 0;
+        for (int back = 1; back <= 14 && shown < 3; back++) {
+            c.setTime(now.getTime());
+            c.add(Calendar.DAY_OF_MONTH, -back);
+            String key = kf.format(c.getTime());
+            DayUse[] du = new DayUse[states.length];
+            boolean any = false;
+            for (int i = 0; i < states.length; i++) {
+                du[i] = dayUse(states[i], key, false);
+                if (du[i] != null) any = true;
+            }
+            if (!any) continue;
+            shown++;
+            LinearLayout r = dRow(g);
+            r.addView(dayCell(c), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w[0]));
+            boolean all = true;
+            long sT = 0;
+            double sU = 0;
+            for (DayUse d : du) {
+                if (d == null) {
+                    all = false;
+                } else {
+                    sT += rnd(d.tk);
+                    sU += d.units;
+                }
+            }
+            r.addView(moneyCell(all ? wn(sT) : null, all ? f1(sU) : null),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w[1]));
+            for (int i = 0; i < du.length; i++) {
+                r.addView(moneyCell(du[i] == null ? null : wn(rnd(du[i].tk)), du[i] == null ? null : f1(du[i].units)),
+                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w[2 + i]));
+            }
+        }
+    }
+
+    private LinearLayout dRow(LinearLayout g) {
+        View line = new View(this);
+        line.setBackgroundColor(0x40808080);
+        g.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        g.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return r;
+    }
+
+    private View dayCell(Calendar c) {
+        Calendar now = Calendar.getInstance();
+        boolean today = now.get(Calendar.YEAR) == c.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == c.get(Calendar.DAY_OF_YEAR);
+        String mon = BN_MONTHS[c.get(Calendar.MONTH)];
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER);
+        TextView a = text(18, DARK, true);
+        a.setText(today ? "আজ" : bn(String.valueOf(c.get(Calendar.DAY_OF_MONTH))));
+        a.setGravity(Gravity.CENTER);
+        v.addView(a);
+        TextView b = text(10, GRAY, false);
+        b.setText(today ? bn(String.valueOf(c.get(Calendar.DAY_OF_MONTH))) + " " + mon : mon);
+        b.setGravity(Gravity.CENTER);
+        v.addView(b);
+        return v;
+    }
+
+    private View moneyCell(String tk, String units) {
+        TextView v = text(19, DARK, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(2), dp(6), dp(2), dp(6));
+        if (tk == null) {
+            v.setText("—");
+            v.setTextColor(GRAY);
+            return v;
+        }
+        SpannableStringBuilder b = new SpannableStringBuilder(tk);
+        int s = b.length();
+        b.append("  টাকা");
+        b.setSpan(new AbsoluteSizeSpan(13, true), s, b.length(), 0);
+        b.setSpan(new ForegroundColorSpan(GRAY), s, b.length(), 0);
+        b.setSpan(new StyleSpan(Typeface.NORMAL), s, b.length(), 0);
+        int s2 = b.length();
+        b.append("\n" + units + " ইউনিট");
+        b.setSpan(new AbsoluteSizeSpan(11, true), s2, b.length(), 0);
+        b.setSpan(new ForegroundColorSpan(GRAY), s2, b.length(), 0);
+        b.setSpan(new StyleSpan(Typeface.NORMAL), s2, b.length(), 0);
+        v.setText(b);
+        return v;
+    }
+
+    // ---------------------------------------------------------------- update row (bottom of home)
+
+    private void updateRow() {
+        if (upState == U_NONE) return;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(14), dp(11), dp(14), dp(11));
+        row.setBackground(rounded(0xFFFBE0D6, 14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        content.addView(row, lp);
+
+        if (upState == U_AVAIL || upState == U_FAIL) {
+            TextView a = text(16, DARK, true);
+            a.setText(upState == U_FAIL ? "আপডেট নামানো যায়নি" : "নতুন আপডেট আছে");
+            row.addView(a);
+            TextView b = text(13, GRAY, false);
+            b.setText(upState == U_FAIL ? "আবার চেষ্টা করুন" : "আপডেট করুন");
+            row.addView(b);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    upState = U_ASK;
+                    render();
+                }
+            });
+        } else if (upState == U_ASK) {
+            TextView a = text(16, DARK, true);
+            a.setText("নামিয়ে এখনই ইনস্টল করবেন?");
+            row.addView(a);
+            LinearLayout bs = new LinearLayout(this);
+            bs.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bl.topMargin = dp(8);
+            row.addView(bs, bl);
+            TextView later = text(15, DARK, true);
+            later.setText("পরে");
+            later.setGravity(Gravity.CENTER);
+            later.setPadding(0, dp(10), 0, dp(10));
+            later.setBackground(rounded(Color.WHITE, 10));
+            later.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    upState = U_AVAIL;
+                    render();
+                }
+            });
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            l1.rightMargin = dp(6);
+            bs.addView(later, l1);
+            TextView go = text(15, Color.WHITE, true);
+            go.setText("আপডেট করুন");
+            go.setGravity(Gravity.CENTER);
+            go.setPadding(0, dp(10), 0, dp(10));
+            go.setBackground(rounded(0xFFD85A30, 10));
+            go.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startDownload();
+                }
+            });
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f);
+            l2.leftMargin = dp(6);
+            bs.addView(go, l2);
+        } else {
+            upPctTv = text(16, DARK, true);
+            upPctTv.setText("আপডেট নামছে " + wn(upPct) + "%");
+            row.addView(upPctTv);
+            LinearLayout bar = new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setBackground(rounded(0x33000000, 4));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
+            bl.topMargin = dp(8);
+            bl.bottomMargin = dp(6);
+            row.addView(bar, bl);
+            upFill = new View(this);
+            upFill.setBackground(rounded(0xFFD85A30, 4));
+            upRest = new View(this);
+            bar.addView(upFill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, upPct)));
+            bar.addView(upRest, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, Math.max(0, 100 - upPct)));
+            TextView b = text(13, GRAY, false);
+            b.setText("নামা শেষে ইনস্টল শুরু হবে");
+            row.addView(b);
+        }
+    }
+
+    private void showProgress(int p) {
+        upPct = p;
+        if (upPctTv != null) upPctTv.setText("আপডেট নামছে " + wn(p) + "%");
+        if (upFill != null && upRest != null) {
+            ((LinearLayout.LayoutParams) upFill.getLayoutParams()).weight = Math.max(1, p);
+            ((LinearLayout.LayoutParams) upRest.getLayoutParams()).weight = Math.max(0, 100 - p);
+            upFill.requestLayout();
+        }
+    }
+
+    /** Looks at the GitHub releases for a newer nesco-build-N than this app's version code. */
+    private void checkUpdate() {
+        if (upState == U_DOWN || upState == U_ASK) return;
+        String[] r = http("GET", "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/releases?per_page=50", null, null);
+        if (!"200".equals(r[0])) return;
+        try {
+            JSONArray a = new JSONArray(r[1]);
+            int best = 0;
+            String bestUrl = null;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject rel = a.getJSONObject(i);
+                String tag = rel.optString("tag_name");
+                if (!tag.startsWith("nesco-build-") || rel.optBoolean("draft")) continue;
+                int n;
+                try {
+                    n = Integer.parseInt(tag.substring(12));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets == null) continue;
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject as = assets.getJSONObject(j);
+                    if ("nesco-balance.apk".equals(as.optString("name")) && n > best) {
+                        best = n;
+                        bestUrl = as.optString("browser_download_url");
+                    }
+                }
+            }
+            if (bestUrl != null && best > BuildConfig.VERSION_CODE) {
+                upUrl = bestUrl;
+                if (upState == U_NONE || upState == U_FAIL) upState = U_AVAIL;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (screen == 0 && upState != U_DOWN) render();
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void startDownload() {
+        if (upUrl == null) return;
+        upState = U_DOWN;
+        upPct = 0;
+        render();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection c = null;
+                try {
+                    File dir = new File(getCacheDir(), "upd");
+                    dir.mkdirs();
+                    File f = new File(dir, "update.apk");
+                    c = (HttpURLConnection) new URL(upUrl).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "nesco-balance-app");
+                    if (c.getResponseCode() != 200) throw new IOException("http " + c.getResponseCode());
+                    long total = c.getContentLength();
+                    InputStream in = c.getInputStream();
+                    FileOutputStream out = new FileOutputStream(f);
+                    byte[] buf = new byte[16384];
+                    long got = 0;
+                    int last = -1, n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        got += n;
+                        if (total > 0) {
+                            final int p = (int) (got * 100 / total);
+                            if (p != last) {
+                                last = p;
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        showProgress(p);
+                                    }
+                                });
+                            }
+                        }
+                    }
+                    out.close();
+                    in.close();
+                    if (total > 0 && got < total) throw new IOException("short");
+                    apkFile = f;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            showProgress(100);
+                            installApk();
+                        }
+                    });
+                } catch (Exception e) {
+                    upState = U_FAIL;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            render();
+                        }
+                    });
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    /** Hands the downloaded APK to Android's installer (it asks the person to confirm). */
+    private void installApk() {
+        if (apkFile == null || !apkFile.exists()) {
+            awaitingPerm = false;
+            upState = U_FAIL;
+            render();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            awaitingPerm = true;
+            Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+            startActivity(s);
+            return;
+        }
+        awaitingPerm = false;
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(Uri.parse("content://" + ApkProvider.AUTH + "/update.apk"), "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(i);
+            upState = U_AVAIL;
+        } catch (Exception e) {
+            upState = U_FAIL;
+        }
+        render();
     }
 
     // ================================================================ loading queue
@@ -545,6 +1080,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 pullHistory();
+                checkUpdate();
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -940,15 +1476,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ================================================================ detail pages
+    // ================================================================ details page (slip style)
+
+    private static final int[] COL_BG = {0xFFD2453D, 0xFFC8E6C9, 0xFFFFE0B2};
+    private static final int[] COL_HD = {0xFFB3372F, 0xFFA5D6A7, 0xFFFFCC80};
+    static final double DEMAND_PER_KW = 42;
+    static final double METER_RENT = 40;
 
     private void detail() {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = text(22, BLUE, true);
-        back.setText("←");
-        back.setPadding(dp(6), dp(2), dp(14), dp(2));
+        TextView back = text(16, BLUE, true);
+        back.setText("‹ ফিরে যান");
+        back.setPadding(dp(6), dp(6), dp(14), dp(6));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -957,323 +1498,228 @@ public class MainActivity extends Activity {
         });
         head.addView(back);
         TextView title = text(18, NAVY, true);
-        String[] titles = {"", "মাসের হিসাব", "বাকি টাকা কোন রেটে যাবে", "রিচার্জের হিসাব", "দিনের খরচ"};
-        title.setText(titles[screen]);
+        title.setText("বিস্তারিত তথ্য");
         head.addView(title);
         content.addView(head);
 
-        if (screen == 4) {
-            daysScreen();
-            return;
+        M[] ms = new M[states.length];
+        for (int i = 0; i < states.length; i++) ms[i] = calc(states[i]);
+
+        // ---- section 1: last recharge
+        String dk = null;
+        boolean same = true;
+        for (M m : ms) {
+            if (m.rc == null || m.rc.time <= 0) continue;
+            String k = kf.format(new Date(m.rc.time));
+            if (dk == null) dk = k;
+            else if (!dk.equals(k)) same = false;
         }
-        for (MeterState st : states) {
-            LinearLayout c = newCard();
-            LinearLayout h = new LinearLayout(this);
-            h.setOrientation(LinearLayout.HORIZONTAL);
-            TextView n = text(16, NAVY, true);
-            n.setText(st.name + "\n" + st.cust);
-            h.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView bv = text(20, Double.isNaN(st.bal) ? GRAY : colorFor(st.bal), true);
-            bv.setText(Double.isNaN(st.bal) ? "—" : "৳ " + f2(st.bal));
-            h.addView(bv);
-            c.addView(h);
-            divider(c);
-            if (st.status != OK) {
-                note(c, st.status == LOADING ? "তথ্য আনা হচ্ছে..." : "তথ্য আনা যায়নি। রিফ্রেশ করুন।");
+        sectionTitle("শেষ রিচার্জ" + (dk != null && same ? " · " + dayLabel(dk) : ""));
+        LinearLayout c1 = slipCard();
+        slipHead(c1);
+        String[] l0 = {"টাকা মোট রিচার্জ", "টাকা " + states[0].name + "ে ঢুকেছে", "টাকা " + states[1].name + "ে ঢুকেছে"};
+        rcRow(c1, ms, 0, l0, 24, true);
+        rcRow(c1, ms, 1, lab3("বিদ্যুতের দাম (টাকা)"), 19, true);
+        rcRow(c1, ms, 2, lab3("রিবেট, বাদ (টাকা)"), 19, true);
+        rcRow(c1, ms, 3, lab3("পূর্বের বকেয়া পরিশোধ (টাকা)"), 19, true);
+
+        String[] dl = new String[3];
+        String[] rl = new String[3];
+        double totKw = 0;
+        for (int i = 0; i < 2; i++) {
+            Rc rc = ms[i].rc;
+            totKw += states[i].kw;
+            String dm = "", rm = "";
+            if (rc != null) {
+                long dmon = rnd(rc.demand / (DEMAND_PER_KW * Math.max(1, states[i].kw)));
+                long rmon = rnd(rc.rent / METER_RENT);
+                if (dmon > 1) dm = ", " + wn(dmon) + " মাস";
+                if (rmon > 1) rm = " (" + wn(rmon) + " মাস)";
+            }
+            dl[1 + i] = "ডিমান্ড চার্জ (লোড " + fm(states[i].kw) + " কিলোওয়াট" + dm + ")";
+            rl[1 + i] = "মিটার ভাড়া" + rm;
+        }
+        dl[0] = "ডিমান্ড চার্জ (মোট লোড " + fm(totKw) + " কিলোওয়াট)";
+        rl[0] = "মিটার ভাড়া";
+        rcRow(c1, ms, 4, dl, 19, true);
+        rcRow(c1, ms, 5, rl, 19, true);
+        rcRow(c1, ms, 6, lab3("ভ্যাট (টাকা)"), 19, true);
+        rcRow(c1, ms, 7, lab3("লোড খারাপ হলে জরিমানা (পিএফসি)"), 19, true);
+        rcRow(c1, ms, 8, lab3("ইউনিট পাওয়া গেছে"), 15, false);
+
+        // ---- section 2: after the recharge
+        sectionTitle("রিচার্জের পর");
+        LinearLayout c2 = slipCard();
+        slipHead(c2);
+        String[] u = new String[3], t = new String[3], b = new String[3];
+        double su = 0, st2 = 0, sb = 0;
+        boolean anyU = false, anyB = false;
+        for (int i = 0; i < 2; i++) {
+            M m = ms[i];
+            if (m.ok && m.hasUsed) {
+                u[1 + i] = fm(m.usedU);
+                t[1 + i] = fm(m.usedTk);
+                su += m.usedU;
+                st2 += m.usedTk;
+                anyU = true;
+            } else {
+                u[1 + i] = "—";
+                t[1 + i] = "—";
+            }
+            if (m.ok) {
+                b[1 + i] = fm(m.bal);
+                sb += m.bal;
+                anyB = true;
+            } else {
+                b[1 + i] = "—";
+            }
+        }
+        u[0] = anyU ? fm(su) : "—";
+        t[0] = anyU ? fm(st2) : "—";
+        b[0] = anyB ? fm(sb) : "—";
+        slipRow(c2, u, lab3("ইউনিট ব্যবহার হয়েছে"), 19, true);
+        slipRow(c2, t, lab3("টাকা খরচ হয়েছে"), 19, true);
+        slipRow(c2, b, lab3("টাকা ব্যালেন্স আছে"), 24, true);
+
+        // ---- section 3: at this rate
+        sectionTitle("এই রেটে");
+        LinearLayout c3 = slipCard();
+        slipHead(c3);
+        String[] rt = new String[3], lf = new String[3], nx = new String[3], dy = new String[3];
+        double sl = 0, sAvg = 0, sBalRaw = 0;
+        boolean anyL = false, anyD = false;
+        for (int i = 0; i < 2; i++) {
+            M m = ms[i];
+            if (!m.ok) {
+                rt[1 + i] = lf[1 + i] = nx[1 + i] = dy[1 + i] = "—";
                 continue;
             }
-            if (screen == 1) monthBody(c, st);
-            else if (screen == 2) remainBody(c, st);
-            else if (screen == 3) rechargeBody(c, st);
-        }
-        if (screen == 1) {
-            LinearLayout sc = newCard();
-            heading(sc, "স্ল্যাব রেট (প্রতি মাসে ০ থেকে গোনা শুরু)");
-            for (int i = 0; i < LIM.length; i++) {
-                row(sc, SLAB_NAME[i] + " ইউনিট", "৳ " + f2(RATE[i]) + " /ইউনিট", DARK, false);
+            rt[1 + i] = f2(m.rate);
+            boolean last = m.slab >= LIM.length - 1;
+            lf[1 + i] = last ? "—" : wn(rnd(m.left));
+            nx[1 + i] = last ? "—" : f2(RATE[m.slab + 1]);
+            if (!last) {
+                sl += rnd(m.left);
+                anyL = true;
             }
-            note(sc, "এর বাইরে ডিমান্ড চার্জ, মিটার রেন্ট আর ৫% ভ্যাট আলাদা। রেয়াত ০.৫%।");
+            if (m.daysHas) {
+                dy[1 + i] = wn(m.days);
+                sAvg += m.avg;
+                sBalRaw += m.bal;
+                anyD = true;
+            } else {
+                dy[1 + i] = "—";
+            }
+        }
+        lf[0] = anyL ? wn((long) sl) : "—";
+        dy[0] = anyD && sAvg > 0.5 ? wn(rnd(sBalRaw / sAvg)) : "—";
+        slipRow(c3, rt, lab3("এখনকার রেট (প্রতি ইউনিট)"), 19, true);
+        slipRow(c3, lf, lab3("ইউনিট এই রেটে বাকি"), 19, true);
+        slipRow(c3, nx, lab3("এরপর রেট (প্রতি ইউনিট)"), 19, true);
+        slipRow(c3, dy, lab3("দিন চলবে প্রায়"), 19, true);
+
+        credit();
+    }
+
+    private String[] lab3(String s) {
+        return new String[]{s, s, s};
+    }
+
+    private void sectionTitle(String s) {
+        TextView v = text(17, NAVY, true);
+        v.setText(s);
+        v.setPadding(dp(4), dp(16), 0, dp(6));
+        content.addView(v);
+    }
+
+    private LinearLayout slipCard() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(rounded(Color.WHITE, 14));
+        c.setClipToOutline(true);
+        content.addView(c, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return c;
+    }
+
+    private void slipHead(LinearLayout card) {
+        String[] h = {"দুই মিটার", "আব্বু", "সায়াদ"};
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 3; i++) {
+            TextView v = text(14, i == 0 ? Color.WHITE : DARK, true);
+            v.setText(h[i]);
+            v.setGravity(Gravity.CENTER);
+            v.setPadding(dp(2), dp(8), dp(2), dp(8));
+            v.setBackgroundColor(COL_HD[i]);
+            r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** One slip row: three coloured cells, each a number with its small label underneath. */
+    private void slipRow(LinearLayout card, String[] nums, String[] labels, float sp, boolean bold) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            c.setBackgroundColor(COL_BG[i]);
+            View line = new View(this);
+            line.setBackgroundColor(0x22000000);
+            c.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            if (nums[i] != null) {
+                TextView n = text(sp, i == 0 ? Color.WHITE : DARK, bold);
+                n.setText(nums[i]);
+                n.setGravity(Gravity.CENTER);
+                n.setPadding(dp(3), dp(8), dp(3), 0);
+                c.addView(n);
+                TextView l = text(11, i == 0 ? 0xFFFFDAD6 : GRAY, false);
+                l.setText(labels[i]);
+                l.setGravity(Gravity.CENTER);
+                l.setPadding(dp(4), 0, dp(4), dp(8));
+                c.addView(l);
+            }
+            r.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private static double rcField(Rc rc, int f) {
+        switch (f) {
+            case 0: return rc.amount;
+            case 1: return rc.energy;
+            case 2: return -Math.abs(rc.rebate);
+            case 3: return rc.debt;
+            case 4: return rc.demand;
+            case 5: return rc.rent;
+            case 6: return rc.vat;
+            case 7: return rc.pfc;
+            default: return rc.units;
         }
     }
 
-    private void monthBody(LinearLayout c, MeterState st) {
-        if (st.dayKey == null) {
-            note(c, "হিসাব জমছে। কাল থেকে দেখাবে।");
-            return;
-        }
-        double mt = mtdTk(st);
-        double mu = unitsFor(mt);
-        int slab = slabIndex(mu);
-        heading(c, monthName(st) + " মাস");
-        row(c, "এ পর্যন্ত বিদ্যুৎ কাটা", "৳ " + f2(mt), DARK, true);
-        row(c, "ব্যবহার (আনুমানিক)", f2(mu) + " ইউনিট", DARK, true);
-        row(c, "এখন যে রেট চলছে", "৳ " + f2(RATE[slab]) + " /ইউনিট", BLUE, true);
-        if (slab < LIM.length - 1) {
-            double lo = slab == 0 ? 0 : LIM[slab - 1];
-            double pct = (mu - lo) / (LIM[slab] - lo);
-            View bar = new View(this);
-            bar.setBackground(rounded(0xFFE3F2FD, 4));
-            LinearLayout wrap = new LinearLayout(this);
-            wrap.setOrientation(LinearLayout.HORIZONTAL);
-            wrap.setBackground(rounded(0xFFECEFF1, 4));
-            View fill = new View(this);
-            fill.setBackground(rounded(BLUE, 4));
-            wrap.addView(fill, new LinearLayout.LayoutParams(0, dp(8), (float) Math.max(0.02, Math.min(1, pct))));
-            wrap.addView(new View(this), new LinearLayout.LayoutParams(0, dp(8), (float) Math.max(0.0, 1 - Math.max(0.02, Math.min(1, pct)))));
-            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
-            wl.topMargin = dp(6);
-            wl.bottomMargin = dp(4);
-            c.addView(wrap, wl);
-            row(c, SLAB_NAME[slab] + " স্ল্যাবে আর বাকি", f2(LIM[slab] - mu) + " ইউনিট", DARK, false);
-            row(c, "তারপর রেট হবে", "৳ " + f2(RATE[slab + 1]) + " /ইউনিট", YELLOW, false);
-        }
-        note(c, "মাস বদলালে গোনা আবার ০ থেকে শুরু।");
+    private static String signedFm(double v) {
+        return v < -0.005 ? "−" + fm(-v) : fm(v);
     }
 
-    private void remainBody(LinearLayout c, MeterState st) {
-        List<double[]> p = planFor(st);
-        if (p.isEmpty()) {
-            note(c, "ব্যালেন্স শেষ।");
-            return;
-        }
-        double tu = 0;
-        for (double[] seg : p) {
-            row(c, f2(seg[0]) + " ইউনিট × ৳ " + f2(seg[1]), "৳ " + f2(seg[2]), DARK, false);
-            tu += seg[0];
-        }
-        divider(c);
-        row(c, "মোট চলবে প্রায়", f2(tu) + " ইউনিট", GREEN, true);
-        DayUse d = st.dayKey == null ? null : dayUse(st, st.dayKey, true);
-        if (d != null && !d.partial) {
-            double avg = d.tk / d.gap;
-            if (avg > 0.5) {
-                row(c, "গড় খরচের হারে চলবে", "প্রায় " + bn(String.valueOf(Math.round(st.bal / avg))) + " দিন", DARK, false);
+    private void rcRow(LinearLayout card, M[] ms, int f, String[] labels, float sp, boolean bold) {
+        String[] n = new String[3];
+        double sum = 0;
+        boolean any = false;
+        for (int i = 0; i < 2; i++) {
+            Rc rc = ms[i].rc;
+            if (rc == null) {
+                n[1 + i] = "—";
+            } else {
+                double v = rcField(rc, f);
+                n[1 + i] = signedFm(v);
+                sum += v;
+                any = true;
             }
         }
-        note(c, isCurrentMonth(st)
-                ? "এ মাসের এখন পর্যন্ত ব্যবহার ধরে হিসাব। নতুন মাসের প্রথম রিচার্জে ডিমান্ড চার্জ ও রেন্ট আগে কাটবে।"
-                : "নতুন মাসে গোনা ০ থেকে শুরু ধরে হিসাব। প্রথম রিচার্জে ডিমান্ড চার্জ ও রেন্ট কাটবে।");
-    }
-
-    private void rechargeBody(LinearLayout c, MeterState st) {
-        if (st.dues.length() > 0) {
-            TextView d = text(13, RED, true);
-            d.setText("⚠ পুরনো পোস্টপেইড বকেয়া নোটিশ: ৳ " + bn(st.dues) + "। অফিসে যোগাযোগ করুন।");
-            d.setPadding(0, 0, 0, dp(6));
-            c.addView(d);
-        }
-        if (st.rcs.isEmpty()) {
-            note(c, "কোনো রিচার্জ পাওয়া যায়নি।");
-            return;
-        }
-        int shown = Math.min(st.rcs.size(), 6);
-        for (int i = 0; i < shown; i++) {
-            Rc rc = st.rcs.get(i);
-            if (i > 0) divider(c);
-            TextView t = text(14, NAVY, true);
-            t.setPadding(0, dp(i > 0 ? 10 : 2), 0, dp(4));
-            t.setText(bn(rc.dateStr) + (rc.medium.length() > 0 ? "  •  " + rc.medium : ""));
-            c.addView(t);
-            row(c, "মোট রিচার্জ", "৳ " + f2(rc.amount), DARK, true);
-            row(c, "বিদ্যুতের দাম (ব্যালেন্সে জমা)", "৳ " + f2(rc.energy), GREEN, true);
-            row(c, "  এতে কত ইউনিট", f2(rc.units) + " ইউনিট", GREEN, false);
-            if (rc.demand > 0) row(c, "ডিমান্ড চার্জ", "৳ " + f2(rc.demand), DARK, false);
-            if (rc.rent > 0) row(c, "মিটার রেন্ট", "৳ " + f2(rc.rent), DARK, false);
-            row(c, "ভ্যাট (৫%)", "৳ " + f2(rc.vat), DARK, false);
-            if (rc.rebate != 0) row(c, "রেয়াত (০.৫%)", "−৳ " + f2(Math.abs(rc.rebate)), GREEN, false);
-            if (rc.debt > 0) row(c, "বকেয়া/জরিমানা বাবদ কাটা", "৳ " + f2(rc.debt), RED, true);
-            if (rc.pfc > 0) row(c, "পিএফসি চার্জ", "৳ " + f2(rc.pfc), DARK, false);
-            if (rc.amount > 0) {
-                int pct = (int) Math.round(rc.energy * 100.0 / rc.amount);
-                note(c, bn(trimZeros(rc.amount)) + " টাকার মধ্যে বিদ্যুতে গেছে " + bn(String.valueOf(pct)) + "%, বাকিটা চার্জ ও ভ্যাটে।");
-            }
-        }
-        if (st.rcs.size() > shown) note(c, "আরও পুরনো রিচার্জ সাইটে দেখা যাবে।");
-        boolean fixed = false;
-        for (Rc rc : st.rcs) if (rc.demand > 0 || rc.rent > 0) fixed = true;
-        if (fixed) note(c, "ডিমান্ড চার্জ আর মিটার রেন্ট মাসে একবারই কাটে (মাসের প্রথম রিচার্জে)।");
-    }
-
-    // ---- calendar screen: both meters together
-
-    private void daysScreen() {
-        LinearLayout last = newCard();
-        heading(last, "গতকাল");
-        LinearLayout two = new LinearLayout(this);
-        two.setOrientation(LinearLayout.HORIZONTAL);
-        last.addView(two);
-        for (int i = 0; i < states.length; i++) {
-            MeterState st = states[i];
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = dp(i == 0 ? 8 : 0);
-            two.addView(col, lp);
-            DayUse d = st.dayKey == null ? null : dayUse(st, st.dayKey, true);
-            dayColumn(col, st, d, d == null ? "" : (d.gap == 1 ? dayLabel(st.dayKey) : "গত " + bn(String.valueOf(d.gap)) + " দিনে"));
-        }
-
-        LinearLayout cal = newCard();
-        heading(cal, "ক্যালেন্ডার — নীল তারিখ চাপুন");
-        final LinearLayout calBox = new LinearLayout(this);
-        calBox.setOrientation(LinearLayout.VERTICAL);
-        cal.addView(calBox);
-        if (calYear == 0) {
-            Calendar c0 = Calendar.getInstance();
-            try {
-                for (MeterState st : states) {
-                    if (st.dayKey != null) {
-                        c0.setTime(kf.parse(st.dayKey));
-                        break;
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-            calYear = c0.get(Calendar.YEAR);
-            calMonth = c0.get(Calendar.MONTH);
-        }
-        renderCalendar(calBox);
-    }
-
-    private void dayColumn(LinearLayout col, MeterState st, DayUse d, String when) {
-        TextView n = text(13, NAVY, true);
-        n.setText(st.name);
-        col.addView(n);
-        if (when.length() > 0) cnote(col, when);
-        if (d == null) {
-            cnote(col, "হিসাব নেই");
-            return;
-        }
-        crow(col, "কেটেছে", "৳ " + f2(d.tk), DARK);
-        crow(col, "ইউনিট", f2(d.units), DARK);
-        if (d.units > 0.001) crow(col, "রেট", "৳ " + f2(d.tk / d.units), BLUE);
-        crow(col, "ব্যালেন্স", "৳ " + f2(d.bal), colorFor(d.bal));
-    }
-
-    private boolean anyData(String key) {
-        for (MeterState st : states) {
-            if (dayUse(st, key, false) != null) return true;
-        }
-        return false;
-    }
-
-    private void renderCalendar(final LinearLayout box) {
-        box.removeAllViews();
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setGravity(Gravity.CENTER_VERTICAL);
-        TextView prev = text(22, BLUE, true);
-        prev.setText("◀");
-        prev.setPadding(dp(14), dp(6), dp(14), dp(6));
-        prev.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                calMonth--;
-                if (calMonth < 0) {
-                    calMonth = 11;
-                    calYear--;
-                }
-                renderCalendar(box);
-            }
-        });
-        TextView mt = text(17, DARK, true);
-        mt.setText(BN_MONTHS[calMonth] + " " + bn(String.valueOf(calYear)));
-        mt.setGravity(Gravity.CENTER);
-        TextView next = text(22, BLUE, true);
-        next.setText("▶");
-        next.setPadding(dp(14), dp(6), dp(14), dp(6));
-        next.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                calMonth++;
-                if (calMonth > 11) {
-                    calMonth = 0;
-                    calYear++;
-                }
-                renderCalendar(box);
-            }
-        });
-        nav.addView(prev);
-        nav.addView(mt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        nav.addView(next);
-        box.addView(nav);
-
-        LinearLayout dow = new LinearLayout(this);
-        dow.setOrientation(LinearLayout.HORIZONTAL);
-        for (String s : BN_DOW) {
-            TextView t = text(12, GRAY, true);
-            t.setText(s);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, dp(6), 0, dp(4));
-            dow.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        box.addView(dow);
-
-        Calendar first = Calendar.getInstance();
-        first.clear();
-        first.set(calYear, calMonth, 1);
-        int lead = first.get(Calendar.DAY_OF_WEEK) - 1;
-        int days = first.getActualMaximum(Calendar.DAY_OF_MONTH);
-        int d = 1 - lead;
-        while (d <= days) {
-            LinearLayout week = new LinearLayout(this);
-            week.setOrientation(LinearLayout.HORIZONTAL);
-            for (int col = 0; col < 7; col++, d++) {
-                TextView cell = new TextView(this);
-                cell.setGravity(Gravity.CENTER);
-                cell.setTextSize(15);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
-                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-                if (d >= 1 && d <= days) {
-                    Calendar dc = Calendar.getInstance();
-                    dc.clear();
-                    dc.set(calYear, calMonth, d);
-                    final String key = kf.format(dc.getTime());
-                    cell.setText(bn(String.valueOf(d)));
-                    boolean has = anyData(key);
-                    boolean sel = key.equals(calSel);
-                    if (has) {
-                        cell.setTypeface(Typeface.DEFAULT_BOLD);
-                        cell.setTextColor(sel ? Color.WHITE : BLUE);
-                        cell.setBackground(rounded(sel ? BLUE : 0xFFE3F2FD, 12));
-                        cell.setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                calSel = key;
-                                renderCalendar(box);
-                            }
-                        });
-                    } else {
-                        cell.setTextColor(0xFF90A4AE);
-                    }
-                }
-                week.addView(cell, lp);
-            }
-            box.addView(week);
-        }
-
-        if (calSel != null) {
-            divider(box);
-            TextView h = text(15, NAVY, true);
-            h.setPadding(0, dp(10), 0, dp(4));
-            h.setText(dayLabelFull(calSel));
-            box.addView(h);
-            LinearLayout two = new LinearLayout(this);
-            two.setOrientation(LinearLayout.HORIZONTAL);
-            box.addView(two);
-            for (int i = 0; i < states.length; i++) {
-                LinearLayout col = new LinearLayout(this);
-                col.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                lp.rightMargin = dp(i == 0 ? 8 : 0);
-                two.addView(col, lp);
-                dayColumn(col, states[i], dayUse(states[i], calSel, false), "");
-            }
-        } else {
-            note(box, "নীল রঙের তারিখে হিসাব আছে। সেটা চাপুন।");
-        }
+        n[0] = any ? signedFm(sum) : "—";
+        slipRow(card, n, labels, sp, bold);
     }
 
     // ================================================================ view helpers
