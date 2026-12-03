@@ -821,6 +821,7 @@
         <thead><tr><th class="text-left">Coin</th><th class="text-right">Qty</th><th class="text-right">Buy Price</th><th class="text-right">Invested</th><th class="text-right">Now</th><th class="text-right">Value</th><th class="text-right">Profit / Loss</th><th></th></tr></thead>
         <tbody id="pfBody"></tbody>
       </table></div>
+      <div id="pfOrders" class="text-xs mt-2"></div>
       <details class="mt-2">
         <summary class="cursor-pointer text-sm">Edit holdings</summary>
         <div class="text-xs text-gray-500 my-1">One coin per line: COIN QUANTITY BUYPRICE. Changes apply to this device only.</div>
@@ -1645,25 +1646,94 @@ BNB 0.01867314 511.61
 USDT 49.81218083 1`;
   const PORTFOLIO_KEY = 'myPortfolioV2';
 
-  // Edits made on the page are kept in this browser until the list in the code changes
-  function readPortfolioText() {
-      try {
-          const saved = JSON.parse(localStorage.getItem(PORTFOLIO_KEY));
-          if (saved && saved.base === DEFAULT_HOLDINGS) return saved.text;
-      } catch (e) { console.warn('Could not read saved holdings', e); }
-      return DEFAULT_HOLDINGS;
+  // --- Open limit buy orders placed on Binance ---
+  // The page does not place orders. It marks one as filled when the price has
+  // reached the limit at any time since the order was placed.
+  const OPEN_ORDERS = [
+      { id: 'sol-63',   coin: 'SOL', qty: 0.396, price: 63.00, placed: '2026-12-04T01:32:17+06:00' },
+      { id: 'sol-60.1', coin: 'SOL', qty: 0.413, price: 60.10, placed: '2026-12-04T01:33:07+06:00' }
+  ];
+  const BUY_FEE = 0.00075; // taken from the bought coin
+  const ORDER_KEY = 'myOrdersV1';
+  const ORDER_CHECK_MS = 300000;
+  let lastOrderCheck = 0;
+  let orderCheckFailed = false;
+  let orderState = {};
+  try { orderState = JSON.parse(localStorage.getItem(ORDER_KEY)) || {}; } catch (e) { console.warn(e); }
+
+  function saveOrderState() {
+      try { localStorage.setItem(ORDER_KEY, JSON.stringify(orderState)); } catch (e) { console.warn(e); }
   }
 
+  // First candle time at which the price reached the limit, or null
+  async function findFillTime(order) {
+      const symbol = order.coin + 'USDT';
+      const placed = Date.parse(order.placed);
+      const firstHour = Math.ceil(placed / 3600000) * 3600000;
+      const hit = list => list.find(k => +k[3] <= order.price);
+      // minute candles up to the next full hour, so earlier prices are not counted
+      const minutes = await binanceFetch(`/api/v3/klines?symbol=${symbol}&interval=1m&startTime=${placed}&endTime=${firstHour - 1}&limit=60`);
+      let found = hit(minutes);
+      let start = firstHour;
+      while (!found && start <= Date.now()) {
+          const hours = await binanceFetch(`/api/v3/klines?symbol=${symbol}&interval=1h&startTime=${start}&limit=1000`);
+          found = hit(hours);
+          if (hours.length < 1000) break;
+          start = hours[hours.length - 1][0] + 1;
+      }
+      return found ? found[0] : null;
+  }
+
+  async function checkOrders() {
+      if (Date.now() - lastOrderCheck < ORDER_CHECK_MS) return;
+      lastOrderCheck = Date.now();
+      orderCheckFailed = false;
+      for (const order of OPEN_ORDERS) {
+          const state = orderState[order.id] || {};
+          if (state.filled || state.cancelled) continue;
+          try {
+              const time = await findFillTime(order);
+              if (time) { orderState[order.id] = { filled: time }; saveOrderState(); }
+          } catch (e) { console.warn('Order check failed:', e); orderCheckFailed = true; lastOrderCheck = 0; }
+      }
+      renderPortfolio();
+  }
+
+  const filledOrders = () => OPEN_ORDERS.filter(o => orderState[o.id]?.filled && !orderState[o.id]?.cancelled);
+
+  // Holdings from the code (or this device's edits) plus any newly filled orders
+  function currentHoldings() {
+      let text = DEFAULT_HOLDINGS, applied = [];
+      try {
+          const saved = JSON.parse(localStorage.getItem(PORTFOLIO_KEY));
+          if (saved && saved.base === DEFAULT_HOLDINGS) { text = saved.text; applied = saved.applied || []; }
+      } catch (e) { console.warn('Could not read saved holdings', e); }
+      const { rows } = parsePortfolio(text);
+      filledOrders().filter(o => !applied.includes(o.id)).forEach(o => {
+          const spent = o.qty * o.price, got = o.qty * (1 - BUY_FEE);
+          let row = rows.find(r => r.coin === o.coin);
+          if (!row) { row = { coin: o.coin, qty: 0, cost: o.price }; rows.push(row); }
+          const total = row.qty + got;
+          row.cost = Number(((row.qty * row.cost + spent) / total).toPrecision(8));
+          row.qty = Number(total.toFixed(8));
+          const cash = rows.find(r => r.coin === 'USDT');
+          if (cash) cash.qty = Number(Math.max(cash.qty - spent, 0).toFixed(8));
+      });
+      return rows.filter(r => r.qty > 0);
+  }
+
+  const holdingsText = rows => rows.map(r => `${r.coin} ${r.qty} ${r.cost}`).join('\n');
+
   function writePortfolio(rows) {
-      const text = rows.map(r => `${r.coin} ${r.qty} ${r.cost}`).join('\n');
-      try { localStorage.setItem(PORTFOLIO_KEY, JSON.stringify({ base: DEFAULT_HOLDINGS, text })); }
+      const saved = { base: DEFAULT_HOLDINGS, text: holdingsText(rows), applied: filledOrders().map(o => o.id) };
+      try { localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(saved)); }
       catch (e) { alert('Could not save in this browser.'); return; }
-      document.getElementById('pfInput').value = text;
+      document.getElementById('pfInput').value = saved.text;
       renderPortfolio();
   }
 
   function updateHolding(index) {
-      const { rows } = parsePortfolio(readPortfolioText());
+      const rows = currentHoldings();
       const row = rows[index];
       const answer = prompt(`${row.coin}: quantity and buy price`, `${row.qty} ${row.cost}`);
       if (answer === null) return;
@@ -1674,7 +1744,7 @@ USDT 49.81218083 1`;
   }
 
   function removeHolding(index) {
-      const { rows } = parsePortfolio(readPortfolioText());
+      const rows = currentHoldings();
       if (!confirm(`Remove ${rows[index].coin} from portfolio?`)) return;
       rows.splice(index, 1);
       writePortfolio(rows);
@@ -1682,9 +1752,34 @@ USDT 49.81218083 1`;
 
   function resetPortfolio() {
       if (!confirm('Discard changes made on this device?')) return;
-      try { localStorage.removeItem(PORTFOLIO_KEY); } catch (e) { console.warn(e); }
-      document.getElementById('pfInput').value = DEFAULT_HOLDINGS;
+      try { localStorage.removeItem(PORTFOLIO_KEY); localStorage.removeItem(ORDER_KEY); } catch (e) { console.warn(e); }
+      orderState = {}; lastOrderCheck = 0;
       renderPortfolio();
+      checkOrders();
+  }
+
+  function renderOrders() {
+      const box = document.getElementById('pfOrders');
+      box.textContent = '';
+      OPEN_ORDERS.forEach(o => {
+          const state = orderState[o.id] || {};
+          const line = document.createElement('div');
+          const status = state.cancelled ? 'Cancelled'
+              : state.filled ? 'Filled around ' + new Date(state.filled).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })
+              : orderCheckFailed ? 'Could not check' : 'Waiting';
+          line.textContent = `${o.coin} limit buy ${o.qty} @ ${o.price} (${(o.qty * o.price).toFixed(2)} USDT): ${status} `;
+          if (!state.cancelled && !state.filled) {
+              const button = document.createElement('button');
+              button.className = 'btn btn-sm';
+              button.textContent = 'Cancelled on Binance';
+              button.onclick = () => {
+                  if (!confirm('Stop counting this order on this device?')) return;
+                  orderState[o.id] = { cancelled: true }; saveOrderState(); renderPortfolio();
+              };
+              line.appendChild(button);
+          }
+          box.appendChild(line);
+      });
   }
 
   function parsePortfolio(text) {
@@ -1717,7 +1812,10 @@ USDT 49.81218083 1`;
   function renderPortfolio() {
       const body = document.getElementById('pfBody');
       const summary = document.getElementById('pfSummary');
-      const { rows } = parsePortfolio(readPortfolioText());
+      const rows = currentHoldings();
+      renderOrders();
+      const input = document.getElementById('pfInput');
+      if (!input.closest('details').open) input.value = holdingsText(rows);
       body.textContent = '';
       if (!rows.length) { summary.textContent = 'No holdings saved yet. Open "Edit holdings" below.'; return; }
       let invested = 0, value = 0;
@@ -2182,6 +2280,7 @@ USDT 49.81218083 1`;
         renderTable();
         updateAllManualCalcs();
         renderPortfolio();
+        checkOrders(); // runs at most every 5 minutes
     } catch (error) {
         console.error("Critical Error in loadData:", error);
         updateErrorDisplay('Failed to load data. Check console.');
@@ -2600,7 +2699,6 @@ USDT 49.81218083 1`;
       loadDarkModeSetting(); // Load dark mode setting from localStorage
 
       loadCoins(); // Load coins and topCoins from localStorage or use defaults
-      document.getElementById('pfInput').value = readPortfolioText();
       renderPortfolio();
       updateCalc(); // Ensure calculator is updated initially
       populateManualCoinSelect(); // Populate all manual coin dropdowns and set defaults
