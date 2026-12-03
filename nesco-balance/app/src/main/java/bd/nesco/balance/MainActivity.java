@@ -1679,9 +1679,6 @@ public class MainActivity extends Activity {
         credit();
     }
 
-    private static final String[] BN_MONTHS = {"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই",
-            "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"};
-
     /** Month-by-month totals from the saved day history: newest month first, nothing is ever dropped. */
     private void monthlySection() {
         java.util.TreeSet<String> months = new java.util.TreeSet<String>();
