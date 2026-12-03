@@ -1029,9 +1029,10 @@
             <div id="manualProfit5" class="manual-profit-display">0.00 USDT</div>
           </div>
       </div> </div>
-    <div class="mt-6 text-center text-sm text-gray-600 max-w-7xl mx-auto"> Disclaimer: The Pressure indicators are based on Binance Order Book Depth data and are not definitive trading signals. Order book data changes rapidly. This tool is for informational purposes only and not financial advice. Trading involves risk.
+    <div class="mt-6 text-center text-sm text-gray-600 max-w-7xl mx-auto"> Disclaimer: The Pressure indicators are based on exchange order book data and are not definitive trading signals. Order book data changes rapidly. This tool is for informational purposes only and not financial advice. Trading involves risk.
     </div>
   </div>
+  <div class="mt-3 pb-4 text-center text-xs text-gray-500">Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</div>
   <script>
   // --- Global Variables ---
   let sortKey = 'volume'; // Default sort key
@@ -1053,35 +1054,24 @@
 
   // Define default coin lists
   const defaultCoins = [
+    {symbol:'GRAMUSDT',name:'TON (GRAM)', label:'Layer 1 ⚖️'},
+    {symbol:'ARBUSDT',name:'ARB', label:'Layer 2 🔵'},
+    {symbol:'FILUSDT',name:'FIL', label:'Storage'},
     {symbol:'BTCUSDT',name:'BTC', label:'Layer 1', highlight:'btc-red'},
-    {symbol:'SUIUSDT',name:'SUI', label:'Layer 1', highlight:'sui-yellow'},
-    {symbol:'XRPUSDT',name:'XRP', label:'Payments 💳'},
-    {symbol:'PEPEUSDT',name:'PEPE', label:'Meme 😂', highlight:'pepe-green'},
-    {symbol:'TRUMPUSDT',name:'TRUMP', label:'Meme 😂'},
-    {symbol:'WIFUSDT',name:'WIF', label:'Meme 🎉'},
-    {symbol:'BABYUSDT',name:'BABY', label:'DeFi 🟠'},
-    {symbol:'ORCAUSDT',name:'ORCA', label:'DeFi 🟡'},
-    {symbol:'GUNUSDT',name:'GUN', label:'Utility 🔧'},
-    {symbol:'PNUTUSDT',name:'PNUT', label:'Meme 😂'},
-    {symbol:'MOVEUSDT',name:'MOVE', label:'Layer 2 🔵'},
-    {symbol:'SHIBUSDT',name:'SHIB', label:'Meme 😂'},
-    {symbol:'SOLUSDT',name:'SOL', label:'Layer 1 ⚖️'},
-    {symbol:'BCHUSDT',name:'BCH', label:'Fork 🍴'},
-    {symbol:'ENAUSDT',name:'ENA', label:'DeFi 🏦'},
-    {symbol:'DOGEUSDT',name:'DOGE', label:'Meme 😂'},
-    {symbol:'ADAUSDT',name:'ADA', label:'Layer 1 ⚖️'},
-    {symbol:'TONUSDT',name:'TON', label:'Layer 1 ⚖️'},
-    {symbol:'AUCTIONUSDT',name:'AUCTION', label:'DeFi 🏦'},
-    {symbol:'ONDOUSDT',name:'ONDO', label:'DeFi 🔵'},
-    {symbol:'DOTUSDT',name:'DOT', label:'Layer 1 ⚖️'},
-    {symbol:'LINKUSDT',name:'LINK', label:'Oracle 📊'},
-    {symbol:'XLMUSDT',name:'XLM', label:'Payments 💳'},
     {symbol:'ETHUSDT',name:'ETH', label:'Layer 1 ⚖️'},
-    {symbol:'BERAUSDT',name:'BERA', label:'Layer 1 ⚖️'}
+    {symbol:'SOLUSDT',name:'SOL', label:'Layer 1 ⚖️'},
+    {symbol:'LINKUSDT',name:'LINK', label:'Oracle 📊'},
+    {symbol:'XRPUSDT',name:'XRP', label:'Payments 💳'},
+    {symbol:'SUIUSDT',name:'SUI', label:'Layer 1', highlight:'sui-yellow'},
+    {symbol:'DOTUSDT',name:'DOT', label:'Layer 1 ⚖️'},
+    {symbol:'ADAUSDT',name:'ADA', label:'Layer 1 ⚖️'},
+    {symbol:'WIFUSDT',name:'WIF', label:'Meme 🎉'},
+    {symbol:'DOGEUSDT',name:'DOGE', label:'Meme 😂'},
+    {symbol:'PEPEUSDT',name:'PEPE', label:'Meme 😂', highlight:'pepe-green'}
   ];
 
   // TOP_COINS is now a mutable array loaded from storage
-  let topCoins = ['BTCUSDT', 'SUIUSDT', 'XRPUSDT', 'PEPEUSDT', 'TRUMPUSDT']; // Default Top Coins
+  let topCoins = defaultCoins.map(c => c.symbol);
 
   // Current active coin list (initially defaults, loaded from storage later)
   let coins = [];
@@ -1096,21 +1086,21 @@
   const coinGeckoIdMap = {
       'BTCUSDT': 'bitcoin', 'ETHUSDT': 'ethereum', 'XRPUSDT': 'ripple', 'SUIUSDT': 'sui',
       'WIFUSDT': 'dogwifcoin', 'PEPEUSDT': 'pepe', 'SHIBUSDT': 'shiba-inu', 'SOLUSDT': 'solana',
-      'DOGEUSDT': 'dogecoin', 'ADAUSDT': 'cardano', 'TONUSDT': 'toncoin', 'DOTUSDT': 'polkadot',
+      'DOGEUSDT': 'dogecoin', 'ADAUSDT': 'cardano', 'GRAMUSDT': 'the-open-network', 'ARBUSDT': 'arbitrum', 'FILUSDT': 'filecoin', 'DOTUSDT': 'polkadot',
       'LINKUSDT': 'chainlink', 'BCHUSDT': 'bitcoin-cash', 'XLMUSDT': 'stellar', 'ENAUSDT': 'ena',
       'ONDOUSDT': 'ondo',
       // Add more mappings as needed
   };
 
   // Precision mapping for formatting prices (can be extended for new coins)
-  const precision = {BTCUSDT:2,ETHUSDT:2,TRUMPUSDT:4,DOTUSDT:2,SOLUSDT:2,AUCTIONUSDT:2,LINKUSDT:2,BCHUSDT:2,PNUTUSDT:5,SUIUSDT:4,XRPUSDT:4,GUNUSDT:3,BABYUSDT:3,ONDOUSDT:4,DOGEUSDT:5,XLMUSDT:4,ADAUSDT:4,TONUSDT:2,ORCAUSDT:2,BERAUSDT:2,ENAUSDT:4,PEPEUSDT:8,SHIBUSDT:8,WIFUSDT:4,MOVEUSDT:4};
+  const precision = {GRAMUSDT:4,ARBUSDT:4,FILUSDT:4,BTCUSDT:2,ETHUSDT:2,TRUMPUSDT:4,DOTUSDT:2,SOLUSDT:2,AUCTIONUSDT:2,LINKUSDT:2,BCHUSDT:2,PNUTUSDT:5,SUIUSDT:4,XRPUSDT:4,GUNUSDT:3,BABYUSDT:3,ONDOUSDT:4,DOGEUSDT:5,XLMUSDT:4,ADAUSDT:4,TONUSDT:2,ORCAUSDT:2,BERAUSDT:2,ENAUSDT:4,PEPEUSDT:8,SHIBUSDT:8,WIFUSDT:4,MOVEUSDT:4};
 
 
   // --- Local Storage Functions ---
   function saveCoins() {
       try {
-          localStorage.setItem('cryptoTrackerCoins', JSON.stringify(coins));
-          localStorage.setItem('cryptoTrackerTopCoins', JSON.stringify(topCoins)); // Save top coins
+          localStorage.setItem('cryptoTrackerCoinsV2', JSON.stringify(coins));
+          localStorage.setItem('cryptoTrackerTopCoinsV2', JSON.stringify(topCoins)); // Save top coins
           // console.log('Coins and Top Coins saved to localStorage.');
       } catch (e) {
           console.error('Failed to save coins to localStorage:', e);
@@ -1120,8 +1110,8 @@
 
   function loadCoins() {
       try {
-          const savedCoins = localStorage.getItem('cryptoTrackerCoins');
-          const savedTopCoins = localStorage.getItem('cryptoTrackerTopCoins'); // Load top coins
+          const savedCoins = localStorage.getItem('cryptoTrackerCoinsV2');
+          const savedTopCoins = localStorage.getItem('cryptoTrackerTopCoinsV2'); // Load top coins
 
           if (savedCoins) {
               const parsedCoins = JSON.parse(savedCoins);
@@ -1144,11 +1134,11 @@
                    console.log('Top Coins loaded from localStorage.');
                } else {
                    console.warn('Invalid top coins data in localStorage. Using default top coins.');
-                   topCoins = ['BTCUSDT', 'SUIUSDT', 'XRPUSDT', 'PEPEUSDT', 'TRUMPUSDT']; // Default top coins
+                   topCoins = defaultCoins.map(c => c.symbol); // Default top coins
                }
           } else {
               console.log('No top coins found in localStorage. Using default top coins.');
-              topCoins = ['BTCUSDT', 'SUIUSDT', 'XRPUSDT', 'PEPEUSDT', 'TRUMPUSDT']; // Default top coins
+              topCoins = defaultCoins.map(c => c.symbol); // Default top coins
           }
 
 
@@ -1156,7 +1146,7 @@
           console.error('Failed to load coins from localStorage:', e);
           updateErrorDisplay('Failed to load coin list. Data might be corrupted.');
           coins = [...defaultCoins]; // Fallback to default on error
-          topCoins = ['BTCUSDT', 'SUIUSDT', 'XRPUSDT', 'PEPEUSDT', 'TRUMPUSDT']; // Fallback to default top coins
+          topCoins = defaultCoins.map(c => c.symbol); // Fallback to default top coins
       }
   }
 
@@ -1270,7 +1260,7 @@
     const sell = parseFloat(document.getElementById('sell').value) || 0;
     const coinsAmt = buy > 0 ? (inv / buy) * (1 - perTransactionFee) : 0;
     const totalReceived = coinsAmt * sell * (1 - perTransactionFee);
-    const prof = totalReceived - inv;
+    const prof = buy > 0 && sell > 0 ? totalReceived - inv : 0;
     const pf = document.getElementById('profit');
     pf.textContent = prof.toFixed(2) + ' USDT';
     // Use background color classes for the main calculator
@@ -1336,7 +1326,7 @@
                    // If saved coin doesn't exist, keep the default or first option
                    console.warn(`Saved coin ${data.symbol} for Calc ${calcIndex} not found in current list. Using default.`);
                    // Find the default coin symbol for this calculator index
-                   const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'TRUMPUSDT' };
+                   const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'BTCUSDT' };
                    const defaultCoinSymbol = defaultManualCalcCoins[calcIndex];
                    selectElement.value = coins.find(c => c.symbol === defaultCoinSymbol)?.symbol || coins[0]?.symbol || ''; // Fallback to first coin
               }
@@ -1353,7 +1343,7 @@
               const investInput = document.getElementById(`manualInvest${calcIndex}`);
               const buyPriceInput = document.getElementById(`manualBuyPrice${calcIndex}`);
               // Find the default coin symbol for this calculator index
-              const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'TRUMPUSDT' };
+              const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'BTCUSDT' };
               const defaultCoinSymbol = defaultManualCalcCoins[calcIndex];
               if (selectElement) selectElement.value = coins.find(c => c.symbol === defaultCoinSymbol)?.symbol || coins[0]?.symbol || ''; // Fallback to first coin
               if (amountInput) amountInput.value = '';
@@ -1370,7 +1360,7 @@
               const investInput = document.getElementById(`manualInvest${calcIndex}`);
               const buyPriceInput = document.getElementById(`manualBuyPrice${calcIndex}`);
               // Find the default coin symbol for this calculator index
-              const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'TRUMPUSDT' };
+              const defaultManualCalcCoins = { 1: 'SUIUSDT', 2: 'PEPEUSDT', 3: 'XRPUSDT', 4: 'XRPUSDT', 5: 'BTCUSDT' };
               const defaultCoinSymbol = defaultManualCalcCoins[calcIndex];
               if (selectElement) selectElement.value = coins.find(c => c.symbol === defaultCoinSymbol)?.symbol || coins[0]?.symbol || ''; // Fallback to first coin
               if (amountInput) amountInput.value = '';
@@ -1555,7 +1545,7 @@
           2: 'PEPEUSDT',
           3: 'XRPUSDT',
           4: 'XRPUSDT',
-          5: 'TRUMPUSDT'
+          5: 'BTCUSDT'
       };
 
       const selects = document.querySelectorAll('.manualCoinSelect'); // Select all dropdowns
@@ -1576,7 +1566,8 @@
 
           // Try to load saved coin first
           const savedData = localStorage.getItem(`manualCalcData${calcIndex}`);
-          let selectedSymbol = savedData ? JSON.parse(savedData).symbol : null;
+          let selectedSymbol = null;
+          try { selectedSymbol = JSON.parse(savedData)?.symbol; } catch (e) { console.warn('Bad saved calculator data', e); }
 
           // If no saved coin or saved coin not in current list, use default
           if (!selectedSymbol || !coins.some(c => c.symbol === selectedSymbol)) {
@@ -1634,7 +1625,7 @@
       }
 
       // Basic validation: Check if it ends with USDT (a common pair)
-      if (!symbol.endsWith('USDT')) {
+      if (!/^[A-Z0-9]+USDT$/.test(symbol)) {
            updateErrorDisplay(`Invalid format. Use USDT pair (e.g., ${symbol}USDT).`);
            return;
       }
@@ -1717,55 +1708,144 @@
 
   // --- Data Fetching and Processing ---
 
-  // Function to fetch RSI data from Binance API
-  async function getRSI(sym, interval = '15m'){
-    try {
-        const limit = 15; // Need 14 periods + 1 initial value
-        const apiUrl = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`;
-        const response = await fetch(apiUrl);
-        if (!response.ok) {
-            handleApiError(response, `RSI klines for ${sym} (${interval})`);
-            return NaN;
-        }
-        const kl = await response.json();
-        if (!kl || !Array.isArray(kl) || kl.length < 14) { console.warn(`Not enough data for ${sym} on ${interval} interval.`); return NaN; }
+  // --- Binance request helpers ---
+  // data-api.binance.vision is Binance's market-data-only host; api.binance.com is the fallback.
+  const BINANCE_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
+  const RSI_CACHE_MS = 60000;
+  const CG_CACHE_MS = 120000;
+  const rsiCache = {};              // "SYMBOL|interval" -> {value, time}
+  const tickerCache = {};           // symbol -> last good ticker
+  const invalidSymbols = new Set(); // symbols Binance does not list
+  let cgCache = { key: '', time: 0, data: [] };
+  let binanceBlockedUntil = 0;
 
-        // Calculate RSI (Simplified - using only the fetched period, not historical smoothing)
+  async function fetchWithTimeout(url, ms = 10000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try { return await fetch(url, { signal: controller.signal }); }
+      finally { clearTimeout(timer); }
+  }
+
+  async function binanceFetch(path) {
+      if (Date.now() < binanceBlockedUntil) throw new Error('rate limited');
+      let lastError;
+      for (let i = 0; i < BINANCE_HOSTS.length; i++) {
+          try {
+              const res = await fetchWithTimeout(BINANCE_HOSTS[i] + path);
+              if (res.status === 429 || res.status === 418) {
+                  const wait = Number(res.headers.get('Retry-After')) || 60;
+                  binanceBlockedUntil = Date.now() + wait * 1000;
+                  throw new Error('rate limited');
+              }
+              if (res.status === 400) { const e = new Error('bad symbol'); e.badRequest = true; throw e; }
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              if (i > 0) BINANCE_HOSTS.unshift(BINANCE_HOSTS.splice(i, 1)[0]); // remember the working host
+              return data;
+          } catch (error) {
+              if (error.badRequest || error.message === 'rate limited') throw error;
+              lastError = error;
+          }
+      }
+      throw lastError;
+  }
+
+  // Run tasks a few at a time instead of all at once
+  async function runLimited(items, worker, limit = 5) {
+      const queue = [...items];
+      await Promise.all(Array.from({ length: limit }, async () => {
+          while (queue.length) await worker(queue.shift());
+      }));
+  }
+
+  // --- OKX: free backup source, used only when Binance data fails ---
+  async function okxFetch(path) {
+      const res = await fetchWithTimeout('https://www.okx.com/api/v5/market/' + path);
+      if (!res.ok) throw new Error('OKX HTTP ' + res.status);
+      const body = await res.json();
+      if (body.code !== '0' || !body.data.length) throw new Error('OKX: ' + (body.msg || 'no data'));
+      return body.data;
+  }
+  const okxId = symbol => symbol.replace(/USDT$/, '-USDT');
+
+  async function getOkxTickers(symbols) {
+      let ok = true;
+      await runLimited(symbols, async symbol => {
+          try {
+              const [t] = await okxFetch('ticker?instId=' + okxId(symbol));
+              tickerCache[symbol] = {
+                  lowPrice: t.low24h, highPrice: t.high24h, lastPrice: t.last,
+                  prevClosePrice: t.open24h, quoteVolume: t.volCcy24h,
+                  priceChangePercent: (t.last - t.open24h) / t.open24h * 100
+              };
+          } catch (e) { console.warn(`OKX ticker failed for ${symbol}:`, e); ok = false; }
+      });
+      return ok;
+  }
+
+  // Closing prices, oldest first
+  async function getCloses(symbol, interval) {
+      try {
+          const apiInterval = interval === '24h' ? '1d' : interval; // Binance has no "24h" interval
+          const kl = await binanceFetch(`/api/v3/klines?symbol=${symbol}&interval=${apiInterval}&limit=15`);
+          return kl.map(c => +c[4]);
+      } catch (error) {
+          const bar = { '1h': '1H', '6h': '6Hutc', '12h': '12Hutc', '24h': '1Dutc' }[interval] || interval;
+          const rows = await okxFetch(`candles?instId=${okxId(symbol)}&bar=${bar}&limit=15`);
+          return rows.map(c => +c[4]).reverse();
+      }
+  }
+
+  // All tickers in one request
+  async function getTickers(symbols) {
+      const wanted = symbols.filter(s => !invalidSymbols.has(s));
+      if (!wanted.length) return true;
+      try {
+          const list = await binanceFetch('/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(wanted)));
+          list.forEach(t => tickerCache[t.symbol] = t);
+          return true;
+      } catch (error) {
+          if (!error.badRequest) { console.warn('Binance ticker failed, trying OKX:', error); return getOkxTickers(wanted); }
+          // One unlisted symbol rejects the whole batch: find it, once
+          let ok = true;
+          await runLimited(wanted, async symbol => {
+              try { tickerCache[symbol] = await binanceFetch('/api/v3/ticker/24hr?symbol=' + symbol); }
+              catch (e) { if (e.badRequest) invalidSymbols.add(symbol); else ok = false; }
+          });
+          return ok;
+      }
+  }
+
+  async function getRSI(sym, interval = '15m'){
+    const key = sym + '|' + interval;
+    const cached = rsiCache[key];
+    if (cached && Date.now() - cached.time < RSI_CACHE_MS) return cached.value;
+    if (invalidSymbols.has(sym)) return NaN;
+    try {
+        const closes = await getCloses(sym, interval);
+        if (closes.length < 14) return NaN;
         let gains = 0, losses = 0;
-        const closes = kl.map(c => +c[4]);
         for(let i = 1; i < closes.length; i++){
             const diff = closes[i] - closes[i-1];
             if (diff > 0) gains += diff; else losses -= diff;
         }
-        const period = closes.length - 1;
-        if (period === 0) return NaN;
-        const avgGain = gains / period; const avgLoss = losses / period;
-        if (avgLoss === 0) return avgGain > 0 ? 100 : 50; // Handle division by zero (fully bullish or neutral)
-        const rs = avgGain / avgLoss;
-        const rsi = 100 - (100 / (1 + rs));
-        return rsi;
+        const value = losses === 0 ? (gains > 0 ? 100 : 50) : 100 - (100 / (1 + gains / losses));
+        rsiCache[key] = { value, time: Date.now() };
+        return value;
     } catch (error) {
-        console.error(`Error fetching RSI for ${sym} (${interval}):`, error);
-        updateErrorDisplay(`Error fetching RSI for ${sym}. Check console.`);
-        return NaN;
+        console.warn(`RSI failed for ${sym}:`, error);
+        return cached ? cached.value : NaN;
     }
   }
 
-  // Function to fetch Order Book Depth data from Binance API (Only used for pressure indicators now)
+  // Order book depth (only used for pressure indicators)
   async function getDepthData(symbol, limit = 20) {
-      try {
-          const apiUrl = `https://api.binance.com/api/v3/depth?symbol=${symbol}&limit=${limit}`;
-          const response = await fetch(apiUrl);
-          if (!response.ok) {
-              handleApiError(response, `Depth for ${symbol}`);
-              return null;
-          }
-          const data = await response.json();
-          return data;
-      } catch (error) {
-          console.error(`Error fetching depth for ${symbol}:`, error);
-          updateErrorDisplay(`Error fetching depth for ${symbol}. Check console.`);
-          return null;
+      try { return await binanceFetch(`/api/v3/depth?symbol=${symbol}&limit=${limit}`); }
+      catch (error) {
+          try {
+              const [book] = await okxFetch(`books?instId=${okxId(symbol)}&sz=${limit}`);
+              return book;
+          } catch (e) { console.warn(`Depth failed for ${symbol}:`, e); return null; }
       }
   }
 
@@ -1795,7 +1875,7 @@
       };
       for (const symbol of pressureCoins) {
           const depthData = await getDepthData(symbol); // Fetch fresh data each time
-          const pressure = calculatePressure(depthData);
+          const pressure = depthData ? calculatePressure(depthData) : null;
           const coinName = symbol.replace('USDT', '');
           const pressureDiv = pressureDivs[symbol]; // Get the correct div
           if (pressureDiv) {
@@ -1839,7 +1919,7 @@
           return;
       }
 
-      // Clear the error message if the same message is received again
+      if (!message) { errorDiv.textContent = ''; return; }
       if (errorDiv.textContent.includes(message)) {
            // Do nothing, avoid duplicate messages
       } else {
@@ -1886,141 +1966,78 @@
 
 
   // Function to load coin-specific data (Ticker, RSI, Depth, CoinGecko)
+  let isLoading = false;
+  let reloadRequested = false;
+
+  async function getCoinGecko(ids) {
+      const key = ids.join(',');
+      if (!ids.length) return [];
+      if (cgCache.key === key && Date.now() - cgCache.time < CG_CACHE_MS) return cgCache.data;
+      cgCache.key = key; cgCache.time = Date.now();
+      try {
+          const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${key}&per_page=100&page=1&sparkline=false`);
+          if (res.ok) cgCache.data = await res.json();
+      } catch (error) { console.warn('CoinGecko failed:', error); }
+      return cgCache.data;
+  }
+
   async function loadData(){
-    console.log(`Loading coin data - RSI: ${currentRsiInterval}, Page: ${currentPage}`);
-    updateErrorDisplay(''); // Clear previous errors on new load attempt
-    // document.getElementById('rate-limit-warning').classList.add('hidden'); // Hide warning initially - Keep it visible if high frequency page is active
-
+    if (isLoading) { reloadRequested = true; return; } // never run two loads at once
+    isLoading = true;
+    if (dataRefreshTimeoutId) clearTimeout(dataRefreshTimeoutId);
     try {
-        updateTimestamp(); // Update timestamp on each data load
+        const symbols = coins.map(c => c.symbol);
+        const visible = currentPage === 'top4' ? symbols.filter(s => topCoins.includes(s)) : symbols;
+        const interval = currentRsiInterval;
+        const rsiValues = {};
 
-        // --- Fetch Coin-Specific Data ---
-        const binanceSymbols = coins.map(c => c.symbol);
-
-        // Fetch 24hr ticker data (High Frequency - essential for price updates)
-        const binanceTickerPromises = binanceSymbols.map(symbol =>
-            fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`)
-            .then(res => res.ok ? res.json() : Promise.reject(res)) // Reject promise on non-OK status
-            .catch(res => { handleApiError(res, `Ticker for ${symbol}`); return null; }) // Handle error and return null
-        );
-
-        // Fetch RSI data (Lower Frequency - less critical for second-by-second updates)
-        // Consider fetching this less often if rate limits are hit
-        const binanceRsiPromises = binanceSymbols.map(symbol => getRSI(symbol, currentRsiInterval));
-
-        // Fetch Depth data for pressure coins (Lower Frequency) - This is now only for pressure displays
-        const pressureUpdatePromise = updatePressureDisplays();
-
-
-        // Fetch CoinGecko data (Lowest Frequency - ATH/ATL/Market Cap change slowly)
-        // This is now handled by loadGlobalMetrics, but we still need ATH/ATL/MarketCap per coin for the table.
-        // We can fetch this less frequently or cache it. For now, let's keep fetching it with coin data.
-        const coinGeckoIdMapForFetch = {...coinGeckoIdMap};
-        // Remove TRUMPUSDT from the map for CoinGecko fetch as it doesn't have a standard CG ID
-        delete coinGeckoIdMapForFetch['TRUMPUSDT']; // Example: remove TRUMP if it doesn't have a CG ID
-
-        const coinGeckoIds = coins.map(c => coinGeckoIdMapForFetch[c.symbol]).filter(id => id); // Filter out undefined IDs
-        const coinGeckoIdsString = coinGeckoIds.join(',');
-         // Only fetch CoinGecko if there are valid IDs to fetch
-        const coinGeckoPromise = coinGeckoIds.length > 0 ? fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${coinGeckoIdsString}&order=market_cap_desc&per_page=100&page=1&sparkline=false`)
-            .then(res => res.ok ? res.json() : Promise.reject(res))
-            .catch(res => { handleApiError(res, `CoinGecko Markets`); return []; })
-            : Promise.resolve([]);
-
-
-        // Wait for all API calls
-        const [binanceTickerResults, binanceRsiResults, coinGeckoData, _pressureResult] = await Promise.all([
-            Promise.allSettled(binanceTickerPromises),
-            Promise.allSettled(binanceRsiPromises),
-            coinGeckoPromise, // Already handles its catch
-            pressureUpdatePromise // Wait for pressure display to finish
+        const [tickersOk, , cgList] = await Promise.all([
+            getTickers(symbols),
+            runLimited(visible, async s => { rsiValues[s] = await getRSI(s, interval); }),
+            getCoinGecko(coins.map(c => coinGeckoIdMap[c.symbol]).filter(Boolean)),
+            updatePressureDisplays()
         ]);
 
-        // Create a map for quick lookup of CoinGecko data
-        const coinGeckoDataMap = {};
-        if (Array.isArray(coinGeckoData)) {
-            coinGeckoData.forEach(coin => {
-                const binanceSymbol = Object.keys(coinGeckoIdMapForFetch).find(key => coinGeckoIdMapForFetch[key] === coin.id);
-                if (binanceSymbol) coinGeckoDataMap[binanceSymbol] = coin;
-            });
-        }
-
-        // Merge data
-        const newTableData = [];
-        let apiErrorCount = 0;
-        coins.forEach((coin, index) => {
-            const binanceTickerResult = binanceTickerResults[index];
-            const binanceRsiResult = binanceRsiResults[index];
-            const cgData = coinGeckoDataMap[coin.symbol]; // Will be undefined if no CG ID or fetch failed
-
-            let low = NaN, high = NaN, last = NaN, prev = NaN, volume = NaN, pct = NaN, rsiValue = NaN;
-            // Removed largestBid and largestAsk properties
-            let ath = NaN, atl = NaN, marketCap = NaN;
-
-            // Process Binance Ticker Data
-            if (binanceTickerResult.status === 'fulfilled' && binanceTickerResult.value) {
-                 const d = binanceTickerResult.value;
-                 low = +d.lowPrice; high = +d.highPrice; last = +d.lastPrice;
-                 prev = +d.prevClosePrice; volume = +d.quoteVolume;
-                 pct = prev != 0 ? ((last - prev) / prev) * 100 : 0;
-            } else {
-                 apiErrorCount++;
-                 console.warn(`Failed to get Binance ticker data for ${coin.symbol}.`);
+        allTableData = coins.map(coin => {
+            const d = tickerCache[coin.symbol];
+            const cg = cgList.find(x => x.id === coinGeckoIdMap[coin.symbol]);
+            let low = NaN, high = NaN, last = NaN, prev = NaN, volume = NaN, pct = NaN;
+            if (d) {
+                low = +d.lowPrice; high = +d.highPrice; last = +d.lastPrice;
+                prev = +d.prevClosePrice; volume = +d.quoteVolume;
+                pct = +d.priceChangePercent;
+            } else if (cg) {
+                low = cg.low_24h ?? NaN; high = cg.high_24h ?? NaN; last = cg.current_price ?? NaN;
+                volume = cg.total_volume ?? NaN; pct = cg.price_change_percentage_24h ?? NaN;
             }
-
-            // Process Binance RSI Data
-             if (binanceRsiResult.status === 'fulfilled') {
-                 rsiValue = binanceRsiResult.value;
-             } else {
-                 // Don't count as a full API error if only RSI fails, but log it
-                 console.warn(`Failed to get Binance RSI data for ${coin.symbol}.`);
-             }
-
-            // Removed processing for Binance Depth Data for table columns
-
-            // Process CoinGecko Data (Use existing data if available, otherwise fetch)
-            if (cgData) {
-                ath = cgData.ath; atl = cgData.atl; marketCap = cgData.market_cap;
-                // Use CG as fallback if Binance failed
-                if (isNaN(low) && cgData.low_24h) low = cgData.low_24h;
-                if (isNaN(high) && cgData.high_24h) high = cgData.high_24h;
-                if (isNaN(last) && cgData.current_price) last = cgData.current_price;
-                if (isNaN(volume) && cgData.total_volume) volume = cgData.total_volume;
-                if (isNaN(pct) && cgData.price_change_percentage_24h) pct = cgData.price_change_percentage_24h;
-            } else if (coinGeckoIdMapForFetch[coin.symbol]) { // Only warn if we expected CG data
-                 console.warn(`No CoinGecko data for ${coin.symbol}. ATH/ATL/MCap will be N/A.`);
-            }
-
-            newTableData.push({
-                ...coin, low, high, last, prev, rsi: rsiValue, pct, volume,
-                // Removed largestBid, largestAsk from here
-                ath, atl, marketCap
-            });
+            const cached = rsiCache[coin.symbol + '|' + interval];
+            const rsi = rsiValues[coin.symbol] ?? (cached ? cached.value : NaN);
+            return { ...coin, low, high, last, prev, rsi, pct, volume,
+                     ath: cg ? cg.ath : NaN, atl: cg ? cg.atl : NaN, marketCap: cg ? cg.market_cap : NaN };
         });
 
-        allTableData = newTableData; // Update the global data store
-
-        if (apiErrorCount > 0) {
-             // Modified error message to be less specific about rate limits
-             // updateErrorDisplay(`Data errors for ${apiErrorCount} coin(s). Some data may be missing.`);
-             // Keep the rate limit warning span visible if appropriate, but don't add a general error message here
+        // One short status line instead of one message per coin
+        updateErrorDisplay('');
+        if (!tickersOk) {
+            updateErrorDisplay('Live data not reachable. Showing last or CoinGecko data. Check internet, VPN or ad blocker.');
+        } else {
+            updateTimestamp();
+            const unlisted = symbols.filter(s => invalidSymbols.has(s));
+            if (unlisted.length) updateErrorDisplay('Not listed on Binance: ' + unlisted.join(', '));
         }
 
-        renderTable(); // Render the table with the new data
-        updateAllManualCalcs(); // Update all manual calculators with new current prices
-
+        renderTable();
+        updateAllManualCalcs();
     } catch (error) {
         console.error("Critical Error in loadData:", error);
         updateErrorDisplay('Failed to load data. Check console.');
     } finally {
-        // Schedule the next refresh ONLY if auto-refresh is enabled
-        if (isAutoRefreshEnabled) {
-           scheduleNextRefresh();
-        }
+        isLoading = false;
+        if (reloadRequested) { reloadRequested = false; loadData(); }
+        else if (isAutoRefreshEnabled) scheduleNextRefresh();
     }
   }
 
-  // --- Suggestion and Formatting Functions ---
   function generateSuggestion(rsi, pctChange) {
       if (isNaN(rsi)) return 'N/A';
       // Simplified logic for brevity
@@ -2119,8 +2136,8 @@
            const nanA = isNaN(va) || va === null;
            const nanB = isNaN(vb) || vb === null;
            if (nanA && nanB) return 0;
-           if (nanA) return sortDir === 1 ? 1 : -1; // NaN is considered "smaller" when ascending
-           if (nanB) return sortDir === 1 ? -1 : 1; // NaN is considered "smaller" when ascending
+           if (nanA) return 1;
+           if (nanB) return -1;
 
            va = parseFloat(va); vb = parseFloat(vb);
         } else { // Default case if sortKey is unknown (shouldn't happen)
@@ -2155,8 +2172,8 @@
       // Only apply highlight if the highlight property exists
       if(r.highlight) { tr.classList.add('highlight-' + r.highlight); } // Apply highlight class
 
-      const profitLowToHigh = r.low > 0 ? ((r.high - r.low) / r.low) * currentInvestment : 0;
-      const profitCurrentToHigh = r.last > 0 ? ((r.high - r.last) / r.last) * currentInvestment : 0; // Corrected calculation
+      const profitLowToHigh = r.low > 0 ? ((r.high - r.low) / r.low) * currentInvestment : NaN;
+      const profitCurrentToHigh = r.last > 0 ? ((r.high - r.last) / r.last) * currentInvestment : NaN;
       const rsiValue = r.rsi; const rsiText = isNaN(rsiValue) ? 'N/A' : rsiValue.toFixed(1);
       const rsiClass = isNaN(rsiValue) ? '' : (rsiValue < 35 ? 'green' : (rsiValue > 65 ? 'red' : ''));
       const suggestionText = generateSuggestion(rsiValue, pct);
@@ -2327,9 +2344,7 @@
 
       renderTable(); // Re-render the table immediately with the new page filter
 
-      // Note: loadData is NOT called immediately here to avoid unnecessary API calls on page switch.
-      // The data for the new page will be rendered from the existing allTableData.
-      // A manual refresh can be triggered by the user if needed.
+      loadData(); // fetch RSI for newly visible coins (cached values are reused)
   }
 
   // Function for manual refresh
