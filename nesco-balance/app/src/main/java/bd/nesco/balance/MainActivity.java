@@ -389,7 +389,7 @@ public class MainActivity extends Activity {
         double u0 = 0;
         if (st.dayKey != null) {
             DayUse d = dayUse(st, st.dayKey, true);
-            if (d != null) {
+            if (d != null && d.gap <= 1) {
                 m.yHas = true;
                 m.yTk = d.tk;
                 m.yU = d.units;
@@ -1675,7 +1675,72 @@ public class MainActivity extends Activity {
         slipRow(c3, nx, lab3("এরপর রেট (প্রতি ইউনিট)"), 19, true);
         slipRow(c3, dy, lab3("দিন চলবে প্রায়"), 19, true);
 
+        monthlySection();
         credit();
+    }
+
+    private static final String[] BN_MONTHS = {"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই",
+            "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"};
+
+    /** Month-by-month totals from the saved day history: newest month first, nothing is ever dropped. */
+    private void monthlySection() {
+        java.util.TreeSet<String> months = new java.util.TreeSet<String>();
+        String firstKey = null;
+        for (MeterState st : states) {
+            TreeMap<String, double[]> h = hist.get(st.cust);
+            if (h == null || h.isEmpty()) continue;
+            for (String k : h.keySet()) if (k.length() >= 10) months.add(k.substring(0, 7));
+            if (firstKey == null || h.firstKey().compareTo(firstKey) < 0) firstKey = h.firstKey();
+        }
+        if (months.isEmpty()) return;
+        sectionTitle("মাসওয়ারি হিসাব");
+        for (String ym : months.descendingSet()) {
+            int y, mo;
+            try {
+                y = Integer.parseInt(ym.substring(0, 4));
+                mo = Integer.parseInt(ym.substring(5, 7));
+            } catch (Exception e) {
+                continue;
+            }
+            String title = BN_MONTHS[Math.max(0, Math.min(11, mo - 1))] + " " + bn(String.valueOf(y));
+            if (firstKey != null && firstKey.startsWith(ym) && !firstKey.endsWith("-01")) {
+                title += " · " + bn(String.valueOf(Integer.parseInt(firstKey.substring(8, 10)))) + " তারিখ থেকে";
+            }
+            TextView t = text(15, GRAY, true);
+            t.setText(title);
+            t.setPadding(dp(4), dp(10), 0, dp(4));
+            content.addView(t);
+            LinearLayout c = slipCard();
+            slipHead(c);
+            String[] tk = new String[3], un = new String[3], bl = new String[3];
+            double sTk = 0, sU = 0, sB = 0;
+            boolean any = false;
+            for (int i = 0; i < 2; i++) {
+                TreeMap<String, double[]> h = hist.get(states[i].cust);
+                String last = h == null ? null : h.floorKey(ym + "-31");
+                if (last == null || !last.startsWith(ym)) {
+                    tk[1 + i] = un[1 + i] = bl[1 + i] = "—";
+                    continue;
+                }
+                String bk = h.lowerKey(ym + "-01");
+                double base = bk == null ? 0 : h.get(bk)[0];
+                double spend = Math.max(0, h.get(last)[0] - base);
+                double units = unitsFor(spend);
+                tk[1 + i] = fm(spend);
+                un[1 + i] = fm(units);
+                bl[1 + i] = fm(h.get(last)[1]);
+                sTk += spend;
+                sU += units;
+                sB += h.get(last)[1];
+                any = true;
+            }
+            tk[0] = any ? fm(sTk) : "—";
+            un[0] = any ? fm(sU) : "—";
+            bl[0] = any ? fm(sB) : "—";
+            slipRow(c, tk, lab3("টাকা খরচ"), 19, true);
+            slipRow(c, un, lab3("ইউনিট ব্যবহার"), 17, true);
+            slipRow(c, bl, lab3("মাস শেষে ব্যালেন্স"), 17, true);
+        }
     }
 
     private String[] lab3(String s) {
