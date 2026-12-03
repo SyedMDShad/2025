@@ -3,63 +3,79 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0b0e11">
-<title>My Crypto</title>
+<meta name="color-scheme" content="light dark">
+<title>System Tools</title>
 <style>
-  :root{--bg:#0b0e11;--card:#181a20;--line:#2b3139;--text:#eaecef;--dim:#848e9c;--gold:#f0b90b;--up:#0ecb81;--down:#f6465d}
+  :root{--bg:#eef0f6;--glass:rgba(255,255,255,.58);--edge:rgba(255,255,255,.85);--sep:rgba(60,60,67,.13);--text:#111114;--dim:#6b6b73;--up:#15803d;--down:#d70015;--accent:#007aff;--shadow:0 8px 28px rgba(40,50,90,.12);--b1:#9cc4ff;--b2:#e3b8ff;--b3:#ffd2a8}
+  @media (prefers-color-scheme:dark){:root{--bg:#07080c;--glass:rgba(38,40,52,.55);--edge:rgba(255,255,255,.11);--sep:rgba(235,235,245,.11);--text:#f5f5f7;--dim:#9a9aa5;--up:#30d158;--down:#ff453a;--accent:#0a84ff;--shadow:0 8px 28px rgba(0,0,0,.45);--b1:#163a6b;--b2:#43205f;--b3:#5a3216}}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,sans-serif;font-size:14px;padding-bottom:76px}
-  header{padding:18px 16px 14px}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;font-size:14px;padding:12px 12px 24px}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 8%,var(--b1),transparent 45%),radial-gradient(circle at 95% 35%,var(--b2),transparent 45%),radial-gradient(circle at 15% 92%,var(--b3),transparent 45%)}
+  .glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+  header{padding:18px}
   .dim{color:var(--dim);font-size:12px}
-  .total{font-size:34px;font-weight:700;margin:4px 0}
-  .total small{font-size:14px;color:var(--dim);font-weight:400}
+  .total{font-size:36px;font-weight:700;letter-spacing:-.5px;margin:2px 0}
+  .total small{font-size:14px;color:var(--dim);font-weight:500}
   .up{color:var(--up)} .down{color:var(--down)}
-  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
-  .stat{background:var(--card);border-radius:10px;padding:10px}
-  .stat b{display:block;margin-top:3px;font-size:15px}
-  .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:14px;background:var(--line)}
-  #status{color:var(--gold);font-size:12px;padding:0 16px;min-height:16px}
-  h2{font-size:15px;padding:12px 16px 6px}
-  .row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--card)}
-  .icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#0b0e11;flex:none}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;border-top:1px solid var(--sep);padding-top:12px}
+  .stat b{display:block;margin-top:2px;font-size:15px}
+  .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:14px;background:var(--sep)}
+  #status{color:var(--down);font-size:12px;padding:6px 6px 0}
+  h2{font-size:13px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin:20px 8px 8px}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 14px}
+  .row+.row{border-top:1px solid var(--sep)}
+  .icon{width:38px;height:38px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;background:var(--sep);flex:none}
+  .icon img{width:100%;height:100%;display:block}
   .mid{flex:1;min-width:0} .right{text-align:right}
   .name{font-weight:600;font-size:15px}
-  .pill{display:inline-block;min-width:78px;text-align:center;border-radius:6px;padding:7px 6px;font-weight:600;color:#fff;margin-left:12px}
-  .pill.up{background:var(--up);color:#fff} .pill.down{background:var(--down);color:#fff}
-  button{background:var(--line);color:var(--text);border:0;border-radius:6px;padding:8px 12px;font-size:12px}
-  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
-  nav button{flex:1;background:none;color:var(--dim);padding:14px 0 18px;font-size:13px;border-radius:0}
-  nav button.on{color:var(--gold);font-weight:700}
-  section{display:none} section.on{display:block}
-  footer{text-align:center;color:var(--dim);font-size:11px;padding:20px 10px}
+  .line{font-size:12px;color:var(--dim);margin-top:2px;white-space:nowrap}
+  footer{text-align:center;color:var(--dim);font-size:11px;padding:22px 6px 0}
+  #sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;padding:12px}
+  #sheet.on{display:flex}
+  #sheet form{width:100%;padding:18px}
+  label{display:block;margin-top:12px;color:var(--dim);font-size:12px}
+  label[hidden]{display:none}
+  input{width:100%;margin-top:4px;padding:12px;font-size:16px;border-radius:12px;border:1px solid var(--sep);background:var(--glass);color:var(--text)}
+  .buttons{display:flex;gap:8px;margin-top:16px}
+  button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;background:var(--sep);color:var(--text)}
+  button.primary{background:var(--accent);color:#fff} button.danger{color:var(--down)}
 </style>
 </head>
 <body>
-<header>
+<header class="glass">
   <div class="dim">Total value</div>
   <div class="total"><span id="total">--</span> <small>USDT</small></div>
   <div id="pnl">Loading...</div>
   <div class="stats">
     <div class="stat"><span class="dim">Invested</span><b id="invested">--</b></div>
-    <div class="stat"><span class="dim">Cash USDT</span><b id="cash">--</b></div>
+    <div class="stat"><span class="dim">Cash</span><b id="cash">--</b></div>
     <div class="stat"><span class="dim">Updated</span><b id="time">--</b></div>
   </div>
   <div class="bar" id="bar"></div>
 </header>
 <div id="status"></div>
-<section id="assets" class="on"><h2>My assets <span class="dim">(tap to edit)</span></h2><div id="assetList"></div></section>
-<section id="markets"><h2>Markets <span class="dim">24h</span></h2><div id="marketList"></div></section>
-<section id="orders"><h2>Limit orders</h2><div id="orderList"></div></section>
-<footer>Estimates only. Not connected to your Binance account.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
-<nav>
-  <button class="on" data-tab="assets">Assets</button>
-  <button data-tab="markets">Markets</button>
-  <button data-tab="orders">Orders</button>
-</nav>
+<h2>Assets</h2><div id="assetList" class="glass"></div>
+<h2>Market</h2><div id="marketList" class="glass"></div>
+<h2>Limit orders</h2><div id="orderList" class="glass"></div>
+<footer>Estimates only. Tap an asset to edit.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
+<div id="sheet">
+  <form id="form" class="glass">
+    <div class="name" id="sheetTitle"></div>
+    <label>Quantity<input id="qty" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label id="costLabel">Buy price<input id="cost" type="number" step="any" min="0" inputmode="decimal"></label>
+    <div class="buttons">
+      <button type="button" id="close">Close</button>
+      <button type="button" class="danger" id="remove">Remove</button>
+      <button class="primary">Update</button>
+    </div>
+  </form>
+</div>
 <script src="portfolio-data.js"></script>
 <script>
 const MARKETS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
-const COLORS = {BTC:'#f7931a',ETH:'#8c8cf7',SOL:'#2dd4bf',XRP:'#60a5fa',USDT:'#26a17b'};
+const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#26a17b'};
+const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','USDT'];
+const iconUrls = {};
 const PORTFOLIO_KEY = 'myPortfolioV2', ORDER_KEY = 'myOrdersV1';
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const $ = id => document.getElementById(id);
@@ -104,30 +120,63 @@ function holdings() {
   return rows.filter(r => r.qty > 0);
 }
 
+let editing = null;
 function edit(coin) {
-  const rows = holdings(), i = rows.findIndex(r => r.coin === coin), row = rows[i];
-  const answer = prompt(coin + ': quantity and buy price (write 0 to remove)', row.qty + ' ' + row.cost);
-  if (answer === null) return;
-  const [qty, cost] = answer.trim().split(/\s+/).map(Number);
-  if (qty === 0) rows.splice(i, 1);
-  else if (qty > 0 && (coin === 'USDT' || cost > 0)) rows[i] = { coin, qty, cost: coin === 'USDT' ? 1 : cost };
-  else { alert('Write two numbers: quantity, space, buy price.'); return; }
+  const row = holdings().find(r => r.coin === coin);
+  editing = coin;
+  $('sheetTitle').textContent = coin;
+  $('qty').value = row.qty; $('cost').value = row.cost;
+  $('costLabel').hidden = coin === 'USDT';
+  $('remove').textContent = 'Remove';
+  $('sheet').classList.add('on');
+}
+function save(qty, cost) {
+  const rows = holdings(), i = rows.findIndex(r => r.coin === editing);
+  if (qty > 0) rows[i] = { coin: editing, qty, cost }; else rows.splice(i, 1);
   write(PORTFOLIO_KEY, { base: DEFAULT_HOLDINGS, text: rows.map(r => `${r.coin} ${r.qty} ${r.cost}`).join('\n'), applied: filled().map(o => o.id) });
+  $('sheet').classList.remove('on');
   render();
 }
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const qty = Number($('qty').value), cost = editing === 'USDT' ? 1 : Number($('cost').value);
+  if (qty > 0 && cost > 0) save(qty, cost);
+};
+$('close').onclick = () => $('sheet').classList.remove('on');
+$('remove').onclick = () => { // second tap confirms
+  if ($('remove').textContent === 'Remove') $('remove').textContent = 'Sure?'; else save(0);
+};
 
 const price = c => c === 'USDT' ? 1 : prices[c]?.last ?? NaN;
 const fmt = n => isNaN(n) ? '--' : n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n >= 1 ? n.toFixed(2) : n >= 0.001 ? n.toFixed(4) : n.toFixed(8);
 const sign = n => (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(2);
 const tone = n => isNaN(n) ? 'dim' : n >= 0 ? 'up' : 'down';
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function iconUrl(coin) {
+  return LOCAL_ICONS.includes(coin) ? `icons/${coin.toLowerCase()}.svg` : iconUrls[coin];
+}
 function row(coin, title, sub, right, rightSub, rightClass) {
-  const r = el('div', 'row'), icon = el('div', 'icon', coin.slice(0, 4)), mid = el('div', 'mid'), end = el('div', 'right');
-  icon.style.background = COLORS[coin] || '#b7bdc6';
-  mid.append(el('div', 'name', title), el('div', 'dim', sub));
+  const r = el('div', 'row'), icon = el('div', 'icon'), mid = el('div', 'mid'), end = el('div', 'right');
+  const url = iconUrl(coin);
+  if (url) { const img = el('img'); img.alt = coin; img.src = url; img.onerror = () => icon.textContent = coin.slice(0, 4); icon.append(img); }
+  else icon.textContent = coin.slice(0, 4);
+  mid.append(el('div', 'name', title), sub);
   end.append(el('div', 'name', right), el('div', rightClass || 'dim', rightSub));
   r.append(icon, mid, end);
   return r;
+}
+const text = t => el('div', 'line', t);
+function change(coin) { // live price with 24h change
+  const line = text(fmt(price(coin)) + '  '), pct = prices[coin] ? prices[coin].pct : NaN;
+  if (!isNaN(pct)) line.append(el('span', tone(pct), sign(pct) + '%'));
+  return line;
+}
+// WIF has no bundled icon, so take its official one from CoinGecko once
+async function loadIcons() {
+  Object.assign(iconUrls, read('iconUrls') || {});
+  if (iconUrls.WIF) return;
+  try { iconUrls.WIF = (await getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=dogwifcoin'))[0].image; write('iconUrls', iconUrls); }
+  catch (e) { console.warn(e); }
 }
 
 function render() {
@@ -145,33 +194,26 @@ function render() {
   rows.forEach(r => {
     if (complete) { const part = el('div'); part.style.width = r.value / value * 100 + '%'; part.style.background = COLORS[r.coin] || '#b7bdc6'; $('bar').append(part); }
     const d = r.value - r.spent;
-    const item = row(r.coin, r.coin, r.coin === 'USDT' ? 'Cash' : `${Number(r.qty.toFixed(8))} @ ${fmt(r.cost)}`,
-      isNaN(r.value) ? '--' : r.value.toFixed(2),
+    const info = el('div');
+    if (r.coin === 'USDT') info.append(text('Cash'));
+    else info.append(change(r.coin), text(`${Number(r.qty.toFixed(8))} @ ${fmt(r.cost)}`));
+    const item = row(r.coin, r.coin, info, isNaN(r.value) ? '--' : r.value.toFixed(2),
       r.coin === 'USDT' ? ' ' : isNaN(d) ? '--' : `${sign(d)} (${sign(d / r.spent * 100)}%)`, r.coin === 'USDT' ? 'dim' : tone(d));
     item.onclick = () => edit(r.coin);
     $('assetList').append(item);
   });
 
   $('marketList').textContent = '';
-  MARKETS.forEach(c => {
-    const p = prices[c], pct = p ? p.pct : NaN;
-    const item = row(c, c, 'USDT', fmt(price(c)), ' ');
-    item.append(el('div', 'pill ' + tone(pct), isNaN(pct) ? '--' : sign(pct) + '%'));
-    $('marketList').append(item);
+  MARKETS.filter(c => !rows.some(r => r.coin === c)).forEach(c => {
+    const pct = prices[c] ? prices[c].pct : NaN;
+    $('marketList').append(row(c, c, text('USDT'), fmt(price(c)), isNaN(pct) ? '--' : sign(pct) + '%', tone(pct)));
   });
 
   $('orderList').textContent = '';
   OPEN_ORDERS.forEach(o => {
     const s = orderState[o.id] || {};
-    const status = s.cancelled ? 'Cancelled' : s.filled ? 'Filled (estimated)' : 'Waiting';
-    const item = row(o.coin, `Buy ${o.coin} @ ${o.price}`, `${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`,
-      status, 'Now ' + fmt(price(o.coin)), 'dim');
-    if (!s.filled && !s.cancelled) {
-      const b = el('button', '', 'Cancel'); b.style.marginLeft = '10px';
-      b.onclick = () => { if (confirm('Cancelled on Binance? Stop counting this order.')) { orderState[o.id] = { cancelled: true }; write(ORDER_KEY, orderState); render(); } };
-      item.append(b);
-    }
-    $('orderList').append(item);
+    $('orderList').append(row(o.coin, `Buy ${o.coin} @ ${o.price}`, text(`${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`),
+      s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
 }
 
@@ -227,12 +269,8 @@ async function refresh() {
   } finally { busy = false; }
 }
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('on'));
-  b.classList.add('on'); $(b.dataset.tab).classList.add('on');
-});
 document.addEventListener('visibilitychange', refresh);
-render(); refresh(); setInterval(refresh, 5000);
+loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
 </script>
 </body>
 </html>
