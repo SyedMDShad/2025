@@ -52,7 +52,13 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        s.setGeolocationEnabled(true);
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                // Only the bundled namaz app asks for location (prayer times and qibla).
+                cb.invoke(origin, BuildConfig.APP.equals("namaz"), false);
+            }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -69,6 +75,12 @@ public class MainActivity extends Activity {
         if (BuildConfig.APP.equals("cleaner") && Build.VERSION.SDK_INT < 30)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 3);
         if (BuildConfig.APP.equals("learn")) tts = new TextToSpeech(this, st -> { });
+        if (BuildConfig.APP.equals("namaz")) {
+            tts = new TextToSpeech(this, st -> { });
+            java.util.List<String> want = new java.util.ArrayList<>(java.util.Arrays.asList(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION));
+            if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS);
+            requestPermissions(want.toArray(new String[0]), 4);
+        }
         web.loadUrl("file:///android_asset/" + BuildConfig.APP + "/index.html");
     }
 
@@ -78,6 +90,11 @@ public class MainActivity extends Activity {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCallback = null;
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
     @Override

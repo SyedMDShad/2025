@@ -20,3 +20,4 @@ Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
 - Madrasa: exam results and marksheet
 - pc/reel/reel.py: 9:16 reel from your clips with captions (needs FFmpeg)
 - apps/mahfil, apps/farm, apps/wiring, apps/content (matching APKs); shared list code in apps/common/crud.js
+- apps/namaz — নামাজ শিক্ষা ও ইমামতি: full Quran (Arabic + Bangla), namaz, dua, jumma, khutba, imamati, bayan, tajweed, masail, prayer times, qibla, tasbih (namaz.apk)
