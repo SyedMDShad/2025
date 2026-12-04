@@ -7,7 +7,7 @@
 | স্টোরেজ ক্লিনার | apps/cleaner | cleaner.apk |
 | যাকাত ও কুরবানি | apps/zakat | zakat.apk |
 | PC রিমোট | served by pc/remote/server.py (port 8765) | remote.apk |
-| আমার AI | served by pc/ai/server.py (port 8766) | ai.apk |
+| Syed's Personal AI | served by pc/ai/server.py (port 8766) | ai.apk, SyedAI.dmg (Mac) |
 
 PC servers need only Python 3. Start with `start-windows.bat` or `start-mac-linux.command`; the address and token are printed.
 `config.json` is created on first run and holds the token and API keys. Never commit it.
