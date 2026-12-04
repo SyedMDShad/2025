@@ -45,6 +45,13 @@ public class MainActivity extends Activity {
         web.loadUrl(URL);
     }
 
+    // Back gesture closes the chart screen first, then the app
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
     @Override
     protected void onPause() { super.onPause(); web.onPause(); }
 
