@@ -43,6 +43,9 @@
   .top button{flex:none;padding:6px 12px;font-size:12px}
   .row{cursor:pointer}
   .pnlLine{font-size:13px;margin-top:3px}
+  .name.now{font-size:19px;font-weight:700}
+  .gain{font-weight:600}
+  .small{font-size:11px;color:var(--dim);margin-top:2px}
   #detail{position:fixed;inset:0;z-index:2;overflow-y:auto;background:var(--bg);padding:12px 12px 24px;display:none}
   #detail.on{display:block}
   .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -96,6 +99,7 @@
   <div class="card glass">
     <div id="intervals"></div>
     <div class="ma"><span style="color:#e2a400">MA7</span> &nbsp;<span style="color:#e0409a">MA25</span> &nbsp;<span style="color:#8b6cf0">MA99</span></div>
+    <div class="small" id="buyNote"></div>
     <div id="chartMsg"></div>
     <div id="chart"></div>
   </div>
@@ -122,7 +126,7 @@
     </div>
   </form>
 </div>
-<script src="portfolio-data.js"></script>
+<script src="portfolio-data.js?v=4"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
@@ -130,6 +134,17 @@ const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#2
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS'};
+const APP_VERSION = 4; // raise this (and ?v= below) after any change to this page or the data
+async function checkVersion() {
+  try {
+    const html = await (await fetch('app.html', { cache: 'no-store' })).text();
+    const latest = Number((html.match(/APP_VERSION = (\d+)/) || [])[1]);
+    if (latest > APP_VERSION && sessionStorage.getItem('updatedTo') !== String(latest)) {
+      sessionStorage.setItem('updatedTo', latest);
+      location.replace('app.html?v=' + latest);
+    }
+  } catch (e) { console.warn(e); }
+}
 const INTERVALS = ['1m','3m','5m','15m','30m','1h','4h','1d'];
 const prevClose = {};
 let prevAt = 0;
@@ -193,6 +208,7 @@ function save(qty, cost) {
   write(PORTFOLIO_KEY, { base: DEFAULT_HOLDINGS, text: rows.map(r => `${r.coin} ${r.qty} ${r.cost}`).join('\n'), applied: filled().map(o => o.id) });
   $('sheet').classList.remove('on');
   render();
+  if (series) buildChart();
 }
 $('form').onsubmit = e => {
   e.preventDefault();
@@ -259,11 +275,21 @@ function render() {
   rows.forEach(r => {
     if (complete) { const part = el('div'); part.style.width = r.value / value * 100 + '%'; part.style.background = COLORS[r.coin] || '#b7bdc6'; $('bar').append(part); }
     const d = r.value - r.spent, cash = r.coin === 'USDT';
+    const worth = money(isNaN(r.value) ? '--' : '$' + r.value.toFixed(2));
     const info = el('div');
     info.append(text(NAMES[r.coin] || r.coin));
-    if (!cash) info.append(change(r.coin), text(`Avg ${fmt(r.cost)}`));
-    const item = row(r.coin, r.coin, info, money(String(Number(r.qty.toFixed(8)))), money(isNaN(r.value) ? '--' : '$' + r.value.toFixed(2)), 'dim');
-    if (!cash) item.querySelector('.right').append(el('div', tone(d), isNaN(d) ? '--' : `${money(sign(d))} (${sign(d / r.spent * 100)}%)`));
+    let item;
+    if (cash) item = row(r.coin, r.coin, info, worth, ' ');
+    else {
+      const pct = prices[r.coin] ? prices[r.coin].pct : NaN;
+      if (!isNaN(pct)) info.append(el('div', 'line ' + tone(pct), `${sign(pct)}% 24h`));
+      info.append(text(`Avg ${fmt(r.cost)}`));
+      item = row(r.coin, r.coin, info, fmt(price(r.coin)), `Bought ${money('$' + r.spent.toFixed(2))}`);
+      const end = item.querySelector('.right');
+      end.firstChild.classList.add('now');
+      end.append(el('div', 'gain ' + tone(d), isNaN(d) ? '--' : `${money(sign(d))} (${sign(d / r.spent * 100)}%)`),
+        el('div', 'small', `${money(String(Number(r.qty.toFixed(8))))} ${r.coin} = ${worth}`));
+    }
     item.onclick = () => cash ? edit(r.coin) : openDetail(r.coin);
     $('assetList').append(item);
   });
@@ -357,6 +383,18 @@ function buildChart() {
   const main = chart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderVisible: false, priceFormat });
   main.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.25 } });
   main.setData(candles);
+  const mine = holdings().find(r => r.coin === current && r.coin !== 'USDT');
+  $('buyNote').textContent = mine ? `B = my average buy price ${fmt(mine.cost)}` : '';
+  if (mine) {
+    main.createPriceLine({ price: mine.cost, color: '#e2a400', lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: 'B' });
+    // keep the buy line on screen unless that would flatten the candles
+    const recent = candles.slice(-60), high = Math.max(...recent.map(c => c.high)), low = Math.min(...recent.map(c => c.low)), span = high - low;
+    if (mine.cost <= high + span && mine.cost >= low - span) main.applyOptions({ autoscaleInfoProvider: original => {
+      const info = original();
+      if (info) { info.priceRange.minValue = Math.min(info.priceRange.minValue, mine.cost); info.priceRange.maxValue = Math.max(info.priceRange.maxValue, mine.cost); }
+      return info;
+    } });
+  }
   const volume = chart.addHistogramSeries({ priceScaleId: '', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
   volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   volume.setData(candles.map(volumeBar));
@@ -373,7 +411,7 @@ async function loadChart() {
   document.querySelectorAll('#intervals button').forEach(b => b.classList.toggle('on', b.textContent === interval));
   $('chartMsg').textContent = '';
   if (chart) { chart.remove(); chart = series = null; }
-  loadedKey = '';
+  loadedKey = ''; $('buyNote').textContent = '';
   try {
     const list = await binance(`/api/v3/klines?symbol=${coin}USDT&interval=${interval}&limit=500`);
     if (id !== request) return;
@@ -466,6 +504,8 @@ async function refresh() {
 }
 
 document.addEventListener('visibilitychange', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+checkVersion();
 loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
 </script>
 </body>
