@@ -32,6 +32,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private TextToSpeech tts;
     private Scanner scanner;
+    private PermissionRequest micRequest;
+    private OutputStream mediaOut;
+    private Uri mediaUri;
+    private String mediaLabel;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -64,10 +68,24 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                java.util.List<String> mimes = new java.util.ArrayList<>();
+                for (String a : p.getAcceptTypes()) for (String t : a.split(",")) if (t.trim().contains("/")) mimes.add(t.trim());
+                if (!mimes.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try { startActivityForResult(i, 1); } catch (Exception e) { fileCallback = null; return false; }
                 return true;
             }
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                // Only the video editor uses the microphone (voice-over recording).
+                boolean mic = BuildConfig.APP.equals("editor") && java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                if (!mic) { r.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == 0) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+                micRequest = r;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
+            }
         });
+        if (BuildConfig.APP.equals("editor")) s.setMediaPlaybackRequiresUserGesture(false);
         if (BuildConfig.APP.equals("reminder")) {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
             tts = new TextToSpeech(this, st -> { if (st == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("bn", "BD")); });
@@ -87,8 +105,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == 1 && fileCallback != null) {
-            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null && data.getClipData() != null) {
+                android.content.ClipData c = data.getClipData();
+                out = new Uri[c.getItemCount()];
+                for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri();
+            } else out = WebChromeClient.FileChooserParams.parseResult(res, data);
+            fileCallback.onReceiveValue(out);
             fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == 5 && micRequest != null) {
+            if (res.length > 0 && res[0] == 0) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else micRequest.deny();
+            micRequest = null;
         }
     }
 
@@ -119,6 +151,46 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** Streams a large file (exported video, audio or picture) into the gallery in base64 chunks. */
+        @JavascriptInterface public boolean mediaBegin(String name, String mime) {
+            try {
+                if (mediaOut != null) mediaOut.close();
+                Uri col; String dir;
+                if (mime.startsWith("video")) { col = MediaStore.Video.Media.EXTERNAL_CONTENT_URI; dir = Environment.DIRECTORY_MOVIES; }
+                else if (mime.startsWith("image")) { col = MediaStore.Images.Media.EXTERNAL_CONTENT_URI; dir = Environment.DIRECTORY_PICTURES; }
+                else if (mime.startsWith("audio")) { col = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; dir = Environment.DIRECTORY_MUSIC; }
+                else { col = MediaStore.Downloads.EXTERNAL_CONTENT_URI; dir = Environment.DIRECTORY_DOWNLOADS; }
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, dir + "/Syed Editor");
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                mediaUri = getContentResolver().insert(col, v);
+                mediaOut = getContentResolver().openOutputStream(mediaUri);
+                mediaLabel = dir + "/Syed Editor/" + name;
+                return true;
+            } catch (Exception e) { toast("সেভ হয়নি: " + e.getMessage()); mediaOut = null; return false; }
+        }
+
+        @JavascriptInterface public boolean mediaChunk(String b64) {
+            try { mediaOut.write(Base64.decode(b64, Base64.DEFAULT)); return true; }
+            catch (Exception e) { toast("সেভ হয়নি: " + e.getMessage()); return false; }
+        }
+
+        @JavascriptInterface public String mediaEnd() {
+            try {
+                mediaOut.close(); mediaOut = null;
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContentResolver().update(mediaUri, v, null, null);
+                return mediaLabel;
+            } catch (Exception e) { toast("সেভ হয়নি: " + e.getMessage()); return ""; }
+        }
+
+        @JavascriptInterface public void keepAwake(boolean on) {
+            runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+        }
+
         @JavascriptInterface public void saveFile(String name, String text) { write(name, text.getBytes(StandardCharsets.UTF_8), "application/octet-stream"); }
 
         @JavascriptInterface public void saveBase64(String name, String b64, String mime) { write(name, Base64.decode(b64, Base64.DEFAULT), mime); }

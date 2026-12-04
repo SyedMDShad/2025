@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="data:,"><title>Syed ভিডিও এডিটর</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<!-- Projects screen -->
+<section id="home">
+  <div class="hbar"><b>🎬 Syed ভিডিও এডিটর</b><span class="mut">ফ্রি · ওয়াটারমার্ক নেই</span></div>
+  <button id="newProj" class="big pri">＋ নতুন প্রজেক্ট</button>
+  <div id="ratioPick" class="chips"></div>
+  <h3>আমার প্রজেক্ট</h3>
+  <div id="projList"></div>
+  <p class="mut small">সব ভিডিও, ছবি ও প্রজেক্ট শুধু এই ফোনেই থাকে, কোথাও আপলোড হয় না।</p>
+  <footer>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
+</section>
+
+<!-- Editor screen -->
+<section id="ed" hidden>
+  <div class="top">
+    <button id="back" title="ফিরে যান">‹</button>
+    <input id="pname" class="pname">
+    <button id="undo" title="আগের অবস্থা">↶</button>
+    <button id="redo" title="পরের অবস্থা">↷</button>
+    <button id="exportBtn" class="pri">এক্সপোর্ট</button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="empty" class="empty">＋ ভিডিও বা ছবি যোগ করুন</div></div>
+  <div class="ctrl">
+    <span id="time">00:00 / 00:00</span>
+    <button id="playBtn" class="play">▶</button>
+    <span class="zoom"><button id="zOut">－</button><button id="zIn">＋</button></span>
+  </div>
+  <div id="tlWrap">
+    <div id="tl"><div id="tlIn"></div></div>
+    <div id="head"></div>
+  </div>
+  <div id="sheet" hidden><div class="sh"><b id="shTitle"></b><button id="shClose">✓</button></div><div id="shBody"></div></div>
+  <div id="bar"></div>
+</section>
+
+<div id="busy" hidden><div class="bx"><div id="busyTxt">অপেক্ষা করুন…</div><div class="prog"><i id="busyBar"></i></div><button id="busyCancel">বাতিল</button></div></div>
+<div id="toast"></div>
+<input id="filePick" type="file" multiple hidden>
+
+<script src="db.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
