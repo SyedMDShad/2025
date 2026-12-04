@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+def apps = [reminder:['ঘরের রিমাইন্ডার','#0f766e'], madrasa:['মাদ্রাসা','#166534'], cleaner:['স্টোরেজ ক্লিনার','#b45309'],
+            remote:['PC রিমোট','#1d4ed8'], zakat:['যাকাত ও কুরবানি','#7c2d12'], ai:['আমার AI','#6d28d9']]
+android {
+    namespace 'com.saad.apps'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.saad'
+        minSdk 29
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+    }
+    signingConfigs { side { 
+        storeFile file(System.getenv('KEYSTORE') ?: "${System.getProperty('user.home')}/.android/debug.keystore")
+        storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+    buildTypes { release { signingConfig signingConfigs.side; minifyEnabled false } }
+    flavorDimensions 'app'
+    productFlavors {
+        apps.each { key, v ->
+            create(key) {
+                dimension 'app'
+                applicationIdSuffix ".${key}"
+                resValue 'string', 'app_name', v[0]
+                resValue 'color', 'icon_bg', v[1]
+                buildConfigField 'String', 'APP', "\"${key}\""
+            }
+        }
+    }
+    buildFeatures { buildConfig true }
+    sourceSets { apps.keySet().each { key -> getByName(key).assets.srcDirs = ["${buildDir}/web/${key}"] } }
+    lint { checkReleaseBuilds false }
+}
+apps.keySet().each { key ->
+    tasks.register("web${key.capitalize()}", Sync) {
+        from("${rootDir}/../apps") { include "${key}/**", 'common/**' }
+        into "${buildDir}/web/${key}"
+    }
+}
+tasks.configureEach { t ->
+    apps.keySet().each { key ->
+        def c = key.capitalize()
+        if (t.name.startsWith("merge${c}") && t.name.endsWith('Assets') || t.name.startsWith("lintVital") && t.name.contains(c)) t.dependsOn("web${c}")
+    }
+}
