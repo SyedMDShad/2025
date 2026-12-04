@@ -19,3 +19,4 @@ Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
 - apps/learn, apps/hisab, apps/family (learn.apk, hisab.apk, family.apk)
 - Madrasa: exam results and marksheet
 - pc/reel/reel.py: 9:16 reel from your clips with captions (needs FFmpeg)
+- apps/mahfil, apps/farm, apps/wiring, apps/content (matching APKs); shared list code in apps/common/crud.js
