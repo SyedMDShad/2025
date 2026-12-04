@@ -64,7 +64,6 @@
 <header class="glass">
   <div class="top"><span class="dim">Est. total value</span><button id="eye">Hide</button></div>
   <div class="total"><span id="total">--</span> <small>USD</small></div>
-  <div id="today" class="dim">Loading...</div>
   <div id="pnl" class="pnlLine dim"></div>
   <div class="stats">
     <div class="stat"><span class="dim">Invested</span><b id="invested">--</b></div>
@@ -251,10 +250,6 @@ function render() {
   $('eye').textContent = hidden ? 'Show' : 'Hide';
   $('total').textContent = money(complete ? value.toFixed(2) : '--');
 
-  const dayKnown = complete && rows.every(r => r.coin === 'USDT' || prevClose[r.coin] > 0);
-  const before = rows.reduce((s, r) => s + r.qty * (r.coin === 'USDT' ? 1 : prevClose[r.coin]), 0), day = value - before;
-  $('today').textContent = dayKnown && before ? `Today's PNL ${money(sign(day))} (${sign(day / before * 100)}%)` : "Today's PNL --";
-  $('today').className = dayKnown ? tone(day) : 'dim';
   $('pnl').textContent = complete && spent ? `Total PNL ${money(sign(diff))} (${sign(diff / spent * 100)}%)` : 'Waiting for prices...';
   $('pnl').className = 'pnlLine ' + (complete ? tone(diff) : 'dim');
   $('invested').textContent = money(spent.toFixed(2));
