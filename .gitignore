@@ -1,3 +1,4 @@
 nesco-balance/app/nesco-release.jks
 pc/*/config.json
 __pycache__/
+mac/out/

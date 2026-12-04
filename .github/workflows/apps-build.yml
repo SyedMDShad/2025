@@ -2,7 +2,7 @@ name: Build all apps
 on:
   push:
     branches: [apps]
-    paths: ['apps/**', 'android/**', '.github/workflows/apps-build.yml']
+    paths: ['apps/**', 'android/**', 'pc/**', 'mac/**', '.github/workflows/apps-build.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -53,3 +53,14 @@ jobs:
           grep -E "error:|warning: \[|FAILED|What went wrong|Caused by|Execution failed|BUILD" -A4 build.log | head -200 > /tmp/bl/errors.txt || true
           cd /tmp/bl && git init -q -b apps-build-log && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm "build ${{ github.run_number }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apps-build-log
+  mac:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Syed AI for Mac
+        run: sh mac/build.sh "1.0.${{ github.run_number }}"
+      - name: Attach DMG to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "apps-v1.0.${{ github.run_number }}" mac/out/SyedAI.dmg
