@@ -1,0 +1,16 @@
+# Shad Apps
+
+| App | Web | APK |
+|---|---|---|
+| ঘরের রিমাইন্ডার | apps/reminder | reminder.apk |
+| মাদ্রাসা ম্যানেজমেন্ট | apps/madrasa | madrasa.apk |
+| স্টোরেজ ক্লিনার | apps/cleaner | cleaner.apk |
+| যাকাত ও কুরবানি | apps/zakat | zakat.apk |
+| PC রিমোট | served by pc/remote/server.py (port 8765) | remote.apk |
+| আমার AI | served by pc/ai/server.py (port 8766) | ai.apk |
+
+PC servers need only Python 3. Start with `start-windows.bat` or `start-mac-linux.command`; the address and token are printed.
+`config.json` is created on first run and holds the token and API keys. Never commit it.
+Do not expose these ports to the internet; use Tailscale for access from outside.
+
+Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
