@@ -40,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          for a in reminder madrasa cleaner remote zakat ai learn hisab family; do cp android/app/build/outputs/apk/$a/release/*.apk out/$a.apk; done
+          for a in reminder madrasa cleaner remote zakat ai learn hisab family mahfil farm wiring content; do cp android/app/build/outputs/apk/$a/release/*.apk out/$a.apk; done
           zip -qr out/pc-server-and-web.zip apps pc -x '*/config.json' '*__pycache__*'
           gh release create "apps-v1.0.${{ github.run_number }}" out/* --target "${{ github.sha }}" --latest=false \
             --title "Shad Apps 1.0.${{ github.run_number }}" --notes "Android APKs, plus PC servers with web UI (pc-server-and-web.zip)."

@@ -1,7 +1,8 @@
 plugins { id 'com.android.application' }
 def apps = [reminder:['ঘরের রিমাইন্ডার','#0f766e'], madrasa:['মাদ্রাসা','#166534'], cleaner:['স্টোরেজ ক্লিনার','#b45309'],
             remote:['PC রিমোট','#1d4ed8'], zakat:['যাকাত ও কুরবানি','#7c2d12'], ai:['আমার AI','#6d28d9'],
-            learn:['শেখার খাতা','#0369a1'], hisab:['হিসাব খাতা','#4d7c0f'], family:['পরিবার','#be123c']]
+            learn:['শেখার খাতা','#0369a1'], hisab:['হিসাব খাতা','#4d7c0f'], family:['পরিবার','#be123c'],
+            mahfil:['মাহফিল','#065f46'], farm:['খামার খাতা','#92400e'], wiring:['ওয়্যারিং ম্যাপ','#a16207'], content:['কনটেন্ট ক্যালেন্ডার','#9d174d']]
 android {
     namespace 'com.saad.apps'
     compileSdk 34
