@@ -14,7 +14,7 @@ window.copyMsg=i=>navigator.clipboard?navigator.clipboard.writeText(db.chat[i].c
 window.saveMsg=i=>saveFile('ai-'+today()+'.md',db.chat[i].content,'text/markdown');
 window.send=async()=>{const t=$('#q').value.trim();if(!t||pending)return;if(!db.url)return show('set');
   db.chat.push({role:'user',content:t});$('#q').value='';pending=true;paint();
-  try{const r=await api('/api/chat',{provider:db.provider,model:db.model[db.provider]||'',search:db.search||db.mode==='research',messages:[{role:'system',content:MODES[db.mode][1]},...db.chat.slice(-12).map(({role,content})=>({role,content}))]});
+  try{const r=await api('/api/chat',{provider:db.provider,model:db.model[db.provider]||'',search:db.search||db.mode==='research',research:db.mode==='research',messages:[{role:'system',content:MODES[db.mode][1]},...db.chat.slice(-12).map(({role,content})=>({role,content}))]});
     db.chat.push({role:'assistant',content:r.text+(r.warning?'\n\n⚠ '+r.warning:'')})}
   catch(e){db.chat.pop();alert('উত্তর পাওয়া যায়নি: '+e.message);const q=$('#q');if(q)q.value=t}
   pending=false;save();paint()};

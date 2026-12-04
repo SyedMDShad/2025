@@ -40,7 +40,11 @@ public class Alarms extends BroadcastReceiver {
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             long at = o.getLong("at");
-            while (at <= now) at += AlarmManager.INTERVAL_DAY;
+            if (at <= now) {
+                // Overdue: ring at once if never notified for this due time, else keep the daily repeat.
+                long last = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("n_" + o.getString("id"), 0);
+                at = last < at ? now + 3000 : Math.max(now + 3000, last + AlarmManager.INTERVAL_DAY);
+            }
             set(c, o.getString("id"), at);
         }
     }
@@ -56,7 +60,9 @@ public class Alarms extends BroadcastReceiver {
                 if (!o.getString("id").equals(id)) continue;
                 NotificationManager nm = c.getSystemService(NotificationManager.class);
                 nm.createNotificationChannel(new NotificationChannel(CHANNEL, "রিমাইন্ডার", NotificationManager.IMPORTANCE_HIGH));
-                PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+                c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("n_" + id, System.currentTimeMillis()).apply();
+                PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE);
                 nm.notify(id.hashCode(), new Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder)
                         .setContentTitle(o.getString("title")).setContentText(o.getString("text")).setContentIntent(open).setAutoCancel(true).build());
                 set(c, id, System.currentTimeMillis() + AlarmManager.INTERVAL_DAY);

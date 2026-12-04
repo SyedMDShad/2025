@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
         }
         if (BuildConfig.APP.equals("cleaner") && Build.VERSION.SDK_INT < 30)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 3);
+        if (BuildConfig.APP.equals("learn")) tts = new TextToSpeech(this, st -> { });
         web.loadUrl("file:///android_asset/" + BuildConfig.APP + "/index.html");
     }
 
@@ -112,6 +113,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setAlarms(String json) { Alarms.replace(getApplicationContext(), json); }
 
         @JavascriptInterface public void speak(String text) { if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "r"); }
+
+        @JavascriptInterface public void speakLang(String text, String lang) {
+            if (tts == null) return;
+            tts.setLanguage(Locale.forLanguageTag(lang));
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "l");
+        }
 
         @JavascriptInterface public void download(String url, String token, String name) {
             try {

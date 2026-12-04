@@ -14,3 +14,8 @@ PC servers need only Python 3. Start with `start-windows.bat` or `start-mac-linu
 Do not expose these ports to the internet; use Tailscale for access from outside.
 
 Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
+
+## Added later
+- apps/learn, apps/hisab, apps/family (learn.apk, hisab.apk, family.apk)
+- Madrasa: exam results and marksheet
+- pc/reel/reel.py: 9:16 reel from your clips with captions (needs FFmpeg)

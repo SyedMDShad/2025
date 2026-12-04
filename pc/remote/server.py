@@ -13,9 +13,9 @@ SHARE.mkdir(parents=True, exist_ok=True)
 MAX_UPLOAD = 2 * 1024**3
 
 POWER = {
-    "Windows": {"lock": ["rundll32.exe", "user32.dll,LockWorkStation"], "sleep": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],
+    "Windows": {"lock": ["rundll32.exe", "user32.dll,LockWorkStation"], "sleep": [sys.executable, "-c", "import ctypes; ctypes.windll.powrprof.SetSuspendState(0, 0, 0)"],
                 "restart": ["shutdown", "/r", "/t", "5"], "shutdown": ["shutdown", "/s", "/t", "5"]},
-    "Darwin": {"lock": ["pmset", "displaysleepnow"], "sleep": ["pmset", "sleepnow"],
+    "Darwin": {"lock": ["osascript", "-e", 'tell application "System Events" to keystroke "q" using {control down, command down}'], "sleep": ["pmset", "sleepnow"],
                "restart": ["osascript", "-e", 'tell application "System Events" to restart'],
                "shutdown": ["osascript", "-e", 'tell application "System Events" to shut down']},
     "Linux": {"lock": ["loginctl", "lock-session"], "sleep": ["systemctl", "suspend"], "restart": ["systemctl", "reboot"], "shutdown": ["systemctl", "poweroff"]},
@@ -76,19 +76,28 @@ class Handler(Base):
                 raise PermissionError
             if target.exists():  # never overwrite
                 target = target.with_name(f"{target.stem}-{int(time.time())}{target.suffix}")
-            with target.open("xb") as out:
+            part = target.with_name(target.name + f".{time.time_ns()}.part")
+            with part.open("xb") as out:
                 while n > 0:
                     chunk = self.rfile.read(min(n, 1 << 20))
                     if not chunk:
                         break
                     out.write(chunk)
                     n -= len(chunk)
+            if n:  # connection dropped: keep nothing
+                part.unlink()
+                return self.send(400, {"error": "incomplete upload"})
+            part.rename(target)
             return self.send(200, {"ok": True})
         if path == "/api/power":
             action = json.loads(self.body(1000)).get("action")
             cmd = POWER.get(platform.system(), {}).get(action)
             if not CFG["allow_power"] or not cmd:
                 raise PermissionError
+            if action == "lock" and platform.system() == "Darwin":
+                if subprocess.run(cmd, timeout=15).returncode:
+                    raise RuntimeError("Mac lock needs Accessibility permission for the terminal")
+                return self.send(200, {"ok": True})
             self.send(200, {"ok": True})
             subprocess.Popen(cmd)
             return
