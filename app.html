@@ -39,13 +39,33 @@
   .buttons{display:flex;gap:8px;margin-top:16px}
   button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;background:var(--sep);color:var(--text)}
   button.primary{background:var(--accent);color:#fff} button.danger{color:var(--down)}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .top button{flex:none;padding:6px 12px;font-size:12px}
+  .row{cursor:pointer}
+  .pnlLine{font-size:13px;margin-top:3px}
+  #detail{position:fixed;inset:0;z-index:2;overflow-y:auto;background:var(--bg);padding:12px 12px 24px;display:none}
+  #detail.on{display:block}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .head button{flex:none;padding:8px 14px;font-size:18px}
+  .big{font-size:30px;font-weight:700}
+  .card{padding:14px;margin-bottom:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .three b{display:block;margin-top:2px;font-size:14px}
+  #intervals{display:flex;gap:2px;margin-bottom:8px}
+  #intervals button{padding:7px 0;font-size:12px;background:none;color:var(--dim);border-radius:9px}
+  #intervals button.on{background:var(--sep);color:var(--text)}
+  #chart{height:360px;position:relative}
+  #chartMsg{font-size:12px;color:var(--down)}
+  .ma{font-size:11px;margin-bottom:4px}
+  #sheet{z-index:3}
 </style>
 </head>
 <body>
 <header class="glass">
-  <div class="dim">Total value</div>
-  <div class="total"><span id="total">--</span> <small>USDT</small></div>
-  <div id="pnl">Loading...</div>
+  <div class="top"><span class="dim">Est. total value</span><button id="eye">Hide</button></div>
+  <div class="total"><span id="total">--</span> <small>USD</small></div>
+  <div id="today" class="dim">Loading...</div>
+  <div id="pnl" class="pnlLine dim"></div>
   <div class="stats">
     <div class="stat"><span class="dim">Invested</span><b id="invested">--</b></div>
     <div class="stat"><span class="dim">Cash</span><b id="cash">--</b></div>
@@ -54,10 +74,43 @@
   <div class="bar" id="bar"></div>
 </header>
 <div id="status"></div>
-<h2>Assets</h2><div id="assetList" class="glass"></div>
-<h2>Market</h2><div id="marketList" class="glass"></div>
-<h2>Limit orders</h2><div id="orderList" class="glass"></div>
-<footer>Estimates only. Tap an asset to edit.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
+<h2>Balance</h2><div id="assetList" class="glass"></div>
+<h2>Market <span class="dim">24h</span></h2><div id="marketList" class="glass"></div>
+<div id="orderBox"><h2>Limit orders</h2><div id="orderList" class="glass"></div></div>
+<footer>Estimates only. Tap a coin for its chart.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
+<div id="detail">
+  <div class="head"><button id="back" aria-label="Back">&#8592;</button><div class="icon" id="dIcon"></div><div class="name" id="dName"></div></div>
+  <div class="card glass">
+    <div class="big" id="dPrice">--</div>
+    <div id="dChange" class="dim"></div>
+    <div class="three" style="margin-top:12px">
+      <div><span class="dim">24h high</span><b id="dHigh">--</b></div>
+      <div><span class="dim">24h low</span><b id="dLow">--</b></div>
+      <div><span class="dim">24h volume</span><b id="dVol">--</b></div>
+    </div>
+  </div>
+  <div class="card glass three">
+    <div><span class="dim">Yesterday close</span><b id="dYesterday">--</b></div>
+    <div><span class="dim">Today now</span><b id="dNow">--</b></div>
+    <div><span class="dim">Difference</span><b id="dDiff">--</b></div>
+  </div>
+  <div class="card glass">
+    <div id="intervals"></div>
+    <div class="ma"><span style="color:#e2a400">MA7</span> &nbsp;<span style="color:#e0409a">MA25</span> &nbsp;<span style="color:#8b6cf0">MA99</span></div>
+    <div id="chartMsg"></div>
+    <div id="chart"></div>
+  </div>
+  <div class="card glass" id="dHoldingCard">
+    <div class="three">
+      <div><span class="dim">Quantity</span><b id="dQty">--</b></div>
+      <div><span class="dim">Avg buy</span><b id="dAvg">--</b></div>
+      <div><span class="dim">Value</span><b id="dValue">--</b></div>
+    </div>
+    <div class="pnlLine" id="dPnl"></div>
+    <div class="buttons"><button id="dEdit">Edit holding</button></div>
+  </div>
+  <footer>Times are your phone's local time. A new day starts at 06:00 Bangladesh time.<br>Charts: TradingView Lightweight Charts&trade; &copy; TradingView, Inc. (tradingview.com)</footer>
+</div>
 <div id="sheet">
   <form id="form" class="glass">
     <div class="name" id="sheetTitle"></div>
@@ -71,11 +124,16 @@
   </form>
 </div>
 <script src="portfolio-data.js"></script>
+<script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#26a17b'};
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','USDT'];
 const iconUrls = {};
+const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS'};
+const INTERVALS = ['1m','3m','5m','15m','30m','1h','4h','1d'];
+const prevClose = {};
+let prevAt = 0;
 const PORTFOLIO_KEY = 'myPortfolioV2', ORDER_KEY = 'myOrdersV1';
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const $ = id => document.getElementById(id);
@@ -155,16 +213,22 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function iconUrl(coin) {
   return LOCAL_ICONS.includes(coin) ? `icons/${coin.toLowerCase()}.svg` : iconUrls[coin];
 }
+function setIcon(box, coin) {
+  box.textContent = '';
+  const url = iconUrl(coin);
+  if (!url) { box.textContent = coin.slice(0, 4); return; }
+  const img = el('img'); img.alt = coin; img.src = url; img.onerror = () => box.textContent = coin.slice(0, 4); box.append(img);
+}
 function row(coin, title, sub, right, rightSub, rightClass) {
   const r = el('div', 'row'), icon = el('div', 'icon'), mid = el('div', 'mid'), end = el('div', 'right');
-  const url = iconUrl(coin);
-  if (url) { const img = el('img'); img.alt = coin; img.src = url; img.onerror = () => icon.textContent = coin.slice(0, 4); icon.append(img); }
-  else icon.textContent = coin.slice(0, 4);
+  setIcon(icon, coin);
   mid.append(el('div', 'name', title), sub);
   end.append(el('div', 'name', right), el('div', rightClass || 'dim', rightSub));
   r.append(icon, mid, end);
   return r;
 }
+let hidden = read('hideAmounts') === true;
+const money = s => hidden ? '****' : s;
 const text = t => el('div', 'line', t);
 function change(coin) { // live price with 24h change
   const line = text(fmt(price(coin)) + '  '), pct = prices[coin] ? prices[coin].pct : NaN;
@@ -184,38 +248,173 @@ function render() {
   rows.sort((a, b) => (b.value || 0) - (a.value || 0));
   const complete = rows.every(r => !isNaN(r.value));
   const value = rows.reduce((s, r) => s + r.value, 0), spent = rows.reduce((s, r) => s + r.spent, 0), diff = value - spent;
-  $('total').textContent = complete ? value.toFixed(2) : '--';
-  $('pnl').textContent = complete && spent ? `${sign(diff)} USDT (${sign(diff / spent * 100)}%)` : 'Waiting for prices...';
-  $('pnl').className = complete ? tone(diff) : 'dim';
-  $('invested').textContent = spent.toFixed(2);
-  $('cash').textContent = (rows.find(r => r.coin === 'USDT')?.qty || 0).toFixed(2);
+  $('eye').textContent = hidden ? 'Show' : 'Hide';
+  $('total').textContent = money(complete ? value.toFixed(2) : '--');
+
+  const dayKnown = complete && rows.every(r => r.coin === 'USDT' || prevClose[r.coin] > 0);
+  const before = rows.reduce((s, r) => s + r.qty * (r.coin === 'USDT' ? 1 : prevClose[r.coin]), 0), day = value - before;
+  $('today').textContent = dayKnown && before ? `Today's PNL ${money(sign(day))} (${sign(day / before * 100)}%)` : "Today's PNL --";
+  $('today').className = dayKnown ? tone(day) : 'dim';
+  $('pnl').textContent = complete && spent ? `Total PNL ${money(sign(diff))} (${sign(diff / spent * 100)}%)` : 'Waiting for prices...';
+  $('pnl').className = 'pnlLine ' + (complete ? tone(diff) : 'dim');
+  $('invested').textContent = money(spent.toFixed(2));
+  $('cash').textContent = money((rows.find(r => r.coin === 'USDT')?.qty || 0).toFixed(2));
 
   $('bar').textContent = ''; $('assetList').textContent = '';
   rows.forEach(r => {
     if (complete) { const part = el('div'); part.style.width = r.value / value * 100 + '%'; part.style.background = COLORS[r.coin] || '#b7bdc6'; $('bar').append(part); }
-    const d = r.value - r.spent;
+    const d = r.value - r.spent, cash = r.coin === 'USDT';
     const info = el('div');
-    if (r.coin === 'USDT') info.append(text('Cash'));
-    else info.append(change(r.coin), text(`${Number(r.qty.toFixed(8))} @ ${fmt(r.cost)}`));
-    const item = row(r.coin, r.coin, info, isNaN(r.value) ? '--' : r.value.toFixed(2),
-      r.coin === 'USDT' ? ' ' : isNaN(d) ? '--' : `${sign(d)} (${sign(d / r.spent * 100)}%)`, r.coin === 'USDT' ? 'dim' : tone(d));
-    item.onclick = () => edit(r.coin);
+    info.append(text(NAMES[r.coin] || r.coin));
+    if (!cash) info.append(change(r.coin), text(`Avg ${fmt(r.cost)}`));
+    const item = row(r.coin, r.coin, info, money(String(Number(r.qty.toFixed(8)))), money(isNaN(r.value) ? '--' : '$' + r.value.toFixed(2)), 'dim');
+    if (!cash) item.querySelector('.right').append(el('div', tone(d), isNaN(d) ? '--' : `${money(sign(d))} (${sign(d / r.spent * 100)}%)`));
+    item.onclick = () => cash ? edit(r.coin) : openDetail(r.coin);
     $('assetList').append(item);
   });
 
   $('marketList').textContent = '';
   MARKETS.filter(c => !rows.some(r => r.coin === c)).forEach(c => {
     const pct = prices[c] ? prices[c].pct : NaN;
-    $('marketList').append(row(c, c, text('USDT'), fmt(price(c)), isNaN(pct) ? '--' : sign(pct) + '%', tone(pct)));
+    const item = row(c, c, text(NAMES[c] || c), fmt(price(c)), isNaN(pct) ? '--' : sign(pct) + '%', tone(pct));
+    item.onclick = () => openDetail(c);
+    $('marketList').append(item);
   });
 
+  $('orderBox').hidden = !OPEN_ORDERS.length;
   $('orderList').textContent = '';
   OPEN_ORDERS.forEach(o => {
     const s = orderState[o.id] || {};
     $('orderList').append(row(o.coin, `Buy ${o.coin} @ ${o.price}`, text(`${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`),
       s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
+  renderDetail();
 }
+
+// Yesterday's closing price (previous daily candle), refreshed every few minutes
+async function loadPrevClose() {
+  const today = Math.floor(Date.now() / 86400000);
+  if (Date.now() - prevAt < 300000 && Math.floor(prevAt / 86400000) === today) return;
+  const coins = [...new Set([...MARKETS, ...holdings().map(r => r.coin)])].filter(c => c !== 'USDT');
+  const done = await Promise.all(coins.map(async c => {
+    try { const k = await binance(`/api/v3/klines?symbol=${c}USDT&interval=1d&limit=2`); prevClose[c] = k.length > 1 ? +k[0][4] : NaN; return true; }
+    catch (e) { delete prevClose[c]; return false; }
+  }));
+  if (done.every(Boolean)) prevAt = Date.now();
+}
+
+// ---- Coin chart screen ----
+let current = null, interval = read('chartInterval') || '15m', chart = null, series = null, candles = [], request = 0, loadedKey = '';
+const compact = n => isNaN(n) ? '--' : Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
+const point = k => ({ time: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] });
+const average = (list, i, n) => list.slice(i - n + 1, i + 1).reduce((s, c) => s + c.close, 0) / n;
+const volumeBar = c => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(14,203,129,.45)' : 'rgba(246,70,93,.45)' });
+
+function openDetail(coin) {
+  current = coin;
+  history.pushState({ coin }, '');
+  $('detail').classList.add('on'); $('detail').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  setIcon($('dIcon'), coin);
+  $('dName').textContent = `${coin} / USDT`;
+  renderDetail();
+  loadChart();
+}
+function closeDetail() {
+  current = null; request++;
+  $('detail').classList.remove('on'); $('sheet').classList.remove('on');
+  document.body.style.overflow = '';
+  if (chart) { chart.remove(); chart = series = null; }
+}
+function renderDetail() {
+  if (!current) return;
+  const p = prices[current] || {}, now = price(current), y = prevClose[current], d = now - y;
+  $('dPrice').textContent = fmt(now);
+  $('dChange').textContent = isNaN(p.pct) || p.pct === undefined ? '' : `${sign(p.pct)}% in 24h`;
+  $('dChange').className = p.pct === undefined ? 'dim' : tone(p.pct);
+  $('dHigh').textContent = fmt(p.high ?? NaN); $('dLow').textContent = fmt(p.low ?? NaN); $('dVol').textContent = compact(p.volume ?? NaN);
+  $('dYesterday').textContent = fmt(y ?? NaN); $('dNow').textContent = fmt(now);
+  $('dDiff').textContent = isNaN(d) ? '--' : `${sign(d / y * 100)}%`;
+  $('dDiff').className = tone(d);
+  const h = holdings().find(r => r.coin === current);
+  $('dHoldingCard').hidden = !h;
+  if (!h) return;
+  const value = h.qty * now, gain = value - h.qty * h.cost;
+  $('dQty').textContent = money(String(Number(h.qty.toFixed(8)))); $('dAvg').textContent = fmt(h.cost);
+  $('dValue').textContent = money(isNaN(value) ? '--' : '$' + value.toFixed(2));
+  $('dPnl').textContent = isNaN(gain) ? '' : `PNL ${money(sign(gain))} (${sign(gain / (h.qty * h.cost) * 100)}%)`;
+  $('dPnl').className = 'pnlLine ' + tone(gain);
+}
+function buildChart() {
+  if (chart) chart.remove();
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  chart = LightweightCharts.createChart($('chart'), {
+    autoSize: true,
+    layout: { background: { color: 'transparent' }, textColor: css('--dim'), attributionLogo: false },
+    grid: { vertLines: { color: css('--sep') }, horzLines: { color: css('--sep') } },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false, timeVisible: interval !== '1d', secondsVisible: false },
+    handleScroll: { vertTouchDrag: false }
+  });
+  const last = candles[candles.length - 1].close;
+  const precision = last >= 10 ? 2 : last >= 1 ? 4 : last >= 0.01 ? 5 : 8;
+  const priceFormat = { type: 'price', precision, minMove: 1 / 10 ** precision };
+  const main = chart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderVisible: false, priceFormat });
+  main.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.25 } });
+  main.setData(candles);
+  const volume = chart.addHistogramSeries({ priceScaleId: '', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+  volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+  volume.setData(candles.map(volumeBar));
+  const lines = [[7, '#e2a400'], [25, '#e0409a'], [99, '#8b6cf0']].map(([n, color]) => {
+    const line = chart.addLineSeries({ color, lineWidth: 1, priceFormat, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+    line.setData(candles.map((c, i) => i < n - 1 ? null : { time: c.time, value: average(candles, i, n) }).filter(Boolean));
+    return { n, line };
+  });
+  series = { main, volume, lines };
+  chart.timeScale().setVisibleLogicalRange({ from: candles.length - 60, to: candles.length + 2 });
+}
+async function loadChart() {
+  const id = ++request, coin = current;
+  document.querySelectorAll('#intervals button').forEach(b => b.classList.toggle('on', b.textContent === interval));
+  $('chartMsg').textContent = '';
+  if (chart) { chart.remove(); chart = series = null; }
+  loadedKey = '';
+  try {
+    const list = await binance(`/api/v3/klines?symbol=${coin}USDT&interval=${interval}&limit=500`);
+    if (id !== request) return;
+    candles = list.map(point);
+    buildChart();
+    loadedKey = coin + interval;
+  } catch (e) {
+    if (id === request) $('chartMsg').textContent = 'Chart not available. Check internet.';
+  }
+}
+async function updateChart() {
+  if (!current) return;
+  if (loadedKey !== current + interval) { if ($('chartMsg').textContent) loadChart(); return; }
+  const id = request;
+  try {
+    const list = await binance(`/api/v3/klines?symbol=${current}USDT&interval=${interval}&limit=2`);
+    if (id !== request || !series) return;
+    list.map(point).forEach(c => {
+      const end = candles[candles.length - 1];
+      if (c.time < end.time) return;
+      if (c.time === end.time) candles[candles.length - 1] = c; else candles.push(c);
+      series.main.update(c); series.volume.update(volumeBar(c));
+      series.lines.forEach(({ n, line }) => { if (candles.length >= n) line.update({ time: c.time, value: average(candles, candles.length - 1, n) }); });
+    });
+  } catch (e) { console.warn(e); }
+}
+INTERVALS.forEach(i => {
+  const b = el('button', '', i);
+  b.onclick = () => { interval = i; write('chartInterval', i); loadChart(); };
+  $('intervals').append(b);
+});
+$('back').onclick = () => history.back();
+addEventListener('popstate', closeDetail);
+$('dEdit').onclick = () => edit(current);
+$('eye').onclick = () => { hidden = !hidden; write('hideAmounts', hidden); render(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (series) buildChart(); });
 
 // Has the price reached the limit at any time since the order was placed?
 async function fillTime(o) {
@@ -245,12 +444,12 @@ async function loadPrices() {
   const coins = [...new Set([...MARKETS, ...holdings().map(r => r.coin)])].filter(c => c !== 'USDT');
   try {
     const list = await binance('/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(coins.map(c => c + 'USDT'))));
-    list.forEach(t => prices[t.symbol.slice(0, -4)] = { last: +t.lastPrice, pct: +t.priceChangePercent });
+    list.forEach(t => prices[t.symbol.slice(0, -4)] = { last: +t.lastPrice, pct: +t.priceChangePercent, high: +t.highPrice, low: +t.lowPrice, volume: +t.quoteVolume });
     return true;
   } catch (e) {
     // backup source
     const done = await Promise.all(coins.map(async c => {
-      try { const t = (await getJson(`https://www.okx.com/api/v5/market/ticker?instId=${c}-USDT`)).data[0]; prices[c] = { last: +t.last, pct: (t.last - t.open24h) / t.open24h * 100 }; return true; }
+      try { const t = (await getJson(`https://www.okx.com/api/v5/market/ticker?instId=${c}-USDT`)).data[0]; prices[c] = { last: +t.last, pct: (t.last - t.open24h) / t.open24h * 100, high: +t.high24h, low: +t.low24h, volume: +t.volCcy24h }; return true; }
       catch (err) { return false; }
     }));
     return done.every(Boolean);
@@ -262,7 +461,9 @@ async function refresh() {
   busy = true;
   try {
     const ok = await loadPrices();
+    await loadPrevClose();
     await checkOrders();
+    await updateChart();
     $('status').textContent = ok ? '' : 'Cannot get live prices. Check internet.';
     if (ok) $('time').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
     render();
