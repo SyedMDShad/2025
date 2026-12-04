@@ -43,3 +43,11 @@ article li{margin:5px 0}
 .dial .n{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-weight:700;color:#dc2626}.needle{position:absolute;inset:0;display:flex;justify-content:center;font-size:34px;padding-top:18px}
 body.kmode .ar{font-size:calc(var(--arfs) * 1.35);line-height:2.3}body.kmode .mn,body.kmode .u{display:none}
 .harf .ari{line-height:1.9}.big2{line-height:1.8}
+.seerahb{display:block;text-align:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7c5a10,#b8860b 55%,#065f46);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 18px rgba(184,134,11,.35)}
+.seerahb .ari{font-size:2em;color:#fff8dc}.seerahb b{display:block;font-size:20px}.seerahb small{color:#fef3c7}.seerahb.static .ari{font-size:1.8em}
+article.seerah h3{color:var(--gold);border-left-color:var(--gold)}article.seerah .note{background:#fdf6e3;color:#5b4410}html[data-theme=dark] article.seerah .note{background:#2e2610;color:#fde68a}
+@media(prefers-color-scheme:dark){html[data-theme=auto] article.seerah .note{background:#2e2610;color:#fde68a}}
+.asma button .ari{font-size:1.6em}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:9;padding-bottom:env(safe-area-inset-bottom)}
+#tabs a{flex:1;text-align:center;text-decoration:none;color:var(--mut);font-size:20px;padding:6px 0}#tabs a span{display:block;font-size:11px}#tabs a.on{color:var(--pri)}
+body{padding-bottom:64px}

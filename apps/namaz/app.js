@@ -63,23 +63,30 @@ const BAYAN_ALL=[...BAYAN,...TOPICS.map(T=>({id:'bt-'+T.id,t:'বয়ান: '
  {note:'এই বিষয়ের আরবি খুতবা: ‘খুতবা’ বিভাগে ‘বড় খুতবা: '+T.t+'’।'}]}))];
 
 const CATS=[
- {id:'namaz',t:'নামাজ শিক্ষা',ic:'🕌',d:'ওযু থেকে সালাম, সব নামাজ',list:NAMAZ},
- {id:'quran',t:'আল-কুরআন',ic:'📖',d:'১১৪ সূরা, আরবি ও বাংলা',go:'quran'},
- {id:'nsura',t:'নামাজের সূরা',ic:'🌙',d:'ছোট সূরা উচ্চারণসহ',go:'nsura'},
- {id:'dua',t:'দোয়া ও মুনাজাত',ic:'🤲',d:'মাসনূন ও লম্বা মুনাজাত',list:DUA},
- {id:'jumma',t:'জুমা',ic:'🕋',d:'জুমা পড়ানোর ধাপ',list:JUMMA},
- {id:'khutba',t:'খুতবা',ic:'🎙️',d:'ছোট, বড়, ঈদ, নিকাহ',list:KHUTBA},
- {id:'imam',t:'ইমামতি',ic:'🧕',d:'জামাত, জানাযা, বিয়ে',list:IMAMATI},
- {id:'bayan',t:'বয়ান ও আলোচনা',ic:'🗣️',d:'বাংলায় শুরু থেকে শেষ',list:BAYAN_ALL},
- {id:'tajweed',t:'কুরআন শিক্ষা',ic:'🔤',d:'হরফ, মাখরাজ, তাজবীদ',list:TAJWEED},
- {id:'masail',t:'মাসআলা-মাসায়েল',ic:'❓',d:MASAIL.length+'+ প্রশ্নোত্তর',go:'masail'},
- {id:'alem',t:'আলেম-ইমাম হওয়ার পথ',ic:'🎓',d:'রোডম্যাপ ও চেকলিস্ট',list:ALEM},
- {id:'times',t:'নামাজের সময়',ic:'⏰',d:'সব জেলা ও GPS',go:'times'},
- {id:'qibla',t:'কিবলা',ic:'🧭',d:'দিক নির্ণয়',go:'qibla'},
- {id:'tasbih',t:'তাসবীহ',ic:'📿',d:'ডিজিটাল কাউন্টার',go:'tasbih'},
- {id:'saved',t:'সংরক্ষিত',ic:'⭐',d:'বুকমার্ক',go:'saved'},
- {id:'settings',t:'সেটিংস',ic:'⚙️',d:'ফন্ট, থিম',go:'settings'}];
-CATS[6].ic='👳';
+ {id:'namaz',g:0,t:'নামাজ শিক্ষা',ic:'🕌',d:'ওযু থেকে সালাম, সব নামাজ',list:NAMAZ},
+ {id:'quran',g:0,t:'আল-কুরআন',ic:'📖',d:'১১৪ সূরা, আরবি ও বাংলা',go:'quran'},
+ {id:'nsura',g:0,t:'নামাজের সূরা',ic:'🌙',d:'ছোট সূরা উচ্চারণসহ',go:'nsura'},
+ {id:'dua',g:0,t:'দোয়া ও মুনাজাত',ic:'🤲',d:'মাসনূন ও লম্বা মুনাজাত',list:DUA},
+ {id:'jumma',g:0,t:'জুমা',ic:'🕋',d:'জুমা পড়ানোর ধাপ',list:JUMMA},
+ {id:'khutba',g:0,t:'খুতবা',ic:'🎙️',d:'ছোট, বড়, ঈদ, নিকাহ',list:KHUTBA},
+ {id:'imam',g:0,t:'ইমামতি',ic:'👳',d:'জামাত, জানাযা, বিয়ে',list:IMAMATI},
+ {id:'bayan',g:0,t:'বয়ান ও আলোচনা',ic:'🗣️',d:'বাংলায় শুরু থেকে শেষ',list:BAYAN_ALL},
+ {id:'tajweed',g:0,t:'কুরআন শিক্ষা',ic:'🔤',d:'হরফ, মাখরাজ, তাজবীদ',list:TAJWEED},
+ {id:'masail',g:0,t:'মাসআলা-মাসায়েল',ic:'❓',d:MASAIL.length+'+ প্রশ্নোত্তর',go:'masail'},
+ {id:'alem',g:0,t:'আলেম-ইমাম হওয়ার পথ',ic:'🎓',d:'রোডম্যাপ ও চেকলিস্ট',list:ALEM},
+ {id:'seerah',g:1,t:'সীরাতুন্নবী ﷺ',ic:'✨',d:'শেষ নবী মুহাম্মাদ ﷺ-এর পূর্ণ জীবনী',list:SEERAH},
+ {id:'nabi',g:1,t:'নবী-রাসূলদের জীবনী',ic:'🌟',d:'কুরআনে উল্লেখিত ২৫ নবী',list:NABI},
+ {id:'sahaba',g:1,t:'সাহাবিদের জীবনী',ic:'🌿',d:'খুলাফায়ে রাশেদীন থেকে মহিলা সাহাবি',list:SAHABA},
+ {id:'imams',g:1,t:'ইমাম ও মনীষী',ic:'📚',d:'চার ইমাম, মুহাদ্দিস, বাংলার আউলিয়া',list:[...IMAMS,...HISTORY]},
+ {id:'islam',g:1,t:'ইসলামী জ্ঞান',ic:'☪️',d:'ঈমান, কালিমা, ৯৯ নাম, হজ',list:ISLAM},
+ {id:'times',g:2,t:'নামাজের সময়',ic:'⏰',d:'সব জেলা ও GPS',go:'times'},
+ {id:'qibla',g:2,t:'কিবলা',ic:'🧭',d:'দিক নির্ণয়',go:'qibla'},
+ {id:'tasbih',g:2,t:'তাসবীহ',ic:'📿',d:'ডিজিটাল কাউন্টার',go:'tasbih'},
+ {id:'saved',g:2,t:'সংরক্ষিত',ic:'⭐',d:'বুকমার্ক',go:'saved'},
+ {id:'settings',g:2,t:'সেটিংস',ic:'⚙️',d:'ফন্ট, থিম',go:'settings'}];
+const GROUPS=['নামাজ, কুরআন ও ইমামতি','জীবনী ও ইসলামী জ্ঞান','সরঞ্জাম'];
+const tile=c=>`<a class="tile" href="#/${c.go||'c/'+c.id}"><span class="ic">${c.ic}</span><b>${c.t}</b><small>${c.d}</small></a>`;
+const SEERAH_BANNER=`<a class="seerahb" href="#/c/seerah"><div class="ari">مُحَمَّدٌ رَسُولُ اللهِ ﷺ</div><b>সীরাতুন্নবী ﷺ</b><small>শেষ নবী মুহাম্মাদ ﷺ-এর জন্ম থেকে ওফাত — পূর্ণাঙ্গ জীবনী, শামায়েল, আখলাক ও সুন্নত</small></a>`;
 const catOf=id=>CATS.find(c=>c.id===id);
 
 // ---------- নামাজের সময় ----------
@@ -122,20 +129,21 @@ function home(){
   let c=0,s=0;while(c+QURAN[s][4].length<=idx){c+=QURAN[s][4].length;s++}const a=idx-c+1,v=QURAN[s][4][a-1];
   M.innerHTML=`<div class="hero"><div class="mut">${esc(S.city)} · পরবর্তী নামাজ</div><div class="big">${np?PN[np.k]+' — '+hm(np.t):''}</div><div class="mut" id="cd"></div></div>
   <input id="q" class="search" placeholder="🔍 সব বিষয়ে খুঁজুন (যেমন: সাহু সিজদা, জানাযা, যাকাত)">
-  <div class="grid">${CATS.map(c=>`<a class="tile" href="#/${c.go||'c/'+c.id}"><span class="ic">${c.ic}</span><b>${c.t}</b><small>${c.d}</small></a>`).join('')}</div>
+  ${SEERAH_BANNER}${GROUPS.map((g,i)=>`<h3>${g}</h3><div class="grid">${CATS.filter(c=>c.g===i&&c.id!=='seerah').map(tile).join('')}</div>`).join('')}
   ${S.last?`<a class="card link" href="#/sura/${S.last[0]}/${S.last[1]}">📌 শেষ পড়া: সূরা ${esc(SNAME[S.last[0]-1])}, আয়াত ${bnNum(S.last[1])}</a>`:''}
   <div class="card"><b>আজকের আয়াত</b>${quranBlock(`${s+1}:${a}`)}</div>`;
   $('#q').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim())location.hash='#/search/'+encodeURIComponent(e.target.value.trim())};
   if(np){const tick=()=>{const el=$('#cd');if(!el)return clearInterval(cdT);let ms=np.t-new Date();if(ms<0)return route();const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);el.textContent='বাকি '+bnNum(h)+' ঘণ্টা '+bnNum(m)+' মিনিট'};clearInterval(window.cdT);window.cdT=setInterval(tick,3e4);tick()}
 }
-function catPage(id){const c=catOf(id);M.innerHTML=head(c.t)+`<div class="list">${c.list.map((x,i)=>`<a class="row" href="#/s/${id}/${x.id}"><span class="no">${bnNum(i+1)}</span><span>${esc(x.t)}</span></a>`).join('')}</div>`}
+function catPage(id){const c=catOf(id);M.innerHTML=head(c.t)+(id==='seerah'?`<div class="seerahb static"><div class="ari">مُحَمَّدٌ رَسُولُ اللهِ ﷺ</div><small>اللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ</small></div>`:'')+`<div class="list">${c.list.map((x,i)=>`<a class="row" href="#/s/${id}/${x.id}"><span class="no">${bnNum(i+1)}</span><span>${esc(x.t)}</span></a>`).join('')}</div>`}
 function secPage(cid,sid){
   const c=catOf(cid),list=c.list,i=list.findIndex(x=>x.id===sid),x=list[i];if(!x)return home();
   let extra='';
   if(x.harf)extra=`<div class="harf">${HARF.map(h=>`<button data-say="${h[0]}"><span class="ari">${h[0]}</span><b>${h[1]}</b><small>${esc(h[2])}</small></button>`).join('')}</div>`;
   if(x.check)extra=checklist();
+  if(x.asma)extra=`<div class="harf asma">${ASMA.map((a,i)=>`<button data-say="${a[0]}"><small>${bnNum(i+1)}</small><span class="ari">${a[0]}</span><b>${a[1]}</b><small>${esc(a[2])}</small></button>`).join('')}</div>`;
   const kh=cid==='khutba'?`<button class="mini" id="km">${document.body.classList.contains('kmode')?'খুতবা মোড বন্ধ':'🎙️ খুতবা মোড'}</button>`:'';
-  M.innerHTML=head(x.t,'#/c/'+cid)+`<div class="row2">${markBtn(cid+'/'+sid)} ${kh}</div><article>${extra}${blocks(x.b)}</article>
+  M.innerHTML=head(x.t,'#/c/'+cid)+`<div class="row2">${markBtn(cid+'/'+sid)} ${kh}</div><article class="${cid==='seerah'?'seerah':''}">${x.asma?blocks(x.b)+extra:extra+blocks(x.b)}</article>
   <div class="pn">${i>0?`<a href="#/s/${cid}/${list[i-1].id}">← ${esc(list[i-1].t)}</a>`:'<span></span>'}${i<list.length-1?`<a href="#/s/${cid}/${list[i+1].id}">${esc(list[i+1].t)} →</a>`:''}</div>`;
   if(kh)$('#km').onclick=()=>{document.body.classList.toggle('kmode');secPage(cid,sid)};
   scrollTo(0,0);
@@ -145,6 +153,7 @@ function checklist(){
   return `<div class="card"><b>অগ্রগতি: ${bnNum(done)}/${bnNum(IMAM_CHECK.length)}</b><div class="bar"><i style="width:${done*100/IMAM_CHECK.length}%"></i></div></div>`+
   groups.map(g=>`<h3>${g}</h3>`+IMAM_CHECK.map((c,i)=>c[0]===g?`<label class="chk"><input type="checkbox" data-ck="${i}" ${S.check[i]?'checked':''}> ${esc(c[1])}</label>`:'').join('')).join('');
 }
+function jiboni(){M.innerHTML=head('জীবনী ও ইসলামী জ্ঞান')+SEERAH_BANNER+`<div class="grid">${CATS.filter(c=>c.g===1&&c.id!=='seerah').map(tile).join('')}</div>`}
 function quranList(){
   M.innerHTML=head('আল-কুরআন')+`<input id="qs" class="search" placeholder="সূরার নাম বা নম্বর লিখুন"><div class="list" id="ql"></div>`;
   const draw=f=>{$('#ql').innerHTML=QURAN.map((s,i)=>({s,i})).filter(({s,i})=>!f||String(i+1)===f||bnNum(i+1)===f||SNAME[i].includes(f)||s[1].toLowerCase().includes(f.toLowerCase())).map(({s,i})=>`<a class="row" href="#/sura/${i+1}"><span class="no">${bnNum(i+1)}</span><span class="grow">${esc(SNAME[i])}<br><small class="mut">${esc(s[2])} · ${s[3]?'মাক্কী':'মাদানী'} · ${bnNum(s[4].length)} আয়াত</small></span><span class="ari">${esc(s[0])}</span></a>`).join('')};
@@ -241,6 +250,7 @@ function route(){
   switch(p[0]){
     case 'c':return catOf(p[1])&&catOf(p[1]).list?catPage(p[1]):home();
     case 's':return secPage(p[1],p[2]);
+    case 'jiboni':return jiboni();
     case 'quran':return quranList();case 'nsura':return nsura();
     case 'sura':return suraPage(+p[1],+p[2]||1);
     case 'masail':return masail();case 'times':return times();case 'qibla':return qibla();
@@ -258,4 +268,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.last){S.last=t.dataset.last.split(',').map(Number);save();t.textContent='✓ সংরক্ষিত';}
 });
 document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.ck;if(c!==undefined){S.check[c]=e.target.checked;if(!e.target.checked)delete S.check[c];save();const x=location.hash.split('/'),y=scrollY;secPage(x[2],x[3]);scrollTo(0,y)}});
-route();scheduleNotify();
+function tabbar(){const h=location.hash||'#/';document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===h||(a.dataset.p&&h.startsWith(a.dataset.p))))}
+document.body.insertAdjacentHTML('beforeend',`<div id="tabs"><a href="#/">🏠<span>হোম</span></a><a href="#/c/seerah" data-p="#/s/seerah">✨<span>সীরাত</span></a><a href="#/quran" data-p="#/sura">📖<span>কুরআন</span></a><a href="#/jiboni">📚<span>জীবনী</span></a><a href="#/times">⏰<span>সময়</span></a></div>`);
+addEventListener('hashchange',tabbar);
+route();tabbar();scheduleNotify();
