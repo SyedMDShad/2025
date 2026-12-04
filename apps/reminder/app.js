@@ -41,7 +41,8 @@ function render(tab){
 window.add=()=>{
   const v=id=>$('#'+id).value.trim();const next=new Date(v('next')).getTime();
   if(!v('name')||!next)return alert('নাম ও তারিখ দিন');
-  const i={id:editing||uid(),type:v('type'),name:v('name'),next,day:new Date(next).getDate(),unit:v('unit'),every:Math.max(1,+v('every')||1),amount:v('amount'),note:v('note'),voice:$('#voice').checked};
+  const old=db.items.find(x=>x.id===editing);const same=old&&local(old.next)===v('next');
+  const i={id:editing||uid(),type:v('type'),name:v('name'),next,day:same&&old.day?old.day:new Date(next).getDate(),unit:v('unit'),every:Math.max(1,+v('every')||1),amount:v('amount'),note:v('note'),voice:$('#voice').checked};
   db.items=db.items.filter(x=>x.id!==i.id).concat(i);editing=null;save();show('list');
 };
 window.done=id=>{const i=db.items.find(x=>x.id===id);db.log.push({date:today(),name:TYPES[i.type]+': '+i.name,amount:i.amount});
@@ -49,6 +50,6 @@ window.done=id=>{const i=db.items.find(x=>x.id===id);db.log.push({date:today(),n
 window.edit=id=>{editing=id;show('add')};
 window.del=id=>{if(confirm('মুছে ফেলবেন?')){db.items=db.items.filter(x=>x.id!==id);save();show()}};
 window.speak=speak;
-const show=tabs([['list','তালিকা'],['add','নতুন'],['log','ইতিহাস'],['set','ব্যাকআপ']],render);
+const show=tabs([['list','তালিকা'],['add','নতুন'],['log','ইতিহাস'],['set','ব্যাকআপ']],k=>{if(k!=='add')editing=null;render(k)});
 sync();
 if(!Native){const rung={};setInterval(()=>db.items.forEach(i=>{if(i.next<=Date.now()&&Date.now()-i.next<6e4&&!rung[i.id+i.next]){rung[i.id+i.next]=1;if(i.voice)speak(speakText(i));alert(TYPES[i.type]+': '+i.name)}}),20000)}
