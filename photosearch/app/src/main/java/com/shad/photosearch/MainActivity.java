@@ -389,7 +389,8 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             title.setText(open == null ? "Library" : open.title);
             int videos = 0;
             for (Media m : list) if (m.video) videos++;
-            subtitle.setText(allowed() ? (list.size() - videos) + " Photos, " + videos + " Videos"
+            subtitle.setText(allowed() ? (list.size() - videos) + (list.size() - videos == 1 ? " Photo, " : " Photos, ")
+                    + videos + (videos == 1 ? " Video" : " Videos")
                     : "Tap here to allow photo access");
             subtitle.setOnClickListener(v -> {
                 if (!allowed()) askPermission();

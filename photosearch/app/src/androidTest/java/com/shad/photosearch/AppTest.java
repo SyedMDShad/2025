@@ -95,7 +95,12 @@ public class AppTest {
         }
         pdf.close();
 
-        shell("screenrecord --time-limit 3 /sdcard/Movies/clip.mp4");
+        Uri movie = add(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "e2e_clip.mp4", "video/mp4");
+        try (InputStream from = in.getContext().getAssets().open("clip.mp4");
+             OutputStream out = context.getContentResolver().openOutputStream(movie)) {
+            byte[] chunk = new byte[8192];
+            for (int n; (n = from.read(chunk)) > 0; ) out.write(chunk, 0, n);
+        }
         Db db = Db.get(context);
         db.getWritableDatabase().delete("docs", null, null);
         ui.grantRuntimePermission(context.getPackageName(), Manifest.permission.READ_MEDIA_VIDEO);
@@ -160,6 +165,12 @@ public class AppTest {
         SystemClock.sleep(2000);
         tap(v, "Play video");
         keep("5b_video");
+        boolean[] running = {false};
+        in.runOnMainSync(() -> {
+            android.widget.VideoView player = find(v.getWindow().getDecorView(), android.widget.VideoView.class);
+            running[0] = player != null && player.getCurrentPosition() > 0;
+        });
+        assertTrue("video did not play", running[0]);
         in.runOnMainSync(v::finish);
 
         Instrumentation.ActivityMonitor editor = in.addMonitor(EditorActivity.class.getName(), null, false);
