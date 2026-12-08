@@ -29,7 +29,9 @@ jobs:
           api-level: 34
           arch: x86_64
           working-directory: photosearch
-          script: gradle connectedDebugAndroidTest --no-daemon
+          script: |
+            gradle connectedDebugAndroidTest --no-daemon
+            adb pull /sdcard/Pictures/ui_shot.png ../ui_shot.png
       # The signing key lives in the Actions cache, never in the public repository.
       - uses: actions/cache@v4
         with:
@@ -51,7 +53,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "photosearch-v1.0.${{ github.run_number }}" SyedPhotoSearch.apk
+          gh release create "photosearch-v1.0.${{ github.run_number }}" SyedPhotoSearch.apk ui_shot.png
           --target "${{ github.sha }}" --latest=false
           --title "Syed Photo Search 1.0.${{ github.run_number }}"
           --notes "Offline text search for photos and documents."
