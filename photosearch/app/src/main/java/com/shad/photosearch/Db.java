@@ -120,6 +120,13 @@ public class Db extends SQLiteOpenHelper {
                 + " ORDER BY mtime DESC LIMIT 600", args.toArray(new String[0]));
     }
 
+    public String textOf(String uri) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT text, btext FROM docs WHERE uri=?", new String[]{uri})) {
+            if (!c.moveToFirst()) return "";
+            return (c.getString(0) + "\n" + c.getString(1)).trim();
+        }
+    }
+
     private List<Doc> read(String sql, String[] args) {
         List<Doc> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery(sql, args)) {

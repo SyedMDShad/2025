@@ -1,8 +1,11 @@
 package com.shad.photosearch;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.ContentValues;
@@ -17,6 +20,11 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -66,6 +74,16 @@ public class AppTest {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
 
+        int[] colours = {0xFFE57373, 0xFF64B5F6, 0xFF81C784, 0xFFFFB74D, 0xFFBA68C8, 0xFF4DB6AC, 0xFFF06292};
+        for (int i = 0; i < colours.length; i++) {
+            Bitmap s = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888);
+            s.eraseColor(colours[i]);
+            Uri u = add(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "sample" + i + ".jpg", "image/jpeg");
+            try (OutputStream out = context.getContentResolver().openOutputStream(u)) {
+                s.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            }
+        }
+
         PdfDocument pdf = new PdfDocument();
         PdfDocument.Page page = pdf.startPage(new PdfDocument.PageInfo.Builder(595, 842, 1).create());
         p.setTextSize(28);
@@ -79,7 +97,11 @@ public class AppTest {
 
         Db db = Db.get(context);
         db.getWritableDatabase().delete("docs", null, null);
+        ui.grantRuntimePermission(context.getPackageName(), Manifest.permission.READ_MEDIA_VIDEO);
+        Instrumentation.ActivityMonitor monitor = in.addMonitor(MainActivity.class.getName(), null, false);
         context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity screen = in.waitForMonitorWithTimeout(monitor, 10_000);
+        assertNotNull(screen);
 
         long end = SystemClock.elapsedRealtime() + 180_000;
         while (SystemClock.elapsedRealtime() < end
@@ -91,15 +113,87 @@ public class AppTest {
         assertEquals(1, db.search("cholesterol").size());
         assertEquals(0, db.count("en=0 OR bn=0"));
 
-        // Type into the search box and keep a picture of the result.
-        in.waitForIdleSync();
-        SystemClock.sleep(1000);
-        in.sendStringSync("paracetamol");
+        // Walk through the screens and keep a picture of each.
+        Activity main = screen;
         SystemClock.sleep(3000);
-        Bitmap shot = ui.takeScreenshot();
-        Uri saved = add(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "ui_shot.png", "image/png");
-        try (OutputStream out = context.getContentResolver().openOutputStream(saved)) {
-            shot.compress(Bitmap.CompressFormat.PNG, 100, out);
+        keep("1_library");
+        tap(main, "Albums tab");
+        keep("2_albums");
+        tap(main, "Search tab");
+        in.runOnMainSync(() -> find(main.getWindow().getDecorView(), EditText.class).setText("paracetamol"));
+        SystemClock.sleep(2000);
+        keep("3_search");
+
+        Media.viewing = Media.load(context.getContentResolver(), false);
+        int index = 0;
+        for (int i = 0; i < Media.viewing.size(); i++) {
+            if (Media.viewing.get(i).name.startsWith("e2e_photo")) index = i;
         }
+        Media target = Media.viewing.get(index);
+        Instrumentation.ActivityMonitor viewer = in.addMonitor(ViewerActivity.class.getName(), null, false);
+        context.startActivity(new Intent(context, ViewerActivity.class).putExtra("index", index)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity v = in.waitForMonitorWithTimeout(viewer, 10_000);
+        assertNotNull(v);
+        SystemClock.sleep(3000);
+        keep("4_viewer");
+        tap(v, "Info");
+        keep("5_info");
+        in.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+
+        Instrumentation.ActivityMonitor editor = in.addMonitor(EditorActivity.class.getName(), null, false);
+        context.startActivity(new Intent(context, EditorActivity.class).setData(target.uri)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity e = in.waitForMonitorWithTimeout(editor, 10_000);
+        assertNotNull(e);
+        SystemClock.sleep(3000);
+        keep("6_editor");
+        int before = Media.load(context.getContentResolver(), false).size();
+        in.runOnMainSync(() -> byText(e.getWindow().getDecorView(), "Save copy").performClick());
+        SystemClock.sleep(4000);
+        assertTrue(Media.load(context.getContentResolver(), false).size() > before);
+    }
+
+    private void tap(Activity a, String description) {
+        in.runOnMainSync(() -> byDescription(a.getWindow().getDecorView(), description).performClick());
+        SystemClock.sleep(2000);
+    }
+
+    private static View byDescription(View v, String d) {
+        if (d.contentEquals(String.valueOf(v.getContentDescription()))) return v;
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View found = byDescription(((ViewGroup) v).getChildAt(i), d);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View byText(View v, String text) {
+        if (v instanceof TextView && text.contentEquals(((TextView) v).getText())) return v;
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View found = byText(((ViewGroup) v).getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static <T> T find(View v, Class<T> type) {
+        if (type.isInstance(v)) return type.cast(v);
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                T found = find(((ViewGroup) v).getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** Screenshots go to Downloads so they stay out of the gallery being tested. */
+    private void keep(String name) throws Exception {
+        shell("screencap -p /sdcard/Download/shot_" + name + ".png");
     }
 }

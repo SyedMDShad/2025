@@ -1,4 +1,4 @@
-name: Build Syed Photo Search
+name: Build Syed Gallery
 on:
   push:
     branches: [photosearch]
@@ -31,7 +31,7 @@ jobs:
           working-directory: photosearch
           script: |
             gradle connectedDebugAndroidTest --no-daemon
-            adb pull /sdcard/Pictures/ui_shot.png ../ui_shot.png
+            mkdir -p ../shots && for f in 1_library 2_albums 3_search 4_viewer 5_info 6_editor; do adb pull /sdcard/Download/shot_$f.png ../shots/; done
       # The signing key lives in the Actions cache, never in the public repository.
       - uses: actions/cache@v4
         with:
@@ -43,17 +43,17 @@ jobs:
           mkdir -p ~/photosearch-key
           test -f ~/photosearch-key/k.jks || keytool -genkeypair -keystore ~/photosearch-key/k.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shad Apps"
           KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=${{ github.run_number }} gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../SyedPhotoSearch.apk
+          cp app/build/outputs/apk/release/app-release.apk ../SyedGallery.apk
       - name: Check the APK has no internet permission
         run: |
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          $AAPT dump permissions SyedPhotoSearch.apk
-          ! $AAPT dump permissions SyedPhotoSearch.apk | grep -q 'android.permission.INTERNET'
+          $AAPT dump permissions SyedGallery.apk
+          ! $AAPT dump permissions SyedGallery.apk | grep -q 'android.permission.INTERNET'
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "photosearch-v1.0.${{ github.run_number }}" SyedPhotoSearch.apk ui_shot.png
+          gh release create "photosearch-v1.0.${{ github.run_number }}" SyedGallery.apk shots/*.png
           --target "${{ github.sha }}" --latest=false
-          --title "Syed Photo Search 1.0.${{ github.run_number }}"
-          --notes "Offline text search for photos and documents."
+          --title "Syed Gallery 1.0.${{ github.run_number }}"
+          --notes "Gallery with offline text search."

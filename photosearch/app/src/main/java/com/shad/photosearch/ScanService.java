@@ -58,7 +58,7 @@ public class ScanService extends Service {
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ScanService.class).setAction(STOP),
                 PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, "scan").setSmallIcon(android.R.drawable.ic_menu_search)
-                .setContentTitle("Syed Photo Search").setContentText(text).setContentIntent(open)
+                .setContentTitle("Syed Gallery").setContentText(text).setContentIntent(open)
                 .setOngoing(true).setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder(null, "Pause", stop).build()).build();
     }

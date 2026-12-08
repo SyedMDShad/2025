@@ -3,280 +3,817 @@ package com.shad.photosearch;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
+import android.database.ContentObserver;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.LruCache;
-import android.util.Size;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
-import android.widget.Button;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.text.DateFormat;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
+
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
+/** Library, Albums and Search, with frosted bars over a full screen grid. */
+public class MainActivity extends Activity implements GridAdapter.Listener {
+
+    private static final int LIBRARY = 0, ALBUMS = 1, SEARCH = 2;
+    private static final int[] LEVELS = {1, 3, 5, 7};
+
+    private static class Album {
+        String title;
+        List<Media> items = new ArrayList<>();
+        boolean trash;
+
+        Album(String t) { title = t; }
+    }
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService searcher = Executors.newSingleThreadExecutor();
-    private final ExecutorService thumbs = Executors.newFixedThreadPool(3);
-    private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(32 * 1024) {
-        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount() / 1024; }
-    };
-    private List<Db.Doc> results = new ArrayList<>();
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final GridAdapter adapter = new GridAdapter(this);
+    private List<Media> all = new ArrayList<>();
+    private List<Media> trash = new ArrayList<>();
+    private int tab = LIBRARY, level = 1, generation;
+    private Album open;
+    private boolean asked, scrollToEnd = true;
+    private float pinch = 1f;
+
+    private FrameLayout root, content;
+    private RecyclerView grid;
+    private android.widget.ScrollView albumsView;
+    private Glass header, bar, actions;
+    private TextView title, subtitle, selectButton, status;
+    private ImageView back, more;
     private EditText box;
-    private TextView status, info;
-    private Button files;
-    private GridView grid;
-    private int generation;
-    private boolean asked;
-    private final Runnable run = this::search;
+    private LinearLayout tabs, recent;
+    private Insets insets = Insets.NONE;
+    private final Runnable searchRun = this::runSearch;
+
+    private final ContentObserver observer = new ContentObserver(main) {
+        @Override public void onChange(boolean self) {
+            main.removeCallbacks(reloadRun);
+            main.postDelayed(reloadRun, 600);
+        }
+    };
+    private final Runnable reloadRun = this::reload;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
-        int p = dp(12);
-        root.setPadding(p, p, p, p);
+        if (state != null) tab = state.getInt("tab");
+        level = prefs().getInt("level", 1);
+        build();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("tab", tab);
+    }
+
+    private SharedPreferences prefs() { return getSharedPreferences("ui", MODE_PRIVATE); }
+
+    private int dp(float v) { return Ui.dp(this, v); }
+
+    // ---------------------------------------------------------------- layout
+
+    private void build() {
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.bg(this));
+
+        content = new FrameLayout(this);
+        content.setBackgroundColor(Ui.bg(this));
+        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+
+        grid = new RecyclerView(this);
+        grid.setClipToPadding(false);
+        grid.setItemAnimator(null);
+        grid.setAdapter(adapter);
+        setColumns();
+        content.addView(grid);
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(RecyclerView r, int x, int y) { redrawGlass(); }
+        });
+        ScaleGestureDetector zoom = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScale(ScaleGestureDetector d) {
+                pinch *= d.getScaleFactor();
+                if (pinch > 1.35f && level > 0) changeLevel(level - 1);
+                else if (pinch < 0.75f && level < LEVELS.length - 1) changeLevel(level + 1);
+                return true;
+            }
+        });
+        grid.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override public boolean onInterceptTouchEvent(RecyclerView r, MotionEvent e) {
+                zoom.onTouchEvent(e);
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) pinch = 1f;
+                return zoom.isInProgress();
+            }
+
+            @Override public void onTouchEvent(RecyclerView r, MotionEvent e) { zoom.onTouchEvent(e); }
+        });
+
+        albumsView = new android.widget.ScrollView(this);
+        albumsView.setClipToPadding(false);
+        albumsView.setOnScrollChangeListener((v, a, b, c, d) -> redrawGlass());
+        content.addView(albumsView);
+
+        header = new Glass(this);
+        header.setBehind(content);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(dp(14), dp(6), dp(14), dp(10));
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        back = Ui.icon(this, Icon.BACK, Ui.BLUE, "Back", v -> onBackPressed());
+        top.addView(back, new LinearLayout.LayoutParams(dp(40), dp(44)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        title = Ui.text(this, "", 30, Ui.fg(this), true);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        subtitle = Ui.text(this, "", 13, Ui.grey(this), false);
+        names.addView(title);
+        names.addView(subtitle);
+        top.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        selectButton = Ui.pill(this, "Select", v -> setSelecting(!adapter.selecting));
+        top.addView(selectButton);
+        more = Ui.icon(this, Icon.MORE, Ui.BLUE, "Search options", v -> searchOptions());
+        top.addView(more, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        head.addView(top);
 
         box = new EditText(this);
-        box.setHint("Type any word, name or number");
+        box.setHint("Text, name, month, year");
         box.setSingleLine(true);
-        box.setInputType(InputType.TYPE_CLASS_TEXT);
-        box.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                main.removeCallbacks(run);
-                main.postDelayed(run, 300);
-            }
-            public void afterTextChanged(Editable e) { }
-        });
-        root.addView(box);
-
-        status = new TextView(this);
-        status.setPadding(0, dp(4), 0, dp(4));
-        root.addView(status);
-
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.addView(button("Scan", v -> startScan(null)), weight());
-        buttons.addView(button("Pause", v -> {
-            if (ScanService.running) startService(new Intent(this, ScanService.class).setAction(ScanService.STOP));
-        }), weight());
-        buttons.addView(button("Deep Bengali", v -> new AlertDialog.Builder(this)
-                .setMessage("Look for Bengali text in every photo, including ones where no text was noticed. This can take hours.")
-                .setPositiveButton("Start", (d, w) -> startScan(ScanService.DEEP))
-                .setNegativeButton("Cancel", null).show()), weight());
-        root.addView(buttons);
-
-        files = button("Allow PDF and document search", v -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
-            }
-        });
-        root.addView(files);
-
-        info = new TextView(this);
-        root.addView(info);
-
-        grid = new GridView(this);
-        grid.setNumColumns(3);
-        grid.setHorizontalSpacing(dp(4));
-        grid.setVerticalSpacing(dp(4));
-        grid.setAdapter(adapter);
-        grid.setOnItemClickListener((a, v, i, id) -> open(results.get(i)));
-        grid.setOnItemLongClickListener((a, v, i, id) -> {
-            details(results.get(i));
+        box.setTextSize(16);
+        box.setTextColor(Ui.fg(this));
+        box.setHintTextColor(Ui.grey(this));
+        box.setBackground(Ui.round(Ui.dark(this) ? 0x663A3A3C : 0xCCE5E5EA, dp(12)));
+        box.setPadding(dp(14), dp(10), dp(14), dp(10));
+        box.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        box.setOnEditorActionListener((v, a, e) -> {
+            remember(box.getText().toString());
+            hideKeyboard();
             return true;
         });
-        root.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+        box.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
 
-        TextView credit = new TextView(this);
-        credit.setText("Developed by Syed MD Shad\n+8801756684429");
-        credit.setGravity(Gravity.CENTER);
-        credit.setTextSize(11);
-        credit.setAlpha(0.6f);
-        root.addView(credit);
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                main.removeCallbacks(searchRun);
+                main.postDelayed(searchRun, 250);
+            }
+
+            public void afterTextChanged(Editable e) { }
+        });
+        head.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        status = Ui.text(this, "", 12, Ui.grey(this), false);
+        status.setPadding(dp(4), dp(6), 0, 0);
+        head.addView(status);
+        header.addView(head);
+        root.addView(header, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) main.post(this::padContent);
+        });
+
+        recent = new LinearLayout(this);
+        recent.setOrientation(LinearLayout.VERTICAL);
+        content.addView(recent, new FrameLayout.LayoutParams(-1, -2));
+
+        bar = new Glass(this);
+        bar.setBehind(content);
+        bar.setCorner(dp(32));
+        tabs = new LinearLayout(this);
+        bar.addView(tabs, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(bar);
+
+        actions = new Glass(this);
+        actions.setBehind(content);
+        actions.setCorner(dp(32));
+        LinearLayout row = new LinearLayout(this);
+        actions.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        actions.setVisibility(View.GONE);
+        root.addView(actions);
+
+        root.setOnApplyWindowInsetsListener((v, w) -> {
+            insets = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets keyboard = w.getInsets(WindowInsets.Type.ime());
+            header.setPadding(insets.left, insets.top, insets.right, 0);
+            place(bar, 32);
+            place(actions, 32);
+            bar.setTranslationY(keyboard.bottom > 0 ? dp(200) : 0);
+            padContent();
+            return w;
+        });
         setContentView(root);
+        getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        WindowInsetsController wic = getWindow().getInsetsController();
+        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if (wic != null) wic.setSystemBarsAppearance(Ui.dark(this) ? 0 : light, light);
+        buildTabs();
     }
 
-    private Button button(String text, View.OnClickListener click) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setOnClickListener(click);
-        return b;
+    private void place(Glass g, int side) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, dp(64), Gravity.BOTTOM);
+        lp.setMargins(dp(side), 0, dp(side), insets.bottom + dp(18));
+        g.setLayoutParams(lp);
     }
 
-    private LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, -2, 1); }
-
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-
-    private String photoPermission() {
-        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES
-                : Manifest.permission.READ_EXTERNAL_STORAGE;
+    private void padContent() {
+        int top = header.getHeight(), bottom = insets.bottom + dp(110);
+        grid.setPadding(0, top, 0, bottom);
+        albumsView.setPadding(0, top, 0, bottom);
+        recent.setPadding(dp(20), top + dp(8), dp(20), 0);
+        if (scrollToEnd) toEnd();
+        redrawGlass();
     }
 
-    private boolean allowed() { return checkSelfPermission(photoPermission()) == PackageManager.PERMISSION_GRANTED; }
+    private void redrawGlass() {
+        header.invalidate();
+        bar.invalidate();
+        actions.invalidate();
+    }
 
-    private void startScan(String action) {
-        if (!allowed()) {
-            requestPermissions(Build.VERSION.SDK_INT >= 33
-                    ? new String[]{photoPermission(), Manifest.permission.POST_NOTIFICATIONS}
-                    : new String[]{photoPermission()}, 1);
+    private void buildTabs() {
+        tabs.removeAllViews();
+        String[] names = {"Library", "Albums", "Search"};
+        int[] icons = {Icon.LIBRARY, Icon.ALBUMS, Icon.SEARCH};
+        for (int i = 0; i < 3; i++) {
+            int index = i, colour = i == tab ? Ui.BLUE : Ui.fg(this);
+            LinearLayout t = new LinearLayout(this);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setGravity(Gravity.CENTER);
+            if (i == tab) t.setBackground(Ui.round(Ui.dark(this) ? 0x40FFFFFF : 0x14000000, dp(28)));
+            ImageView image = new ImageView(this);
+            image.setImageDrawable(new Icon(icons[i], colour));
+            t.addView(image, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            t.addView(Ui.text(this, names[i], 11, colour, true));
+            t.setContentDescription(names[i] + " tab");
+            t.setOnClickListener(v -> showTab(index));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            tabs.addView(t, lp);
+        }
+    }
+
+    private void buildActions() {
+        LinearLayout row = (LinearLayout) actions.getChildAt(0);
+        row.removeAllViews();
+        if (open != null && open.trash) {
+            row.addView(action("Restore", Ui.BLUE, v -> request(MediaStore.createTrashRequest(
+                    getContentResolver(), uris(), false))), weight());
+            row.addView(action("Delete forever", Ui.RED, v -> request(MediaStore.createDeleteRequest(
+                    getContentResolver(), uris()))), weight());
             return;
         }
-        startForegroundService(new Intent(this, ScanService.class).setAction(action));
+        row.addView(Ui.icon(this, Icon.SHARE, Ui.BLUE, "Share selected", v -> share()), weight());
+        row.addView(Ui.icon(this, Icon.HEART, Ui.BLUE, "Favorite selected", v -> {
+            boolean add = false;
+            for (Media m : adapter.selected) add |= !m.favorite;
+            request(MediaStore.createFavoriteRequest(getContentResolver(), uris(), add));
+        }), weight());
+        row.addView(Ui.icon(this, Icon.TRASH, Ui.RED, "Delete selected",
+                v -> request(MediaStore.createTrashRequest(getContentResolver(), uris(), true))), weight());
+    }
+
+    private TextView action(String label, int colour, View.OnClickListener click) {
+        TextView t = Ui.text(this, label, 15, colour, true);
+        t.setGravity(Gravity.CENTER);
+        t.setOnClickListener(click);
+        return t;
+    }
+
+    private LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, -1, 1); }
+
+    private void setColumns() {
+        int columns = LEVELS[level];
+        if (tab == SEARCH) columns = 3;
+        GridLayoutManager lm = new GridLayoutManager(this, columns);
+        lm.setSpanSizeLookup(adapter.spans(columns));
+        grid.setLayoutManager(lm);
+    }
+
+    private void changeLevel(int next) {
+        if (tab == SEARCH) return;
+        GridLayoutManager old = (GridLayoutManager) grid.getLayoutManager();
+        int first = old.findFirstVisibleItemPosition();
+        level = next;
+        pinch = 1f;
+        scrollToEnd = false;
+        prefs().edit().putInt("level", level).apply();
+        setColumns();
+        if (first >= 0) grid.scrollToPosition(first);
+    }
+
+    private void toEnd() {
+        if (tab != SEARCH && adapter.getItemCount() > 0) grid.scrollToPosition(adapter.getItemCount() - 1);
+    }
+
+    // ---------------------------------------------------------------- screens
+
+    private void showTab(int next) {
+        if (next == tab && open == null) {
+            if (tab == LIBRARY) toEnd();
+            return;
+        }
+        tab = next;
+        open = null;
+        scrollToEnd = true;
+        hideKeyboard();
+        endSelection();
+        buildTabs();
+        setColumns();
+        render();
+    }
+
+    private void render() {
+        boolean albumList = tab == ALBUMS && open == null, search = tab == SEARCH;
+        back.setVisibility(open != null ? View.VISIBLE : View.GONE);
+        box.setVisibility(search ? View.VISIBLE : View.GONE);
+        status.setVisibility(search ? View.VISIBLE : View.GONE);
+        more.setVisibility(search ? View.VISIBLE : View.GONE);
+        selectButton.setVisibility(search || albumList ? View.GONE : View.VISIBLE);
+        albumsView.setVisibility(albumList ? View.VISIBLE : View.GONE);
+        grid.setVisibility(albumList ? View.GONE : View.VISIBLE);
+        recent.setVisibility(View.GONE);
+        if (search) {
+            title.setText("Search");
+            subtitle.setText("");
+            runSearch();
+        } else if (albumList) {
+            title.setText("Albums");
+            subtitle.setText("");
+            renderAlbums();
+        } else {
+            List<Media> list = open == null ? all : open.items;
+            title.setText(open == null ? "Library" : open.title);
+            int videos = 0;
+            for (Media m : list) if (m.video) videos++;
+            subtitle.setText(allowed() ? (list.size() - videos) + " Photos, " + videos + " Videos"
+                    : "Tap here to allow photo access");
+            subtitle.setOnClickListener(v -> {
+                if (!allowed()) askPermission();
+            });
+            adapter.set(sections(list));
+            if (scrollToEnd) toEnd();
+        }
+        main.postDelayed(this::redrawGlass, 100);
+        main.postDelayed(this::redrawGlass, 700);
+    }
+
+    private List<Object> sections(List<Media> list) {
+        SimpleDateFormat month = new SimpleDateFormat("MMMM yyyy", Locale.US);
+        List<Object> out = new ArrayList<>(list.size() + 32);
+        String last = "";
+        for (Media m : list) {
+            String s = month.format(new Date(m.taken));
+            if (!s.equals(last)) out.add(s);
+            last = s;
+            out.add(m);
+        }
+        return out;
+    }
+
+    private List<Album> albums() {
+        Album recents = new Album("Recents"), favorites = new Album("Favorites");
+        Map<Long, Album> folders = new LinkedHashMap<>();
+        recents.items = all;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Media m = all.get(i);
+            folders.computeIfAbsent(m.bucket, k -> new Album(m.album)).items.add(0, m);
+        }
+        for (Media m : all) if (m.favorite) favorites.items.add(m);
+        List<Album> out = new ArrayList<>();
+        out.add(recents);
+        out.add(favorites);
+        out.addAll(folders.values());
+        return out;
+    }
+
+    private void renderAlbums() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(10), 0, dp(10), 0);
+        page.addView(heading("My Albums"));
+        int width = (getResources().getDisplayMetrics().widthPixels - dp(20)) / 2;
+        LinearLayout row = null;
+        List<Album> list = albums();
+        for (int i = 0; i < list.size(); i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                page.addView(row);
+            }
+            Album a = list.get(i);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(6), dp(6), dp(6), dp(10));
+            ImageView cover = new ImageView(this);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setBackground(Ui.round(Ui.card(this), dp(14)));
+            cover.setClipToOutline(true);
+            if (!a.items.isEmpty()) {
+                Glide.with(this).load(a.items.get(a.items.size() - 1).uri).centerCrop().into(cover);
+            }
+            card.addView(cover, new LinearLayout.LayoutParams(width - dp(12), width - dp(12)));
+            TextView name = Ui.text(this, a.title, 15, Ui.fg(this), false);
+            name.setSingleLine(true);
+            card.addView(name);
+            card.addView(Ui.text(this, String.valueOf(a.items.size()), 13, Ui.grey(this), false));
+            card.setOnClickListener(v -> openAlbum(a));
+            row.addView(card, new LinearLayout.LayoutParams(width, -2));
+        }
+        Album videos = new Album("Videos"), shots = new Album("Screenshots"), deleted = new Album("Recently Deleted");
+        for (Media m : all) {
+            if (m.video) videos.items.add(m);
+            else if (m.folder.toLowerCase(Locale.ROOT).contains("screenshot")) shots.items.add(m);
+        }
+        deleted.items = trash;
+        deleted.trash = true;
+        page.addView(heading("Media Types"));
+        page.addView(line(videos));
+        page.addView(line(shots));
+        page.addView(heading("Utilities"));
+        page.addView(line(deleted));
+        TextView credit = Ui.text(this, "Developed by Syed MD Shad\n+8801756684429", 12, Ui.grey(this), false);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(0, dp(28), 0, 0);
+        page.addView(credit);
+        albumsView.removeAllViews();
+        albumsView.addView(page);
+    }
+
+    private TextView heading(String s) {
+        TextView t = Ui.text(this, s, 21, Ui.fg(this), true);
+        t.setPadding(dp(6), dp(18), 0, dp(6));
+        return t;
+    }
+
+    private View line(Album a) {
+        LinearLayout l = new LinearLayout(this);
+        l.setPadding(dp(14), dp(14), dp(14), dp(14));
+        l.setBackground(Ui.round(Ui.card(this), dp(14)));
+        l.addView(Ui.text(this, a.title, 16, Ui.BLUE, false), new LinearLayout.LayoutParams(0, -2, 1));
+        l.addView(Ui.text(this, a.items.size() + "  ›", 16, Ui.grey(this), false));
+        l.setOnClickListener(v -> openAlbum(a));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(6), dp(3), dp(6), dp(3));
+        l.setLayoutParams(lp);
+        return l;
+    }
+
+    private void openAlbum(Album a) {
+        open = a;
+        scrollToEnd = true;
+        setColumns();
+        render();
+        if (a.trash && !Environment.isExternalStorageManager()) {
+            new AlertDialog.Builder(this)
+                    .setMessage("To see deleted photos from other apps, allow \"All files access\".")
+                    .setPositiveButton("Allow", (d, w) -> allFiles())
+                    .setNegativeButton("Not now", null).show();
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (adapter.selecting) {
+            endSelection();
+        } else if (open != null) {
+            open = null;
+            render();
+        } else if (tab != LIBRARY) {
+            showTab(LIBRARY);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    // ---------------------------------------------------------------- selection
+
+    private void setSelecting(boolean on) {
+        adapter.selecting = on;
+        adapter.selected.clear();
+        adapter.notifyDataSetChanged();
+        selectButton.setText(on ? "Cancel" : "Select");
+        scrollToEnd = false;
+        buildActions();
+        actions.setVisibility(on ? View.VISIBLE : View.GONE);
+        bar.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private void endSelection() {
+        if (adapter.selecting) setSelecting(false);
+    }
+
+    @Override public void click(Object item) {
+        scrollToEnd = false;
+        if (item instanceof Db.Doc) {
+            Db.Doc d = (Db.Doc) item;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(d.uri), d.mime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            } catch (Exception e) {
+                Toast.makeText(this, "No app can open this file", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        Media m = (Media) item;
+        if (adapter.selecting) {
+            if (!adapter.selected.remove(m)) adapter.selected.add(m);
+            subtitle.setText(adapter.selected.size() + " selected");
+            adapter.notifyItemChanged(adapter.items.indexOf(m));
+            return;
+        }
+        if (open != null && open.trash) {
+            setSelecting(true);
+            click(m);
+            return;
+        }
+        if (tab == SEARCH) remember(box.getText().toString());
+        List<Media> list = new ArrayList<>();
+        for (Object o : adapter.items) if (o instanceof Media) list.add((Media) o);
+        Media.viewing = list;
+        startActivity(new Intent(this, ViewerActivity.class).putExtra("index", list.indexOf(m)));
+    }
+
+    @Override public void hold(Object item) {
+        if (item instanceof Media && tab != SEARCH) {
+            if (!adapter.selecting) setSelecting(true);
+            click(item);
+        }
+    }
+
+    private List<Uri> uris() {
+        List<Uri> out = new ArrayList<>();
+        for (Media m : adapter.selected) out.add(m.uri);
+        return out;
+    }
+
+    private void share() {
+        if (adapter.selected.isEmpty()) return;
+        ArrayList<Uri> list = new ArrayList<>(uris());
+        Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, list)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(i, "Share"));
+    }
+
+    private void request(PendingIntent pending) {
+        if (adapter.selected.isEmpty()) return;
+        try {
+            startIntentSenderForResult(pending.getIntentSender(), 7, null, 0, 0, 0);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not do that", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == 7 && result == RESULT_OK) {
+            endSelection();
+            reload();
+        }
+    }
+
+    // ---------------------------------------------------------------- search
+
+    private void runSearch() {
+        if (tab != SEARCH) return;
+        String q = box.getText().toString();
+        int mine = ++generation;
+        List<Media> snapshot = all;
+        worker.execute(() -> {
+            List<Object> found = new ArrayList<>();
+            if (!q.trim().isEmpty()) {
+                Map<String, Media> byUri = new HashMap<>();
+                for (Media m : snapshot) byUri.put(m.uri.toString(), m);
+                Map<String, Object> hits = new LinkedHashMap<>();
+                // Words written inside photos and documents.
+                for (Db.Doc d : Db.get(this).search(q)) {
+                    Media m = byUri.get(d.uri);
+                    if (m != null) hits.put(d.uri, m);
+                    else if (!Reader.isImage(d.mime)) hits.put(d.uri, d);
+                }
+                // File name, album, month and year, which also covers videos.
+                String[] words = Db.norm(q).split(" ");
+                SimpleDateFormat date = new SimpleDateFormat("d MMMM yyyy", Locale.US);
+                for (int i = snapshot.size() - 1; i >= 0; i--) {
+                    Media m = snapshot.get(i);
+                    String about = Db.norm(m.name + " " + m.album + " " + date.format(new Date(m.taken))
+                            + (m.video ? " video" : ""));
+                    boolean match = true;
+                    for (String w : words) match &= about.contains(w);
+                    if (match) hits.putIfAbsent(m.uri.toString(), m);
+                }
+                found.addAll(hits.values());
+            }
+            main.post(() -> {
+                if (mine != generation || tab != SEARCH) return;
+                adapter.set(found);
+                subtitle.setText(q.trim().isEmpty() ? "" : found.size() + " results");
+                showRecent(q.trim().isEmpty());
+            });
+        });
+    }
+
+    private void remember(String q) {
+        q = q.trim();
+        if (q.isEmpty()) return;
+        StringBuilder out = new StringBuilder(q);
+        int n = 1;
+        for (String old : prefs().getString("recent", "").split("\n")) {
+            if (!old.isEmpty() && !old.equalsIgnoreCase(q) && n++ < 6) out.append('\n').append(old);
+        }
+        prefs().edit().putString("recent", out.toString()).apply();
+    }
+
+    private void showRecent(boolean show) {
+        recent.setVisibility(show ? View.VISIBLE : View.GONE);
+        recent.removeAllViews();
+        if (!show) return;
+        String saved = prefs().getString("recent", "");
+        if (saved.isEmpty()) {
+            recent.addView(Ui.text(this, "Type any word written inside a photo or document.", 15, Ui.grey(this), false));
+            return;
+        }
+        recent.addView(Ui.text(this, "Recent searches", 19, Ui.fg(this), true));
+        for (String s : saved.split("\n")) {
+            TextView t = Ui.text(this, s, 17, Ui.BLUE, false);
+            t.setPadding(0, dp(10), 0, dp(10));
+            t.setOnClickListener(v -> {
+                box.setText(s);
+                box.setSelection(s.length());
+            });
+            recent.addView(t);
+        }
+    }
+
+    private void searchOptions() {
+        List<String> names = new ArrayList<>();
+        names.add(ScanService.running ? "Pause reading" : "Read new items now");
+        names.add("Deep Bengali reading (slow)");
+        if (!Environment.isExternalStorageManager()) names.add("Allow PDF and document search");
+        new AlertDialog.Builder(this).setItems(names.toArray(new String[0]), (d, i) -> {
+            if (i == 0 && ScanService.running) {
+                startService(new Intent(this, ScanService.class).setAction(ScanService.STOP));
+            } else if (i == 0) {
+                startScan(null);
+            } else if (i == 1) {
+                startScan(ScanService.DEEP);
+            } else {
+                allFiles();
+            }
+        }).show();
+    }
+
+    private void allFiles() {
+        startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:" + getPackageName())));
+    }
+
+    private void hideKeyboard() {
+        ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(box.getWindowToken(), 0);
+        box.clearFocus();
+    }
+
+    // ---------------------------------------------------------------- data
+
+    private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+
+    private boolean allowed() {
+        return Build.VERSION.SDK_INT >= 33 ? granted(Manifest.permission.READ_MEDIA_IMAGES)
+                : granted(Manifest.permission.READ_EXTERNAL_STORAGE);
+    }
+
+    private void askPermission() {
+        requestPermissions(Build.VERSION.SDK_INT >= 33
+                ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.POST_NOTIFICATIONS}
+                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
-        if (allowed()) startScan(null);
-        else Toast.makeText(this, "Photo access is needed. Choose \"Allow all\".", Toast.LENGTH_LONG).show();
+        if (allowed()) {
+            reload();
+            startScan(null);
+        }
+    }
+
+    private void startScan(String action) {
+        if (allowed()) startForegroundService(new Intent(this, ScanService.class).setAction(action));
+        else askPermission();
+    }
+
+    private void reload() {
+        if (worker.isShutdown()) return;
+        worker.execute(() -> {
+            List<Media> now = Media.load(getContentResolver(), false);
+            List<Media> gone = Media.load(getContentResolver(), true);
+            main.post(() -> {
+                boolean first = all.isEmpty();
+                all = now;
+                trash = gone;
+                if (open != null) refreshOpen();
+                if (!adapter.selecting) {
+                    int at = ((GridLayoutManager) grid.getLayoutManager()).findFirstVisibleItemPosition();
+                    if (first) scrollToEnd = true;
+                    render();
+                    if (!scrollToEnd && at >= 0) grid.scrollToPosition(at);
+                }
+            });
+        });
+    }
+
+    private void refreshOpen() {
+        if (open.trash) {
+            open.items = trash;
+            return;
+        }
+        for (Album a : albums()) {
+            if (a.title.equals(open.title)) {
+                open.items = a.items;
+                return;
+            }
+        }
+        Map<Long, Media> alive = new HashMap<>();
+        for (Media m : all) alive.put(m.id, m);
+        List<Media> kept = new ArrayList<>();
+        for (Media m : open.items) if (alive.containsKey(m.id)) kept.add(alive.get(m.id));
+        open.items = kept;
     }
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            Db db = Db.get(MainActivity.this);
-            int total = db.count("1"), ready = db.count("en<>0 AND bn<>0"), english = db.count("en<>0");
-            String line = total + " items  |  English ready " + english + "  |  Fully ready " + ready;
-            if (!ScanService.status.isEmpty()) line += "\n" + ScanService.status;
-            status.setText(line);
+            if (tab == SEARCH) {
+                Db db = Db.get(MainActivity.this);
+                String s = db.count("en<>0 AND bn<>0") + " of " + db.count("1") + " ready to search";
+                if (!ScanService.status.isEmpty()) s += "  •  " + ScanService.status;
+                status.setText(s);
+            }
             main.postDelayed(this, 1500);
         }
     };
 
     @Override protected void onResume() {
         super.onResume();
-        boolean all = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
-        files.setVisibility(all ? View.GONE : View.VISIBLE);
+        getContentResolver().registerContentObserver(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+                true, observer);
+        render();
+        reload();
         main.post(tick);
-        // New photos are picked up every time the app is opened.
-        if (allowed() || !asked) {
-            asked = true;
+        if (allowed()) {
             startScan(null);
+        } else if (!asked) {
+            asked = true;
+            askPermission();
         }
-        search();
     }
 
     @Override protected void onPause() {
         super.onPause();
+        getContentResolver().unregisterContentObserver(observer);
         main.removeCallbacks(tick);
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
-        searcher.shutdown();
-        thumbs.shutdownNow();
+        worker.shutdown();
     }
-
-    private void search() {
-        String q = box.getText().toString();
-        int mine = ++generation;
-        searcher.execute(() -> {
-            List<Db.Doc> found = Db.get(this).search(q);
-            main.post(() -> {
-                if (mine != generation) return;
-                results = found;
-                info.setText(q.trim().isEmpty() ? "" : found.size() + " found. Tap to open, hold for details.");
-                adapter.notifyDataSetChanged();
-            });
-        });
-    }
-
-    private void open(Db.Doc d) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(d.uri), d.mime)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        } catch (Exception e) {
-            Toast.makeText(this, "No app can open this file", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void details(Db.Doc d) {
-        String text = d.text == null ? "" : d.text.trim();
-        String words = Db.norm(box.getText().toString());
-        int at = words.isEmpty() ? -1 : text.indexOf(words.split(" ")[0]);
-        String snippet = at < 0 ? text.substring(0, Math.min(300, text.length()))
-                : text.substring(Math.max(0, at - 120), Math.min(text.length(), at + 180));
-        new AlertDialog.Builder(this).setTitle(d.name)
-                .setMessage(d.folder + "\n" + DateFormat.getDateInstance().format(new Date(d.mtime * 1000))
-                        + "\n\n" + snippet)
-                .setPositiveButton("Open", (x, w) -> open(d))
-                .setNeutralButton("Share", (x, w) -> startActivity(Intent.createChooser(
-                        new Intent(Intent.ACTION_SEND).setType(d.mime)
-                                .putExtra(Intent.EXTRA_STREAM, Uri.parse(d.uri))
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share")))
-                .setNegativeButton("Close", null).show();
-    }
-
-    private final BaseAdapter adapter = new BaseAdapter() {
-        public int getCount() { return results.size(); }
-        public Object getItem(int i) { return results.get(i); }
-        public long getItemId(int i) { return results.get(i).id; }
-
-        public View getView(int i, View old, ViewGroup parent) {
-            int size = Math.max(dp(80), (grid.getWidth() - dp(8)) / 3);
-            FrameLayout cell = (FrameLayout) old;
-            if (cell == null) {
-                cell = new FrameLayout(MainActivity.this);
-                ImageView image = new ImageView(MainActivity.this);
-                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                cell.addView(image, new FrameLayout.LayoutParams(-1, -1));
-                TextView label = new TextView(MainActivity.this);
-                label.setTextSize(11);
-                label.setMaxLines(3);
-                label.setTextColor(Color.WHITE);
-                label.setBackgroundColor(0x99000000);
-                cell.addView(label, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-            }
-            cell.setLayoutParams(new GridView.LayoutParams(-1, size));
-            Db.Doc d = results.get(i);
-            ImageView image = (ImageView) cell.getChildAt(0);
-            TextView label = (TextView) cell.getChildAt(1);
-            boolean photo = Reader.isImage(d.mime);
-            label.setVisibility(photo ? View.GONE : View.VISIBLE);
-            label.setText(d.name);
-            image.setTag(d.uri);
-            image.setImageBitmap(cache.get(d.uri));
-            image.setBackgroundColor(0x22888888);
-            if (photo && cache.get(d.uri) == null) {
-                thumbs.execute(() -> {
-                    try {
-                        Bitmap b = getContentResolver().loadThumbnail(Uri.parse(d.uri), new Size(360, 360), null);
-                        cache.put(d.uri, b);
-                        main.post(() -> {
-                            if (d.uri.equals(image.getTag())) image.setImageBitmap(b);
-                        });
-                    } catch (Exception ignored) {
-                    }
-                });
-            }
-            return cell;
-        }
-    };
 }
