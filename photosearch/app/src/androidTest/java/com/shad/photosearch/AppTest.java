@@ -95,6 +95,7 @@ public class AppTest {
         }
         pdf.close();
 
+        shell("screenrecord --time-limit 3 /sdcard/Movies/clip.mp4");
         Db db = Db.get(context);
         db.getWritableDatabase().delete("docs", null, null);
         ui.grantRuntimePermission(context.getPackageName(), Manifest.permission.READ_MEDIA_VIDEO);
@@ -117,8 +118,17 @@ public class AppTest {
         Activity main = screen;
         SystemClock.sleep(3000);
         keep("1_library");
+        in.runOnMainSync(() -> byText(main.getWindow().getDecorView(), "Select").performClick());
+        SystemClock.sleep(1000);
+        tap(main, "sample0.jpg");
+        tap(main, "sample1.jpg");
+        keep("1b_select");
+        in.runOnMainSync(() -> byText(main.getWindow().getDecorView(), "Cancel").performClick());
         tap(main, "Albums tab");
         keep("2_albums");
+        in.runOnMainSync(() -> ((View) byText(main.getWindow().getDecorView(), "Recents").getParent()).performClick());
+        SystemClock.sleep(2000);
+        keep("2b_album");
         tap(main, "Search tab");
         in.runOnMainSync(() -> find(main.getWindow().getDecorView(), EditText.class).setText("paracetamol"));
         SystemClock.sleep(2000);
@@ -130,6 +140,9 @@ public class AppTest {
             if (Media.viewing.get(i).name.startsWith("e2e_photo")) index = i;
         }
         Media target = Media.viewing.get(index);
+        int clip = -1;
+        for (int i = 0; i < Media.viewing.size(); i++) if (Media.viewing.get(i).video) clip = i;
+        assertTrue("no video in library", clip >= 0);
         Instrumentation.ActivityMonitor viewer = in.addMonitor(ViewerActivity.class.getName(), null, false);
         context.startActivity(new Intent(context, ViewerActivity.class).putExtra("index", index)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -140,6 +153,14 @@ public class AppTest {
         tap(v, "Info");
         keep("5_info");
         in.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        SystemClock.sleep(1000);
+        final int video = clip;
+        in.runOnMainSync(() -> find(v.getWindow().getDecorView(), androidx.viewpager2.widget.ViewPager2.class)
+                .setCurrentItem(video, false));
+        SystemClock.sleep(2000);
+        tap(v, "Play video");
+        keep("5b_video");
+        in.runOnMainSync(v::finish);
 
         Instrumentation.ActivityMonitor editor = in.addMonitor(EditorActivity.class.getName(), null, false);
         context.startActivity(new Intent(context, EditorActivity.class).setData(target.uri)
@@ -149,9 +170,19 @@ public class AppTest {
         SystemClock.sleep(3000);
         keep("6_editor");
         int before = Media.load(context.getContentResolver(), false).size();
+        for (String step : new String[]{"Filters", "Mono", "Crop", "Square", "Rotate", "Square"}) {
+            in.runOnMainSync(() -> byText(e.getWindow().getDecorView(), step).performClick());
+            SystemClock.sleep(700);
+        }
+        keep("6b_crop");
         in.runOnMainSync(() -> byText(e.getWindow().getDecorView(), "Save copy").performClick());
         SystemClock.sleep(4000);
         assertTrue(Media.load(context.getContentResolver(), false).size() > before);
+
+        shell("cmd uimode night yes");
+        SystemClock.sleep(4000);
+        keep("7_dark");
+        shell("cmd uimode night no");
     }
 
     private void tap(Activity a, String description) {

@@ -31,7 +31,7 @@ jobs:
           working-directory: photosearch
           script: |
             gradle connectedDebugAndroidTest --no-daemon
-            mkdir -p ../shots && for f in 1_library 2_albums 3_search 4_viewer 5_info 6_editor; do adb pull /sdcard/Download/shot_$f.png ../shots/; done
+            mkdir -p ../shots && for f in 1_library 1b_select 2_albums 2b_album 3_search 4_viewer 5_info 5b_video 6_editor 6b_crop 7_dark; do adb pull /sdcard/Download/shot_$f.png ../shots/; done
       # The signing key lives in the Actions cache, never in the public repository.
       - uses: actions/cache@v4
         with:

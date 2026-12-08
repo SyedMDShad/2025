@@ -55,11 +55,11 @@ public class EditorActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), dp(8), dp(12), dp(8));
-        top.addView(Ui.pill(this, "Cancel", v -> finish()));
+        top.addView(dim(Ui.pill(this, "Cancel", v -> finish())));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        top.addView(Ui.pill(this, "Revert", v -> revert()));
+        top.addView(dim(Ui.pill(this, "Revert", v -> revert())));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        top.addView(Ui.pill(this, "Save copy", v -> save()));
+        top.addView(dim(Ui.pill(this, "Save copy", v -> save())));
         root.addView(top);
 
         FrameLayout stage = new FrameLayout(this);
@@ -91,6 +91,11 @@ public class EditorActivity extends Activity {
         setContentView(root);
         show(0);
         load();
+    }
+
+    private TextView dim(TextView t) {
+        t.setBackground(Ui.round(0xFF2C2C2E, dp(20)));
+        return t;
     }
 
     private int dp(float v) { return Ui.dp(this, v); }
@@ -192,7 +197,7 @@ public class EditorActivity extends Activity {
             int index = i;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(dp(5), 0, dp(5), 0);
-            row.addView(Ui.pill(this, names[i], v -> pick.pick(index)), lp);
+            row.addView(dim(Ui.pill(this, names[i], v -> pick.pick(index))), lp);
         }
         scroll.addView(row);
         return scroll;

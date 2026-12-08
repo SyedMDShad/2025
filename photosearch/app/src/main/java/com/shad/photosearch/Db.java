@@ -40,12 +40,14 @@ public class Db extends SQLiteOpenHelper {
 
     @Override public void onUpgrade(SQLiteDatabase d, int a, int b) { }
 
-    public static String norm(String s) {
+    private static String clean(String s) {
         if (s == null) return "";
         return Normalizer.normalize(s, Normalizer.Form.NFC)
-                .replace("‌", "").replace("‍", "")
-                .toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
+                .replace("\u200c", "").replace("\u200d", "")
+                .replaceAll("\\s+", " ").trim();
     }
+
+    public static String norm(String s) { return clean(s).toLowerCase(Locale.ROOT); }
 
     public void upsert(String uri, String name, String folder, String mime, long mtime, long size) {
         SQLiteDatabase d = getWritableDatabase();
@@ -76,7 +78,7 @@ public class Db extends SQLiteOpenHelper {
 
     public void setLatin(long id, String text, boolean ok, boolean needsBengali) {
         ContentValues v = new ContentValues();
-        v.put("text", norm(text));
+        v.put("text", clean(text));
         v.put("en", ok ? 1 : 2);
         if (!needsBengali) v.put("bn", 1);
         getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(id)});
@@ -84,7 +86,7 @@ public class Db extends SQLiteOpenHelper {
 
     public void setBengali(long id, String text, boolean ok) {
         ContentValues v = new ContentValues();
-        v.put("btext", norm(text));
+        v.put("btext", clean(text));
         v.put("bn", ok ? 1 : 2);
         getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(id)});
     }
@@ -123,7 +125,9 @@ public class Db extends SQLiteOpenHelper {
     public String textOf(String uri) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT text, btext FROM docs WHERE uri=?", new String[]{uri})) {
             if (!c.moveToFirst()) return "";
-            return (c.getString(0) + "\n" + c.getString(1)).trim();
+            // The Bengali reader makes noise on English pages, so show it only when it found Bengali letters.
+            String bengali = c.getString(1).matches("(?s).*[\\u0985-\\u09b9]{2}.*") ? c.getString(1) : "";
+            return (c.getString(0) + "\n" + bengali).trim();
         }
     }
 

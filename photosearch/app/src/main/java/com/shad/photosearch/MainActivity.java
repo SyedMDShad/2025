@@ -285,7 +285,9 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             ImageView image = new ImageView(this);
             image.setImageDrawable(new Icon(icons[i], colour));
             t.addView(image, new LinearLayout.LayoutParams(dp(24), dp(24)));
-            t.addView(Ui.text(this, names[i], 11, colour, true));
+            TextView label = Ui.text(this, names[i], 11, colour, true);
+            label.setGravity(Gravity.CENTER);
+            t.addView(label);
             t.setContentDescription(names[i] + " tab");
             t.setOnClickListener(v -> showTab(index));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
@@ -418,8 +420,9 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         recents.items = all;
         for (int i = all.size() - 1; i >= 0; i--) {
             Media m = all.get(i);
-            folders.computeIfAbsent(m.bucket, k -> new Album(m.album)).items.add(0, m);
+            folders.computeIfAbsent(m.bucket, k -> new Album(m.album)).items.add(m);
         }
+        for (Album a : folders.values()) java.util.Collections.reverse(a.items);
         for (Media m : all) if (m.favorite) favorites.items.add(m);
         List<Album> out = new ArrayList<>();
         out.add(recents);
@@ -646,7 +649,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             main.post(() -> {
                 if (mine != generation || tab != SEARCH) return;
                 adapter.set(found);
-                subtitle.setText(q.trim().isEmpty() ? "" : found.size() + " results");
+                subtitle.setText(q.trim().isEmpty() ? "" : found.size() + (found.size() == 1 ? " result" : " results"));
                 showRecent(q.trim().isEmpty());
             });
         });
