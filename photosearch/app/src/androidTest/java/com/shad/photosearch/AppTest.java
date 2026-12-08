@@ -17,7 +17,6 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.MediaStore;
-import android.view.KeyEvent;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -94,10 +93,8 @@ public class AppTest {
 
         // Type into the search box and keep a picture of the result.
         in.waitForIdleSync();
-        shell("input tap 500 200");
         SystemClock.sleep(1000);
         in.sendStringSync("paracetamol");
-        in.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         SystemClock.sleep(3000);
         Bitmap shot = ui.takeScreenshot();
         Uri saved = add(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "ui_shot.png", "image/png");
