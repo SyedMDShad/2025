@@ -32,7 +32,8 @@ shot 3_after_turn_on
 adb shell input swipe 540 1900 540 500 400; sleep 1
 shot 4_running_scrolled
 adb shell input swipe 540 500 540 1900 400; sleep 1
-tap_text "Start walk test"; sleep 6
+adb shell input swipe 540 1900 540 500 400; sleep 1
+tap_text "Start walk test"; sleep 8
 shot 5_walk_test
 # small / large-font phone
 adb shell wm size 720x1440

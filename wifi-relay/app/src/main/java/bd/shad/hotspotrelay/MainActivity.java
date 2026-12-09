@@ -237,7 +237,7 @@ public class MainActivity extends Activity {
         bar.setMax(100);
         s.addView(bar, lp(4));
         graph = new SignalGraph(this, true);
-        s.addView(graph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));
+        s.addView(graph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100)));
         tvLink = tv("", 12, MUTED, false);
         s.addView(tvLink, lp(6));
 
@@ -246,7 +246,9 @@ public class MainActivity extends Activity {
         tvReal = tv("Real speed: tap Start walk test and walk room to room", 14, MUTED, false);
         s.addView(tvReal, lp(4));
         speedGraph = new SignalGraph(this, false);
-        s.addView(speedGraph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)));
+        LinearLayout.LayoutParams sg = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100));
+        sg.topMargin = dp(10);
+        s.addView(speedGraph, sg);
         LinearLayout wrow = new LinearLayout(this);
         wrow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams w1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -736,7 +738,8 @@ public class MainActivity extends Activity {
         @Override
         protected void onDraw(Canvas cv) {
             float w = getWidth(), hh = getHeight();
-            float top = 12f, bottom = hh - 4f;
+            float dn = getResources().getDisplayMetrics().density;
+            float top = 16f * dn, bottom = hh - 6f * dn;
             float max = 10f;
             if (!signalMode) {
                 for (int i = 0; i < count; i++) max = Math.max(max, data[i] * 1.2f);
@@ -762,7 +765,7 @@ public class MainActivity extends Activity {
         }
 
         private static float yOf(float v, float top, float bottom) {
-            float t = Math.max(0f, Math.min(1f, (v + 100f) / 70f));
+            float t = Math.max(0f, Math.min(1f, (v + 95f) / 60f));
             return bottom - (bottom - top) * t;
         }
     }
