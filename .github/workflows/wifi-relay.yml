@@ -55,9 +55,46 @@ jobs:
           name: hotspot-relay-apk
           path: wifi-relay/hotspot-relay.apk
 
+  ui-check:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hotspot-relay-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run app on emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ./wifi-relay/ui-check.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: shots
+
+  release:
+    needs: [build, ui-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hotspot-relay-apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: hotspot-relay-build-${{ github.run_number }}
           name: SYED Hotspot APK ${{ github.run_number }}
-          files: wifi-relay/hotspot-relay.apk
+          files: hotspot-relay.apk

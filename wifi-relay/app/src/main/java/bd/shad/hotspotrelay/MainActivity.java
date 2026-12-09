@@ -69,7 +69,16 @@ public class MainActivity extends Activity {
     private TextView tvPassFixed, tvStatus, tvDbm, tvVerdict, tvLink;
     private Button btnPower, btnUpdate;
     private ProgressBar bar;
-    private SignalGraph graph;
+    private SignalGraph graph, speedGraph;
+    private TextView tvSpeedNow, tvReal, tvTable;
+    private final long[] linkN = new long[5];
+    private final double[] linkSum = new double[5];
+    private Button btnWalk;
+    private volatile boolean walking = false;
+    private volatile int curRssi = -127;
+    private final long[] bucketN = new long[5];
+    private final double[] bucketSum = new double[5];
+    private static final String[] BUCKET = {"Better than -50", "-50 to -60", "-60 to -70", "-70 to -80", "Below -80"};
 
     private String updateUrl = null;
     private int updateBuild = 0;
@@ -127,7 +136,11 @@ public class MainActivity extends Activity {
         b.setText(text);
         b.setAllCaps(false);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(15);
+        b.setTextSize(14);
+        b.setSingleLine(false);
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setPadding(dp(10), dp(8), dp(10), dp(8));
         paint(b, color);
         b.setOnClickListener(l);
         return b;
@@ -167,7 +180,7 @@ public class MainActivity extends Activity {
         TextView title = tv("SYED Hotspot", 28, TEXT, true);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button gear = btn("⚙", GREY, v -> showSettings());
-        top.addView(gear, new LinearLayout.LayoutParams(dp(52), dp(46)));
+        top.addView(gear, new LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(top);
 
         btnUpdate = btn("", Color.parseColor("#34C759"), v -> downloadUpdate());
@@ -194,39 +207,59 @@ public class MainActivity extends Activity {
         applyPassMode();
 
         btnPower = btn("Turn ON", ACCENT, v -> toggleRelay());
-        c.addView(btnPower, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        c.addView(btnPower, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ((LinearLayout.LayoutParams) btnPower.getLayoutParams()).topMargin = dp(18);
 
         LinearLayout opts = new LinearLayout(this);
         opts.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams o1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
-        o1.rightMargin = dp(6);
-        opts.addView(btn("Phone's own hotspot", GREY, v -> openSystemHotspot()), o1);
-        opts.addView(btn("Copy proxy", GREY, v -> copyProxy()), new LinearLayout.LayoutParams(0, dp(46), 1f));
+        LinearLayout.LayoutParams o1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        o1.rightMargin = dp(8);
+        opts.addView(btn("Own hotspot", GREY, v -> openSystemHotspot()), o1);
+        opts.addView(btn("Copy proxy", GREY, v -> copyProxy()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         c.addView(opts, lp(10));
 
         tvStatus = tv("", 14, TEXT, false);
         c.addView(tvStatus, lp(12));
 
-        // ---- signal card
+        // ---- signal + speed card
         LinearLayout s = card(root);
-        s.addView(tv("Signal", 14, MUTED, false));
+        s.addView(tv("Signal & speed", 14, MUTED, false));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        tvDbm = tv("-- dBm", 34, TEXT, true);
+        tvDbm = tv("-- dBm", 32, TEXT, true);
         row.addView(tvDbm);
-        tvVerdict = tv("", 18, MUTED, true);
-        tvVerdict.setPadding(dp(14), 0, 0, 0);
+        tvVerdict = tv("", 17, MUTED, true);
+        tvVerdict.setPadding(dp(12), 0, 0, 0);
         row.addView(tvVerdict);
         s.addView(row, lp(4));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         s.addView(bar, lp(4));
-        graph = new SignalGraph(this);
-        s.addView(graph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120)));
+        graph = new SignalGraph(this, true);
+        s.addView(graph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));
         tvLink = tv("", 12, MUTED, false);
         s.addView(tvLink, lp(6));
+
+        tvSpeedNow = tv("Link speed: --", 18, TEXT, true);
+        s.addView(tvSpeedNow, lp(16));
+        tvReal = tv("Real speed: tap Start walk test and walk room to room", 14, MUTED, false);
+        s.addView(tvReal, lp(4));
+        speedGraph = new SignalGraph(this, false);
+        s.addView(speedGraph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)));
+        LinearLayout wrow = new LinearLayout(this);
+        wrow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams w1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        w1.rightMargin = dp(8);
+        btnWalk = btn("Start walk test", ACCENT, v -> toggleWalk());
+        wrow.addView(btnWalk, w1);
+        wrow.addView(btn("Reset", GREY, v -> resetWalk()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.6f));
+        s.addView(wrow, lp(10));
+        tvTable = tv("", 12, TEXT, false);
+        tvTable.setTypeface(Typeface.MONOSPACE);
+        s.addView(tvTable, lp(10));
+        s.addView(tv("Link = Wi-Fi speed between your phone and the Wi-Fi (free, live). Real = actual internet speed; Start walk test downloads data continuously to measure it. Walk from near to far to see how speed drops.", 11, MUTED, false), lp(6));
+        showTable();
 
         TextView credit = tv("Developed by Syed MD Shad\nShad.Linux@Gmail.Com\n+8801756684429", 12, MUTED, false);
         credit.setGravity(Gravity.CENTER);
@@ -378,7 +411,9 @@ public class MainActivity extends Activity {
             wi = null;
         }
         if (wi == null || wi.getNetworkId() == -1 || wi.getRssi() <= -126) {
+            curRssi = -127;
             tvDbm.setText("-- dBm");
+            tvSpeedNow.setText("Link speed: --");
             tvDbm.setTextColor(MUTED);
             tvVerdict.setText("No Wi-Fi connected");
             tvVerdict.setTextColor(MUTED);
@@ -387,6 +422,7 @@ public class MainActivity extends Activity {
             return;
         }
         int rssi = wi.getRssi();
+        curRssi = rssi;
         int col = levelColor(rssi);
         tvDbm.setText(rssi + " dBm");
         tvDbm.setTextColor(col);
@@ -395,9 +431,20 @@ public class MainActivity extends Activity {
         bar.setProgress(pct(rssi));
         bar.setProgressTintList(ColorStateList.valueOf(col));
         graph.push(rssi);
+        int rx = wi.getRxLinkSpeedMbps();
+        int tx = wi.getTxLinkSpeedMbps();
+        int link = wi.getLinkSpeed();
+        if (rx <= 0) rx = link;
+        if (tx <= 0) tx = link;
+        tvSpeedNow.setText("Link speed: ↓ " + rx + "  ↑ " + tx + " Mbps");
+        speedGraph.push((float) rx);
+        int bi = bucketOf(rssi);
+        linkN[bi]++;
+        linkSum[bi] += rx;
+        showTable();
         int freq = wi.getFrequency();
         String band = freq > 5900 ? "6 GHz" : freq > 4900 ? "5 GHz" : "2.4 GHz";
-        tvLink.setText(String.format(Locale.US, "%s · link %d Mbps · %d%%", band, wi.getLinkSpeed(), pct(rssi)));
+        tvLink.setText(String.format(Locale.US, "%s · link %d Mbps (max, real is lower) · %d%%", band, wi.getLinkSpeed(), pct(rssi)));
     }
 
     // ------------------------------------------------------------- settings + update
@@ -535,6 +582,102 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    // ------------------------------------------------------------- walk test (speed vs signal)
+
+    private static int bucketOf(int r) {
+        if (r >= -50) return 0;
+        if (r >= -60) return 1;
+        if (r >= -70) return 2;
+        if (r >= -80) return 3;
+        return 4;
+    }
+
+    private void toggleWalk() {
+        if (walking) {
+            stopWalk();
+            return;
+        }
+        walking = true;
+        btnWalk.setText("Stop test");
+        paint(btnWalk, RED);
+        tvReal.setText("Real speed: measuring…");
+        new Thread(() -> {
+            byte[] buf = new byte[65536];
+            while (walking) {
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL("https://speed.cloudflare.com/__down?bytes=50000000").openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    InputStream in = c.getInputStream();
+                    long winStart = System.nanoTime();
+                    long winBytes = 0;
+                    int n;
+                    while (walking && (n = in.read(buf)) != -1) {
+                        winBytes += n;
+                        long now = System.nanoTime();
+                        if (now - winStart >= 1_000_000_000L) {
+                            final double mbps = winBytes * 8 / 1e6 / ((now - winStart) / 1e9);
+                            final int r = curRssi;
+                            winStart = now;
+                            winBytes = 0;
+                            h.post(() -> recordSpeed(mbps, r));
+                        }
+                    }
+                    in.close();
+                } catch (Exception e) {
+                    final String m = e.getMessage();
+                    h.post(() -> tvReal.setText("Real speed: no internet for the test (" + m + ")"));
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException ignored) {
+                    }
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private void stopWalk() {
+        walking = false;
+        btnWalk.setText("Start walk test");
+        paint(btnWalk, ACCENT);
+    }
+
+    private void recordSpeed(double mbps, int rssi) {
+        if (!walking) return;
+        tvReal.setText(String.format(Locale.US, "Real speed now: %.1f Mbps", mbps));
+        if (rssi > -126) {
+            int i = bucketOf(rssi);
+            bucketN[i]++;
+            bucketSum[i] += mbps;
+            showTable();
+        }
+    }
+
+    private void resetWalk() {
+        for (int i = 0; i < 5; i++) {
+            bucketN[i] = 0;
+            bucketSum[i] = 0;
+            linkN[i] = 0;
+            linkSum[i] = 0;
+        }
+        speedGraph.clear();
+        showTable();
+    }
+
+    private void showTable() {
+        StringBuilder sb = new StringBuilder(String.format(Locale.US, "%-15s %6s %7s\n", "Signal (dBm)", "Link", "Real"));
+        for (int i = 0; i < 5; i++) {
+            String l = linkN[i] > 0 ? String.format(Locale.US, "%.0f", linkSum[i] / linkN[i]) : "--";
+            String r = bucketN[i] > 0 ? String.format(Locale.US, "%.1f", bucketSum[i] / bucketN[i]) : "--";
+            sb.append(String.format(Locale.US, "%-15s %6s %7s\n", BUCKET[i], l, r));
+        }
+        sb.append("(Mbps, average while you walk)");
+        tvTable.setText(sb.toString());
+    }
+
     // ------------------------------------------------------------- lifecycle
 
     @Override
@@ -550,18 +693,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         h.removeCallbacks(tick);
+        if (walking) stopWalk();
         super.onPause();
     }
 
     static class SignalGraph extends View {
         private final float[] data = new float[90];
         private int count = 0;
+        private final boolean signalMode;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        SignalGraph(Context c) {
+        SignalGraph(Context c, boolean signalMode) {
             super(c);
+            this.signalMode = signalMode;
             float d = c.getResources().getDisplayMetrics().density;
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(2.5f * d);
@@ -582,31 +728,42 @@ public class MainActivity extends Activity {
             invalidate();
         }
 
-        private float y(float v, float hh) {
-            float t = Math.max(0f, Math.min(1f, (v + 100f) / 70f));
-            return hh * (1f - t);
+        void clear() {
+            count = 0;
+            invalidate();
         }
 
         @Override
         protected void onDraw(Canvas cv) {
             float w = getWidth(), hh = getHeight();
-            int[] marks = {-40, -55, -70, -85};
-            for (int m : marks) {
-                float yy = y(m, hh);
+            float top = 12f, bottom = hh - 4f;
+            float max = 10f;
+            if (!signalMode) {
+                for (int i = 0; i < count; i++) max = Math.max(max, data[i] * 1.2f);
+            }
+            float[] marks = signalMode ? new float[]{-40, -55, -70, -85} : new float[]{max, max / 2f};
+            for (float m : marks) {
+                float yy = signalMode ? yOf(m, top, bottom) : bottom - (bottom - top) * (m / max);
                 cv.drawLine(0, yy, w, yy, grid);
-                cv.drawText(String.valueOf(m), 4, yy - 3, txt);
+                String label = signalMode ? String.valueOf((int) m) : ((int) m) + " Mbps";
+                cv.drawText(label, w - txt.measureText(label) - 4, yy - 3, txt);
             }
             if (count < 2) return;
             Path p = new Path();
             float step = w / (data.length - 1f);
             for (int i = 0; i < count; i++) {
                 float x = i * step;
-                float yy = y(data[i], hh);
+                float yy = signalMode ? yOf(data[i], top, bottom) : bottom - (bottom - top) * Math.min(1f, data[i] / max);
                 if (i == 0) p.moveTo(x, yy);
                 else p.lineTo(x, yy);
             }
-            line.setColor(levelColor((int) data[count - 1]));
+            line.setColor(signalMode ? levelColor((int) data[count - 1]) : ACCENT);
             cv.drawPath(p, line);
+        }
+
+        private static float yOf(float v, float top, float bottom) {
+            float t = Math.max(0f, Math.min(1f, (v + 100f) / 70f));
+            return bottom - (bottom - top) * t;
         }
     }
 }
