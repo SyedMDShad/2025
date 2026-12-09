@@ -61,8 +61,7 @@ public class RelayService extends Service {
     public static volatile String ssid = "";
     public static volatile String pass = "";
     public static volatile String goIp = "";
-    public static volatile String mode = "wifi";
-    public static volatile String hopInfo = "";
+    public static volatile String upstreamDesc = "Looking for internet…";
     public static volatile int clients = 0;
     public static volatile String clientNames = "";
     public static final AtomicLong bytesDown = new AtomicLong();
@@ -72,19 +71,20 @@ public class RelayService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ConnectivityManager cm;
-    private volatile Network upstream;
-    private ConnectivityManager.NetworkCallback netCb;
+    private volatile Network wifiNet;
+    private volatile boolean wifiValidated = false;
+    private volatile String wifiGw = null;
+    private volatile Network cellNet;
+    private ConnectivityManager.NetworkCallback wifiCb;
+    private ConnectivityManager.NetworkCallback cellCb;
     private WifiP2pManager p2p;
     private WifiP2pManager.Channel channel;
     private ServerSocket server;
     private ExecutorService pool;
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
-    private String hopHost = null;
-    private int hopPort = PORT;
     private String fullSsid = "";
     private String wantPass = "";
-    private int band = 0;
 
     private final Runnable refresh = new Runnable() {
         @Override
@@ -112,28 +112,7 @@ public class RelayService extends Service {
 
         String name = intent.getStringExtra("name");
         wantPass = intent.getStringExtra("pass");
-        band = intent.getIntExtra("band", 0);
-        mode = "sim".equals(intent.getStringExtra("mode")) ? "sim" : "wifi";
-        String hop = intent.getStringExtra("hop");
-        hopHost = null;
-        hopPort = PORT;
-        hopInfo = "";
-        if (hop != null && !hop.trim().isEmpty()) {
-            String h = hop.trim();
-            int i = h.lastIndexOf(':');
-            if (i > 0) {
-                hopHost = h.substring(0, i);
-                try {
-                    hopPort = Integer.parseInt(h.substring(i + 1).trim());
-                } catch (NumberFormatException e) {
-                    hopPort = PORT;
-                }
-            } else {
-                hopHost = h;
-            }
-            hopInfo = hopHost + ":" + hopPort;
-        }
-        fullSsid = "DIRECT-rl-" + (name == null ? "Relay" : name);
+        fullSsid = "DIRECT-SY-" + (name == null ? "Relay" : name);
 
         error = "";
         ssid = fullSsid;
@@ -203,11 +182,17 @@ public class RelayService extends Service {
         }
         channel = null;
         try {
-            if (cm != null && netCb != null) cm.unregisterNetworkCallback(netCb);
+            if (cm != null && wifiCb != null) cm.unregisterNetworkCallback(wifiCb);
         } catch (Exception ignored) {
         }
-        netCb = null;
-        upstream = null;
+        try {
+            if (cm != null && cellCb != null) cm.unregisterNetworkCallback(cellCb);
+        } catch (Exception ignored) {
+        }
+        wifiCb = null;
+        cellCb = null;
+        wifiNet = null;
+        cellNet = null;
         if (pool != null) pool.shutdownNow();
         pool = null;
         try {
@@ -238,35 +223,98 @@ public class RelayService extends Service {
 
     private void requestUpstream() {
         cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-        boolean sim = "sim".equals(mode);
-        NetworkRequest req = new NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .addTransportType(sim ? NetworkCapabilities.TRANSPORT_CELLULAR : NetworkCapabilities.TRANSPORT_WIFI)
-                .build();
-        netCb = new ConnectivityManager.NetworkCallback() {
-            @Override
-            public void onAvailable(Network network) {
-                upstream = network;
-                upstreamReady = true;
-            }
-
-            @Override
-            public void onLost(Network network) {
-                if (network.equals(upstream)) {
-                    upstream = null;
-                    upstreamReady = false;
-                }
-            }
-
-            @Override
-            public void onUnavailable() {
-                upstreamReady = false;
-            }
-        };
         try {
-            cm.requestNetwork(req, netCb);
+            NetworkRequest wreq = new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build();
+            wifiCb = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    wifiNet = network;
+                    updateWifiInfo();
+                }
+
+                @Override
+                public void onCapabilitiesChanged(Network network, NetworkCapabilities nc) {
+                    if (network.equals(wifiNet)) {
+                        wifiValidated = nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                        updateWifiInfo();
+                    }
+                }
+
+                @Override
+                public void onLinkPropertiesChanged(Network network, android.net.LinkProperties lp) {
+                    if (network.equals(wifiNet)) updateWifiInfo();
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    if (network.equals(wifiNet)) {
+                        wifiNet = null;
+                        wifiValidated = false;
+                        wifiGw = null;
+                        updateWifiInfo();
+                    }
+                }
+            };
+            cm.registerNetworkCallback(wreq, wifiCb);
+
+            NetworkRequest creq = new NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    .build();
+            cellCb = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    cellNet = network;
+                    updateWifiInfo();
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    if (network.equals(cellNet)) {
+                        cellNet = null;
+                        updateWifiInfo();
+                    }
+                }
+            };
+            cm.requestNetwork(creq, cellCb);
         } catch (SecurityException | IllegalArgumentException e) {
-            fail("Cannot use " + (sim ? "SIM data" : "Wi-Fi") + ": " + e.getMessage());
+            fail("Network access problem: " + e.getMessage());
+        }
+    }
+
+    private void updateWifiInfo() {
+        Network w = wifiNet;
+        String gw = null;
+        if (w != null) {
+            try {
+                android.net.LinkProperties lp = cm.getLinkProperties(w);
+                if (lp != null) {
+                    for (android.net.RouteInfo r : lp.getRoutes()) {
+                        if (r.isDefaultRoute() && r.getGateway() instanceof Inet4Address) {
+                            gw = r.getGateway().getHostAddress();
+                            break;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        wifiGw = gw;
+        // decide what the relay will use right now
+        if (w != null && wifiValidated) {
+            upstreamDesc = "Wi-Fi";
+            upstreamReady = true;
+        } else if (w != null && gw != null && gw.startsWith("192.168.49.")) {
+            upstreamDesc = "previous SYED Hotspot";
+            upstreamReady = true;
+        } else if (cellNet != null) {
+            upstreamDesc = "SIM data";
+            upstreamReady = true;
+        } else {
+            upstreamDesc = "no internet found";
+            upstreamReady = false;
         }
     }
 
@@ -305,7 +353,6 @@ public class RelayService extends Service {
                     .setNetworkName(fullSsid)
                     .setPassphrase(wantPass)
                     .enablePersistentMode(false)
-                    .setGroupOperatingBand(band)
                     .build();
         } catch (IllegalArgumentException e) {
             fail("Invalid name or password: " + e.getMessage());
@@ -392,7 +439,7 @@ public class RelayService extends Service {
                 Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), "Stop", stopPi).build();
         return new Notification.Builder(this, "relay")
                 .setSmallIcon(android.R.drawable.ic_menu_share)
-                .setContentTitle("Hotspot Relay running")
+                .setContentTitle("SYED Hotspot running")
                 .setContentText(text)
                 .setContentIntent(open)
                 .setOngoing(true)
@@ -653,15 +700,24 @@ public class RelayService extends Service {
     }
 
     private Socket openUpstream(String host, int port) throws IOException {
-        Network net = upstream;
-        if (net == null) {
-            throw new IOException("upstream network not ready");
+        Network w = wifiNet;
+        Network net;
+        String hop = null;
+        if (w != null && wifiValidated) {
+            net = w;
+        } else if (w != null && wifiGw != null && wifiGw.startsWith("192.168.49.")) {
+            net = w;
+            hop = wifiGw;
+        } else if (cellNet != null) {
+            net = cellNet;
+        } else {
+            throw new IOException("no internet available");
         }
-        if (hopHost != null) {
+        if (hop != null) {
             Socket s = new Socket();
             try {
                 net.bindSocket(s);
-                s.connect(new InetSocketAddress(hopHost, hopPort), 8000);
+                s.connect(new InetSocketAddress(hop, PORT), 8000);
                 s.setSoTimeout(15000);
                 socks5Connect(s, host, port);
                 return s;
