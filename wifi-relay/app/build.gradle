@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def verCode = (project.findProperty('verCode') ?: '1').toString().toInteger()
+
+android {
+    namespace 'bd.shad.hotspotrelay'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'bd.shad.hotspotrelay'
+        minSdk 29
+        targetSdk 34
+        versionCode verCode
+        versionName "1.${verCode}"
+    }
+
+    signingConfigs {
+        shared {
+            storeFile file('relay-release.jks')
+            storePassword 'relayshad'
+            keyAlias 'relay'
+            keyPassword 'relayshad'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.shared
+        }
+        release {
+            signingConfig signingConfigs.shared
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
