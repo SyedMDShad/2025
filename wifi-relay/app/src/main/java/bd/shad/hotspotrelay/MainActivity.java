@@ -3,6 +3,8 @@ package bd.shad.hotspotrelay;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -195,6 +197,14 @@ public class MainActivity extends Activity {
         c.addView(btnPower, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
         ((LinearLayout.LayoutParams) btnPower.getLayoutParams()).topMargin = dp(18);
 
+        LinearLayout opts = new LinearLayout(this);
+        opts.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams o1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        o1.rightMargin = dp(6);
+        opts.addView(btn("Phone's own hotspot", GREY, v -> openSystemHotspot()), o1);
+        opts.addView(btn("Copy proxy", GREY, v -> copyProxy()), new LinearLayout.LayoutParams(0, dp(46), 1f));
+        c.addView(opts, lp(10));
+
         tvStatus = tv("", 14, TEXT, false);
         c.addView(tvStatus, lp(12));
 
@@ -221,6 +231,27 @@ public class MainActivity extends Activity {
         TextView credit = tv("Developed by Syed MD Shad\nShad.Linux@Gmail.Com\n+8801756684429", 12, MUTED, false);
         credit.setGravity(Gravity.CENTER);
         root.addView(credit, lp(24));
+    }
+
+    private void openSystemHotspot() {
+        Toast.makeText(this, "Set name SYED and password " + DEFAULT_PASS
+                + " there. If Wi-Fi stays connected, other phones need no proxy.", Toast.LENGTH_LONG).show();
+        String[] actions = {"android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS};
+        for (String a : actions) {
+            try {
+                startActivity(new Intent(a));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        Toast.makeText(this, "Cannot open settings", Toast.LENGTH_SHORT).show();
+    }
+
+    private void copyProxy() {
+        String ip = RelayService.goIp.isEmpty() ? "192.168.49.1" : RelayService.goIp;
+        String v = ip + ":" + RelayService.PORT;
+        ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("proxy", v));
+        Toast.makeText(this, "Copied " + v, Toast.LENGTH_SHORT).show();
     }
 
     private void applyPassMode() {
@@ -251,6 +282,10 @@ public class MainActivity extends Activity {
         String pw = custom ? etPass.getText().toString() : DEFAULT_PASS;
         if (pw.length() < 8) {
             Toast.makeText(this, "Password must be at least 8 characters", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!wm.isWifiEnabled()) {
+            Toast.makeText(this, "Turn Wi-Fi on first (needed even when using SIM data)", Toast.LENGTH_LONG).show();
             return;
         }
         if (!ensurePerms()) return;
