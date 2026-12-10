@@ -1676,121 +1676,77 @@ public class MainActivity extends Activity {
         M[] ms = new M[states.length];
         for (int i = 0; i < states.length; i++) ms[i] = calc(states[i]);
 
-        // ---- section 1: last recharge
-        String dk = null;
-        boolean same = true;
-        for (M m : ms) {
-            if (m.rc == null || m.rc.time <= 0) continue;
-            String k = kf.format(new Date(m.rc.time));
-            if (dk == null) dk = k;
-            else if (!dk.equals(k)) same = false;
-        }
-        sectionTitle("শেষ রিচার্জ" + (dk != null && same ? " · " + dayLabel(dk) : ""));
-        LinearLayout c1 = slipCard();
-        slipHead(c1);
-        String[] l0 = {"টাকা মোট রিচার্জ", "টাকা " + states[0].name + "ে ঢুকেছে", "টাকা " + states[1].name + "ে ঢুকেছে"};
-        rcRow(c1, ms, 0, l0, 24, true);
-        rcRow(c1, ms, 1, lab3("বিদ্যুতের দাম (টাকা)"), 19, true);
-        rcRow(c1, ms, 2, lab3("রিবেট, বাদ (টাকা)"), 19, true);
-        rcRow(c1, ms, 3, lab3("পূর্বের বকেয়া পরিশোধ (টাকা)"), 19, true);
+        nowCard(ms);
+        monthlySection();
+        credit();
+    }
 
-        String[] dl = new String[3];
-        String[] rl = new String[3];
-        double totKw = 0;
-        for (int i = 0; i < 2; i++) {
-            Rc rc = ms[i].rc;
-            totKw += states[i].kw;
-            String dm = "", rm = "";
-            if (rc != null) {
-                long dmon = rnd(rc.demand / (DEMAND_PER_KW * Math.max(1, states[i].kw)));
-                long rmon = rnd(rc.rent / METER_RENT);
-                if (dmon > 1) dm = ", " + wn(dmon) + " মাস";
-                if (rmon > 1) rm = " (" + wn(rmon) + " মাস)";
-            }
-            dl[1 + i] = "ডিমান্ড চার্জ (লোড " + fm(states[i].kw) + " কিলোওয়াট" + dm + ")";
-            rl[1 + i] = "মিটার ভাড়া" + rm;
-        }
-        dl[0] = "ডিমান্ড চার্জ (মোট লোড " + fm(totKw) + " কিলোওয়াট)";
-        rl[0] = "মিটার ভাড়া";
-        rcRow(c1, ms, 4, dl, 19, true);
-        rcRow(c1, ms, 5, rl, 19, true);
-        rcRow(c1, ms, 6, lab3("ভ্যাট (টাকা)"), 19, true);
-        rcRow(c1, ms, 7, lab3("লোড খারাপ হলে জরিমানা (পিএফসি)"), 19, true);
-        rcRow(c1, ms, 8, lab3("ইউনিট পাওয়া গেছে"), 15, false);
-
-        // ---- section 2: after the recharge
-        sectionTitle("রিচার্জের পর");
-        LinearLayout c2 = slipCard();
-        slipHead(c2);
-        String[] u = new String[3], t = new String[3], b = new String[3];
-        double su = 0, st2 = 0, sb = 0;
-        boolean anyU = false, anyB = false;
+    /** One compact card: balance, rate, days left, and spend since the last recharge. */
+    private void nowCard(M[] ms) {
+        sectionTitle("এখনকার অবস্থা");
+        LinearLayout card = slipCard();
+        gridRow(card, new String[]{"", "দুই মিটার", "আব্বু", "সায়াদ"}, 0);
+        String[] b = new String[4], rt = new String[4], lf = new String[4], nx = new String[4], dy = new String[4],
+                t = new String[4], u = new String[4];
+        b[0] = "ব্যালেন্স আছে";
+        rt[0] = "এখনকার রেট";
+        lf[0] = "এই রেটে বাকি (ইউনিট)";
+        nx[0] = "এরপর রেট";
+        dy[0] = "দিন চলবে প্রায়";
+        t[0] = "শেষ রিচার্জের পর খরচ";
+        u[0] = "শেষ রিচার্জের পর ইউনিট";
+        double sb = 0, st = 0, su = 0, sl = 0, sAvg = 0, sBalRaw = 0;
+        boolean anyB = false, anyT = false, anyL = false, anyD = false;
         for (int i = 0; i < 2; i++) {
             M m = ms[i];
-            if (m.ok && m.hasUsed) {
-                u[1 + i] = fm(m.usedU);
-                t[1 + i] = fm(m.usedTk);
-                su += m.usedU;
-                st2 += m.usedTk;
-                anyU = true;
-            } else {
-                u[1 + i] = "—";
-                t[1 + i] = "—";
-            }
-            if (m.ok) {
-                b[1 + i] = fm(m.bal);
-                sb += m.bal;
-                anyB = true;
-            } else {
-                b[1 + i] = "—";
-            }
-        }
-        u[0] = anyU ? fm(su) : "—";
-        t[0] = anyU ? fm(st2) : "—";
-        b[0] = anyB ? fm(sb) : "—";
-        slipRow(c2, u, lab3("ইউনিট ব্যবহার হয়েছে"), 19, true);
-        slipRow(c2, t, lab3("টাকা খরচ হয়েছে"), 19, true);
-        slipRow(c2, b, lab3("টাকা ব্যালেন্স আছে"), 24, true);
-
-        // ---- section 3: at this rate
-        sectionTitle("এই রেটে");
-        LinearLayout c3 = slipCard();
-        slipHead(c3);
-        String[] rt = new String[3], lf = new String[3], nx = new String[3], dy = new String[3];
-        double sl = 0, sAvg = 0, sBalRaw = 0;
-        boolean anyL = false, anyD = false;
-        for (int i = 0; i < 2; i++) {
-            M m = ms[i];
+            int c = 2 + i;
             if (!m.ok) {
-                rt[1 + i] = lf[1 + i] = nx[1 + i] = dy[1 + i] = "—";
+                b[c] = rt[c] = lf[c] = nx[c] = dy[c] = t[c] = u[c] = "—";
                 continue;
             }
-            rt[1 + i] = f2(m.rate);
+            b[c] = fm(m.bal);
+            sb += m.bal;
+            anyB = true;
+            rt[c] = f2(m.rate);
             boolean last = m.slab >= LIM.length - 1;
-            lf[1 + i] = last ? "—" : wn(rnd(m.left));
-            nx[1 + i] = last ? "—" : f2(RATE[m.slab + 1]);
+            lf[c] = last ? "—" : wn(rnd(m.left));
+            nx[c] = last ? "—" : f2(RATE[m.slab + 1]);
             if (!last) {
                 sl += rnd(m.left);
                 anyL = true;
             }
             if (m.daysHas) {
-                dy[1 + i] = wn(m.days);
+                dy[c] = wn(m.days);
                 sAvg += m.avg;
                 sBalRaw += m.bal;
                 anyD = true;
             } else {
-                dy[1 + i] = "—";
+                dy[c] = "—";
+            }
+            if (m.hasUsed) {
+                t[c] = fm(m.usedTk);
+                u[c] = fm(m.usedU);
+                st += m.usedTk;
+                su += m.usedU;
+                anyT = true;
+            } else {
+                t[c] = u[c] = "—";
             }
         }
-        lf[0] = anyL ? wn((long) sl) : "—";
-        dy[0] = anyD && sAvg > 0.5 ? wn(rnd(sBalRaw / sAvg)) : "—";
-        slipRow(c3, rt, lab3("এখনকার রেট (প্রতি ইউনিট)"), 19, true);
-        slipRow(c3, lf, lab3("ইউনিট এই রেটে বাকি"), 19, true);
-        slipRow(c3, nx, lab3("এরপর রেট (প্রতি ইউনিট)"), 19, true);
-        slipRow(c3, dy, lab3("দিন চলবে প্রায়"), 19, true);
-
-        monthlySection();
-        credit();
+        b[1] = anyB ? fm(sb) : "—";
+        rt[1] = "—";
+        lf[1] = anyL ? wn((long) sl) : "—";
+        nx[1] = "—";
+        dy[1] = anyD && sAvg > 0.5 ? wn(rnd(sBalRaw / sAvg)) : "—";
+        t[1] = anyT ? fm(st) : "—";
+        u[1] = anyT ? fm(su) : "—";
+        gridRow(card, b, 1);
+        gridRow(card, dy, 2);
+        gridRow(card, rt, 1);
+        gridRow(card, lf, 2);
+        gridRow(card, nx, 1);
+        gridRow(card, t, 2);
+        gridRow(card, u, 1);
     }
 
     private String selMonth = null;
@@ -1858,7 +1814,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** One white card: month summary on top, then each day (newest first), then the month total. */
+    /** One white card: month summary on top, then each day (1st first), then the month total. */
     private void monthCard(String ym) {
         LinearLayout card = slipCard();
         String firstAll = null;
@@ -1958,7 +1914,7 @@ public class MainActivity extends Activity {
         double[] tot = new double[3];
         boolean[] has3 = new boolean[3];
         int n = 0;
-        for (String key : days.descendingSet()) {
+        for (String key : days) {
             String[] cells = new String[4];
             cells[0] = wn(Integer.parseInt(key.substring(8, 10)));
             double sum = 0;
