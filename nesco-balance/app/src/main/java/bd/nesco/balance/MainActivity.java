@@ -1874,8 +1874,6 @@ public class MainActivity extends Activity {
         t.setText(ttl);
         t.setPadding(dp(12), dp(10), dp(12), dp(6));
         card.addView(t);
-        gridRow(card, new String[]{"", "দুই মিটার", "আব্বু", "সায়াদ"}, 0);
-
         String[] tk = new String[4], un = new String[4], bl = new String[4], rc = new String[4];
         double sTk = 0, sU = 0, sB = 0, sR = 0;
         boolean any = false, anyR = false;
@@ -1922,10 +1920,29 @@ public class MainActivity extends Activity {
         un[1] = any ? fm(sU) : "—";
         bl[1] = any ? fm(sB) : "—";
         rc[1] = anyR ? fm(sR) : "—";
-        gridRow(card, tk, 1);
-        gridRow(card, un, 2);
-        gridRow(card, bl, 1);
-        gridRow(card, rc, 2);
+
+        // money carried in from the end of the previous month
+        String[] op = new String[4];
+        double sOp = 0;
+        boolean anyOp = false;
+        String prevName = "";
+        for (int i = 0; i < 2; i++) {
+            TreeMap<String, double[]> h = hist.get(states[i].cust);
+            String pk = h == null ? null : h.lowerKey(ym + "-01");
+            if (pk == null) {
+                op[2 + i] = "—";
+            } else {
+                op[2 + i] = fm(h.get(pk)[1]);
+                sOp += h.get(pk)[1];
+                anyOp = true;
+                try {
+                    prevName = BN_MONTHS[Integer.parseInt(pk.substring(5, 7)) - 1];
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        op[0] = prevName.length() > 0 ? prevName + " থেকে এসেছে" : "আগের মাস থেকে";
+        op[1] = anyOp ? fm(sOp) : "—";
 
         TextView dt = text(13, GRAY, true);
         dt.setText("দিনওয়ারি খরচ (টাকা)");
@@ -1967,6 +1984,10 @@ public class MainActivity extends Activity {
         }
         String[] tr = {"মোট", has3[0] ? fm(tot[0]) : "—", has3[1] ? fm(tot[1]) : "—", has3[2] ? fm(tot[2]) : "—"};
         gridRow(card, tr, 3);
+        if (anyOp) gridRow(card, op, 1);
+        gridRow(card, rc, anyOp ? 2 : 1);
+        gridRow(card, un, anyOp ? 1 : 2);
+        gridRow(card, bl, anyOp ? 2 : 1);
     }
 
     /** kind: 0 header, 1 and 2 alternating rows, 3 total row. */
