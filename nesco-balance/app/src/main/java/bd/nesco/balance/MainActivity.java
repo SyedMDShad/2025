@@ -151,6 +151,8 @@ public class MainActivity extends Activity {
     private int screen = 0;
 
     private final HashMap<String, TreeMap<String, double[]>> hist = new HashMap<String, TreeMap<String, double[]>>();
+    /** Every recharge ever seen, per consumer number, keyed by date|amount|energy. Never shrinks. */
+    private final HashMap<String, TreeMap<String, JSONObject>> rch = new HashMap<String, TreeMap<String, JSONObject>>();
 
     private int loadingIdx = -1;
     private boolean submitted = false;
@@ -460,6 +462,21 @@ public class MainActivity extends Activity {
                 if (!busy) loadAll();
             }
         });
+        if (upState == U_AVAIL || upState == U_FAIL) {
+            TextView ub = text(16, Color.WHITE, true);
+            ub.setText(upState == U_FAIL ? "!" : "↓");
+            ub.setGravity(Gravity.CENTER);
+            ub.setBackground(rounded(0xFFD85A30, 18));
+            ub.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startDownload();
+                }
+            });
+            LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(dp(36), dp(36));
+            ul.rightMargin = dp(8);
+            head.addView(ub, ul);
+        }
         head.addView(refreshBtn);
         content.addView(head);
 
@@ -878,7 +895,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- update row (bottom of home)
 
     private void updateRow() {
-        if (upState == U_NONE) return;
+        if (upState == U_NONE || upState == U_AVAIL || upState == U_ASK) return;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(14), dp(11), dp(14), dp(11));
@@ -1235,10 +1252,23 @@ public class MainActivity extends Activity {
         }
         JSONArray arr = o.optJSONArray("recharges");
         st.firstRc = Long.MAX_VALUE;
-        if (arr != null) {
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject r = arr.optJSONObject(i);
-                if (r == null) continue;
+        synchronized (this) {
+            TreeMap<String, JSONObject> store = rch.get(st.cust);
+            if (store == null) {
+                store = new TreeMap<String, JSONObject>();
+                rch.put(st.cust, store);
+            }
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject r = arr.optJSONObject(i);
+                    if (r != null) store.put(rcKey(r), r);
+                }
+            }
+            prefs.edit().putString("rch", rchToJson().toString()).apply();
+        }
+        {
+            TreeMap<String, JSONObject> store = rch.get(st.cust);
+            for (JSONObject r : store.values()) {
                 Rc rc = new Rc();
                 rc.rent = num(r.optString("rent"));
                 rc.demand = num(r.optString("demand"));
@@ -1390,10 +1420,51 @@ public class MainActivity extends Activity {
             mergeHist(new JSONObject(prefs.getString("hist", "{}")), false);
         } catch (Exception ignored) {
         }
+        try {
+            mergeRch(new JSONObject(prefs.getString("rch", "{}")));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String rcKey(JSONObject r) {
+        return r.optString("date") + "|" + r.optString("amount") + "|" + r.optString("energy");
+    }
+
+    private JSONObject rchToJson() {
+        JSONObject out = new JSONObject();
+        try {
+            for (String cust : rch.keySet()) {
+                JSONObject c = new JSONObject();
+                for (java.util.Map.Entry<String, JSONObject> e : rch.get(cust).entrySet()) c.put(e.getKey(), e.getValue());
+                out.put(cust, c);
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    private synchronized void mergeRch(JSONObject src) {
+        Iterator<String> ci = src.keys();
+        while (ci.hasNext()) {
+            String cust = ci.next();
+            JSONObject items = src.optJSONObject(cust);
+            if (items == null) continue;
+            TreeMap<String, JSONObject> store = rch.get(cust);
+            if (store == null) {
+                store = new TreeMap<String, JSONObject>();
+                rch.put(cust, store);
+            }
+            Iterator<String> ki = items.keys();
+            while (ki.hasNext()) {
+                String k = ki.next();
+                JSONObject r = items.optJSONObject(k);
+                if (r != null && !store.containsKey(k)) store.put(k, r);
+            }
+        }
     }
 
     private void saveHist() {
-        prefs.edit().putString("hist", histToJson().toString()).apply();
+        prefs.edit().putString("hist", histToJson().toString()).putString("rch", rchToJson().toString()).apply();
     }
 
     private JSONObject histToJson() {
@@ -1478,25 +1549,36 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Public read of the shared history; any failure is ignored (phone keeps its own). */
+    private static final String GH_RC_PATH = "nesco-data/recharges.json";
+
+    /** Public read of the shared history and recharge list; any failure is ignored (phone keeps its own). */
     private void pullHistory() {
-        String url = "https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/" + GH_PATH
-                + "?t=" + System.currentTimeMillis();
-        String[] r = http("GET", url, null, null);
-        if ("200".equals(r[0])) {
-            try {
-                mergeHist(new JSONObject(r[1]), false);
-                saveHist();
-            } catch (Exception ignored) {
+        for (int kind = 0; kind < 2; kind++) {
+            String url = "https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/"
+                    + (kind == 0 ? GH_PATH : GH_RC_PATH) + "?t=" + System.currentTimeMillis();
+            String[] r = http("GET", url, null, null);
+            if ("200".equals(r[0])) {
+                try {
+                    JSONObject j = new JSONObject(r[1]);
+                    if (kind == 0) mergeHist(j, false);
+                    else mergeRch(j);
+                    saveHist();
+                } catch (Exception ignored) {
+                }
             }
         }
     }
 
     /** Writes the merged history back to GitHub. Needs the token baked in at build time. */
     private void pushHistory() {
+        pushJson(GH_PATH, 0);
+        pushJson(GH_RC_PATH, 1);
+    }
+
+    private void pushJson(String path, int kind) {
         String token = BuildConfig.SYNC_TOKEN;
         if (token == null || token.length() == 0) return;
-        String api = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + GH_PATH;
+        String api = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path;
         for (int attempt = 0; attempt < 2; attempt++) {
             String[] g = http("GET", api + "?ref=" + GH_BRANCH, null, token);
             String sha = null;
@@ -1505,7 +1587,8 @@ public class MainActivity extends Activity {
                     JSONObject j = new JSONObject(g[1]);
                     sha = j.optString("sha");
                     String content = new String(Base64.decode(j.optString("content").replace("\n", ""), Base64.DEFAULT), "UTF-8");
-                    mergeHist(new JSONObject(content), false);
+                    if (kind == 0) mergeHist(new JSONObject(content), false);
+                    else mergeRch(new JSONObject(content));
                 } catch (Exception ignored) {
                 }
             } else if (!"404".equals(g[0])) {
@@ -1513,7 +1596,7 @@ public class MainActivity extends Activity {
             }
             String merged;
             synchronized (this) {
-                merged = histToJson().toString();
+                merged = (kind == 0 ? histToJson() : rchToJson()).toString();
             }
             try {
                 JSONObject put = new JSONObject();
@@ -1737,7 +1820,155 @@ public class MainActivity extends Activity {
             slipRow(c, tk, lab3("টাকা খরচ"), 19, true);
             slipRow(c, un, lab3("ইউনিট ব্যবহার"), 17, true);
             slipRow(c, bl, lab3("মাস শেষে ব্যালেন্স"), 17, true);
+            dailyTable(c, ym, y, mo);
         }
+        rechargeSection();
+    }
+
+    /** Day 1 to month-end: money spent on each day for each meter. A day without a saved previous day shows a dash. */
+    private void dailyTable(LinearLayout card, String ym, int y, int mo) {
+        Calendar cal = Calendar.getInstance();
+        cal.clear();
+        cal.set(y, mo - 1, 1);
+        int dim = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
+        String[] hd = {"তারিখ", "দুই মিটার", "আব্বু", "সায়াদ"};
+        dayRow(card, hd, true, 0);
+        String todayKey = kf.format(new Date());
+        for (int d = 1; d <= dim; d++) {
+            String key = ym + "-" + (d < 10 ? "0" : "") + d;
+            String prev = null;
+            try {
+                Calendar c2 = Calendar.getInstance();
+                c2.setTime(kf.parse(key));
+                c2.add(Calendar.DAY_OF_MONTH, -1);
+                prev = kf.format(c2.getTime());
+            } catch (Exception ignored) {
+            }
+            String[] cells = new String[4];
+            cells[0] = wn(d);
+            double sum = 0;
+            boolean any = false;
+            for (int i = 0; i < 2; i++) {
+                TreeMap<String, double[]> h = hist.get(states[i].cust);
+                double[] cur = h == null ? null : h.get(key);
+                double[] pv = (h == null || prev == null) ? null : h.get(prev);
+                if (cur != null && pv != null) {
+                    double v = Math.max(0, cur[0] - pv[0]);
+                    cells[2 + i] = fm(v);
+                    sum += v;
+                    any = true;
+                } else {
+                    cells[2 + i] = "—";
+                }
+            }
+            cells[1] = any ? fm(sum) : "—";
+            dayRow(card, cells, false, key.compareTo(todayKey) > 0 ? 2 : 1);
+        }
+    }
+
+    /** mode 0 = header, 1 = normal day, 2 = future day (faded). */
+    private void dayRow(LinearLayout card, String[] cells, boolean header, int mode) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        int[] bg = {0xFFF4F4F4, COL_BG[0], COL_BG[1], COL_BG[2]};
+        int[] hbg = {0xFFE0E0E0, COL_HD[0], COL_HD[1], COL_HD[2]};
+        for (int i = 0; i < 4; i++) {
+            int fg = header ? (i == 1 ? Color.WHITE : DARK) : (i == 1 ? Color.WHITE : DARK);
+            TextView v = text(header ? 12 : 13, mode == 2 ? 0x88000000 | (fg & 0xFFFFFF) : fg, header || i == 1);
+            v.setText(cells[i]);
+            v.setGravity(Gravity.CENTER);
+            v.setPadding(dp(2), dp(header ? 6 : 4), dp(2), dp(header ? 6 : 4));
+            v.setBackgroundColor(header ? hbg[i] : bg[i]);
+            if (!header) v.setAlpha(mode == 2 ? 0.45f : 1f);
+            r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 0 ? 0.7f : 1f));
+        }
+        card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Every recharge ever seen: what was paid, what was cut, and what electricity came in. Newest first. */
+    private void rechargeSection() {
+        boolean any = false;
+        for (int i = 0; i < 2; i++) {
+            TreeMap<String, JSONObject> store = rch.get(states[i].cust);
+            if (store != null && !store.isEmpty()) any = true;
+        }
+        if (!any) return;
+        sectionTitle("রিচার্জের ইতিহাস");
+        for (int i = 0; i < 2; i++) {
+            TreeMap<String, JSONObject> store = rch.get(states[i].cust);
+            if (store == null || store.isEmpty()) continue;
+            java.util.ArrayList<Rc> list = new java.util.ArrayList<Rc>();
+            for (JSONObject r : store.values()) {
+                Rc rc = new Rc();
+                rc.rent = num(r.optString("rent"));
+                rc.demand = num(r.optString("demand"));
+                rc.pfc = num(r.optString("pfc"));
+                rc.vat = num(r.optString("vat"));
+                rc.debt = num(r.optString("debt"));
+                rc.rebate = num(r.optString("rebate"));
+                rc.energy = num(r.optString("energy"));
+                rc.amount = num(r.optString("amount"));
+                rc.units = num(r.optString("units"));
+                rc.dateStr = r.optString("date");
+                rc.time = parseRcDate(rc.dateStr);
+                list.add(rc);
+            }
+            Collections.sort(list, new Comparator<Rc>() {
+                @Override
+                public int compare(Rc a, Rc b) {
+                    return a.time < b.time ? 1 : (a.time > b.time ? -1 : 0);
+                }
+            });
+            TextView t = text(15, GRAY, true);
+            t.setText(states[i].name);
+            t.setPadding(dp(4), dp(10), 0, dp(4));
+            content.addView(t);
+            double sumPaid = 0, sumCut = 0, sumEnergy = 0;
+            for (Rc rc : list) {
+                sumPaid += rc.amount;
+                sumEnergy += rc.energy;
+                sumCut += rc.amount - rc.energy;
+                LinearLayout c = slipCard();
+                TextView d = text(13, DARK, true);
+                d.setText(rc.time > 0 ? dayLabelFull(kf.format(new Date(rc.time))) : rc.dateStr);
+                d.setPadding(dp(12), dp(8), dp(12), dp(4));
+                c.addView(d);
+                rcLine(c, "রিচার্জ করেছেন", fm(rc.amount), true);
+                double cut = rc.amount - rc.energy;
+                rcLine(c, "কেটে নিয়েছে (মোট)", fm(cut), false);
+                if (rc.vat > 0.004) rcLine(c, "   ভ্যাট", fm(rc.vat), false);
+                if (rc.demand > 0.004) rcLine(c, "   ডিমান্ড চার্জ", fm(rc.demand), false);
+                if (rc.rent > 0.004) rcLine(c, "   মিটার ভাড়া", fm(rc.rent), false);
+                if (rc.pfc > 0.004) rcLine(c, "   পিএফসি", fm(rc.pfc), false);
+                if (rc.debt > 0.004) rcLine(c, "   বকেয়া", fm(rc.debt), false);
+                if (Math.abs(rc.rebate) > 0.004) rcLine(c, "   রিবেট", "−" + fm(Math.abs(rc.rebate)), false);
+                rcLine(c, "বিদ্যুৎ পেয়েছেন (টাকা)", fm(rc.energy), true);
+                if (rc.units > 0.004) rcLine(c, "ইউনিট", fm(rc.units), false);
+            }
+            if (list.size() > 1) {
+                LinearLayout c = slipCard();
+                TextView d = text(13, DARK, true);
+                d.setText("সব রিচার্জ মিলিয়ে");
+                d.setPadding(dp(12), dp(8), dp(12), dp(4));
+                c.addView(d);
+                rcLine(c, "মোট রিচার্জ", fm(sumPaid), true);
+                rcLine(c, "মোট কেটেছে", fm(sumCut), false);
+                rcLine(c, "মোট বিদ্যুৎ পেয়েছেন", fm(sumEnergy), true);
+            }
+        }
+    }
+
+    private void rcLine(LinearLayout card, String label, String value, boolean bold) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setPadding(dp(12), dp(3), dp(12), dp(3));
+        TextView l = text(13, DARK, bold);
+        l.setText(label);
+        r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = text(13, DARK, bold);
+        v.setText(value);
+        r.addView(v);
+        card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private String[] lab3(String s) {
