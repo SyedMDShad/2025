@@ -1793,144 +1793,206 @@ public class MainActivity extends Activity {
         credit();
     }
 
-    /** Month-by-month totals from the saved day history: newest month first, nothing is ever dropped. */
+    private String selMonth = null;
+
+    /** Month picker plus one month at a time: summary, every day with data, and that month's recharges. */
     private void monthlySection() {
         java.util.TreeSet<String> months = new java.util.TreeSet<String>();
-        String firstKey = null;
         for (MeterState st : states) {
             TreeMap<String, double[]> h = hist.get(st.cust);
-            if (h == null || h.isEmpty()) continue;
+            if (h == null) continue;
             for (String k : h.keySet()) if (k.length() >= 10) months.add(k.substring(0, 7));
-            if (firstKey == null || h.firstKey().compareTo(firstKey) < 0) firstKey = h.firstKey();
         }
         if (months.isEmpty()) return;
+        if (selMonth == null || !months.contains(selMonth)) selMonth = months.last();
         sectionTitle("মাসওয়ারি হিসাব");
-        for (String ym : months.descendingSet()) {
-            int y, mo;
-            try {
-                y = Integer.parseInt(ym.substring(0, 4));
-                mo = Integer.parseInt(ym.substring(5, 7));
-            } catch (Exception e) {
-                continue;
-            }
-            String title = BN_MONTHS[Math.max(0, Math.min(11, mo - 1))] + " " + bn(String.valueOf(y));
-            if (firstKey != null && firstKey.startsWith(ym) && !firstKey.endsWith("-01")) {
-                title += " · " + bn(String.valueOf(Integer.parseInt(firstKey.substring(8, 10)))) + " তারিখ থেকে";
-            }
-            TextView t = text(15, GRAY, true);
-            t.setText(title);
-            t.setPadding(dp(4), dp(10), 0, dp(4));
-            content.addView(t);
-            LinearLayout c = slipCard();
-            slipHead(c);
-            String[] tk = new String[3], un = new String[3], bl = new String[3];
-            double sTk = 0, sU = 0, sB = 0;
-            boolean any = false;
-            for (int i = 0; i < 2; i++) {
-                TreeMap<String, double[]> h = hist.get(states[i].cust);
-                String last = h == null ? null : h.floorKey(ym + "-31");
-                if (last == null || !last.startsWith(ym)) {
-                    tk[1 + i] = un[1 + i] = bl[1 + i] = "—";
-                    continue;
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        hs.addView(chips);
+        for (final String ym : months.descendingSet()) {
+            boolean on = ym.equals(selMonth);
+            TextView c = text(14, on ? Color.WHITE : DARK, true);
+            c.setText(monthTitle(ym));
+            c.setPadding(dp(14), dp(8), dp(14), dp(8));
+            c.setBackground(rounded(on ? NAVY : 0xFFE3E7EC, 18));
+            c.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selMonth = ym;
+                    renderDetail();
                 }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            chips.addView(c, lp);
+        }
+        content.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        monthCard(selMonth);
+        monthRecharges(selMonth);
+    }
+
+    private String monthTitle(String ym) {
+        try {
+            return BN_MONTHS[Integer.parseInt(ym.substring(5, 7)) - 1] + " " + bn(ym.substring(0, 4));
+        } catch (Exception e) {
+            return ym;
+        }
+    }
+
+    /** Spend on one day: today's running total minus the day before. The very first saved day counts from zero. */
+    private Double daySpend(TreeMap<String, double[]> h, String key) {
+        double[] cur = h == null ? null : h.get(key);
+        if (cur == null) return null;
+        if (key.equals(h.firstKey())) return Math.max(0, cur[0]);
+        try {
+            Calendar c2 = Calendar.getInstance();
+            c2.setTime(kf.parse(key));
+            c2.add(Calendar.DAY_OF_MONTH, -1);
+            double[] pv = h.get(kf.format(c2.getTime()));
+            if (pv == null) return null;
+            return Math.max(0, cur[0] - pv[0]);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** One white card: month summary on top, then each day (newest first), then the month total. */
+    private void monthCard(String ym) {
+        LinearLayout card = slipCard();
+        String firstAll = null;
+        for (MeterState st : states) {
+            TreeMap<String, double[]> h = hist.get(st.cust);
+            if (h != null && !h.isEmpty() && (firstAll == null || h.firstKey().compareTo(firstAll) < 0)) firstAll = h.firstKey();
+        }
+        String ttl = monthTitle(ym);
+        if (firstAll != null && firstAll.startsWith(ym) && !firstAll.endsWith("-01")) {
+            ttl += " · " + wn(Integer.parseInt(firstAll.substring(8, 10))) + " তারিখ থেকে";
+        }
+        TextView t = text(14, NAVY, true);
+        t.setText(ttl);
+        t.setPadding(dp(12), dp(10), dp(12), dp(6));
+        card.addView(t);
+        gridRow(card, new String[]{"", "দুই মিটার", "আব্বু", "সায়াদ"}, 0);
+
+        String[] tk = new String[4], un = new String[4], bl = new String[4], rc = new String[4];
+        double sTk = 0, sU = 0, sB = 0, sR = 0;
+        boolean any = false, anyR = false;
+        tk[0] = "টাকা খরচ";
+        un[0] = "ইউনিট";
+        bl[0] = "মাস শেষে ব্যালেন্স";
+        rc[0] = "রিচার্জ";
+        for (int i = 0; i < 2; i++) {
+            TreeMap<String, double[]> h = hist.get(states[i].cust);
+            String last = h == null ? null : h.floorKey(ym + "-31");
+            if (last == null || !last.startsWith(ym)) {
+                tk[2 + i] = un[2 + i] = bl[2 + i] = "—";
+            } else {
                 String bk = h.lowerKey(ym + "-01");
                 double base = bk == null ? 0 : h.get(bk)[0];
                 double spend = Math.max(0, h.get(last)[0] - base);
-                double units = unitsFor(spend);
-                tk[1 + i] = fm(spend);
-                un[1 + i] = fm(units);
-                bl[1 + i] = fm(h.get(last)[1]);
+                tk[2 + i] = fm(spend);
+                un[2 + i] = fm(unitsFor(spend));
+                bl[2 + i] = fm(h.get(last)[1]);
                 sTk += spend;
-                sU += units;
+                sU += unitsFor(spend);
                 sB += h.get(last)[1];
                 any = true;
             }
-            tk[0] = any ? fm(sTk) : "—";
-            un[0] = any ? fm(sU) : "—";
-            bl[0] = any ? fm(sB) : "—";
-            slipRow(c, tk, lab3("টাকা খরচ"), 19, true);
-            slipRow(c, un, lab3("ইউনিট ব্যবহার"), 17, true);
-            slipRow(c, bl, lab3("মাস শেষে ব্যালেন্স"), 17, true);
-            dailyTable(c, ym, y, mo);
+            double rsum = 0;
+            boolean has = false;
+            TreeMap<String, JSONObject> store = rch.get(states[i].cust);
+            if (store != null) {
+                for (JSONObject r : store.values()) {
+                    long tm = parseRcDate(r.optString("date"));
+                    if (tm > 0 && kf.format(new Date(tm)).startsWith(ym)) {
+                        rsum += num(r.optString("amount"));
+                        has = true;
+                    }
+                }
+            }
+            rc[2 + i] = has ? fm(rsum) : "—";
+            if (has) {
+                sR += rsum;
+                anyR = true;
+            }
         }
-        rechargeSection();
-    }
+        tk[1] = any ? fm(sTk) : "—";
+        un[1] = any ? fm(sU) : "—";
+        bl[1] = any ? fm(sB) : "—";
+        rc[1] = anyR ? fm(sR) : "—";
+        gridRow(card, tk, 1);
+        gridRow(card, un, 2);
+        gridRow(card, bl, 1);
+        gridRow(card, rc, 2);
 
-    /** Separate card under the month totals: one row per day that has data, newest first. New days add a row by themselves. */
-    private void dailyTable(LinearLayout unused, String ym, int y, int mo) {
+        TextView dt = text(13, GRAY, true);
+        dt.setText("দিনওয়ারি খরচ (টাকা)");
+        dt.setPadding(dp(12), dp(14), dp(12), dp(6));
+        card.addView(dt);
+        gridRow(card, new String[]{"তারিখ", "দুই মিটার", "আব্বু", "সায়াদ"}, 0);
         java.util.TreeSet<String> days = new java.util.TreeSet<String>();
         for (int i = 0; i < 2; i++) {
             TreeMap<String, double[]> h = hist.get(states[i].cust);
             if (h == null) continue;
             for (String k : h.keySet()) if (k.startsWith(ym)) days.add(k);
         }
-        if (days.isEmpty()) return;
-        TextView t = text(13, GRAY, true);
-        t.setText("দিনওয়ারি খরচ (টাকা)");
-        t.setPadding(dp(4), dp(14), 0, dp(4));
-        content.addView(t);
-        LinearLayout card = slipCard();
-        dayRow(card, new String[]{"তারিখ", "দুই মিটার", "আব্বু", "সায়াদ"}, true, 0);
+        double[] tot = new double[3];
+        boolean[] has3 = new boolean[3];
         int n = 0;
         for (String key : days.descendingSet()) {
-            String prev = null;
-            try {
-                Calendar c2 = Calendar.getInstance();
-                c2.setTime(kf.parse(key));
-                c2.add(Calendar.DAY_OF_MONTH, -1);
-                prev = kf.format(c2.getTime());
-            } catch (Exception ignored) {
-            }
             String[] cells = new String[4];
             cells[0] = wn(Integer.parseInt(key.substring(8, 10)));
             double sum = 0;
-            boolean any = false;
+            boolean anyD = false;
             for (int i = 0; i < 2; i++) {
-                TreeMap<String, double[]> h = hist.get(states[i].cust);
-                double[] cur = h == null ? null : h.get(key);
-                double[] pv = (h == null || prev == null) ? null : h.get(prev);
-                if (cur != null && pv != null) {
-                    double v = Math.max(0, cur[0] - pv[0]);
+                Double v = daySpend(hist.get(states[i].cust), key);
+                if (v != null) {
                     cells[2 + i] = fm(v);
                     sum += v;
-                    any = true;
+                    anyD = true;
+                    tot[1 + i] += v;
+                    has3[1 + i] = true;
                 } else {
                     cells[2 + i] = "—";
                 }
             }
-            cells[1] = any ? fm(sum) : "—";
-            dayRow(card, cells, false, n++ % 2 == 0 ? 1 : 2);
+            cells[1] = anyD ? fm(sum) : "—";
+            if (anyD) {
+                tot[0] += sum;
+                has3[0] = true;
+            }
+            gridRow(card, cells, n++ % 2 == 0 ? 1 : 2);
         }
+        String[] tr = {"মোট", has3[0] ? fm(tot[0]) : "—", has3[1] ? fm(tot[1]) : "—", has3[2] ? fm(tot[2]) : "—"};
+        gridRow(card, tr, 3);
     }
 
-    /** mode 0 = header, 1 and 2 = alternating plain rows. */
-    private void dayRow(LinearLayout card, String[] cells, boolean header, int mode) {
+    /** kind: 0 header, 1 and 2 alternating rows, 3 total row. */
+    private void gridRow(LinearLayout card, String[] cells, int kind) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
+        int bg = kind == 0 ? 0xFFEDEFF2 : (kind == 1 ? Color.WHITE : (kind == 2 ? 0xFFF7F8FA : 0xFFFFF1D6));
         for (int i = 0; i < 4; i++) {
-            int fg = header ? GRAY : (i == 1 ? 0xFFB3372F : DARK);
-            TextView v = text(header ? 12 : 14, fg, header || i == 1);
+            int fg = kind == 0 ? GRAY : (i == 1 ? 0xFFB3372F : DARK);
+            boolean bold = kind == 0 || kind == 3 || i == 1;
+            TextView v = text(kind == 0 ? 12 : (i == 0 ? 13 : 14), fg, bold);
             v.setText(cells[i]);
             v.setGravity(Gravity.CENTER);
-            v.setPadding(dp(2), dp(header ? 8 : 7), dp(2), dp(header ? 8 : 7));
-            v.setBackgroundColor(header ? 0xFFEDEFF2 : (mode == 1 ? Color.WHITE : 0xFFF7F8FA));
-            r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 0 ? 0.7f : 1f));
+            v.setPadding(dp(2), dp(kind == 0 ? 8 : 7), dp(2), dp(kind == 0 ? 8 : 7));
+            v.setBackgroundColor(bg);
+            r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, i == 0 ? 1.2f : 1f));
         }
         card.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** Every recharge ever seen: what was paid, what was cut, and what electricity came in. Newest first. */
-    private void rechargeSection() {
-        boolean any = false;
+    /** This month's recharges: what was paid, what was cut, and what electricity came in. Newest first. */
+    private void monthRecharges(String ym) {
+        boolean titled = false;
         for (int i = 0; i < 2; i++) {
             TreeMap<String, JSONObject> store = rch.get(states[i].cust);
-            if (store != null && !store.isEmpty()) any = true;
-        }
-        if (!any) return;
-        sectionTitle("রিচার্জের ইতিহাস");
-        for (int i = 0; i < 2; i++) {
-            TreeMap<String, JSONObject> store = rch.get(states[i].cust);
-            if (store == null || store.isEmpty()) continue;
+            if (store == null) continue;
             java.util.ArrayList<Rc> list = new java.util.ArrayList<Rc>();
             for (JSONObject r : store.values()) {
                 Rc rc = new Rc();
@@ -1945,7 +2007,12 @@ public class MainActivity extends Activity {
                 rc.units = num(r.optString("units"));
                 rc.dateStr = r.optString("date");
                 rc.time = parseRcDate(rc.dateStr);
-                list.add(rc);
+                if (rc.time > 0 && kf.format(new Date(rc.time)).startsWith(ym)) list.add(rc);
+            }
+            if (list.isEmpty()) continue;
+            if (!titled) {
+                sectionTitle("এই মাসের রিচার্জ");
+                titled = true;
             }
             Collections.sort(list, new Comparator<Rc>() {
                 @Override
@@ -1955,7 +2022,7 @@ public class MainActivity extends Activity {
             });
             TextView t = text(15, GRAY, true);
             t.setText(states[i].name);
-            t.setPadding(dp(4), dp(10), 0, dp(4));
+            t.setPadding(dp(4), dp(6), 0, dp(4));
             content.addView(t);
             double sumPaid = 0, sumCut = 0, sumEnergy = 0;
             for (Rc rc : list) {
@@ -1964,12 +2031,11 @@ public class MainActivity extends Activity {
                 sumCut += rc.amount - rc.energy;
                 LinearLayout c = slipCard();
                 TextView d = text(13, DARK, true);
-                d.setText(rc.time > 0 ? dayLabelFull(kf.format(new Date(rc.time))) : rc.dateStr);
+                d.setText(dayLabelFull(kf.format(new Date(rc.time))));
                 d.setPadding(dp(12), dp(8), dp(12), dp(4));
                 c.addView(d);
                 rcLine(c, "রিচার্জ করেছেন", fm(rc.amount), true);
-                double cut = rc.amount - rc.energy;
-                rcLine(c, "কেটে নিয়েছে (মোট)", fm(cut), false);
+                rcLine(c, "কেটে নিয়েছে (মোট)", fm(rc.amount - rc.energy), false);
                 if (rc.vat > 0.004) rcLine(c, "   ভ্যাট", fm(rc.vat), false);
                 if (rc.demand > 0.004) rcLine(c, "   ডিমান্ড চার্জ", fm(rc.demand), false);
                 if (rc.rent > 0.004) rcLine(c, "   মিটার ভাড়া", fm(rc.rent), false);
@@ -1982,7 +2048,7 @@ public class MainActivity extends Activity {
             if (list.size() > 1) {
                 LinearLayout c = slipCard();
                 TextView d = text(13, DARK, true);
-                d.setText("সব রিচার্জ মিলিয়ে");
+                d.setText("এই মাসে মোট");
                 d.setPadding(dp(12), dp(8), dp(12), dp(4));
                 c.addView(d);
                 rcLine(c, "মোট রিচার্জ", fm(sumPaid), true);
