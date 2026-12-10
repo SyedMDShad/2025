@@ -463,9 +463,10 @@ public class MainActivity extends Activity {
             }
         });
         if (upState == U_AVAIL || upState == U_FAIL) {
-            TextView ub = text(16, Color.WHITE, true);
-            ub.setText(upState == U_FAIL ? "!" : "↓");
+            TextView ub = text(13, Color.WHITE, true);
+            ub.setText(upState == U_FAIL ? "আবার চেষ্টা" : "↓ নতুন আপডেট");
             ub.setGravity(Gravity.CENTER);
+            ub.setPadding(dp(12), dp(7), dp(12), dp(7));
             ub.setBackground(rounded(0xFFD85A30, 18));
             ub.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -473,7 +474,7 @@ public class MainActivity extends Activity {
                     startDownload();
                 }
             });
-            LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(dp(36), dp(36));
+            LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             ul.rightMargin = dp(8);
             head.addView(ub, ul);
         }
@@ -591,31 +592,10 @@ public class MainActivity extends Activity {
         }
         slabList(g5, ms);
 
-        // 6. daily
-        dailyBlock();
-
-        // details button
-        LinearLayout btn = new LinearLayout(this);
-        btn.setOrientation(LinearLayout.HORIZONTAL);
-        btn.setGravity(Gravity.CENTER_VERTICAL);
-        btn.setPadding(dp(16), dp(15), dp(16), dp(15));
-        btn.setBackground(rounded(Color.WHITE, 14));
-        TextView bt = text(16, BLUE, true);
-        bt.setText("বিস্তারিত তথ্য দেখুন");
-        btn.addView(bt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ba = text(20, BLUE, true);
-        ba.setText("›");
-        btn.addView(ba);
-        btn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                open(1);
-            }
-        });
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.topMargin = dp(14);
-        content.addView(btn, bl);
+        // 6. current state, usage and recharges: folded up until tapped
+        nowCard(ms);
+        monthlySection();
+        rechargeSection();
 
         updateRow();
         credit();
@@ -1755,7 +1735,7 @@ public class MainActivity extends Activity {
 
     /** Collapsible section header: tap to hide or show what is inside. Returns true when open. */
     private boolean fold(String title, final int idx) {
-        final boolean open = prefs.getBoolean("fold_open_" + idx, true);
+        final boolean open = prefs.getBoolean("fold_open_" + idx, false);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
