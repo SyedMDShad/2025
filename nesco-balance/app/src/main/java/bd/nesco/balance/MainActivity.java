@@ -1678,12 +1678,13 @@ public class MainActivity extends Activity {
 
         nowCard(ms);
         monthlySection();
+        rechargeSection();
         credit();
     }
 
     /** One compact card: balance, rate, days left, and spend since the last recharge. */
     private void nowCard(M[] ms) {
-        sectionTitle("এখনকার অবস্থা");
+        if (!fold("এখনকার অবস্থা", 0)) return;
         LinearLayout card = slipCard();
         gridRow(card, new String[]{"", "দুই মিটার", "আব্বু", "সায়াদ"}, 0);
         String[] b = new String[4], rt = new String[4], lf = new String[4], nx = new String[4], dy = new String[4],
@@ -1750,25 +1751,60 @@ public class MainActivity extends Activity {
     }
 
     private String selMonth = null;
+    private String selRcMonth = null;
 
-    /** Month picker plus one month at a time: summary, every day with data, and that month's recharges. */
-    private void monthlySection() {
+    /** Collapsible section header: tap to hide or show what is inside. Returns true when open. */
+    private boolean fold(String title, final int idx) {
+        final boolean open = prefs.getBoolean("fold_open_" + idx, true);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        row.setBackground(rounded(Color.WHITE, 14));
+        TextView t = text(17, NAVY, true);
+        t.setText(title);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView arrow = text(16, GRAY, true);
+        arrow.setText(open ? "▲" : "▼");
+        row.addView(arrow);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putBoolean("fold_open_" + idx, !open).apply();
+                renderDetail();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        lp.bottomMargin = dp(8);
+        content.addView(row, lp);
+        return open;
+    }
+
+    private java.util.TreeSet<String> allMonths() {
         java.util.TreeSet<String> months = new java.util.TreeSet<String>();
         for (MeterState st : states) {
             TreeMap<String, double[]> h = hist.get(st.cust);
-            if (h == null) continue;
-            for (String k : h.keySet()) if (k.length() >= 10) months.add(k.substring(0, 7));
+            if (h != null) for (String k : h.keySet()) if (k.length() >= 10) months.add(k.substring(0, 7));
+            TreeMap<String, JSONObject> store = rch.get(st.cust);
+            if (store != null) {
+                for (JSONObject r : store.values()) {
+                    long tm = parseRcDate(r.optString("date"));
+                    if (tm > 0) months.add(kf.format(new Date(tm)).substring(0, 7));
+                }
+            }
         }
-        if (months.isEmpty()) return;
-        if (selMonth == null || !months.contains(selMonth)) selMonth = months.last();
-        sectionTitle("মাসওয়ারি হিসাব");
+        return months;
+    }
+
+    private void chipRow(java.util.TreeSet<String> months, String sel, final boolean forRc) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         hs.addView(chips);
         for (final String ym : months.descendingSet()) {
-            boolean on = ym.equals(selMonth);
+            boolean on = ym.equals(sel);
             TextView c = text(14, on ? Color.WHITE : DARK, true);
             c.setText(monthTitle(ym));
             c.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -1776,7 +1812,8 @@ public class MainActivity extends Activity {
             c.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    selMonth = ym;
+                    if (forRc) selRcMonth = ym;
+                    else selMonth = ym;
                     renderDetail();
                 }
             });
@@ -1784,9 +1821,29 @@ public class MainActivity extends Activity {
             lp.rightMargin = dp(8);
             chips.addView(c, lp);
         }
-        content.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hl.bottomMargin = dp(8);
+        content.addView(hs, hl);
+    }
+
+    /** Usage: month tabs, then one white card for the picked month. */
+    private void monthlySection() {
+        java.util.TreeSet<String> months = allMonths();
+        if (months.isEmpty()) return;
+        if (selMonth == null || !months.contains(selMonth)) selMonth = months.last();
+        if (!fold("ব্যবহারের হিসাব", 1)) return;
+        chipRow(months, selMonth, false);
         monthCard(selMonth);
-        monthRecharges(selMonth);
+    }
+
+    /** Recharges: its own month tabs. Any number of recharges in a month are listed and totalled together. */
+    private void rechargeSection() {
+        java.util.TreeSet<String> months = allMonths();
+        if (months.isEmpty()) return;
+        if (selRcMonth == null || !months.contains(selRcMonth)) selRcMonth = months.last();
+        if (!fold("রিচার্জের ইতিহাস", 2)) return;
+        chipRow(months, selRcMonth, true);
+        monthRecharges(selRcMonth);
     }
 
     private String monthTitle(String ym) {
@@ -1987,10 +2044,7 @@ public class MainActivity extends Activity {
                 if (rc.time > 0 && kf.format(new Date(rc.time)).startsWith(ym)) list.add(rc);
             }
             if (list.isEmpty()) continue;
-            if (!titled) {
-                sectionTitle("এই মাসের রিচার্জ");
-                titled = true;
-            }
+            titled = true;
             Collections.sort(list, new Comparator<Rc>() {
                 @Override
                 public int compare(Rc a, Rc b) {
@@ -1998,7 +2052,7 @@ public class MainActivity extends Activity {
                 }
             });
             TextView t = text(15, GRAY, true);
-            t.setText(states[i].name);
+            t.setText(states[i].name + " · " + wn(list.size()) + " বার রিচার্জ");
             t.setPadding(dp(4), dp(6), 0, dp(4));
             content.addView(t);
             double sumPaid = 0, sumCut = 0, sumEnergy = 0;
@@ -2032,6 +2086,12 @@ public class MainActivity extends Activity {
                 rcLine(c, "মোট কেটেছে", fm(sumCut), false);
                 rcLine(c, "মোট বিদ্যুৎ পেয়েছেন", fm(sumEnergy), true);
             }
+        }
+        if (!titled) {
+            TextView e = text(14, GRAY, false);
+            e.setText("এই মাসে কোনো রিচার্জ নেই");
+            e.setPadding(dp(8), dp(8), dp(8), dp(8));
+            content.addView(e);
         }
     }
 
