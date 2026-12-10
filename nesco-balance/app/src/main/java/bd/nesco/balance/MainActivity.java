@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
 
     private void credit() {
         TextView c = text(10.5f, 0xFF90A4AE, false);
-        c.setText(creditText());
+        c.setText(creditText() + "\nসংস্করণ " + wn(BuildConfig.VERSION_CODE) + (upNote.length() > 0 ? " · " + upNote : ""));
         c.setGravity(Gravity.CENTER);
         c.setPadding(0, dp(16), 0, 0);
         content.addView(c);
@@ -991,46 +991,77 @@ public class MainActivity extends Activity {
     }
 
     /** Looks at the GitHub releases for a newer nesco-build-N than this app's version code. */
+    /** Shown at the very bottom so a failed update check is visible instead of silent. */
+    private String upNote = "";
+
     private void checkUpdate() {
         if (upState == U_DOWN || upState == U_ASK) return;
+        int best = 0;
+        String bestUrl = null;
+        String note = "";
         String[] r = http("GET", "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/releases?per_page=50", null, null);
-        if (!"200".equals(r[0])) return;
-        try {
-            JSONArray a = new JSONArray(r[1]);
-            int best = 0;
-            String bestUrl = null;
-            for (int i = 0; i < a.length(); i++) {
-                JSONObject rel = a.getJSONObject(i);
-                String tag = rel.optString("tag_name");
-                if (!tag.startsWith("nesco-build-") || rel.optBoolean("draft")) continue;
-                int n;
-                try {
-                    n = Integer.parseInt(tag.substring(12));
-                } catch (NumberFormatException e) {
-                    continue;
-                }
-                JSONArray assets = rel.optJSONArray("assets");
-                if (assets == null) continue;
-                for (int j = 0; j < assets.length(); j++) {
-                    JSONObject as = assets.getJSONObject(j);
-                    if ("nesco-balance.apk".equals(as.optString("name")) && n > best) {
-                        best = n;
-                        bestUrl = as.optString("browser_download_url");
+        if ("200".equals(r[0])) {
+            try {
+                JSONArray a = new JSONArray(r[1]);
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject rel = a.getJSONObject(i);
+                    String tag = rel.optString("tag_name");
+                    if (!tag.startsWith("nesco-build-") || rel.optBoolean("draft")) continue;
+                    int n;
+                    try {
+                        n = Integer.parseInt(tag.substring(12));
+                    } catch (NumberFormatException e) {
+                        continue;
+                    }
+                    JSONArray assets = rel.optJSONArray("assets");
+                    if (assets == null) continue;
+                    for (int j = 0; j < assets.length(); j++) {
+                        JSONObject as = assets.getJSONObject(j);
+                        if ("nesco-balance.apk".equals(as.optString("name")) && n > best) {
+                            best = n;
+                            bestUrl = as.optString("browser_download_url");
+                        }
                     }
                 }
+            } catch (Exception e) {
+                note = "api-parse";
             }
-            if (bestUrl != null && best > BuildConfig.VERSION_CODE) {
-                upUrl = bestUrl;
-                if (upState == U_NONE || upState == U_FAIL) upState = U_AVAIL;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (screen == 0 && upState != U_DOWN) render();
-                    }
-                });
-            }
-        } catch (Exception ignored) {
+        } else {
+            note = "api-" + r[0];
         }
+        if (bestUrl == null) {
+            // GitHub's API is rate limited per IP; the public release feed is not.
+            String[] f = http("GET", "https://github.com/" + GH_OWNER + "/" + GH_REPO + "/releases.atom", null, null);
+            if ("200".equals(f[0])) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("releases/tag/nesco-build-(\\d+)").matcher(f[1]);
+                while (m.find()) {
+                    try {
+                        int n = Integer.parseInt(m.group(1));
+                        if (n > best) best = n;
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (best > 0) {
+                    bestUrl = "https://github.com/" + GH_OWNER + "/" + GH_REPO + "/releases/download/nesco-build-" + best + "/nesco-balance.apk";
+                    note = "";
+                } else {
+                    note += " feed-empty";
+                }
+            } else {
+                note += " feed-" + f[0];
+            }
+        }
+        upNote = bestUrl == null ? "আপডেট চেক হয়নি (" + note.trim() + ")" : "";
+        if (bestUrl != null && best > BuildConfig.VERSION_CODE) {
+            upUrl = bestUrl;
+            if (upState == U_NONE || upState == U_FAIL) upState = U_AVAIL;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (screen == 0 && upState != U_DOWN) render();
+            }
+        });
     }
 
     private void startDownload() {
