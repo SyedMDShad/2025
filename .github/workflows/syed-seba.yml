@@ -88,6 +88,18 @@ jobs:
         with:
           name: seba-screenshots
           path: shots
+      - name: Publish screenshots to seba-shots branch
+        if: always()
+        run: |
+          cp -r shots /tmp/shots
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git checkout --orphan seba-shots
+          git rm -rf . -q
+          mkdir s && cp /tmp/shots/* s/
+          git add s
+          git commit -q -m "SYED Seba screenshots for run ${{ github.run_number }}"
+          git push -f origin seba-shots
 
   release:
     needs: [build, ui-check]
