@@ -11,13 +11,15 @@ launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivit
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   adb pull /sdcard/ui.xml ui.xml >/dev/null
-  python3 - "$1" <<'PY' > tap.txt
+  python3 - "$@" <<'PY' > tap.txt
 import re, sys
 x = open('ui.xml', encoding='utf-8').read()
 t = re.escape(sys.argv[1])
-m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x) or \
-    re.search(r'(?:text|content-desc)="%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)
-if m:
+last = len(sys.argv) > 2
+ms = list(re.finditer(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)) or \
+    list(re.finditer(r'(?:text|content-desc)="%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
+if ms:
+    m = ms[-1] if last else ms[0]
     a, b, c, d = map(int, m.groups())
     print((a + c) // 2, (b + d) // 2)
 PY
@@ -32,7 +34,7 @@ shot 01_bus_from_airport
 tap "Choose where to go"
 adb shell input text "Farmgate"; sleep 2
 shot 02_stop_picker
-tap "Farmgate"
+tap "Farmgate" last
 shot 03_airport_to_farmgate
 up; shot 04_airport_to_farmgate_more
 tap "All routes"; shot 05_all_routes
