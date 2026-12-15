@@ -76,7 +76,7 @@ fun NightScreen(s: AppState, n: Night, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatPill(n.snores.toString(), if (n.snores == 1) "snore" else "snores", Modifier.weight(1f), Ember)
                     StatPill(Fmt.dur(n.snoreMs), "snoring", Modifier.weight(1f), Ember)
-                    val share = if (n.duration > 0) (n.snoreMs * 100f / n.duration) else 0f
+                    val share = if (n.duration > 0) (n.snoreMs * 100f / n.duration).coerceAtMost(100f) else 0f
                     StatPill(if (share in 0.01f..0.99f) "<1%" else "${share.roundToInt()}%", "of the night", Modifier.weight(1f), Ember)
                 }
                 Spacer(Modifier.height(18.dp))

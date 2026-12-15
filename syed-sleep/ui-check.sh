@@ -167,7 +167,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "History"
 tap "Add a past night"; shot 37_add_night
 tap "Save"; sleep 2; shot 38_history_added
-check "added night shows" "21 nights saved"
+check "added night shows" "21 NIGHTS SAVED"
 
 # An update must keep every night and recording.
 BEFORE=$(adb shell "run-as $PKG cat files/data/sleep.json" | md5sum)

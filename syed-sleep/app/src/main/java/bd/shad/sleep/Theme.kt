@@ -33,7 +33,12 @@ private val Light = lightColorScheme(
     background = Color(0xFFFFF8EE), onBackground = Color(0xFF2B1A0E),
     surface = Color(0xFFFFFCF7), onSurface = Color(0xFF2B1A0E),
     surfaceVariant = Color(0xFFF6EADB), onSurfaceVariant = Color(0xFF7D6450),
-    outline = Color(0xFFE6D3BE), outlineVariant = Color(0xFFF0E2D2)
+    outline = Color(0xFFE6D3BE), outlineVariant = Color(0xFFF0E2D2),
+    tertiaryContainer = Color(0xFFFFD9B8), onTertiaryContainer = Color(0xFF4A2206),
+    onSecondaryContainer = Color(0xFF4A1A0C),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFF8F0),
+    surfaceContainer = Color(0xFFFFF3E6), surfaceContainerHigh = Color(0xFFFFF0E0),
+    surfaceContainerHighest = Color(0xFFF8E6D2), surfaceTint = Color(0xFFC9621A)
 )
 private val Dark = darkColorScheme(
     primary = Honey, onPrimary = Color(0xFF3A1F02),
@@ -43,7 +48,12 @@ private val Dark = darkColorScheme(
     background = Color(0xFF0F0B08), onBackground = Color(0xFFFBEBD5),
     surface = Color(0xFF1A140F), onSurface = Color(0xFFFBEBD5),
     surfaceVariant = Color(0xFF261D15), onSurfaceVariant = Color(0xFFBBA58C),
-    outline = Color(0xFF3D2F22), outlineVariant = Color(0xFF30251B)
+    outline = Color(0xFF3D2F22), outlineVariant = Color(0xFF30251B),
+    tertiaryContainer = Color(0xFF5A3410), onTertiaryContainer = Cream,
+    onSecondaryContainer = Cream,
+    surfaceContainerLowest = Color(0xFF0C0906), surfaceContainerLow = Color(0xFF17110C),
+    surfaceContainer = Color(0xFF1E1711), surfaceContainerHigh = Color(0xFF261D15),
+    surfaceContainerHighest = Color(0xFF30251B), surfaceTint = Honey
 )
 
 private val Type = Typography().let { t ->

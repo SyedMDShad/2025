@@ -50,7 +50,7 @@ fun lastDays(nights: List<Night>, count: Int): List<Pair<Long, List<Night>>> {
 fun StatPill(value: String, label: String, modifier: Modifier = Modifier, accent: Color = MaterialTheme.colorScheme.primary) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(accent.copy(alpha = 0.10f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
     }
 }
 
@@ -72,7 +72,8 @@ fun TonightScreen(s: AppState, nights: List<Night>, onStart: () -> Unit) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Ready for bed?", style = MaterialTheme.typography.titleLarge)
-                    Text("Sleep now to reach your ${Fmt.durLong(goalMs)} goal at ${Fmt.time(now + goalMs)}.",
+                    Text(if (hour in 6..17) "Tap Start sleep when you lie down tonight. Your goal is ${Fmt.durLong(goalMs)}."
+                        else "Sleep now to reach your ${Fmt.durLong(goalMs)} goal at ${Fmt.time(now + goalMs)}.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
