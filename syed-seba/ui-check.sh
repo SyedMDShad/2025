@@ -52,8 +52,8 @@ tap "Farmgate" last
 shot 04_home_filled
 tap "Find buses"; shot 05_results
 up; shot 06_results_more
-tap "stops apart"; shot 07_bus_detail
-tap "Back"; tap "Back"
+tap "stops apart" last; shot 07_bus_detail
+tap "Back"; down; tap "Back"
 up; tap "New company buses"; shot 08_new_buses
 tap "Back"
 up; tap "All buses"; shot 09_all_buses

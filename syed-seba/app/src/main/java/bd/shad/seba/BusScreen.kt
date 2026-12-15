@@ -289,7 +289,7 @@ private fun Results(idx: BusIndex, from: String, to: String, pad: PaddingValues,
             }
         }
         item {
-            SmallNote("Bus names: ${idx.bus.routesSource}. This is the newest bus name list published anywhere. ${idx.bus.notice}",
+            SmallNote("Bus names from the newest public list (Nov 2024). New company buses started 1 Nov 2026, so some names may have changed.",
                 Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
         }
     }

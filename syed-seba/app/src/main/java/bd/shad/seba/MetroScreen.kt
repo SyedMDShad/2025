@@ -77,7 +77,7 @@ fun MetroScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSe
                         Bubble(Icons.Filled.Schedule, size = 34.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(h.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        Text(h.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
+                        Text(h.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.padding(start = 12.dp).weight(1.3f, fill = false))
                     }
                 }
                 SmallNote("Source: ${m.hoursSource}", Modifier.padding(top = 10.dp))
