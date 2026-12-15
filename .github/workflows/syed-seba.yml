@@ -30,19 +30,44 @@ jobs:
           gradle-version: '8.11.1'
 
       # One fixed signing key for every build, so each new APK installs over the old one and keeps its data.
-      - name: Restore signing key
+      # The key lives in a private draft release (only the repo owner sees drafts), which never expires.
+      # It used to live in the Actions cache, which GitHub deletes after 7 days without use; the first
+      # run after this change copies it from the cache into the draft release.
+      - name: Look for the saved signing key
+        id: saved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '.[] | select(.draft and .name=="seba-signing-key") | .id' | head -1)
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          if [ -n "$ID" ]; then
+            AID=$(gh api "repos/${{ github.repository }}/releases/$ID/assets" --jq '.[] | select(.name=="seba-release.jks") | .id')
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$AID" > app/seba-release.jks
+            echo "Signing key loaded from the private draft release"
+          fi
+
+      - name: Restore signing key from the old cache
         id: key
-        uses: actions/cache@v4
+        if: steps.saved.outputs.id == ''
+        uses: actions/cache/restore@v4
         with:
           path: syed-seba/app/seba-release.jks
           key: seba-signing-key-v1
 
-      - name: Create signing key (first time only)
-        if: steps.key.outputs.cache-hit != 'true'
-        run: >
-          keytool -genkeypair -keystore app/seba-release.jks -storetype JKS
-          -storepass sebashad -keypass sebashad -alias seba -keyalg RSA -keysize 2048
-          -validity 36500 -dname "CN=SYED Seba"
+      - name: Save signing key to a private draft release
+        if: steps.saved.outputs.id == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.key.outputs.cache-hit }}" != "true" ]; then
+            echo "::error::The SYED Seba signing key was not found. A new key would stop old installs from updating, so the build stops here."
+            exit 1
+          fi
+          gh release create seba-signing-key --draft --repo "${{ github.repository }}" \
+            --title seba-signing-key --notes "Private signing key for SYED Seba. Do not delete or publish." \
+            app/seba-release.jks
+          echo "Signing key copied into the private draft release"
 
       - name: Check data file
         run: python3 -c "import json;d=json.load(open('app/src/main/assets/data.json'));print('data version',d['version'])"
@@ -52,6 +77,21 @@ jobs:
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk syed-seba.apk
+
+      # The new APK must carry the same signature as the last published one, or phones can't update to it.
+      - name: Check the signature matches the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          TAG=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '[.[] | select((.draft|not) and (.tag_name|startswith("seba-build-")))][0].tag_name')
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "No earlier release to compare"; exit 0; fi
+          gh release download "$TAG" --repo "${{ github.repository }}" -p syed-seba.apk -O /tmp/old.apk
+          OLD=$($SIGNER verify --print-certs /tmp/old.apk | grep -m1 "SHA-256 digest")
+          NEW=$($SIGNER verify --print-certs syed-seba.apk | grep -m1 "SHA-256 digest")
+          echo "last release $TAG: $OLD"; echo "this build: $NEW"
+          [ -n "$OLD" ] && [ "$OLD" = "$NEW" ] || { echo "::error::Signature differs from $TAG"; exit 1; }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
