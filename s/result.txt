@@ -1,0 +1,20 @@
+PASS welcome screen shows
+PASS microphone shows allowed
+PASS tonight screen
+PASS sleeping screen
+PASS listening service runs
+PASS night notification shows
+PASS still listening after screen off
+PASS sleeping screen after reopening
+PASS night saved and opened
+PASS last night card
+PASS update section
+PASS developer credit
+PASS seeded nights load
+snores heard live: 20
+PASS test sound snores counted (20 of 20)
+PASS recordings listed
+PASS recording plays
+PASS snore clips saved as m4a (2)
+PASS added night shows
+PASS data kept through update

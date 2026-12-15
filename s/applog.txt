@@ -1,0 +1,5 @@
+12-15 11:54:37.521  7201  7201 I SyedSleep: test feed starting from 5760044 bytes
+12-15 11:55:03.084  7201  7524 I SyedSleep: clip saved 1797335677514_0.m4a snores=15 secs=60
+12-15 11:55:10.249  7201  7524 I SyedSleep: clip saved 1797335677514_1.m4a snores=5 secs=26
+12-15 11:57:33.634  7201  7524 I SyedSleep: night done snores=20 total=20 clips=2
+12-15 11:59:57.021  8971  9130 I SyedSleep: night done snores=0 total=0 clips=0
