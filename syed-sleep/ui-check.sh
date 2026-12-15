@@ -144,7 +144,9 @@ tap "Tonight"; sleep 1
 # The test sound: 3 minutes with 20 snores, talking and a door, played at 8x speed.
 adb shell am broadcast -n $PKG/.TestFeed >/dev/null
 sleep 8; shot 30_sleeping_snores
-sleep 25; shot 31_sleeping_done
+# The test sound plays at about 8x speed; slow emulators need longer, so wait for the end.
+for i in $(seq 1 75); do adb logcat -d -s SyedSleep:I | grep -q "night done snores" && break; sleep 2; done
+sleep 2; shot 31_sleeping_done
 dump; SN=$(python3 -c "
 import re; x=open('ui.xml',encoding='utf-8').read(); m=re.search(r'Snores so far (\d+)',x); print(m[1] if m else -1)")
 echo "snores heard live: $SN" >> $RES
