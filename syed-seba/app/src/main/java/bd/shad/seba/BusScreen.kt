@@ -48,7 +48,9 @@ private data class StopLine(val en: String, val bn: String, val right: String)
 private data class DetailInfo(val title: String, val sub: String, val stops: List<StopLine>)
 
 class BusIndex(val bus: Bus) {
-    val bn: Map<String, String> = buildMap { bus.chart.forEach { r -> r.stops.forEach { if (it.bn.isNotBlank()) putIfAbsent(it.en, it.bn) } } }
+    /** The Bangla name used most often on the chart for each stop. */
+    val bn: Map<String, String> = bus.chart.flatMap { it.stops }.filter { it.bn.isNotBlank() }
+        .groupBy { it.en }.mapValues { (_, v) -> v.groupingBy { it.bn }.eachCount().maxByOrNull { it.value }!!.key }
     val stops: List<String> = (bus.chart.flatMap { r -> r.stops.map { it.en } } + bus.routes.flatMap { it.stops })
         .map { it.trim() }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }
 
@@ -157,7 +159,7 @@ private fun BusHome(
     idx: BusIndex, from: String, to: String, pad: PaddingValues, badge: Boolean, onSettings: () -> Unit,
     setFrom: (String) -> Unit, setTo: (String) -> Unit, onFind: () -> Unit, onAll: () -> Unit, onNew: () -> Unit
 ) {
-    var picking by remember { mutableIntStateOf(0) }
+    val picker = LocalPicker.current
     val items = remember(idx) { idx.stops.map { PickItem(it, it, idx.bn[it] ?: "") } }
     val popular = remember(idx, from) {
         POPULAR.filter { it != from && it in idx.stops }.mapNotNull { s -> idx.fare(from, s)?.let { s to it } }.take(8)
@@ -171,7 +173,8 @@ private fun BusHome(
             }
             Box(Modifier.padding(horizontal = 20.dp)) {
                 RouteFields(from, idx.bn[from] ?: "", to, idx.bn[to] ?: "", "Choose where to go",
-                    onFrom = { picking = 1 }, onTo = { picking = 2 },
+                    onFrom = { picker.open("From", items) { setFrom(it.key) } },
+                    onTo = { picker.open("To", items) { setTo(it.key) } },
                     onSwap = { if (to.isNotBlank()) { val t = from; setFrom(to); setTo(t) } }) {
                     Spacer(Modifier.height(4.dp))
                     PrimaryButton("Find buses", onFind, enabled = to.isNotBlank() && to != from, icon = Icons.Filled.Search)
@@ -209,12 +212,6 @@ private fun BusHome(
         }
     }
 
-    if (picking != 0) {
-        PickerDialog(if (picking == 1) "From" else "To", items, onPick = {
-            if (picking == 1) setFrom(it.key) else setTo(it.key)
-            picking = 0
-        }, onDismiss = { picking = 0 })
-    }
 }
 
 @Composable

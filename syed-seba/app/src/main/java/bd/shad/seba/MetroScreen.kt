@@ -26,7 +26,7 @@ fun MetroScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSe
     val ctx = LocalContext.current
     var a by rememberSaveable { mutableIntStateOf(0) }
     var b by rememberSaveable { mutableIntStateOf(m.stations.lastIndex) }
-    var picking by remember { mutableIntStateOf(0) }
+    val picker = LocalPicker.current
     val items = remember(m) { m.stations.mapIndexed { i, s -> PickItem(i.toString(), s.en, s.bn) } }
     fun fare(i: Int, j: Int): Int? = if (i == j) 0 else m.fares.getOrNull(i)?.getOrNull(j)
     val st = m.stations
@@ -35,7 +35,8 @@ fun MetroScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSe
         item {
             LargeTitle("Metro Rail", m.line) { GlassCircleButton(Icons.Filled.Settings, "Settings", onSettings, badge = settingsBadge) }
             RouteFields(st.getOrNull(a)?.en ?: "", st.getOrNull(a)?.bn ?: "", st.getOrNull(b)?.en ?: "", st.getOrNull(b)?.bn ?: "", "Choose a station",
-                onFrom = { picking = 1 }, onTo = { picking = 2 }, onSwap = { val t = a; a = b; b = t }) {
+                onFrom = { picker.open("From station", items) { a = it.key.toInt() } },
+                onTo = { picker.open("To station", items) { b = it.key.toInt() } }, onSwap = { val t = a; a = b; b = t }) {
                 SoftDivider()
                 Spacer(Modifier.height(14.dp))
                 val f = fare(a, b)
@@ -108,10 +109,5 @@ fun MetroScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSe
         }
     }
 
-    if (picking != 0) {
-        PickerDialog(if (picking == 1) "From station" else "To station", items, onPick = {
-            val i = it.key.toInt(); if (picking == 1) a = i else b = i; picking = 0
-        }, onDismiss = { picking = 0 })
-    }
 }
 

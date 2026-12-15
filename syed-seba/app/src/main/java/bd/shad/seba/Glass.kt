@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -111,7 +113,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun GlassSearch(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+fun GlassSearch(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, focusRequester: FocusRequester? = null) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier.fillMaxWidth().height(50.dp).clip(shape).background(Glass.fill()).border(1.dp, Glass.edge(), shape).padding(horizontal = 14.dp),
@@ -122,7 +124,8 @@ fun GlassSearch(value: String, onChange: (String) -> Unit, hint: String, modifie
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
             BasicTextField(value, onChange, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier))
         }
         if (value.isNotEmpty()) Icon(Icons.Filled.Close, "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp).clickable { onChange("") })

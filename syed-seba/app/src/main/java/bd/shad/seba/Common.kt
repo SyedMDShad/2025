@@ -16,8 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 fun openUrl(ctx: Context, url: String) {
     if (url.isBlank()) return
@@ -55,40 +56,54 @@ fun KeyValue(k: String, v: String) {
 
 data class PickItem(val key: String, val title: String, val subtitle: String = "")
 
+class PickRequest(val title: String, val items: List<PickItem>, val onPick: (PickItem) -> Unit)
+
+/** One stop picker for the whole app, drawn above everything in the same window. */
+class PickerHost {
+    var request by mutableStateOf<PickRequest?>(null)
+    fun open(title: String, items: List<PickItem>, onPick: (PickItem) -> Unit) { request = PickRequest(title, items, onPick) }
+}
+
+val LocalPicker = staticCompositionLocalOf { PickerHost() }
+
 /** Full screen list with search, used to pick a stop or station. */
 @Composable
-fun PickerDialog(title: String, items: List<PickItem>, onPick: (PickItem) -> Unit, onDismiss: () -> Unit) {
-    var q by remember { mutableStateOf("") }
-    val shown = remember(q, items) {
+fun PickerOverlay(req: PickRequest, onDismiss: () -> Unit) {
+    var q by remember(req) { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val shown = remember(q, req) {
         val t = q.trim().lowercase()
-        if (t.isEmpty()) items else items.filter { it.title.lowercase().contains(t) || it.subtitle.contains(q.trim()) }
+        if (t.isEmpty()) req.items else req.items.filter { it.title.lowercase().contains(t) || it.subtitle.contains(q.trim()) }
             .sortedBy { if (it.title.lowercase().startsWith(t)) 0 else 1 }
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize()) {
-            MeshBackground()
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp)) {
-                LargeTitle(title) { GlassCircleButton(Icons.Filled.Close, "Close", onDismiss) }
-                GlassSearch(q, { q = it }, "Search stops")
-                Spacer(Modifier.height(12.dp))
-                GlassCard(Modifier.weight(1f, fill = false), padding = 0.dp) {
-                    LazyColumn {
-                        items(shown, key = { it.key }) { item ->
-                            Row(Modifier.fillMaxWidth().clickable { onPick(item) }.padding(horizontal = 16.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                                    if (item.subtitle.isNotBlank()) SmallNote(item.subtitle)
-                                }
+    BackHandler(onBack = onDismiss)
+    LaunchedEffect(req) { runCatching { focus.requestFocus(); keyboard?.show() } }
+    Box(Modifier.fillMaxSize()) {
+        MeshBackground()
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp)) {
+            LargeTitle(req.title) { GlassCircleButton(Icons.Filled.Close, "Close", onDismiss) }
+            GlassSearch(q, { q = it }, "Search stops", focusRequester = focus)
+            Spacer(Modifier.height(12.dp))
+            if (shown.isEmpty()) SmallNote("No stop with that name. Try a shorter word.", Modifier.padding(4.dp))
+            else GlassCard(Modifier.weight(1f, fill = false), padding = 0.dp) {
+                LazyColumn {
+                    items(shown, key = { it.key }) { item ->
+                        Row(Modifier.fillMaxWidth().clickable { keyboard?.hide(); req.onPick(item); onDismiss() }
+                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                if (item.subtitle.isNotBlank()) SmallNote(item.subtitle)
                             }
-                            SoftDivider(Modifier.padding(start = 48.dp))
                         }
+                        SoftDivider(Modifier.padding(start = 48.dp))
                     }
                 }
-                Spacer(Modifier.height(12.dp))
             }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

@@ -5,6 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +56,7 @@ private fun Root(app: AppState) {
     var settings by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haze = remember { HazeState() }
+    val picker = remember { PickerHost() }
 
     LaunchedEffect(Unit) {
         val stale = System.currentTimeMillis() - app.store.lastCheck > 3L * 60 * 60 * 1000
@@ -68,6 +73,7 @@ private fun Root(app: AppState) {
     val badge = app.newRelease != null
     val open = { settings = true }
 
+    CompositionLocalProvider(LocalPicker provides picker) {
     Box(Modifier.fillMaxSize().padding(start = bars.calculateStartPadding(dir), end = bars.calculateEndPadding(dir))) {
         Box(Modifier.fillMaxSize().haze(haze)) {
             MeshBackground()
@@ -93,6 +99,13 @@ private fun Root(app: AppState) {
                 dests.forEachIndexed { i, d -> NavItem(d, tab == i) { tab = i } }
             }
         }
+
+        AnimatedVisibility(picker.request != null, enter = fadeIn() + slideInVertically { it / 8 }, exit = fadeOut()) {
+            val req = remember { mutableStateOf(picker.request) }
+            picker.request?.let { req.value = it }
+            req.value?.let { PickerOverlay(it) { picker.request = null } }
+        }
+    }
     }
 }
 
