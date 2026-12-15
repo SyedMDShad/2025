@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.FiberNew
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -385,7 +388,13 @@ private fun NewBuses(bus: Bus, pad: PaddingValues, onBack: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
         item {
             PageHeader("New company buses", "One route, one company · since 1 Nov 2026", onBack)
-            GlassCard(padding = 16.dp) { bus.franchiseInfo.filter { it.label != "Plan" }.forEach { KeyValue(it.label, it.value) } }
+            GlassCard(padding = 16.dp) {
+                FactRow(Icons.Filled.Event, "Started", "1 Nov 2026")
+                SoftDivider(Modifier.padding(vertical = 8.dp))
+                FactRow(Icons.Filled.Payments, "Fare", "Same BRTA chart fare")
+                SoftDivider(Modifier.padding(vertical = 8.dp))
+                FactRow(Icons.Filled.Palette, "Numbers and colours", "Not announced yet")
+            }
             SectionLabel("Running now")
         }
         itemsIndexed(bus.franchise, key = { i, _ -> i }) { _, r ->
@@ -410,5 +419,15 @@ private fun NewBuses(bus: Bus, pad: PaddingValues, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FactRow(icon: ImageVector, label: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Bubble(icon, size = 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
     }
 }
