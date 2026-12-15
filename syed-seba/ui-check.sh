@@ -44,9 +44,9 @@ tap "Find buses"; shot 05_results
 up; shot 06_results_more
 tap "stops apart"; shot 07_bus_detail
 back; back
-tap "New company buses"; shot 08_new_buses
+up; tap "New company buses"; shot 08_new_buses
 back
-tap "All buses"; shot 09_all_buses
+up; tap "All buses"; shot 09_all_buses
 tap "Achim Paribahan"; shot 10_all_buses_detail
 back; back
 tap "Mohakhali"; shot 11_results_mohakhali
@@ -56,7 +56,7 @@ up; shot 13_settings_credit
 tap "Update data now"; sleep 6; shot 14_settings_after_update
 back
 tap "Metro"; shot 15_metro
-tap "Farmgate"; shot 16_metro_farmgate
+up; tap "Farmgate"; shot 16_metro_farmgate
 up; shot 17_metro_more
 up; shot 18_metro_hours
 tap "Services"; shot 19_services
