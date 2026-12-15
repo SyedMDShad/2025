@@ -57,15 +57,14 @@ tap "Back"; down; tap "Back"
 up; tap "New company buses"; shot 08_new_buses
 tap "Back"
 up; tap "All buses"; shot 09_all_buses
-tap "Bus name or stop"; adb shell input text "Achim"; sleep 1
-tap "Achim Paribahan" last; shot 10_all_buses_detail
+tap "13 No."; shot 10_all_buses_detail
 tap "Back"; tap "Back"
 tap "Mohakhali"; shot 11_results_mohakhali
 tap "Back"
 tap "Settings"; shot 12_settings
 up; shot 13_settings_credit
 tap "Update data now"; sleep 6; shot 14_settings_after_update
-tap "Back"
+down; tap "Back"
 tap "Metro"; shot 15_metro
 up; tap "Farmgate"; shot 16_metro_farmgate
 up; shot 17_metro_more
