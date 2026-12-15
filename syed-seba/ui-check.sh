@@ -46,10 +46,15 @@ shot 01_bus_home
 up; shot 02_bus_home_more
 down
 tap "Choose where to go"
+adb shell input text "zzqq"; sleep 2
+shot 03a_picker_nothing_found
+back; sleep 1
+tap "Choose where to go"
 adb shell input text "Farmgate"; sleep 2
 shot 03_stop_picker
 tap "Farmgate" last
 shot 04_home_filled
+tap "Metro"; tap "Bus"; shot 04b_after_tab_switch
 tap "Find buses"; shot 05_results
 up; shot 06_results_more
 tap "stops apart" last; shot 07_bus_detail

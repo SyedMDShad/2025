@@ -62,11 +62,14 @@ fun MetroScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSe
                 st.forEachIndexed { j, s ->
                     val f = fare(a, j)
                     StopRow(s.en, s.bn, j, st.lastIndex, min(a, b), max(a, b),
-                        trailing = when { j == a -> "You"; f == null -> ""; else -> "Tk $f" },
+                        trailing = when { j == a -> "You"; f == null -> "Tk ?"; else -> "Tk $f" },
                         onClick = { if (j != a) b = j })
                 }
                 Spacer(Modifier.height(6.dp))
             }
+            if (st.indices.any { it != a && fare(a, it) == null })
+                SmallNote("Tk ? means the fare from ${st.getOrNull(a)?.en ?: "here"} is not in any reliable published chart yet. Check the ticket machine at the station.",
+                    Modifier.padding(horizontal = 4.dp, vertical = 10.dp))
             SmallNote(m.fareRule, Modifier.padding(horizontal = 4.dp, vertical = 10.dp))
 
             SectionLabel("Train hours")

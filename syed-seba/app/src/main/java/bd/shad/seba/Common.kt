@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -85,7 +86,7 @@ fun PickerOverlay(req: PickRequest, onDismiss: () -> Unit) {
             LargeTitle(req.title) { GlassCircleButton(Icons.Filled.Close, "Close", onDismiss) }
             GlassSearch(q, { q = it }, "Search stops", focusRequester = focus)
             Spacer(Modifier.height(12.dp))
-            if (shown.isEmpty()) SmallNote("No stop with that name. Try a shorter word.", Modifier.padding(4.dp))
+            if (shown.isEmpty()) EmptyState("No stop found", "Try a shorter word, like Mirpur or Farm.")
             else GlassCard(Modifier.weight(1f, fill = false), padding = 0.dp) {
                 LazyColumn {
                     items(shown, key = { it.key }) { item ->
@@ -104,6 +105,22 @@ fun PickerOverlay(req: PickRequest, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+
+/** Shown when a search finds nothing, so the screen is never blank. */
+@Composable
+fun EmptyState(title: String, hint: String, modifier: Modifier = Modifier) {
+    GlassCard(modifier.fillMaxWidth(), padding = 24.dp) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Bubble(Icons.Filled.SearchOff, size = 48.dp)
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(4.dp))
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

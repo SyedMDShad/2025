@@ -57,6 +57,7 @@ private fun Root(app: AppState) {
     val scope = rememberCoroutineScope()
     val haze = remember { HazeState() }
     val picker = remember { PickerHost() }
+    val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
     LaunchedEffect(Unit) {
         val stale = System.currentTimeMillis() - app.store.lastCheck > 3L * 60 * 60 * 1000
@@ -77,11 +78,14 @@ private fun Root(app: AppState) {
     Box(Modifier.fillMaxSize().padding(start = bars.calculateStartPadding(dir), end = bars.calculateEndPadding(dir))) {
         Box(Modifier.fillMaxSize().haze(haze)) {
             MeshBackground()
+            // Each tab keeps its own state (chosen stops, page, search) when you switch tabs or open Settings.
             if (settings) SettingsScreen(app, pad) { settings = false }
-            else when (tab) {
-                0 -> BusScreen(app.data, pad, badge, open)
-                1 -> MetroScreen(app.data, pad, badge, open)
-                else -> GovtScreen(app.data, pad, badge, open)
+            else saved.SaveableStateProvider("tab$tab") {
+                when (tab) {
+                    0 -> BusScreen(app.data, pad, badge, open)
+                    1 -> MetroScreen(app.data, pad, badge, open)
+                    else -> GovtScreen(app.data, pad, badge, open)
+                }
             }
         }
         // Frosted strip under the clock and battery icons.

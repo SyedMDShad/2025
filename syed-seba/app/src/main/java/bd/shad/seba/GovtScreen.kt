@@ -67,7 +67,7 @@ private fun ServiceList(data: SebaData, pad: PaddingValues, badge: Boolean, onSe
                 items(cats) { c -> GlassChip(c, cat == c) { cat = c } }
             }
         }
-        if (list.isEmpty()) item { SmallNote("Nothing matches. Try another word.", Modifier.padding(horizontal = 24.dp)) }
+        if (list.isEmpty()) item { EmptyState("No service found", "Try another word, like passport or land.", Modifier.padding(horizontal = 20.dp)) }
         items(list, key = { it.id }) { s ->
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
                 GlassCard(padding = 16.dp, onClick = { onOpen(s.id) }) {

@@ -24,7 +24,8 @@ data class FranchiseRoute(val name: String, val company: String, val via: List<S
 data class Bus(
     val fareRule: String, val fareSource: String, val routesSource: String, val notice: String,
     val chartSource: String, val home: String, val chart: List<ChartRoute>, val routes: List<OpRoute>,
-    val franchiseInfo: List<Label>, val franchise: List<FranchiseRoute>
+    val franchiseInfo: List<Label>, val franchise: List<FranchiseRoute>,
+    val names: Map<String, String> = emptyMap()
 )
 data class Fee(val item: String, val tk: String)
 data class Service(
@@ -81,7 +82,8 @@ fun parseData(text: String): SebaData {
         }
     }
     val bus = Bus(b.s("fareRule"), b.s("fareSource"), b.s("routesSource"), b.s("notice"), b.s("chartSource"),
-        b.s("home").ifBlank { "Airport" }, chart, routes, frInfo, frRoutes)
+        b.s("home").ifBlank { "Airport" }, chart, routes, frInfo, frRoutes,
+        b.optJSONObject("names")?.let { n -> n.keys().asSequence().associateWith { n.optString(it) } } ?: emptyMap())
     val g = o.getJSONObject("govt")
     val services = g.getJSONArray("services").objs().map {
         Service(it.s("id"), it.s("category"), it.s("title"), it.s("description"), it.s("url"),

@@ -53,7 +53,7 @@ private data class DetailInfo(val title: String, val sub: String, val stops: Lis
 class BusIndex(val bus: Bus) {
     /** The Bangla name used most often on the chart for each stop. */
     val bn: Map<String, String> = bus.chart.flatMap { it.stops }.filter { it.bn.isNotBlank() }
-        .groupBy { it.en }.mapValues { (_, v) -> v.groupingBy { it.bn }.eachCount().maxByOrNull { it.value }!!.key }
+        .groupBy { it.en }.mapValues { (_, v) -> v.groupingBy { it.bn }.eachCount().maxByOrNull { it.value }!!.key } + bus.names.filterValues { it.isNotBlank() }
     val stops: List<String> = (bus.chart.flatMap { r -> r.stops.map { it.en } } + bus.routes.flatMap { it.stops })
         .map { it.trim() }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }
 
@@ -340,11 +340,18 @@ private fun BusDetail(idx: BusIndex, key: String, from: String, to: String, pad:
                 stops.forEachIndexed { j, s -> StopRow(s.en, s.bn, j, stops.lastIndex, lo, hi, s.right) }
                 Spacer(Modifier.height(6.dp))
             }
-            SmallNote(if (kind == 'r') "Fares from the first stop, BRTA chart of 22 Sep 2026." else "Stops: ${idx.bus.routesSource}.",
+            SmallNote(when (kind) {
+                'r' -> "Fares from the first stop, BRTA chart of 22 Sep 2026."
+                'f' -> "Main stops as reported in the news when this company bus started in Nov 2026. Fare is the BRTA chart fare."
+                else -> "Stops from the newest public bus list (Nov 2024)."
+            },
                 Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
         }
     }
 }
+
+/** "4 No." sorts before "13 No.": names that start with a number sort by that number, the rest after them. */
+private fun leadNumber(name: String): Int = Regex("^(\\d+)").find(name.trim())?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE
 
 @Composable
 private fun AllBuses(idx: BusIndex, pad: PaddingValues, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -353,13 +360,14 @@ private fun AllBuses(idx: BusIndex, pad: PaddingValues, onBack: () -> Unit, onOp
         val t = q.trim()
         idx.bus.routes.withIndex().filter { (_, r) ->
             t.isEmpty() || r.name.contains(t, true) || r.nameBn.contains(t) || r.stops.any { it.contains(t, true) }
-        }.sortedBy { it.value.name.lowercase() }
+        }.sortedWith(compareBy({ leadNumber(it.value.name) }, { it.value.name.lowercase() }))
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
         item {
             PageHeader("All buses", "${idx.bus.routes.size} bus companies", onBack)
             GlassSearch(q, { q = it }, "Bus name or stop")
             Spacer(Modifier.height(14.dp))
+            if (list.isEmpty()) EmptyState("No bus found", "Try a bus name or a stop, like Bikash or Mirpur.")
         }
         itemsIndexed(list, key = { _, v -> v.index }) { _, v ->
             val r = v.value
@@ -367,11 +375,9 @@ private fun AllBuses(idx: BusIndex, pad: PaddingValues, onBack: () -> Unit, onOp
                 GlassCard(padding = 14.dp, onClick = { onOpen("c${v.index}") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(r.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                                if (r.nameBn.isNotBlank()) Text("  ${r.nameBn}", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                            Text(r.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            if (r.nameBn.isNotBlank()) Text(r.nameBn, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${r.stops.first()} – ${r.stops.last()} · ${r.stops.size} stops", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
