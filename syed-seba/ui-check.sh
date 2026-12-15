@@ -7,7 +7,17 @@ adb install -r syed-seba.apk || exit 1
 adb shell wm size 1080x2340
 adb shell wm density 450
 shot() { sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
-launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 7; }
+# The emulator sometimes shows "isn't responding" for its own launcher; press Wait so the test can go on.
+nag() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml ui.xml >/dev/null
+  P=$(python3 -c "
+import re
+x=open('ui.xml',encoding='utf-8').read()
+m=re.search(r'text=\"Wait\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x)
+print('' if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2))")
+  if [ -n "$P" ]; then adb shell input tap $P; sleep 2; fi
+}
+launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 7; nag; nag; }
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   adb pull /sdcard/ui.xml ui.xml >/dev/null
