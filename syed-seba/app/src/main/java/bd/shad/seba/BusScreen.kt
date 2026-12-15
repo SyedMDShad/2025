@@ -1,18 +1,25 @@
 package bd.shad.seba
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.FiberNew
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.util.PriorityQueue
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -22,207 +29,389 @@ const val BUS_RATE = 2.70
 const val BUS_MIN = 10
 
 fun roundHalfUp(x: Double): Int = floor(x + 0.5 + 1e-9).toInt()
+fun kmFare(km: Double): Int = max(BUS_MIN, roundHalfUp(km * BUS_RATE))
 
 /** Fare between two stops of one chart route, the BRTA way: printed fare from the first stop, else km x rate. */
 fun chartFare(r: ChartRoute, i: Int, j: Int): Int {
     val a = min(i, j); val b = max(i, j)
     if (a == 0) r.stops[b].fare?.let { return it }
-    return max(BUS_MIN, roundHalfUp(abs(r.stops[b].km - r.stops[a].km) * BUS_RATE))
+    return kmFare(abs(r.stops[b].km - r.stops[a].km))
 }
 
-data class BusMatch(val route: ChartRoute, val fare: Int, val km: Double)
-data class Reach(val stop: String, val bn: String, val fare: Int, val codes: List<String>)
+/** exact = printed on one BRTA chart route. Otherwise worked out from road distance at the BRTA rate. */
+data class FareInfo(val tk: Int, val km: Double, val exact: Boolean)
+
+/** A bus that stops at both places. kind: c = company list, r = BRTA chart route, f = new company bus. */
+data class BusHit(val kind: Char, val index: Int, val name: String, val nameBn: String, val line: String, val stopsBetween: Int)
+
+private data class StopLine(val en: String, val bn: String, val right: String)
+private data class DetailInfo(val title: String, val sub: String, val stops: List<StopLine>)
 
 class BusIndex(val bus: Bus) {
     val bn: Map<String, String> = buildMap { bus.chart.forEach { r -> r.stops.forEach { if (it.bn.isNotBlank()) putIfAbsent(it.en, it.bn) } } }
     val stops: List<String> = (bus.chart.flatMap { r -> r.stops.map { it.en } } + bus.routes.flatMap { it.stops })
         .map { it.trim() }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }
 
-    fun chartMatches(from: String, to: String): List<BusMatch> = bus.chart.mapNotNull { r ->
-        val i = r.stops.indexOfFirst { it.en == from }; val j = r.stops.indexOfFirst { it.en == to }
-        if (i < 0 || j < 0 || i == j) null else BusMatch(r, chartFare(r, i, j), abs(r.stops[j].km - r.stops[i].km))
-    }.sortedWith(compareBy({ it.fare }, { it.route.code }))
-
-    fun companies(from: String, to: String): List<OpRoute> =
-        bus.routes.filter { from in it.stops && to in it.stops }.sortedBy { it.name }
-
-    fun reachable(from: String): List<Reach> {
-        val best = HashMap<String, Pair<Int, MutableList<String>>>()
+    private val graph: Map<String, List<Pair<String, Double>>> = run {
+        val g = HashMap<String, MutableList<Pair<String, Double>>>()
         bus.chart.forEach { r ->
-            val i = r.stops.indexOfFirst { it.en == from }
-            if (i < 0) return@forEach
-            r.stops.forEachIndexed { j, s ->
-                if (j == i || s.en == from) return@forEachIndexed
+            r.stops.zipWithNext().forEach { (a, b) ->
+                if (a.en != b.en) {
+                    val d = abs(b.km - a.km)
+                    g.getOrPut(a.en) { mutableListOf() }.add(b.en to d)
+                    g.getOrPut(b.en) { mutableListOf() }.add(a.en to d)
+                }
+            }
+        }
+        g
+    }
+
+    private fun roadKm(from: String): Map<String, Double> {
+        val dist = HashMap<String, Double>()
+        if (from !in graph) return dist
+        val q = PriorityQueue<Pair<String, Double>>(compareBy { it.second })
+        dist[from] = 0.0; q.add(from to 0.0)
+        while (q.isNotEmpty()) {
+            val (n, d) = q.poll()!!
+            if (d > (dist[n] ?: Double.MAX_VALUE)) continue
+            graph[n]?.forEach { (m, w) ->
+                val nd = d + w
+                if (nd < (dist[m] ?: Double.MAX_VALUE)) { dist[m] = nd; q.add(m to nd) }
+            }
+        }
+        return dist
+    }
+
+    private val kmCache = HashMap<String, Map<String, Double>>()
+    private fun km(from: String) = kmCache.getOrPut(from) { roadKm(from) }
+
+    fun fare(from: String, to: String): FareInfo? {
+        if (from == to) return null
+        var best: FareInfo? = null
+        for (r in bus.chart) {
+            val i = r.stops.indexOfFirst { it.en == from }; val j = r.stops.indexOfFirst { it.en == to }
+            if (i >= 0 && j >= 0 && i != j) {
                 val f = chartFare(r, i, j)
-                val cur = best[s.en]
-                if (cur == null || f < cur.first) best[s.en] = f to mutableListOf(r.code)
-                else if (f == cur.first && r.code !in cur.second) cur.second += r.code
+                val cur = best
+                if (cur == null || f < cur.tk) best = FareInfo(f, abs(r.stops[j].km - r.stops[i].km), true)
             }
         }
-        return best.map { (k, v) -> Reach(k, bn[k] ?: "", v.first, v.second.sorted()) }.sortedBy { it.stop.lowercase() }
+        if (best != null) return best
+        val d = km(from)[to] ?: return null
+        return FareInfo(kmFare(d), d, false)
     }
+
+    private fun franchiseHas(f: FranchiseRoute, s: String) =
+        f.via.any { it.equals(s, true) } || (s.length > 3 && f.name.contains(s, true))
+
+    fun hits(from: String, to: String): List<BusHit> {
+        val out = mutableListOf<BusHit>()
+        bus.franchise.forEachIndexed { i, f ->
+            if (franchiseHas(f, from) && franchiseHas(f, to)) out += BusHit('f', i, cleanCompany(f.company), "", f.name, -1)
+        }
+        bus.routes.forEachIndexed { i, r ->
+            val a = r.stops.indexOf(from); val b = r.stops.indexOf(to)
+            if (a >= 0 && b >= 0 && a != b) out += BusHit('c', i, r.name, r.nameBn, "${r.stops.first()} – ${r.stops.last()}", abs(b - a))
+        }
+        if (out.none { it.kind == 'c' }) bus.chart.forEachIndexed { i, r ->
+            val a = r.stops.indexOfFirst { it.en == from }; val b = r.stops.indexOfFirst { it.en == to }
+            if (a >= 0 && b >= 0 && a != b) out += BusHit('r', i, "${r.stops.first().en} – ${r.stops.last().en}", r.nameBn, "City bus route", abs(b - a))
+        }
+        return out.sortedWith(compareBy({ if (it.kind == 'f') 0 else 1 }, { it.stopsBetween }, { it.name }))
+    }
+
+    /** Places you can reach from a stop, with the fare. */
+    fun reachable(from: String): List<Pair<String, FareInfo>> =
+        stops.filter { it != from }.mapNotNull { s -> fare(from, s)?.let { s to it } }
 }
 
+fun cleanCompany(s: String): String = s.substringBefore(" (").trim()
+
+private val POPULAR = listOf("Farmgate", "Mohakhali", "Banani", "Mirpur 10", "Motijheel", "Gulistan", "Jatrabari",
+    "Gabtoli", "Azimpur", "Tongi", "Gazipur Chourasta", "Badda", "Uttara", "Shahbag", "Sayedabad", "Mohammadpur")
+
 @Composable
-fun BusScreen(data: SebaData) {
+fun BusScreen(data: SebaData, pad: PaddingValues, settingsBadge: Boolean, onSettings: () -> Unit) {
     val idx = remember(data) { BusIndex(data.bus) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = tab) {
-            listOf("Find bus", "All routes", "New system").forEachIndexed { i, t ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
-            }
-        }
-        when (tab) {
-            0 -> FindBus(idx)
-            1 -> AllRoutes(idx)
-            else -> NewSystem(data.bus)
-        }
+    var from by rememberSaveable { mutableStateOf(idx.bus.home) }
+    var to by rememberSaveable { mutableStateOf("") }
+    var page by rememberSaveable { mutableStateOf("home") }
+    var detail by rememberSaveable { mutableStateOf("") }
+    var back by rememberSaveable { mutableStateOf("home") }
+
+    if (page != "home") BackHandler { page = if (page == "detail") back else "home" }
+
+    when (page) {
+        "results" -> Results(idx, from, to, pad, onBack = { page = "home" }, onOpen = { detail = it; back = "results"; page = "detail" })
+        "all" -> AllBuses(idx, pad, onBack = { page = "home" }, onOpen = { detail = it; back = "all"; page = "detail" })
+        "new" -> NewBuses(idx.bus, pad, onBack = { page = "home" })
+        "detail" -> BusDetail(idx, detail, if (back == "results") from else "", if (back == "results") to else "", pad) { page = back }
+        else -> BusHome(idx, from, to, pad, settingsBadge, onSettings,
+            setFrom = { from = it }, setTo = { to = it },
+            onFind = { page = "results" }, onAll = { page = "all" }, onNew = { page = "new" })
     }
 }
 
 @Composable
-private fun FindBus(idx: BusIndex) {
-    val home = idx.bus.home
-    var from by rememberSaveable { mutableStateOf(home) }
-    var to by rememberSaveable { mutableStateOf("") }
-    var picking by remember { mutableStateOf(0) }
-    var filter by rememberSaveable { mutableStateOf("") }
+private fun BusHome(
+    idx: BusIndex, from: String, to: String, pad: PaddingValues, badge: Boolean, onSettings: () -> Unit,
+    setFrom: (String) -> Unit, setTo: (String) -> Unit, onFind: () -> Unit, onAll: () -> Unit, onNew: () -> Unit
+) {
+    var picking by remember { mutableIntStateOf(0) }
     val items = remember(idx) { idx.stops.map { PickItem(it, it, idx.bn[it] ?: "") } }
+    val popular = remember(idx, from) {
+        POPULAR.filter { it != from && it in idx.stops }.mapNotNull { s -> idx.fare(from, s)?.let { s to it } }.take(8)
+    }
+    val reachCount = remember(idx, from) { idx.reachable(from).size }
 
-    fun label(s: String) = if (s.isBlank()) "" else s + (idx.bn[s]?.let { "  ·  $it" } ?: "")
-
-    val matches = remember(from, to, idx) { if (to.isBlank()) emptyList() else idx.chartMatches(from, to) }
-    val companies = remember(from, to, idx) { if (to.isBlank()) emptyList() else idx.companies(from, to) }
-    val reach = remember(from, idx) { idx.reachable(from) }
-
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item {
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    PickBox("From", label(from), "Choose a stop", { picking = 1 })
-                    Spacer(Modifier.height(8.dp))
-                    PickBox("To", label(to), "Choose where to go", { picking = 2 })
-                }
-                Column {
-                    IconButton(onClick = { if (to.isNotBlank()) { val t = from; from = to; to = t } }) { Icon(Icons.Filled.SwapVert, "Swap") }
-                    IconButton(onClick = { from = home; to = "" }) { Icon(Icons.Filled.Home, "From home") }
+            LargeTitle("Where to?", "Dhaka city bus", Modifier.padding(horizontal = 20.dp)) {
+                GlassCircleButton(Icons.Filled.Settings, "Settings", onSettings, badge = badge)
+            }
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                RouteFields(from, idx.bn[from] ?: "", to, idx.bn[to] ?: "", "Choose where to go",
+                    onFrom = { picking = 1 }, onTo = { picking = 2 },
+                    onSwap = { if (to.isNotBlank()) { val t = from; setFrom(to); setTo(t) } }) {
+                    Spacer(Modifier.height(4.dp))
+                    PrimaryButton("Find buses", onFind, enabled = to.isNotBlank() && to != from, icon = Icons.Filled.Search)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            SmallNote(idx.bus.fareRule)
         }
-        if (to.isNotBlank()) {
-            item { SectionTitle("Official fare (BRTA chart)") }
-            if (matches.isEmpty()) {
-                item { SmallNote("No route in the official fare chart has both stops. Check the bus companies below, or pick a nearby stop.") }
-            }
-            items(matches, key = { "m" + it.route.code }) { m ->
-                InfoCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Route ${m.route.code}", fontWeight = FontWeight.SemiBold)
-                            SmallNote(m.route.name)
+        if (popular.isNotEmpty()) item {
+            SectionLabel("Popular from $from", Modifier.padding(horizontal = 20.dp))
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                popular.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { (s, f) ->
+                            GlassCard(Modifier.weight(1f), padding = 16.dp, onClick = { setTo(s); onFind() }) {
+                                Text(s, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(idx.bn[s] ?: " ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                Spacer(Modifier.height(10.dp))
+                                Text(if (f.exact) "Tk ${f.tk}" else "about Tk ${f.tk}", style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Tk ${m.fare}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                            SmallNote(String.format("%.1f km", m.km))
-                        }
-                    }
-                }
-            }
-            item { SectionTitle("Bus companies that stop at both") }
-            if (companies.isEmpty()) item { SmallNote("None found in the company list.") }
-            items(companies, key = { "c" + it.name }) { c ->
-                InfoCard {
-                    Text(c.name + if (c.nameBn.isNotBlank()) "  ·  ${c.nameBn}" else "", fontWeight = FontWeight.SemiBold)
-                    SmallNote(c.stops.joinToString("  →  "))
-                }
-            }
-            item { SmallNote("Company list: ${idx.bus.routesSource}. ${idx.bus.notice}", Modifier.padding(vertical = 12.dp)) }
-        } else {
-            item {
-                SectionTitle("From ${from}: ${reach.size} stops with an official fare")
-                SearchField(filter, { filter = it }, "Filter stops")
-                Spacer(Modifier.height(4.dp))
-            }
-            val shown = reach.filter { filter.isBlank() || it.stop.contains(filter.trim(), true) || it.bn.contains(filter.trim()) }
-            items(shown, key = { "r" + it.stop }) { r ->
-                InfoCard(onClick = { to = r.stop }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(r.stop + if (r.bn.isNotBlank()) "  ·  ${r.bn}" else "")
-                            SmallNote("Route " + r.codes.take(4).joinToString(", ") + if (r.codes.size > 4) " +${r.codes.size - 4}" else "")
-                        }
-                        Text("Tk ${r.fare}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
         }
-        item { SmallNote("Fares: ${idx.bus.chartSource}", Modifier.padding(vertical = 16.dp)) }
+        item {
+            SectionLabel("Explore", Modifier.padding(horizontal = 20.dp))
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExploreRow(Icons.Filled.FiberNew, "New company buses", "${idx.bus.franchise.size} routes running since 1 Nov 2026", onNew)
+                ExploreRow(Icons.Filled.DirectionsBus, "All buses", "${idx.bus.routes.size} bus companies and their stops", onAll)
+            }
+            SmallNote("From $from you can check the fare to $reachCount places. Fares follow the BRTA chart of 22 Sep 2026.",
+                Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp))
+        }
     }
 
     if (picking != 0) {
         PickerDialog(if (picking == 1) "From" else "To", items, onPick = {
-            if (picking == 1) from = it.key else to = it.key
+            if (picking == 1) setFrom(it.key) else setTo(it.key)
             picking = 0
         }, onDismiss = { picking = 0 })
     }
 }
 
 @Composable
-private fun AllRoutes(idx: BusIndex) {
-    var q by rememberSaveable { mutableStateOf("") }
-    var open by rememberSaveable { mutableStateOf("") }
-    val list = idx.bus.chart.filter { r ->
-        q.isBlank() || r.code.contains(q.trim(), true) || r.name.contains(q.trim(), true) ||
-            r.stops.any { it.en.contains(q.trim(), true) || it.bn.contains(q.trim()) }
-    }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        item {
-            Spacer(Modifier.height(12.dp))
-            SearchField(q, { q = it }, "Route number or stop")
-            SmallNote("${list.size} routes. Fare shown from the first stop. Tap a route to see every stop.", Modifier.padding(top = 6.dp))
-        }
-        items(list, key = { it.code }) { r ->
-            InfoCard(onClick = { open = if (open == r.code) "" else r.code }) {
-                Text("${r.code}  ${r.name}", fontWeight = FontWeight.SemiBold)
-                if (r.nameBn.isNotBlank()) SmallNote(r.nameBn)
-                if (open == r.code) {
-                    Spacer(Modifier.height(6.dp))
-                    r.stops.forEachIndexed { i, s ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                            Text(s.en + if (s.bn.isNotBlank()) "  ·  ${s.bn}" else "", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text(String.format("%.1f km", s.km), Modifier.width(70.dp), style = MaterialTheme.typography.bodySmall)
-                            Text(if (i == 0) "Start" else "Tk ${chartFare(r, 0, i)}", Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
+private fun ExploreRow(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
+    GlassCard(padding = 16.dp, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Bubble(icon)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { SmallNote(idx.bus.chartSource, Modifier.padding(vertical = 16.dp)) }
     }
 }
 
 @Composable
-private fun NewSystem(bus: Bus) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+private fun Results(idx: BusIndex, from: String, to: String, pad: PaddingValues, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val fare = remember(idx, from, to) { idx.fare(from, to) }
+    val hits = remember(idx, from, to) { idx.hits(from, to) }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
         item {
-            SectionTitle("Company buses since 1 Nov 2026")
-            InfoCard { bus.franchiseInfo.forEach { KeyValue(it.label, it.value) } }
-            SectionTitle("Routes running now")
+            PageHeader("$from → $to", listOfNotNull(idx.bn[from], idx.bn[to]).joinToString(" → "), onBack)
+            GlassCard(strong = true) {
+                if (fare == null) {
+                    Text("Fare not listed", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    SmallNote("These two stops are not on the BRTA fare chart. The rate is Tk 2.70 per km, minimum Tk 10.")
+                } else {
+                    Text(if (fare.exact) "BRTA FARE" else "FARE BY DISTANCE", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        if (!fare.exact) Text("about ", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 8.dp))
+                        FareText(fare.tk.toString(), big = true)
+                        Spacer(Modifier.weight(1f))
+                        Text(String.format("%.1f km", fare.km), style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    SmallNote(if (fare.exact) "Official chart fare, Tk 2.70 per km, minimum Tk 10."
+                    else "No single chart route has both stops, so this is the road distance at the BRTA rate of Tk 2.70 per km.")
+                }
+            }
+            SectionLabel(when {
+                hits.isEmpty() -> "No direct bus found"
+                hits.size == 1 -> "1 bus goes there"
+                else -> "${hits.size} buses go there"
+            })
+            if (hits.isEmpty()) SmallNote("No bus in the list stops at both places. Try a bigger stop nearby, like Farmgate, Mohakhali or Gulistan.",
+                Modifier.padding(horizontal = 4.dp))
         }
-        items(bus.franchise, key = { it.name }) { r ->
-            InfoCard {
-                Text(r.name, fontWeight = FontWeight.SemiBold)
-                KeyValue("Company", r.company)
-                KeyValue("Bus type", r.type)
-                KeyValue("Length", if (r.km.isNotBlank()) "${r.km} km" else "")
-                if (r.via.isNotEmpty()) KeyValue("Via", r.via.joinToString(", "))
-                SmallNote(r.note)
+        itemsIndexed(hits, key = { _, h -> "${h.kind}${h.index}" }) { _, h ->
+            Column(Modifier.padding(bottom = 12.dp)) {
+                GlassCard(padding = 16.dp, onClick = { onOpen("${h.kind}${h.index}") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Bubble(if (h.kind == 'f') Icons.Filled.FiberNew else Icons.Filled.DirectionsBus,
+                            tint = if (h.kind == 'f') Coral else MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(h.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            if (h.nameBn.isNotBlank()) Text(h.nameBn, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (h.kind == 'f') "New company bus · ${h.line}"
+                                else h.line + if (h.stopsBetween > 0) " · ${h.stopsBetween} stops apart" else "",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
-        item { Spacer(Modifier.height(16.dp)) }
+        item {
+            SmallNote("Bus names: ${idx.bus.routesSource}. This is the newest bus name list published anywhere. ${idx.bus.notice}",
+                Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun BusDetail(idx: BusIndex, key: String, from: String, to: String, pad: PaddingValues, onBack: () -> Unit) {
+    val kind = key.firstOrNull() ?: 'c'
+    val i = key.drop(1).toIntOrNull() ?: 0
+    val info = remember(key, idx) {
+        when (kind) {
+            'r' -> {
+                val r = idx.bus.chart[i]
+                DetailInfo("${r.stops.first().en} – ${r.stops.last().en}", r.nameBn,
+                    r.stops.mapIndexed { j, s -> StopLine(s.en, s.bn, if (j == 0) "Start" else "Tk ${chartFare(r, 0, j)}") })
+            }
+            'f' -> {
+                val f = idx.bus.franchise[i]
+                DetailInfo(cleanCompany(f.company), f.name, f.via.map { StopLine(it, idx.bn[it] ?: "", "") })
+            }
+            else -> {
+                val r = idx.bus.routes[i]
+                DetailInfo(r.name, r.nameBn.ifBlank { "${r.stops.first()} – ${r.stops.last()}" }, r.stops.map { StopLine(it, idx.bn[it] ?: "", "") })
+            }
+        }
+    }
+    val stops = info.stops
+    val a = stops.indexOfFirst { it.en == from }; val b = stops.indexOfFirst { it.en == to }
+    val lo = if (a >= 0 && b >= 0) min(a, b) else -1
+    val hi = if (a >= 0 && b >= 0) max(a, b) else -1
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
+        item {
+            PageHeader(info.title, info.sub, onBack)
+            if (kind == 'f') {
+                val f = idx.bus.franchise[i]
+                GlassCard(padding = 16.dp) {
+                    KeyValue("Company", f.company)
+                    KeyValue("Bus type", f.type)
+                    KeyValue("Length", if (f.km.isNotBlank()) "${f.km} km" else "")
+                    SmallNote(f.note)
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            Text(if (kind == 'f') "MAIN STOPS" else "${stops.size} STOPS", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            GlassCard(padding = 0.dp) {
+                Spacer(Modifier.height(6.dp))
+                stops.forEachIndexed { j, s -> StopRow(s.en, s.bn, j, stops.lastIndex, lo, hi, s.right) }
+                Spacer(Modifier.height(6.dp))
+            }
+            SmallNote(if (kind == 'r') "Fares from the first stop, BRTA chart of 22 Sep 2026." else "Stops: ${idx.bus.routesSource}.",
+                Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun AllBuses(idx: BusIndex, pad: PaddingValues, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    var q by rememberSaveable { mutableStateOf("") }
+    val list = remember(q, idx) {
+        val t = q.trim()
+        idx.bus.routes.withIndex().filter { (_, r) ->
+            t.isEmpty() || r.name.contains(t, true) || r.nameBn.contains(t) || r.stops.any { it.contains(t, true) }
+        }.sortedBy { it.value.name.lowercase() }
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
+        item {
+            PageHeader("All buses", "${idx.bus.routes.size} bus companies", onBack)
+            GlassSearch(q, { q = it }, "Bus name or stop")
+            Spacer(Modifier.height(14.dp))
+        }
+        itemsIndexed(list, key = { _, v -> v.index }) { _, v ->
+            val r = v.value
+            Column(Modifier.padding(bottom = 10.dp)) {
+                GlassCard(padding = 14.dp, onClick = { onOpen("c${v.index}") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                                if (r.nameBn.isNotBlank()) Text("  ${r.nameBn}", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text("${r.stops.first()} – ${r.stops.last()} · ${r.stops.size} stops", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewBuses(bus: Bus, pad: PaddingValues, onBack: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
+        item {
+            PageHeader("New company buses", "One route, one company · since 1 Nov 2026", onBack)
+            GlassCard(padding = 16.dp) { bus.franchiseInfo.filter { it.label != "Plan" }.forEach { KeyValue(it.label, it.value) } }
+            SectionLabel("Running now")
+        }
+        itemsIndexed(bus.franchise, key = { i, _ -> i }) { _, r ->
+            Column(Modifier.padding(bottom = 12.dp)) {
+                GlassCard(padding = 16.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Bubble(Icons.Filled.FiberNew, tint = Coral)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(cleanCompany(r.company), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(r.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (r.via.isNotEmpty()) Text("Via " + r.via.joinToString(" · "), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 10.dp))
+                    val meta = listOfNotNull(
+                        r.type.ifBlank { null }?.let { if (it == "AC") "AC bus" else "Non-AC bus" },
+                        r.km.ifBlank { null }?.let { "$it km" }
+                    ).joinToString(" · ")
+                    if (meta.isNotBlank()) SmallNote(meta, Modifier.padding(top = 4.dp))
+                    SmallNote(r.note, Modifier.padding(top = 2.dp))
+                }
+            }
+        }
     }
 }

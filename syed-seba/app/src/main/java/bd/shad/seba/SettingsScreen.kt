@@ -1,8 +1,12 @@
 package bd.shad.seba
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,65 +22,89 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun SettingsScreen(app: AppState) {
+fun SettingsScreen(app: AppState, pad: PaddingValues, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val data = app.data
     var auto by remember { mutableStateOf(app.store.autoUpdate) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        SectionTitle("Data")
-        InfoCard {
-            KeyValue("Data version", data.version.toString())
-            KeyValue("Facts checked on", data.checked)
-            KeyValue("Last online check", if (app.store.lastCheck == 0L) "Not yet" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(app.store.lastCheck)))
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Update data automatically", Modifier.weight(1f))
-                Switch(checked = auto, onCheckedChange = { auto = it; app.store.autoUpdate = it })
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = { app.refreshData(scope, manual = true) }, enabled = !app.dataBusy) {
-                Text(if (app.dataBusy) "Checking..." else "Update data now")
-            }
-            if (app.dataMsg.isNotBlank()) SmallNote(app.dataMsg, Modifier.padding(top = 6.dp))
-            SmallNote("Bus stops, fares, SIM packs and services come as a small data file. When it changes online, the app downloads it by itself. You do not need a new APK for that. Everything works offline once downloaded.", Modifier.padding(top = 8.dp))
-        }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
+        item {
+            PageHeader("Settings", "Updates and data", onBack)
 
-        SectionTitle("App")
-        InfoCard {
-            KeyValue("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-            Spacer(Modifier.height(8.dp))
-            when {
-                app.apkProgress >= 0f -> {
-                    Text("Downloading update...")
-                    LinearProgressIndicator(progress = { app.apkProgress }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            SectionLabel("App update")
+            GlassCard(strong = true, padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bubble(Icons.Filled.SystemUpdate)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("SYED Seba ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(if (app.newRelease != null) "Build ${app.newRelease!!.build} is ready" else "Build ${BuildConfig.VERSION_CODE}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (app.newRelease != null) Coral else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                app.newRelease != null -> {
-                    Text("New version available: build ${app.newRelease!!.build}", fontWeight = FontWeight.SemiBold)
-                    Button(onClick = { app.installUpdate(ctx, scope) }, modifier = Modifier.padding(top = 6.dp)) { Text("Download and install") }
+                Spacer(Modifier.height(14.dp))
+                when {
+                    app.apkProgress >= 0f -> {
+                        Text("Downloading update…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                        LinearProgressIndicator(progress = { app.apkProgress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    }
+                    app.newRelease != null -> PrimaryButton("Download and install", { app.installUpdate(ctx, scope) }, icon = Icons.Filled.Download)
+                    else -> PrimaryButton(if (app.appBusy) "Checking…" else "Check for app update", { app.checkApp(scope, manual = true) },
+                        enabled = !app.appBusy, icon = Icons.Filled.Refresh)
                 }
-                else -> Button(onClick = { app.checkApp(scope, manual = true) }, enabled = !app.appBusy) {
-                    Text(if (app.appBusy) "Checking..." else "Check for app update")
-                }
+                if (app.appMsg.isNotBlank()) SmallNote(app.appMsg, Modifier.padding(top = 8.dp))
+                SmallNote("The update downloads inside the app. Android then shows one Update button for you to press. Your settings stay.",
+                    Modifier.padding(top = 8.dp))
             }
-            if (app.appMsg.isNotBlank()) SmallNote(app.appMsg, Modifier.padding(top = 6.dp))
-            SmallNote("The update downloads inside the app. Android then shows one Update button for you to press. Your saved settings stay.", Modifier.padding(top = 8.dp))
-        }
 
-        SectionTitle("Sources")
-        InfoCard {
-            SmallNote("Bus fares: ${data.bus.chartSource}")
-            SmallNote("Bus companies: ${data.bus.routesSource}", Modifier.padding(top = 4.dp))
-            SmallNote("Metro: ${data.metro.fareRule}", Modifier.padding(top = 4.dp))
-            SmallNote("There is no live government feed for bus fares or routes. The data is checked by hand and published again when something changes.", Modifier.padding(top = 4.dp))
-        }
+            SectionLabel("Bus, metro and services data")
+            GlassCard(padding = 18.dp) {
+                SettingRow("Data version", data.version.toString())
+                SettingRow("Facts checked on", data.checked)
+                SettingRow("Last online check", if (app.store.lastCheck == 0L) "Not yet"
+                    else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(app.store.lastCheck)))
+                SoftDivider(Modifier.padding(vertical = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Update data automatically", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    Switch(checked = auto, onCheckedChange = { auto = it; app.store.autoUpdate = it },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Green500))
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(if (app.dataBusy) "Checking…" else "Update data now", { app.refreshData(scope, manual = true) },
+                    enabled = !app.dataBusy, icon = Icons.Filled.CloudDownload)
+                if (app.dataMsg.isNotBlank()) SmallNote(app.dataMsg, Modifier.padding(top = 8.dp))
+                SmallNote("Stops, fares and services come as a small data file. When it changes online, the app downloads it by itself, so you do not need a new APK for that. Everything works offline.",
+                    Modifier.padding(top = 8.dp))
+            }
 
-        Spacer(Modifier.height(32.dp))
-        Text("Developed by Syed MD Shad", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text("Shad.Linux@Gmail.Com", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text("+8801756684429", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(16.dp))
+            SectionLabel("Sources")
+            GlassCard(padding = 18.dp) {
+                SmallNote("Bus fares: ${data.bus.chartSource}")
+                SmallNote("Bus names: ${data.bus.routesSource}", Modifier.padding(top = 6.dp))
+                SmallNote("Metro: ${data.metro.fareRule}", Modifier.padding(top = 6.dp))
+                SmallNote("There is no live government feed for bus fares or routes. The data is checked by hand and published again when something changes.",
+                    Modifier.padding(top = 6.dp))
+            }
+
+            Spacer(Modifier.height(36.dp))
+            Text("Developed by Syed MD Shad", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("Shad.Linux@Gmail.Com", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("+8801756684429", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingRow(k: String, v: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(v, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

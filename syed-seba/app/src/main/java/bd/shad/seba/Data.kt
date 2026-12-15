@@ -26,26 +26,15 @@ data class Bus(
     val chartSource: String, val home: String, val chart: List<ChartRoute>, val routes: List<OpRoute>,
     val franchiseInfo: List<Label>, val franchise: List<FranchiseRoute>
 )
-data class Pack(val type: String, val title: String, val validity: String, val price: String, val ussd: String)
-data class Operator(
-    val id: String, val name: String, val site: String, val offersUrl: String, val app: String,
-    val appUrl: String, val care: String, val note: String, val ussd: List<Label>, val packs: List<Pack>
-)
 data class Fee(val item: String, val tk: String)
 data class Service(
     val id: String, val category: String, val title: String, val description: String, val url: String,
     val steps: List<String>, val documents: List<String>, val fees: List<Fee>, val helpline: String, val source: String
 )
 data class Helpline(val number: String, val purpose: String)
-data class TripOption(
-    val mode: String, val name: String, val from: String, val depart: String, val arrive: String,
-    val offDay: String, val fares: List<Fee>, val notes: String, val source: String
-)
-data class Destination(val id: String, val name: String, val distance: String, val note: String, val options: List<TripOption>)
-data class Trips(val intro: String, val busRule: String, val destinations: List<Destination>, val links: List<Link>)
 data class SebaData(
     val version: Int, val checked: String, val metro: Metro, val bus: Bus,
-    val operators: List<Operator>, val services: List<Service>, val helplines: List<Helpline>, val trips: Trips
+    val services: List<Service>, val helplines: List<Helpline>
 )
 
 private fun JSONObject.s(k: String) = if (isNull(k)) "" else optString(k, "")
@@ -93,24 +82,13 @@ fun parseData(text: String): SebaData {
     }
     val bus = Bus(b.s("fareRule"), b.s("fareSource"), b.s("routesSource"), b.s("notice"), b.s("chartSource"),
         b.s("home").ifBlank { "Airport" }, chart, routes, frInfo, frRoutes)
-    val ops = o.getJSONObject("sim").getJSONArray("operators").objs().map { p ->
-        Operator(p.s("id"), p.s("name"), p.s("site"), p.s("offersUrl"), p.s("app"), p.s("appUrl"), p.s("care"), p.s("note"),
-            p.optJSONArray("ussd").objs().map { Label(it.s("label"), it.s("code")) },
-            p.optJSONArray("packs").objs().map { Pack(it.s("type"), it.s("title"), it.s("validity"), it.anyStr("price"), it.s("ussd")) })
-    }
     val g = o.getJSONObject("govt")
     val services = g.getJSONArray("services").objs().map {
         Service(it.s("id"), it.s("category"), it.s("title"), it.s("description"), it.s("url"),
             it.optJSONArray("steps").strs(), it.optJSONArray("documents").strs(), it.fees("fees"), it.s("helpline"), it.s("source"))
     }
     val helplines = g.optJSONArray("helplines").objs().map { Helpline(it.anyStr("number"), it.s("purpose")) }
-    val t = o.optJSONObject("trips") ?: JSONObject()
-    val trips = Trips(t.s("intro"), t.s("busRule"), t.optJSONArray("destinations").objs().map { d ->
-        Destination(d.s("id"), d.s("name"), d.s("distance"), d.s("note"), d.optJSONArray("options").objs().map {
-            TripOption(it.s("mode"), it.s("name"), it.s("from"), it.s("depart"), it.s("arrive"), it.s("offDay"), it.fees("fares"), it.s("notes"), it.s("source"))
-        })
-    }, t.links("links"))
-    return SebaData(o.optInt("version", 0), o.s("checked"), metro, bus, ops, services, helplines, trips)
+    return SebaData(o.optInt("version", 0), o.s("checked"), metro, bus, services, helplines)
 }
 
 /** Data lives in the app's own storage, so it survives every app update. */

@@ -17,7 +17,7 @@ x = open('ui.xml', encoding='utf-8').read()
 t = re.escape(sys.argv[1])
 last = len(sys.argv) > 2
 ms = list(re.finditer(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)) or \
-    list(re.finditer(r'(?:text|content-desc)="%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
+    list(re.finditer(r'(?:text|content-desc)="[^"]*%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
 if ms:
     m = ms[-1] if last else ms[0]
     a, b, c, d = map(int, m.groups())
@@ -28,39 +28,61 @@ PY
   sleep 2
 }
 up() { adb shell input swipe 540 1900 540 600 400; sleep 1; }
+down() { adb shell input swipe 540 600 540 2000 300; adb shell input swipe 540 600 540 2000 300; sleep 1; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
 
 launch
-shot 01_bus_from_airport
+shot 01_bus_home
+up; shot 02_bus_home_more
+down
 tap "Choose where to go"
 adb shell input text "Farmgate"; sleep 2
-shot 02_stop_picker
+shot 03_stop_picker
 tap "Farmgate" last
-shot 03_airport_to_farmgate
-up; shot 04_airport_to_farmgate_more
-tap "All routes"; shot 05_all_routes
-tap "A-101"; shot 06_route_open
-tap "New system"; shot 07_new_system
-tap "Metro"; shot 08_metro
-up; shot 09_metro_more
-tap "Trips"; shot 10_trips
-tap "Rangpur"; shot 11_trips_rangpur
-tap "Saidpur"; shot 12_trips_nilphamari
-tap "SIM"; shot 13_sim
-up; shot 14_sim_packs
-tap "Govt"; shot 15_govt
-tap "New voter registration (NID)"; shot 16_govt_detail
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "Settings"; shot 17_settings
-up; shot 18_settings_credit
-tap "Update data now"; sleep 6; shot 19_settings_after_update
+shot 04_home_filled
+tap "Find buses"; shot 05_results
+up; shot 06_results_more
+tap "stops apart"; shot 07_bus_detail
+back; back
+tap "New company buses"; shot 08_new_buses
+back
+tap "All buses"; shot 09_all_buses
+tap "Achim Paribahan"; shot 10_all_buses_detail
+back; back
+tap "Mohakhali"; shot 11_results_mohakhali
+back
+tap "Settings"; shot 12_settings
+up; shot 13_settings_credit
+tap "Update data now"; sleep 6; shot 14_settings_after_update
+back
+tap "Metro"; shot 15_metro
+tap "Farmgate"; shot 16_metro_farmgate
+up; shot 17_metro_more
+up; shot 18_metro_hours
+tap "Services"; shot 19_services
+up; shot 20_services_helplines
+down
+tap "New voter registration (NID)"; shot 21_service_detail
+up; shot 22_service_detail_more
+back
+tap "Land"; shot 23_services_land
+
+# dark mode
+adb shell cmd uimode night yes
+launch
+shot 24_dark_bus
+tap "Metro"; shot 25_dark_metro
+tap "Services"; shot 26_dark_services
+adb shell cmd uimode night no
 
 # small phone with big text
 adb shell wm size 720x1440
 adb shell wm density 300
 adb shell settings put system font_scale 1.3
 launch
-shot 20_small_bus
-tap "Metro"; shot 21_small_metro
+shot 27_small_bus
+tap "Metro"; shot 28_small_metro
+tap "Services"; shot 29_small_services
 adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt

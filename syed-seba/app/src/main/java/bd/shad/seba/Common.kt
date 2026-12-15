@@ -10,12 +10,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -29,29 +28,13 @@ fun openUrl(ctx: Context, url: String) {
     }
 }
 
-/** Opens the phone dialer with the number or code filled in. Nothing is called until you press call. */
+/** Opens the phone dialer with the number filled in. Nothing is called until you press call. */
 fun dial(ctx: Context, code: String) {
     if (code.isBlank()) return
     try {
         ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(code))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
         Toast.makeText(ctx, "No dialer found", Toast.LENGTH_SHORT).show()
-    }
-}
-
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-        modifier = modifier.padding(top = 16.dp, bottom = 8.dp))
-}
-
-@Composable
-fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val m = modifier.fillMaxWidth().padding(vertical = 4.dp)
-    if (onClick != null) {
-        ElevatedCard(onClick = onClick, modifier = m) { Column(Modifier.padding(14.dp), content = content) }
-    } else {
-        ElevatedCard(modifier = m) { Column(Modifier.padding(14.dp), content = content) }
     }
 }
 
@@ -64,21 +47,10 @@ fun SmallNote(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun KeyValue(k: String, v: String) {
     if (v.isBlank()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
-        Text(v, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.58f))
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.4f))
+        Text(v, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(0.6f))
     }
-}
-
-@Composable
-fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, singleLine = true,
-        placeholder = { Text(hint) },
-        leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = { if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Filled.Close, "Clear") } },
-        modifier = modifier.fillMaxWidth()
-    )
 }
 
 data class PickItem(val key: String, val title: String, val subtitle: String = "")
@@ -92,37 +64,31 @@ fun PickerDialog(title: String, items: List<PickItem>, onPick: (PickItem) -> Uni
         if (t.isEmpty()) items else items.filter { it.title.lowercase().contains(t) || it.subtitle.contains(q.trim()) }
             .sortedBy { if (it.title.lowercase().startsWith(t)) 0 else 1 }
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
-                }
-                SearchField(q, { q = it }, "Type a stop name")
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.fillMaxSize()) {
-                    items(shown, key = { it.key }) { item ->
-                        Column(Modifier.fillMaxWidth().clickable { onPick(item) }.padding(vertical = 12.dp, horizontal = 4.dp)) {
-                            Text(item.title, style = MaterialTheme.typography.bodyLarge)
-                            if (item.subtitle.isNotBlank()) SmallNote(item.subtitle)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize()) {
+            MeshBackground()
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp)) {
+                LargeTitle(title) { GlassCircleButton(Icons.Filled.Close, "Close", onDismiss) }
+                GlassSearch(q, { q = it }, "Search stops")
+                Spacer(Modifier.height(12.dp))
+                GlassCard(Modifier.weight(1f, fill = false), padding = 0.dp) {
+                    LazyColumn {
+                        items(shown, key = { it.key }) { item ->
+                            Row(Modifier.fillMaxWidth().clickable { onPick(item) }.padding(horizontal = 16.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                    if (item.subtitle.isNotBlank()) SmallNote(item.subtitle)
+                                }
+                            }
+                            SoftDivider(Modifier.padding(start = 48.dp))
                         }
-                        HorizontalDivider()
                     }
                 }
+                Spacer(Modifier.height(12.dp))
             }
-        }
-    }
-}
-
-/** A box that looks like a text field and opens a picker when tapped. */
-@Composable
-fun PickBox(label: String, value: String, placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(value.ifBlank { placeholder }, style = MaterialTheme.typography.bodyLarge,
-                color = if (value.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
         }
     }
 }

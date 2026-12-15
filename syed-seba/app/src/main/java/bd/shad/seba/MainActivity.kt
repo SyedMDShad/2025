@@ -5,39 +5,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF0B6E4F), onPrimary = Color.White,
-    primaryContainer = Color(0xFFCDEDE0), onPrimaryContainer = Color(0xFF00210F),
-    secondaryContainer = Color(0xFFD7E8DE), tertiary = Color(0xFF9A4A00),
-    background = Color(0xFFF7FAF8), surface = Color(0xFFF7FAF8)
-)
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF7FD8B2), onPrimary = Color(0xFF00382A),
-    primaryContainer = Color(0xFF00513D), onPrimaryContainer = Color(0xFFCDEDE0),
-    secondaryContainer = Color(0xFF2E4A3E), tertiary = Color(0xFFFFB77C),
-    background = Color(0xFF101413), surface = Color(0xFF101413)
-)
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 
 private data class Dest(val title: String, val icon: ImageVector)
 private val dests = listOf(
     Dest("Bus", Icons.Filled.DirectionsBus),
     Dest("Metro", Icons.Filled.Train),
-    Dest("Trips", Icons.Filled.Map),
-    Dest("SIM", Icons.Filled.SimCard),
-    Dest("Govt", Icons.Filled.AccountBalance)
+    Dest("Services", Icons.Filled.AccountBalance)
 )
 
 class MainActivity : ComponentActivity() {
@@ -45,20 +42,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val state = AppState(DataStore(applicationContext))
-        setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
-                Root(state)
-            }
-        }
+        setContent { SebaTheme { Root(state) } }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Root(app: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haze = remember { HazeState() }
 
     LaunchedEffect(Unit) {
         val stale = System.currentTimeMillis() - app.store.lastCheck > 3L * 60 * 60 * 1000
@@ -67,47 +60,53 @@ private fun Root(app: AppState) {
     }
     if (settings) BackHandler { settings = false }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (settings) "Settings" else "SYED Seba") },
-                navigationIcon = {
-                    if (settings) IconButton(onClick = { settings = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                },
-                actions = {
-                    if (!settings) IconButton(onClick = { settings = true }) {
-                        BadgedBox(badge = { if (app.newRelease != null) Badge() }) { Icon(Icons.Filled.Settings, "Settings") }
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            if (!settings) NavigationBar {
-                dests.forEachIndexed { i, d ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(d.icon, null) }, label = { Text(d.title) })
-                }
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val dir = LocalLayoutDirection.current
+    val top = bars.calculateTopPadding()
+    val bottom = bars.calculateBottomPadding()
+    val pad = PaddingValues(top = top + 4.dp, bottom = bottom + if (settings) 24.dp else 104.dp)
+    val badge = app.newRelease != null
+    val open = { settings = true }
+
+    Box(Modifier.fillMaxSize().padding(start = bars.calculateStartPadding(dir), end = bars.calculateEndPadding(dir))) {
+        Box(Modifier.fillMaxSize().haze(haze)) {
+            MeshBackground()
+            if (settings) SettingsScreen(app, pad) { settings = false }
+            else when (tab) {
+                0 -> BusScreen(app.data, pad, badge, open)
+                1 -> MetroScreen(app.data, pad, badge, open)
+                else -> GovtScreen(app.data, pad, badge, open)
             }
         }
-    ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            if (settings) SettingsScreen(app)
-            else {
-                Column {
-                    if (app.newRelease != null && tab == 0) {
-                        Surface(color = MaterialTheme.colorScheme.primaryContainer, onClick = { settings = true }) {
-                            Text("A new version of SYED Seba is ready. Tap to update.", Modifier.fillMaxWidth().padding(12.dp),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                    }
-                    when (tab) {
-                        0 -> BusScreen(app.data)
-                        1 -> MetroScreen(app.data)
-                        2 -> TripsScreen(app.data)
-                        3 -> SimScreen(app.data)
-                        else -> GovtScreen(app.data)
-                    }
-                }
+        // Frosted strip under the clock and battery icons.
+        Box(Modifier.fillMaxWidth().height(top).hazeChild(haze, Glass.barStyle()))
+
+        if (!settings) {
+            val shape = RoundedCornerShape(30.dp)
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 14.dp)
+                    .shadow(18.dp, shape, ambientColor = Color(0x33003020), spotColor = Color(0x33003020))
+                    .clip(shape).hazeChild(haze, Glass.barStyle())
+                    .border(1.dp, Glass.edge(), shape).padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                dests.forEachIndexed { i, d -> NavItem(d, tab == i) { tab = i } }
             }
         }
+    }
+}
+
+@Composable
+private fun NavItem(d: Dest, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier.width(96.dp).clip(shape)
+            .then(if (selected) Modifier.background(Brush.horizontalGradient(listOf(Green700, Green500))) else Modifier)
+            .clickable(onClick = onClick).padding(vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        val c = if (selected) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+        Icon(d.icon, null, tint = c, modifier = Modifier.size(22.dp))
+        Text(d.title, style = MaterialTheme.typography.labelMedium, color = c)
     }
 }
