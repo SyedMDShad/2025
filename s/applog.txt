@@ -1,0 +1,2 @@
+--------- beginning of main
+12-16 23:15:50.208  5979  5979 I SyedLauncher: default layout: 10 items on page 1, 3 on page 2, dock 4

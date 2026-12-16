@@ -1,0 +1,19 @@
+PASS home screen opens with clock
+PASS dock and apps shown
+PASS App Library
+PASS App Library categories
+PASS library search finds Settings
+PASS swipe down search
+PASS app menu
+PASS app menu edit
+PASS edit mode
+PASS widget list
+PASS settings opens
+PASS layout page
+PASS icons page
+PASS wallpaper page
+PASS update section
+PASS developer credit
+PASS Home key opens SYED Launcher
+PASS home after update
+NOTE could not list files (see files_after.txt)
