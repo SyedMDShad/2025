@@ -503,7 +503,7 @@ object Tools {
         Tool("guardians", "Guardians", Icons.Filled.ContactPhone, "Students", "Call or message parents") { Screen.Guardians },
         Tool("exams", "Marksheet", Icons.Filled.Grading, "Students", "Marks, GPA, position") { Screen.List("exams") },
         Tool("qpapers", "Question Paper", Icons.Filled.Quiz, "Students", "Type and print papers") { Screen.List("qpapers") },
-        Tool("certificate", "Certificate", Icons.Filled.WorkspacePremium, "Students", "Testimonial, hifz, character") { Screen.Certificate },
+        Tool("certificate", "Certificate", Icons.Filled.WorkspacePremium, "Students", "Testimonial, hifz, character") { Screen.Certificate() },
         Tool("idcard", "ID Card", Icons.Filled.Badge, "Students", "Student and staff cards") { Screen.IdCards },
         Tool("alumni", "Alumni", Icons.Filled.HistoryEdu, "Students", "Former students") { Screen.List("alumni") },
 
