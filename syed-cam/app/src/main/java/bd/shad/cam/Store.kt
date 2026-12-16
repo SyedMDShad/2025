@@ -23,7 +23,11 @@ object Prefs {
         p = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         if (p.getString("pin", null) == null) p.edit().putString("pin", newPin()).apply()
         if (p.getString("token", null) == null) p.edit().putString("token", newToken()).apply()
+        // The phone's own name (like "Galaxy S25 Ultra") reads better than its model code.
+        deviceName = runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }
+            .getOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: Build.MODEL ?: "Camera"
     }
+    private var deviceName = "Camera"
 
     fun newPin(): String = (100000 + SecureRandom().nextInt(900000)).toString()
     private fun newToken(): String = (1..16).map { "abcdefghjkmnpqrstuvwxyz23456789"[SecureRandom().nextInt(31)] }.joinToString("")
@@ -39,7 +43,7 @@ object Prefs {
 
     var theme: Int get() = i("theme", 2); set(v) = put("theme", v)
     var tab: Int get() = i("tab", 0); set(v) = put("tab", v)
-    var camName: String get() = s("camName", Build.MODEL ?: "Camera"); set(v) = put("camName", v.trim().ifBlank { Build.MODEL ?: "Camera" })
+    var camName: String get() = s("camName", deviceName); set(v) = put("camName", v.trim().ifBlank { deviceName })
     var pin: String get() = s("pin", "000000"); set(v) = put("pin", v)
     /** A long random id for this phone, so a viewer can find it again when its address changes. */
     val token: String get() = s("token", "x")

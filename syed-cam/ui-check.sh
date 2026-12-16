@@ -207,7 +207,7 @@ tap "Recordings"; sleep 2
 if has "No recordings yet"; then fail "recording lost after update"; else pass "recording kept after update"; fi
 tap "Watch"; sleep 2
 shot 50_after_update
-check "saved camera kept after update" "CCTV"
+check "saved camera kept after update" "OFFLINE\\|ONLINE"
 
 adb logcat -d -s SyedCam:* > shots/applog.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
