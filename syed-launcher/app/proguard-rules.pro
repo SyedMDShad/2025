@@ -1,0 +1,1 @@
+-keep class bd.shad.launcher.** { *; }
