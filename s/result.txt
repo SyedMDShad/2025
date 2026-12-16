@@ -1,0 +1,15 @@
+PASS map screen opens
+PASS tab bar
+PASS maps page
+PASS Barishal map downloaded and installed
+PASS offline search finds Gournadi
+PASS place panel
+PASS place saved as Madrasa
+PASS route found with time
+PASS measure shows points
+PASS saved page
+PASS settings page
+PASS version shown
+PASS developer credit
+PASS saved place kept after update
+PASS map pack kept after update
