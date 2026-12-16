@@ -16,10 +16,16 @@ nag() {
   P=$(python3 -c "
 import re
 x=open('ui.xml',encoding='utf-8').read()
-for t in ('Wait','OK','Close app'):
+def at(t):
     m=re.search(r'text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"'%t,x)
-    if m: print('%d %d %s'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2,t.replace(' ','_'))); break")
-  if [ -n "$P" ]; then set -- $P; echo "system dialog: tapped $3" >> shots/dialogs.txt; adb shell input tap $1 $2; sleep 2; fi
+    return None if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2)
+who=re.search(r'text=\"([^\"]*) (?:isn\S{1,6}t responding|keeps stopping|has stopped)\"',x)
+if who:
+    ours='SYED Gold' in who[1]
+    p=at('Wait') if ours else (at('Close app') or at('OK'))
+    if p: print(p, ('ours:' if ours else 'other:')+who[1].replace(' ','_'))
+")
+  if [ -n "$P" ]; then set -- $P; echo "system dialog: $3" >> shots/dialogs.txt; adb shell input tap $1 $2; sleep 2; fi
 }
 launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5; nag; }
 find_xy() {
@@ -133,6 +139,7 @@ adb shell dumpsys jobscheduler | grep -c "$PKG" > shots/jobs.txt
 adb logcat -d -s SyedGold:* > shots/applog.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
 adb logcat -d -b main,system,crash | grep -iE "anr in|bd\.shad\.gold|render process|chromium.*(crash|gone)|lowmemorykiller|has died" | tail -80 > shots/system.txt
+grep -q "ours:" shots/dialogs.txt 2>/dev/null && echo "FAIL SYED Gold stopped responding (see dialogs.txt)" >> $RES
 cat $RES
 CR=$(grep -c "FATAL EXCEPTION" shots/crash.txt)
 echo "crashes: $CR"
