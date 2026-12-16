@@ -76,9 +76,8 @@ class CoreTest {
     private fun roundTrip(size: Int, pieceMiB: Int, enc: Boolean, stores: List<MemStore>) {
         val src = data(size, size.toLong())
         val plan = UpPlan.new("file.bin", size.toLong(), "application/octet-stream", enc, pieceMiB)
-        val reserved = HashMap<String, Long>()
         val parts = runBlocking {
-            Engine.upload(plan, { ByteArrayInputStream(src) }, { need -> Engine.pickByFree(stores, need, reserved) }, tmp, {}, {}, { false })
+            Engine.upload(plan, { ByteArrayInputStream(src) }, { need -> Engine.pickByFree(stores, need, HashMap()) }, tmp, {}, {}, { false })
         }
         assertEquals(plan.partCount, parts.size)
         if (enc) assertEquals(Seg.encSize(size.toLong()), parts.sumOf { it.size })
