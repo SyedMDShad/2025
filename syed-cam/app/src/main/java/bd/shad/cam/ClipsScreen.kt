@@ -82,8 +82,21 @@ fun ClipsScreen(onPlay: (File) -> Unit) {
                     Modifier.padding(top = 10.dp, start = 4.dp, bottom = 4.dp))
                 if (note.isNotEmpty()) SmallNote(note, Modifier.padding(start = 4.dp), color = LiveMint)
             }
+            if (recording) item {
+                Spacer(Modifier.height(10.dp))
+                GlassCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Pill("REC", RecRed, solid = true)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Recording now", style = MaterialTheme.typography.titleMedium)
+                            SmallNote("The clip shows in this list as soon as it is saved.")
+                        }
+                    }
+                }
+            }
             val l = clips?.filter { filter == 0 || it.mode.ordinal == filter - 1 }
-            if (l != null && l.isEmpty()) item {
+            if (l != null && l.isEmpty() && !recording) item {
                 Spacer(Modifier.height(10.dp))
                 GlassCard {
                     Bubble(Icons.Filled.VideoLibrary, size = 44.dp)

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -254,7 +255,10 @@ private fun RunningCamera(act: MainActivity, onModeSettings: (Mode) -> Unit) {
             val shape = RoundedCornerShape(26.dp)
             val p = preview
             val ratio = if (p != null && p.height > 0) p.width.toFloat() / p.height else 16f / 9f
-            Box(Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.5f, 2.2f)).clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape)) {
+            // Keep the picture to about half the screen so the controls, address and PIN stay in view.
+            val maxH = (LocalConfiguration.current.screenHeightDp * 0.46f).dp
+            val picH = with(LocalConfiguration.current) { (screenWidthDp - 36).dp } / ratio.coerceIn(0.5f, 2.2f)
+            Box(Modifier.fillMaxWidth().height(if (picH < maxH) picH else maxH).clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape)) {
                 if (p != null) Image(p.asImageBitmap(), "Camera picture", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text("Starting the camera…", color = Steel, modifier = Modifier.align(Alignment.Center))
                 Row(Modifier.align(Alignment.TopStart).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -285,8 +289,11 @@ private fun RunningCamera(act: MainActivity, onModeSettings: (Mode) -> Unit) {
                     Live.nightOverride.value = when (nightOv) { null -> true; true -> false; false -> null }
                 }
             }
-            if (svc?.manual != null) SmallNote(if (svc.manual == true) "Recording turned on by hand." else "Recording turned off by hand. Press Record to start again.",
-                Modifier.padding(top = 8.dp, start = 4.dp))
+            if (svc?.manual != null) {
+                SmallNote(if (svc.manual == true) "Recording turned on by hand." else "Recording turned off by hand, so it will not start by itself.",
+                    Modifier.padding(top = 8.dp, start = 4.dp))
+                GhostButton("Let the camera decide when to record", { svc.manual = null }, Modifier.padding(top = 6.dp), icon = Icons.Filled.AutoMode)
+            }
 
             // Levels
             if (mode == Mode.CCTV || (mode == Mode.BABY && Prefs.babyMotion)) {

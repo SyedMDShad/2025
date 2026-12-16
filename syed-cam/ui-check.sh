@@ -99,10 +99,13 @@ sleep 6; nag
 shot 04_camera_running
 adb logcat -d -s SyedCam:* > shots/applog_start.txt
 grep -q "camera bound" shots/applog_start.txt && pass "camera opened" || fail "camera did not open"
-check "camera running screen" "Stop camera"
-check "live picture shown" "LIVE"
+check "live picture shown" "LIVE\|REC "
+for i in 1 2 3 4; do has 'text="PIN"' && break; up; done
+shot 04b_camera_pair
 PIN=$(cell_after "PIN")
 ADDR=$(cell_after "Wi-Fi address")
+for i in 1 2 3 4 5; do has "Stop camera" && break; up; done
+check "camera running screen" "Stop camera"
 PORT=$(grep -o "server port [0-9]*" shots/applog_start.txt | tail -1 | awk '{print $3}')
 echo "pin=$PIN addr=$ADDR port=$PORT" > shots/pair.txt
 [ -n "$PORT" ] && [ "$PORT" -gt 0 ] && pass "camera server open on $PORT" || fail "camera server not open"
@@ -126,14 +129,23 @@ curl -s -m 3 "http://127.0.0.1:18765/audio.wav?k=$PIN" -o shots/audio_part.wav
 AS=$(stat -c %s shots/audio_part.wav 2>/dev/null || echo 0)
 [ "$AS" -gt 20000 ] && pass "live sound stream ($AS bytes in 3 s)" || note "live sound stream small ($AS bytes)"
 
-# Record a short clip.
-tap "Record"; sleep 9; nag
+# Record. CCTV starts recording by itself when it sees movement; stop that, then record by hand.
+saved() { adb logcat -d -s SyedCam:I | grep -c "clip saved"; }
+if has "Stop rec"; then
+  pass "recording started by itself on motion"
+  B=$(saved); tapdown "Stop rec"
+  for i in $(seq 1 10); do [ "$(saved)" -gt "$B" ] && break; sleep 1; done
+  [ "$(saved)" -gt "$B" ] && pass "motion clip saved" || fail "motion clip not saved"
+fi
+B=$(saved)
+tapdown "Record"; sleep 9; nag
 shot 05_recording
 check "recording shows" "Stop rec"
-tap "Stop rec"
-for i in $(seq 1 10); do adb logcat -d -s SyedCam:I | grep -q "clip saved" && break; sleep 1; done
+tapdown "Stop rec"
+for i in $(seq 1 10); do [ "$(saved)" -gt "$B" ] && break; sleep 1; done
 adb logcat -d -s SyedCam:I | grep "clip saved" > shots/clips_saved.txt
-grep -q "clip saved" shots/clips_saved.txt && pass "clip saved ($(tail -1 shots/clips_saved.txt | awk '{print $NF}') bytes)" || fail "clip not saved"
+[ "$(saved)" -gt "$B" ] && pass "clip saved ($(tail -1 shots/clips_saved.txt | awk '{print $NF}') bytes)" || fail "clip not saved"
+shot 06_after_record
 curl -s -m 5 "http://127.0.0.1:18765/clips?k=$PIN" > shots/clips.json
 grep -q '"name"' shots/clips.json && pass "clip listed over the network" || fail "clip not listed over the network"
 

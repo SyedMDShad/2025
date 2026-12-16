@@ -1,6 +1,7 @@
 package bd.shad.cam
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -84,6 +85,10 @@ private val Type = Typography(
 fun CamTheme(themeMode: Int, content: @Composable () -> Unit) {
     val dark = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
     CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, content = content)
+        val scheme = if (dark) Dark else Light
+        MaterialTheme(colorScheme = scheme, typography = Type) {
+            // Text with no colour of its own follows the theme (light on dark, dark on light).
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }
