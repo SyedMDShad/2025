@@ -1,5 +1,7 @@
 package bd.shad.launcher
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +75,7 @@ fun AppLibrary(ui: HomeUi, host: HomeHost, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 SearchPill(q, { q = it; if (it.isNotEmpty()) ui.librarySearch = true }, "App Library", onHome = true, focus = focus)
-                if (!ui.librarySearch) Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { ui.librarySearch = true })
+                if (!ui.librarySearch) Box(Modifier.matchParentSize().semantics { contentDescription = "Search the App Library" }.clickable(interactionSource = null, indication = null) { ui.librarySearch = true })
             }
             if (ui.librarySearch) {
                 Spacer(Modifier.width(10.dp))
