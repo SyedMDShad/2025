@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -462,6 +463,7 @@ fun PlacedItem(item: Item, from: Src, w: Int, h: Int, ui: HomeUi, host: HomeHost
 fun ItemVisual(item: Item, w: Int, h: Int, highlight: Boolean = false, showLabel: Boolean = true) {
     val prefs = L.prefs
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val boxW = maxWidth; val boxH = maxHeight
         val iconSize = iconSizeFor(maxWidth, maxHeight)
         when (item) {
             is AppItem -> {
@@ -487,7 +489,7 @@ fun ItemVisual(item: Item, w: Int, h: Int, highlight: Boolean = false, showLabel
                 }
             }
             is WidgetItem -> Box(Modifier.fillMaxSize().padding(6.dp).clip(RoundedCornerShape(24.dp))) {
-                AndroidWidget(item, maxWidth - 12.dp, maxHeight - 12.dp)
+                AndroidWidget(item, boxW - 12.dp, boxH - 12.dp)
             }
             is ClockItem -> ClockFace(Modifier.fillMaxSize().padding(6.dp))
         }
@@ -991,7 +993,7 @@ fun AppGridSimple(apps: List<AppInfo>, cols: Int, onTap: (AppInfo, Rect?) -> Uni
                         Column(
                             Modifier.fillMaxSize().onGloballyPositioned { coords = it }
                                 .pointerInput(a.key) {
-                                    androidx.compose.foundation.gestures.detectTapGestures(
+                                    detectTapGestures(
                                         onTap = { onTap(a, coords?.boundsInRoot()) },
                                         onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); coords?.boundsInRoot()?.let { b -> onLong(a, b) } }
                                     )
