@@ -1,0 +1,22 @@
+12-16 20:17:12.778  5815  5850 I SyedPdfTest: SELFTEST PASS make typed pdf
+12-16 20:17:13.006  5815  5850 I SyedPdfTest: paper corners 0.177,0.117, 0.840,0.152, 0.806,0.877, 0.131,0.842 err=0.0070833564
+12-16 20:17:13.011  5815  5850 I SyedPdfTest: SELFTEST PASS find paper corners
+12-16 20:17:14.468  5815  5850 I SyedPdfTest: SELFTEST PASS photos to pdf with filters
+12-16 20:17:19.880  5815  5850 I SyedPdfTest: ocr eng: HELLO FROM SYED PDF The quick brown fox jumps
+12-16 20:17:19.880  5815  5850 I SyedPdfTest: SELFTEST PASS ocr english (on-device)
+12-16 20:17:20.936  5815  5851 I SyedPdfTest: ocr ben: আমার সোনার বাংলা ঢাকা বাংলাদেশ SYED PDF 2026
+12-16 20:17:20.936  5815  5851 I SyedPdfTest: SELFTEST PASS ocr bangla + english (tesseract)
+12-16 20:17:21.021  5815  5851 I SyedPdfTest: SELFTEST PASS typed text read
+12-16 20:17:21.105  5815  5851 I SyedPdfTest: SELFTEST PASS merge
+12-16 20:17:21.174  5815  5851 I SyedPdfTest: SELFTEST PASS split ranges
+12-16 20:17:21.175  5815  5851 I SyedPdfTest: SELFTEST PASS bad range message
+12-16 20:17:21.219  5815  5851 I SyedPdfTest: SELFTEST PASS organize pages
+12-16 20:17:21.531  5815  5851 I SyedPdfTest: compress 325486 -> 32922 changed=1
+12-16 20:17:21.557  5815  5851 I SyedPdfTest: SELFTEST PASS compress
+12-16 20:17:22.009  5815  5851 I SyedPdfTest: SELFTEST PASS add password
+12-16 20:17:22.133  5815  5851 I SyedPdfTest: SELFTEST PASS view locked file
+12-16 20:17:22.644  5815  5851 I SyedPdfTest: SELFTEST PASS sign locked file
+12-16 20:17:22.813  5815  5851 I SyedPdfTest: SELFTEST PASS remove password
+12-16 20:17:22.870  5815  5851 I SyedPdfTest: SELFTEST PASS fast page pictures
+12-16 20:17:24.302  5815  5851 I SyedPdfTest: SELFTEST PASS library add, trash, restore
+12-16 20:17:24.302  5815  5851 I SyedPdfTest: SELFTEST DONE pass=17 fail=0

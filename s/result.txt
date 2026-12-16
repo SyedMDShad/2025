@@ -1,0 +1,34 @@
+PASS home screen
+PASS tools shown
+PASS merge picker
+PASS update section
+PASS developer credit
+PASS back home after scan
+PASS make typed pdf
+PASS find paper corners
+PASS photos to pdf with filters
+PASS ocr english (on-device)
+PASS ocr bangla + english (tesseract)
+PASS typed text read
+PASS merge
+PASS split ranges
+PASS bad range message
+PASS organize pages
+PASS compress
+PASS add password
+PASS view locked file
+PASS sign locked file
+PASS remove password
+PASS fast page pictures
+PASS library add, trash, restore
+PASS scan editor
+PASS crop corners
+PASS pdf viewer
+PASS read text from scan
+PASS sample files listed
+PASS locked file opens with password
+PASS pages screen
+PASS signed copy made
+PASS home after tools
+PASS files kept through update (5)
+PASS dark viewer
