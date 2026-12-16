@@ -23,40 +23,40 @@ class Prefs(ctx: Context) {
     fun setGrid(c: Int, r: Int) { cols = c; rows = r; sp.edit().putInt("cols", c).putInt("rows", r).apply() }
 
     var iconScale by mutableFloatStateOf(sp.getFloat("iconScale", 1f)); private set
-    fun setIconScale(v: Float) { iconScale = v; sp.edit().putFloat("iconScale", v).apply() }
+    @JvmName("saveIconScale") fun setIconScale(v: Float) { iconScale = v; sp.edit().putFloat("iconScale", v).apply() }
 
     var showLabels by mutableStateOf(sp.getBoolean("labels", true)); private set
-    fun setShowLabels(v: Boolean) { showLabels = v; sp.edit().putBoolean("labels", v).apply() }
+    @JvmName("saveShowLabels") fun setShowLabels(v: Boolean) { showLabels = v; sp.edit().putBoolean("labels", v).apply() }
 
     var dockSize by mutableIntStateOf(sp.getInt("dockSize", 4)); private set
-    fun setDockSize(v: Int) { dockSize = v; sp.edit().putInt("dockSize", v).apply() }
+    @JvmName("saveDockSize") fun setDockSize(v: Int) { dockSize = v; sp.edit().putInt("dockSize", v).apply() }
 
     /** 0 glass, 1 frosted, 2 clean, 3 original */
     var iconStyle by mutableIntStateOf(sp.getInt("iconStyle", 0)); private set
-    fun setIconStyle(v: Int) { iconStyle = v; sp.edit().putInt("iconStyle", v).apply() }
+    @JvmName("saveIconStyle") fun setIconStyle(v: Int) { iconStyle = v; sp.edit().putInt("iconStyle", v).apply() }
 
     var iconPack by mutableStateOf(sp.getString("iconPack", "") ?: ""); private set
-    fun setIconPack(v: String) { iconPack = v; sp.edit().putString("iconPack", v).apply() }
+    @JvmName("saveIconPack") fun setIconPack(v: String) { iconPack = v; sp.edit().putString("iconPack", v).apply() }
 
     /** 0 = search, 1 = notifications */
     var swipeDown by mutableIntStateOf(sp.getInt("swipeDown", 0)); private set
-    fun setSwipeDown(v: Int) { swipeDown = v; sp.edit().putInt("swipeDown", v).apply() }
+    @JvmName("saveSwipeDown") fun setSwipeDown(v: Int) { swipeDown = v; sp.edit().putInt("swipeDown", v).apply() }
 
     var addNewApps by mutableStateOf(sp.getBoolean("addNewApps", true)); private set
-    fun setAddNewApps(v: Boolean) { addNewApps = v; sp.edit().putBoolean("addNewApps", v).apply() }
+    @JvmName("saveAddNewApps") fun setAddNewApps(v: Boolean) { addNewApps = v; sp.edit().putBoolean("addNewApps", v).apply() }
 
     var parallax by mutableStateOf(sp.getBoolean("parallax", true)); private set
-    fun setParallax(v: Boolean) { parallax = v; sp.edit().putBoolean("parallax", v).apply() }
+    @JvmName("saveParallax") fun setParallax(v: Boolean) { parallax = v; sp.edit().putBoolean("parallax", v).apply() }
 
     var blurBehind by mutableStateOf(sp.getBoolean("blurBehind", true)); private set
-    fun setBlurBehind(v: Boolean) { blurBehind = v; sp.edit().putBoolean("blurBehind", v).apply() }
+    @JvmName("saveBlurBehind") fun setBlurBehind(v: Boolean) { blurBehind = v; sp.edit().putBoolean("blurBehind", v).apply() }
 
     /** 0 follow phone, 1 light, 2 dark (for menus, folders and settings) */
     var themeMode by mutableIntStateOf(sp.getInt("themeMode", 0)); private set
-    fun setThemeMode(v: Int) { themeMode = v; sp.edit().putInt("themeMode", v).apply() }
+    @JvmName("saveThemeMode") fun setThemeMode(v: Int) { themeMode = v; sp.edit().putInt("themeMode", v).apply() }
 
     var hijriAdjust by mutableIntStateOf(sp.getInt("hijriAdjust", -1)); private set
-    fun setHijriAdjust(v: Int) { hijriAdjust = v; sp.edit().putInt("hijriAdjust", v).apply() }
+    @JvmName("saveHijriAdjust") fun setHijriAdjust(v: Int) { hijriAdjust = v; sp.edit().putInt("hijriAdjust", v).apply() }
 
     var hidden by mutableStateOf(sp.getStringSet("hidden", emptySet())!!.toSet()); private set
     fun setHidden(key: String, hide: Boolean) {
@@ -76,7 +76,7 @@ class Prefs(ctx: Context) {
     }
 
     var lastSnapshot by mutableStateOf(sp.getString("lastSnapshot", "") ?: ""); private set
-    fun setLastSnapshot(v: String) { lastSnapshot = v; sp.edit().putString("lastSnapshot", v).apply() }
+    @JvmName("saveLastSnapshot") fun setLastSnapshot(v: String) { lastSnapshot = v; sp.edit().putString("lastSnapshot", v).apply() }
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("cols", cols); put("rows", rows); put("iconScale", iconScale.toDouble()); put("labels", showLabels)
