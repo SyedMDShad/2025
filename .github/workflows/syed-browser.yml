@@ -1,0 +1,148 @@
+name: Build SYED Browser APK
+
+on:
+  push:
+    branches: [browser]
+    paths:
+      - 'syed-browser/**'
+      - '.github/workflows/syed-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syed-browser
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # One fixed signing key for every build, so each new APK installs over the old one and keeps all data.
+      # It is kept in a private draft release (drafts are never public and never expire).
+      - name: Get signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          IDS=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "browser-signing-key") | .id')
+          REL=$(echo "$IDS" | sed -n 1p)
+          if [ -z "$REL" ]; then
+            echo "No key yet: making one"
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore app/browser-release.jks -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
+              -alias browser -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SYED Browser"
+            printf '%s' "$PASS" > /tmp/pass.txt
+            cp app/browser-release.jks /tmp/browser-release.jks
+            gh release create browser-signing-key --draft --repo "$REPO" --title browser-signing-key \
+              --notes "Private signing key for SYED Browser. Keep as a draft. Never publish or delete." \
+              /tmp/browser-release.jks /tmp/pass.txt
+          else
+            for f in browser-release.jks pass.txt; do
+              AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+            done
+            cp /tmp/browser-release.jks app/browser-release.jks
+            PASS=$(cat /tmp/pass.txt)
+            echo "::add-mask::$PASS"
+          fi
+          echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+
+      # The ad block lists ship inside the app, so it blocks ads from the first start, even offline.
+      - name: Get ad block lists
+        run: |
+          mkdir -p app/src/main/assets/filters
+          get() { for i in 1 2 3 4; do curl -fsSL --max-time 120 "$2" -o "app/src/main/assets/filters/$1" && [ $(wc -c < "app/src/main/assets/filters/$1") -gt 100000 ] && return 0; sleep 10; done; return 1; }
+          get adguard_dns.txt https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
+          get hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+          wc -l app/src/main/assets/filters/*
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+
+      - name: Check signature
+        run: |
+          APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "Using $APKSIGNER"
+          $APKSIGNER verify --print-certs app/build/outputs/apk/release/app-release.apk > certs.txt 2>&1 || true
+          cat certs.txt
+          grep -q "CN=SYED Browser" certs.txt
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk syed-browser.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syed-browser-apk
+          path: syed-browser/syed-browser.apk
+
+  ui-check:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-browser-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run app on emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7_pro
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
+          script: bash ./syed-browser/ui-check.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-screenshots
+          path: shots
+      - name: Publish screenshots to browser-shots branch
+        if: always()
+        run: |
+          cp -r shots /tmp/shots
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git checkout --orphan browser-shots
+          git rm -rf . -q
+          mkdir s && cp /tmp/shots/* s/
+          git add s
+          git commit -q -m "SYED Browser screenshots for run ${{ github.run_number }}"
+          git push -f origin browser-shots
+
+  release:
+    needs: [build, ui-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-browser-apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: browser-build-${{ github.run_number }}
+          name: SYED Browser ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: syed-browser.apk
