@@ -10,7 +10,15 @@ adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 shot() { sleep 1.5; adb exec-out screencap -p > "shots/$1.png"; }
-dump() { for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && return; sleep 1; done; }
+dump() {
+  rm -f ui.xml
+  for i in 1 2 3; do
+    O=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1)
+    echo "$O" | grep -q "dumped to" && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && return
+    echo "dump try $i: $O" >> shots/dump_errors.txt; sleep 1
+  done
+  touch ui.xml
+}
 nag() {
   dump
   P=$(python3 -c "
@@ -55,7 +63,7 @@ ensure_app() {
     adb shell am start -n $PKG/.HomeActivity >/dev/null; sleep 5; nag
   fi
 }
-check() { nag; if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
+check() { nag; if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; cp ui.xml "shots/fail_$(echo $1 | tr ' ' _).xml"; fi; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
 hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && back; }
@@ -73,21 +81,22 @@ check "home screen opens with clock" " AH"
 check "dock and apps shown" "Settings"
 
 # App Library on the page after the last home page.
-for i in 1 2 3; do has "App Library" && break; left; done
+for i in 1 2 3; do has "Recently Added" && break; left; done
 shot 02_library
 check "App Library" "App Library"
-tap "App Library"; sleep 1
+check "App Library categories" "Recently Added"
+adb shell input tap 540 170; sleep 1.5
 adb shell input text "sett"; sleep 1.5
 shot 03_library_search
 check "library search finds Settings" "Settings"
-hidekb; back; sleep 1
+hidekb; has "Cancel" && tap "Cancel"
 for i in 1 2 3; do has " AH" && break; right; done
 
 # Swipe down on home opens search.
 adb shell input swipe 540 1500 540 2100 300; sleep 2
 shot 04_search
 check "swipe down search" "Search apps"
-back; sleep 1; has "Search apps" && back
+hidekb; for i in 1 2; do has "Suggestions" && back; done
 
 # Long press on an app shows its menu.
 ensure_app "app menu"

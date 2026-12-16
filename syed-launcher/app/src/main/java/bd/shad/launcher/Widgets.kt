@@ -1,5 +1,7 @@
 package bd.shad.launcher
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -271,7 +273,8 @@ fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier
                 value, onChange, singleLine = true,
                 textStyle = TextStyle(fontSize = 16.sp, color = textColor),
                 cursorBrush = SolidColor(textColor),
-                modifier = Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint }
+                    .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
             )
         }
         if (value.isNotEmpty()) {
