@@ -87,7 +87,7 @@ fun LabourScreen(onAddWorker: () -> Unit, onOpenWorker: (String) -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(w.name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            SmallNote("${shortRole(w.role)} · ${Fmt.num(Sums.workerDays(w.id, Repo.attends))} days" + if (!w.active) " · stopped" else "")
+                            SmallNote("${shortRole(w.role)} · ${Fmt.count(Sums.workerDays(w.id, Repo.attends), "day")}" + if (!w.active) " · stopped" else "")
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(Fmt.tk(due), style = MaterialTheme.typography.labelLarge,
@@ -227,7 +227,7 @@ fun WorkerScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit) {
         else GlassCard(padding = 12.dp) {
             att.groupBy { it.day.take(7) }.forEach { (month, list) ->
                 Text(Day.parse("$month-01").month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.take(4) +
-                    " · ${Fmt.num(list.sumOf { it.value })} days · ${Fmt.tk(list.sumOf { it.value * it.wage })}",
+                    " · ${Fmt.count(list.sumOf { it.value }, "day")} · ${Fmt.tk(list.sumOf { it.value * it.wage })}",
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 6.dp))
                 list.forEach { a ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {

@@ -40,7 +40,7 @@ object PlanDraw {
     fun hit(items: List<PlanItem>, fx: Double, fy: Double, pad: Double): PlanItem? =
         ordered(items).asReversed().firstOrNull { it.contains(fx, fy, if (it.kind == Kind.ROOM) 0.0 else pad) }
 
-    fun draw(c: Canvas, items: List<PlanItem>, v: View, w: Float, h: Float, dark: Boolean, selectedId: String? = null, grid: Boolean = true) {
+    fun draw(c: Canvas, items: List<PlanItem>, v: View, w: Float, h: Float, dark: Boolean, selectedId: String? = null, grid: Boolean = true, dp: Float = 1f) {
         val ink = if (dark) 0xFFE6EDF4.toInt() else 0xFF1B2733.toInt()
         val soft = if (dark) 0xFF8FA3B8.toInt() else 0xFF5B6B7C.toInt()
         val roomFill = if (dark) 0x223F5E7E else 0x335B7A99
@@ -58,7 +58,7 @@ object PlanDraw {
             val endY = v.oy + h / v.scale
             while (fy <= endY) { if (fy % step == 0) c.drawLine(0f, v.sy(fy.toDouble()), w, v.sy(fy.toDouble()), if (fy % 5 == 0) major else minor); fy++ }
         }
-        val wall = max(3f, v.scale * 0.42f).coerceAtMost(12f)
+        val wall = max(3f * dp, v.scale * 0.42f).coerceAtMost(12f * dp)
         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); textAlign = Paint.Align.CENTER }
         val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = soft; textAlign = Paint.Align.CENTER }
         for (it in ordered(items)) {
@@ -67,7 +67,7 @@ object PlanDraw {
                 it.kind == Kind.ROOM -> {
                     c.drawRect(r, paint(roomFill))
                     c.drawRect(r, paint(ink, Paint.Style.STROKE, wall))
-                    val ts = (min(r.width(), r.height()) / 6f).coerceIn(9f, 18f * max(1f, v.scale / 30f).coerceAtMost(1.6f))
+                    val ts = (min(r.width(), r.height()) / 6f).coerceIn(9f * dp, 15f * dp)
                     label.textSize = ts; sub.textSize = ts * 0.78f
                     if (r.width() > ts * 2.5f && r.height() > ts * 2.2f) {
                         c.drawText(it.label.ifBlank { "Room" }, r.centerX(), r.centerY() - ts * 0.1f, label)
@@ -76,17 +76,17 @@ object PlanDraw {
                 }
                 it.kind == Kind.DOOR -> {
                     c.drawRect(r, paint(if (dark) 0xFF0D131A.toInt() else 0xFFFFFFFF.toInt()))
-                    c.drawRect(r, paint(orange, Paint.Style.STROKE, 2f))
+                    c.drawRect(r, paint(orange, Paint.Style.STROKE, 2f * dp))
                     // door swing arc on the long side
                     val horiz = r.width() >= r.height()
                     val len = if (horiz) r.width() else r.height()
-                    val arc = paint(orange, Paint.Style.STROKE, 1.5f).apply { pathEffect = DashPathEffect(floatArrayOf(5f, 4f), 0f) }
+                    val arc = paint(orange, Paint.Style.STROKE, 1.5f * dp).apply { pathEffect = DashPathEffect(floatArrayOf(5f * dp, 4f * dp), 0f) }
                     if (horiz) c.drawArc(RectF(r.left - len, r.bottom - len, r.left + len, r.bottom + len), 270f, 90f, false, arc)
                     else c.drawArc(RectF(r.right - len, r.top - len, r.right + len, r.top + len), 0f, 90f, false, arc)
                 }
                 it.kind == Kind.WINDOW -> {
                     c.drawRect(r, paint(if (dark) 0xFF0D131A.toInt() else 0xFFFFFFFF.toInt()))
-                    c.drawRect(r, paint(steel, Paint.Style.STROKE, 2f))
+                    c.drawRect(r, paint(steel, Paint.Style.STROKE, 2f * dp))
                     val horiz = r.width() >= r.height()
                     if (horiz) c.drawLine(r.left, r.centerY(), r.right, r.centerY(), paint(steel, Paint.Style.STROKE, 1.5f))
                     else c.drawLine(r.centerX(), r.top, r.centerX(), r.bottom, paint(steel, Paint.Style.STROKE, 1.5f))
@@ -94,8 +94,8 @@ object PlanDraw {
                 else -> {
                     val rad = min(r.width(), r.height()) * 0.15f
                     c.drawRoundRect(r, rad, rad, paint(furnFill))
-                    c.drawRoundRect(r, rad, rad, paint(0xFFD9480F.toInt(), Paint.Style.STROKE, 1.5f))
-                    val ts = (min(r.width() / 5f, r.height() / 2.2f)).coerceIn(7f, 15f)
+                    c.drawRoundRect(r, rad, rad, paint(0xFFD9480F.toInt(), Paint.Style.STROKE, 1.5f * dp))
+                    val ts = (min(r.width() / 5f, r.height() / 2.2f)).coerceIn(7f * dp, 12f * dp)
                     label.textSize = ts
                     if (r.width() > ts * 2f && r.height() > ts * 1.2f) {
                         val t = it.label.ifBlank { it.kind.label }
@@ -105,10 +105,10 @@ object PlanDraw {
                 }
             }
             if (it.id == selectedId) {
-                val sel = paint(orange, Paint.Style.STROKE, 3f).apply { pathEffect = DashPathEffect(floatArrayOf(10f, 6f), 0f) }
-                val pad = 5f
+                val sel = paint(orange, Paint.Style.STROKE, 2f * dp).apply { pathEffect = DashPathEffect(floatArrayOf(8f * dp, 5f * dp), 0f) }
+                val pad = 4f * dp
                 c.drawRect(RectF(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad), sel)
-                c.drawCircle(r.right + pad, r.bottom + pad, 9f, paint(orange))
+                c.drawCircle(r.right + pad, r.bottom + pad, 7f * dp, paint(orange))
             }
         }
     }

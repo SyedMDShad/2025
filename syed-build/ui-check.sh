@@ -57,6 +57,7 @@ ensure_app() {
 }
 check() { nag; if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
+upto() { for i in 1 2 3 4 5 6; do has "$1" && return; up; done; }
 down() { adb shell input swipe 540 900 540 2100 300; adb shell input swipe 540 900 540 2100 300; sleep 0.5; adb shell cmd statusbar collapse; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && back; }
@@ -69,28 +70,28 @@ launch
 ensure_app "Home"; sleep 2
 shot 01_home
 check "home opens" "My House"
-check "quick tools" "Quick tools"
+check "quick tools" "QUICK TOOLS"
 up; shot 02_home_more; down
 
 # Calculators
 ensure_app "Calculate"; tap "Calculate" last; sleep 1.5
 shot 10_paint
-up; shot 11_paint_result
+upto "Save to project"; shot 11_paint_result
 check "paint result" "Save to project"
 tap "Save to project"; sleep 1; tap "Save"; sleep 1
 check "estimate saved" "Saved to"
-down
-tap "Tiles"; sleep 1; up; shot 12_tiles
+down; down
+tap "Tiles"; sleep 1; upto "Save to project"; shot 12_tiles
 check "tiles result" "Save to project"
-down
-tap "Material"; sleep 1; up; shot 13_bricks
+down; down
+tap "Material"; sleep 1; upto "Save to project"; shot 13_bricks
 check "brick result" "Save to project"
-down; tap "Concrete"; sleep 1; up; shot 14_concrete
+down; down; tap "Concrete"; sleep 1; upto "Save to project"; shot 14_concrete
 check "concrete result" "Save to project"
-down; tap "Plaster"; sleep 1; up; shot 15_plaster
-down; tap "Rod"; sleep 1; up; shot 16_rod
+down; down; tap "Plaster"; sleep 1; up; shot 15_plaster
+down; down; tap "Rod"; sleep 1; upto "Save to project"; shot 16_rod
 check "rod result" "Save to project"
-down
+down; down
 
 # Log
 ensure_app "Log"; tap "Log" last; sleep 1.5; shot 20_log_empty
@@ -132,14 +133,15 @@ check "plan saved" "2 rooms"
 # Home with totals, PDF made for sharing
 ensure_app "Home"; tap "Home" last; sleep 1.5; shot 50_home_filled
 check "home spent" "Tk 5,600"
+check "estimate on home" "1 saved"
 for i in 1 2 3; do up; has "Share report" && break; done
 shot 51_home_export
 tap "Share report"; sleep 3; shot 52_share
 back; sleep 1
 
 # Settings
-down; tap "Settings"; sleep 1.5; shot 60_settings
-check "settings rates" "Material rates"
+down; down; tap "Settings"; sleep 1.5; shot 60_settings
+check "settings rates" "MATERIAL RATES"
 for i in 1 2 3 4 5 6 7; do up; has "Developed by Syed MD Shad" && break; done
 shot 61_settings_end
 check "update section" "Version 1.0"

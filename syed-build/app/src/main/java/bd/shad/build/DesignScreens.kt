@@ -39,6 +39,7 @@ fun DesignScreen(onOpen: (String) -> Unit) {
     val pid = Repo.currentId
     val plans = Repo.plans.filter { it.projectId == pid }.sortedByDescending { it.updated }
     val dark = isDark()
+    val dens = androidx.compose.ui.platform.LocalDensity.current.density
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             LargeTitle("Design", Repo.current.name)
@@ -53,13 +54,13 @@ fun DesignScreen(onOpen: (String) -> Unit) {
                         .background(if (dark) androidx.compose.ui.graphics.Color(0x22000000) else androidx.compose.ui.graphics.Color(0x66FFFFFF))) {
                         Canvas(Modifier.fillMaxSize()) {
                             val v = PlanDraw.fit(p.items, size.width, size.height, 1.5)
-                            drawIntoCanvas { PlanDraw.draw(it.nativeCanvas, p.items, v, size.width, size.height, dark, grid = false) }
+                            drawIntoCanvas { PlanDraw.draw(it.nativeCanvas, p.items, v, size.width, size.height, dark, grid = false, dp = dens * 0.8f) }
                         }
                     }
                     Row(Modifier.padding(start = 6.dp, top = 10.dp, end = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            SmallNote("${p.rooms.size} rooms · ${Fmt.num(p.roomArea, 0)} sqft")
+                            SmallNote("${Fmt.count(p.rooms.size, "room")} · ${Fmt.num(p.roomArea, 0)} sqft")
                         }
                         Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -96,6 +97,7 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
     var rename by remember { mutableStateOf(false) }
     var confirmDel by remember { mutableStateOf(false) }
     val dark = isDark()
+    val dens = androidx.compose.ui.platform.LocalDensity.current.density
 
     fun persist() { Repo.upsertPlan(plan0.copy(name = name.ifBlank { "Plan" }, items = items.toList(), updated = System.currentTimeMillis())) }
     fun fit() {
@@ -109,8 +111,13 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
         val cy = if (scale > 0) oy + size.height / scale / 2 else 5.0
         val count = items.count { it.kind == kind } + 1
         val lbl = when (kind) { Kind.ROOM -> "Room $count"; else -> kind.label }
-        val it = PlanItem(kind = kind, label = lbl, x = snapHalf(cx - kind.w / 2), y = snapHalf(cy - kind.h / 2), w = kind.w, h = kind.h)
+        val rooms = items.filter { it.kind == Kind.ROOM }
+        val it = if (kind == Kind.ROOM && rooms.isNotEmpty()) {
+            // Put a new room against the right wall of the plan, sharing that wall.
+            PlanItem(kind = kind, label = lbl, x = rooms.maxOf { r -> r.x + r.w }, y = rooms.minOf { r -> r.y }, w = kind.w, h = kind.h)
+        } else PlanItem(kind = kind, label = lbl, x = snapHalf(cx - kind.w / 2), y = snapHalf(cy - kind.h / 2), w = kind.w, h = kind.h)
         items.add(it); selected = it.id; persist()
+        if (kind == Kind.ROOM) fit()
     }
 
     LaunchedEffect(size) { if (scale == 0f && size.width > 0) fit() }
@@ -118,7 +125,7 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 18.dp)) {
-            PageHeader(name, "${items.count { it.kind == Kind.ROOM }} rooms · ${Fmt.num(items.filter { it.kind == Kind.ROOM }.sumOf { it.area }, 0)} sqft",
+            PageHeader(name, "${Fmt.count(items.count { it.kind == Kind.ROOM }, "room")} · ${Fmt.num(items.filter { it.kind == Kind.ROOM }.sumOf { it.area }, 0)} sqft",
                 onBack = { persist(); onBack() }, trailing = { GlassCircleButton(Icons.Filled.MoreHoriz, "Plan options", { rename = true }) })
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(22.dp))
@@ -129,7 +136,7 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
                     detectTapGestures(onTap = { pos ->
                         if (scale <= 0f) return@detectTapGestures
                         val fx = ox + pos.x / scale; val fy = oy + pos.y / scale
-                        selected = PlanDraw.hit(items, fx, fy, 12.0 / scale)?.id
+                        selected = PlanDraw.hit(items, fx, fy, 6.0 * dens / scale)?.id
                     })
                 }
                 .pointerInput(Unit) {
@@ -142,13 +149,13 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
                             val s = scale
                             val fx = ox + pos.x / s; val fy = oy + pos.y / s
                             val sel = items.firstOrNull { it.id == selected }
-                            val hx = sel?.let { ((it.x + it.w - ox) * s).toFloat() + 5f }
-                            val hy = sel?.let { ((it.y + it.h - oy) * s).toFloat() + 5f }
+                            val hx = sel?.let { ((it.x + it.w - ox) * s).toFloat() + 4f * dens }
+                            val hy = sel?.let { ((it.y + it.h - oy) * s).toFloat() + 4f * dens }
                             accX = 0.0; accY = 0.0
-                            if (sel != null && hx != null && hy != null && abs(pos.x - hx) < 34f && abs(pos.y - hy) < 34f) {
+                            if (sel != null && hx != null && hy != null && abs(pos.x - hx) < 16f * dens && abs(pos.y - hy) < 16f * dens) {
                                 mode = DragMode.RESIZE; dragId = sel.id; start = sel
                             } else {
-                                val h = PlanDraw.hit(items, fx, fy, 12.0 / s)
+                                val h = PlanDraw.hit(items, fx, fy, 6.0 * dens / s)
                                 if (h != null && h.id == selected) { mode = DragMode.MOVE; dragId = h.id; start = h }
                                 else if (h != null && h.kind != Kind.ROOM) { mode = DragMode.MOVE; dragId = h.id; start = h; selected = h.id }
                                 else mode = DragMode.PAN
@@ -177,7 +184,7 @@ fun PlanEditorScreen(id: String, onBack: () -> Unit) {
             ) {
                 if (scale > 0f) {
                     val v = PlanDraw.View(scale, ox, oy)
-                    drawIntoCanvas { PlanDraw.draw(it.nativeCanvas, items.toList(), v, size.width.toFloat(), size.height.toFloat(), dark, selected) }
+                    drawIntoCanvas { PlanDraw.draw(it.nativeCanvas, items.toList(), v, size.width.toFloat(), size.height.toFloat(), dark, selected, dp = dens) }
                 }
             }
             Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -61,7 +61,7 @@ fun LogScreen(onAdd: () -> Unit, onOpen: (String) -> Unit) {
             GlassCard(strong = true) {
                 Text("SPENT ON WORK", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(Fmt.tk(all.sumOf { it.amount }), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                SmallNote("${all.size} entries · ${all.map { it.day }.distinct().size} days · ${all.sumOf { it.photos.size }} photos")
+                SmallNote("${Fmt.count(all.size, "entry", "entries")} · ${Fmt.count(all.map { it.day }.distinct().size, "day")} · ${Fmt.count(all.sumOf { it.photos.size }, "photo")}")
                 val byCat = LogCategories.map { c -> c to all.filter { it.category == c }.sumOf { it.amount } }.filter { it.second > 0 }
                 if (byCat.isNotEmpty()) {
                     Gap(10)

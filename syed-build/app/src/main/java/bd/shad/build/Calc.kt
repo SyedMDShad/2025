@@ -45,6 +45,10 @@ object Fmt {
         return t.toDoubleOrNull()
     }
 
+    /** "1 day", "2 days", "1.5 days". */
+    fun count(n: Double, one: String, many: String = one + "s"): String = num(n) + " " + if (n == 1.0) one else many
+    fun count(n: Int, one: String, many: String = one + "s"): String = count(n.toDouble(), one, many)
+
     /** Feet in builders' style: 12.5 -> 12'6" */
     fun feet(d: Double): String {
         if (d <= 0) return "0'"

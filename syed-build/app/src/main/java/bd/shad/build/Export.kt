@@ -70,7 +70,7 @@ object Export {
                 val earned = Sums.workerEarned(w.id, d.attends); val paid = Sums.workerPaid(w.id, d.payments)
                 pg.need(36)
                 pg.row("${w.name} · ${shortRole(w.role)} · ${Fmt.tk(w.wage)}/day", "Due " + Fmt.tk(earned - paid), true)
-                pg.note("${Fmt.num(Sums.workerDays(w.id, d.attends))} days worked · earned ${Fmt.tk(earned)} · paid ${Fmt.tk(paid)}")
+                pg.note("${Fmt.count(Sums.workerDays(w.id, d.attends), "day")} worked · earned ${Fmt.tk(earned)} · paid ${Fmt.tk(paid)}")
                 pg.space(4)
             }
             pg.row("Total earned", Fmt.tk(t.labourEarned)); pg.row("Total paid", Fmt.tk(t.labourPaid)); pg.row("Total due", Fmt.tk(t.labourDue), true)
