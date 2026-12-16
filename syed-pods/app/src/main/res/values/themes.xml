@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pods_bg">#F6FAF8</color>
+    <color name="pods_mint">#12B886</color>
+    <style name="Theme.Pods" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/pods_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,4 @@
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-keep class bd.shad.pods.PodsService { *; }
+-keep class bd.shad.pods.NoiseTile { *; }
+-keep class bd.shad.pods.PodsWidget { *; }
