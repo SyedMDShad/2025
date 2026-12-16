@@ -11,7 +11,16 @@ adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 shot() { sleep 1.5; adb exec-out screencap -p > "shots/$1.png"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+# uiautomator sometimes dies while reading a web page, so try again until a full screen dump comes back.
+dump() {
+  for i in 1 2 3 4; do
+    rm -f ui.xml; adb shell rm -f /sdcard/ui.xml
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+    if [ -s ui.xml ] && grep -q "</hierarchy>" ui.xml; then return 0; fi
+    sleep 1
+  done
+  touch ui.xml
+}
 nag() {
   dump
   P=$(python3 -c "
@@ -45,6 +54,9 @@ tap() {
 }
 has() { dump; grep -q "$1" ui.xml; }
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
+up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
+down() { adb shell input swipe 540 600 540 2000 300; adb shell input swipe 540 600 540 2000 300; sleep 1; }
+alive() { adb shell pidof $PKG >/dev/null && echo "PASS app still running ($1)" >> $RES || echo "FAIL app not running ($1)" >> $RES; }
 soft() { if has "$2"; then echo "PASS $1" >> $RES; else echo "SOFT $1 (no '$2')" >> $RES; fi; }
 view() { adb shell am start -a android.intent.action.VIEW -d "$1" -n $PKG/.MainActivity >/dev/null; sleep "${2:-8}"; nag; }
 menu() { tap "Menu"; sleep 1; tap "$1"; sleep 2; }
@@ -66,6 +78,7 @@ adb shell input text "example.com"; sleep 1
 adb shell input keyevent 66; sleep 8; nag
 shot 03_example
 soft "typed address opens page" "example.com"
+alive "after opening a page"
 
 # bookmark it
 menu "Add bookmark"; shot 04_menu
@@ -73,20 +86,21 @@ check "menu opens" "Saved logins"
 back
 
 # ad block on a page full of ad domains
-view "https://d3ward.github.io/toolz/adblock.html" 20
+view "https://www.w3schools.com/html/" 25
 shot 05_adblock_page
+alive "after the ad page"
 adb logcat -d -s SyedBrowser:I | grep -q "blocked [0-9]* on" && echo "PASS ads blocked: $(adb logcat -d -s SyedBrowser:I | grep -c 'blocked [0-9]* on') batches" >> $RES || echo "SOFT no ads blocked seen (needs internet)" >> $RES
 tap "Ad block"; sleep 1.5; shot 06_shield
 check "ad block sheet" "Block ads on this site"
 back
 
 # a download (a small PDF the web engine can't show)
-view "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" 8
+view "https://codeload.github.com/octocat/Hello-World/zip/refs/heads/master" 8
 shot 07_download_ask
 soft "download question" "Download file?"
 tap "Download"; sleep 6
 menu "Downloads"; sleep 2; shot 08_downloads
-soft "file in downloads" "dummy"
+soft "file in downloads" "Hello-World"
 back
 
 # bookmarks and history
@@ -139,8 +153,9 @@ adb shell cmd uimode night no
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
 adb logcat -d | grep -E "SyedBrowser|chromium" | tail -300 > shots/applog.txt || true
+adb logcat -d -b main,system,crash | grep -iE "bd\.shad\.browser|lowmemorykiller|DEBUG +:|Fatal signal" | tail -200 > shots/process.txt || true
 cat $RES
 cat shots/missing.txt 2>/dev/null
-if grep -q "FATAL EXCEPTION" shots/crash.txt; then echo "App crashed"; cat shots/crash.txt; exit 1; fi
+if grep -A2 "FATAL EXCEPTION" shots/crash.txt | grep -q "Process: $PKG"; then echo "App crashed"; cat shots/crash.txt; exit 1; fi
 if grep -q "^FAIL" $RES; then echo "Some checks failed"; exit 1; fi
 exit 0

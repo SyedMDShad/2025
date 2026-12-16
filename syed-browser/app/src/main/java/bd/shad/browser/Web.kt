@@ -122,6 +122,8 @@ private val EMPTY_TYPES = "text/plain"
 private fun emptyResponse() = WebResourceResponse(EMPTY_TYPES, "utf-8", ByteArrayInputStream(ByteArray(0)))
 
 class Client(private val tab: Tab) : WebViewClient() {
+    @Volatile private var seen = 0
+
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url.toString()
         val scheme = request.url.scheme?.lowercase() ?: return false
@@ -171,6 +173,7 @@ class Client(private val tab: Tab) : WebViewClient() {
         val uri = request.url
         val host = uri.host ?: return null
         if (request.isForMainFrame) return null
+        if (seen++ % 40 == 0) Log.i("SyedBrowser", "sub request $seen: $host page=${tab.pageHost} ready=${AdBlock.ready}")
         if (Browser.prefs.adblock && AdBlock.blocks(host, tab.pageHost)) {
             tab.countBlocked()
             return emptyResponse()

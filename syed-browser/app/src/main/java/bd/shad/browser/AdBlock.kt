@@ -112,7 +112,10 @@ object AdBlock {
                 Log.w("SyedBrowser", "filter update $name failed: $e")
             }
         }
-        if (any) load(ctx)
+        if (any) {
+            load(ctx)
+            Browser.handler.post { Browser.prefs.saveFiltersUpdated(System.currentTimeMillis()) }
+        }
         return any
     }
 }

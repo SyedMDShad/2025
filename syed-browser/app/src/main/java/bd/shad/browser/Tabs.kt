@@ -130,11 +130,30 @@ object Browser {
         db = Db.get(app)
         wrapper = MutableContextWrapper(app)
         Incognito.wipe()
+        blockInServiceWorkers()
         restore()
+        // The lists inside the app are fresh from the day it was built, so the first weekly refresh waits a week.
+        if (prefs.filtersUpdated == 0L) prefs.saveFiltersUpdated(System.currentTimeMillis())
         Thread {
             AdBlock.load(app)
-            if (AdBlock.needsUpdate(prefs) && AdBlock.update(app)) handler.post { prefs.saveFiltersUpdated(System.currentTimeMillis()) }
+            if (AdBlock.needsUpdate(prefs)) AdBlock.update(app)
         }.start()
+    }
+
+    /** Pages that run a service worker fetch through it; stop ads there too. */
+    private fun blockInServiceWorkers() {
+        try {
+            if (!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.SERVICE_WORKER_BASIC_USAGE) ||
+                !androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)) return
+            androidx.webkit.ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(object : androidx.webkit.ServiceWorkerClientCompat() {
+                override fun shouldInterceptRequest(request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
+                    val host = request.url.host ?: return null
+                    if (!prefs.adblock || !AdBlock.blocks(host, "")) return null
+                    handler.post { prefs.addBlocked(1) }
+                    return android.webkit.WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                }
+            })
+        } catch (e: Throwable) { android.util.Log.w("SyedBrowser", "service worker block not set: $e") }
     }
 
     fun toast(msg: String) { snack = msg; snackTime = System.currentTimeMillis() }
