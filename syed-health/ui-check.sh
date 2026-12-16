@@ -65,7 +65,8 @@ tap "Med Info"; shot 06_info
 check "medicine info list loads" "Paracetamol"
 tap "More"; shot 07_more
 tap "Settings"; shot 08_settings
-up; up; shot 09_settings_end
+for i in 1 2 3 4 5; do up; has "Developed by Syed MD Shad" && break; done
+shot 09_settings_end
 check "update section" "Version 1.0"
 check "developer credit" "Developed by Syed MD Shad"
 adb logcat -d -s AndroidRuntime:E > shots/crash_release.txt
@@ -156,8 +157,11 @@ adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell svc power stayon false
 adb shell dumpsys battery unplug
 adb shell input keyevent KEYCODE_SLEEP; sleep 5
-adb shell dumpsys deviceidle force-idle > shots/doze.txt 2>&1
+adb shell dumpsys deviceidle enable all > shots/doze.txt 2>&1
+adb shell dumpsys power | grep -m1 mWakefulness >> shots/doze.txt
+adb shell dumpsys deviceidle force-idle deep >> shots/doze.txt 2>&1
 adb shell dumpsys deviceidle get deep >> shots/doze.txt 2>&1
+grep -q "^IDLE" shots/doze.txt && echo "PASS phone in deep Doze before the alarm" >> $RES || echo "NOTE phone did not reach deep Doze on the emulator" >> $RES
 for i in $(seq 1 120); do adb logcat -d -s SyedHealth:I | grep -q "alarm ringing" && break; sleep 2; done
 sleep 4
 adb shell dumpsys activity activities | grep -q "AlarmActivity" && echo "PASS alarm screen opened on its own" >> $RES || echo "FAIL alarm screen did not open with screen off" >> $RES
