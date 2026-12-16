@@ -81,7 +81,7 @@ fun SavedScreen(bottomPad: Int, show: (Place) -> Unit) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = with(density) { bottomPad.toDp() } + 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { LargeTitle("Saved", "${Store.saved.size} places, kept on this phone") }
+        item { LargeTitle("Saved", "${Store.saved.size} ${if (Store.saved.size == 1) "place" else "places"}, kept on this phone") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (k in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA)) {
