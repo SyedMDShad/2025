@@ -83,8 +83,8 @@ fun AnswerScreen(url: String, hintTitle: String, onBack: () -> Unit) {
             SourceCard(src, url)
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassCircleButton(Icons.Filled.TextDecrease, "Smaller text", { Store.setFont(Store.fontScale - 0.1f) }, size = 40.dp)
-                GlassCircleButton(Icons.Filled.TextIncrease, "Bigger text", { Store.setFont(Store.fontScale + 0.1f) }, size = 40.dp)
+                GlassCircleButton(Icons.Filled.TextDecrease, "Smaller text", { Store.changeFont(Store.fontScale - 0.1f) }, size = 40.dp)
+                GlassCircleButton(Icons.Filled.TextIncrease, "Bigger text", { Store.changeFont(Store.fontScale + 0.1f) }, size = 40.dp)
                 GlassCircleButton(Icons.Filled.ContentCopy, "Copy text", {
                     answer?.let {
                         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

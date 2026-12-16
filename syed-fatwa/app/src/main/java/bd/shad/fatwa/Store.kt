@@ -41,8 +41,8 @@ object Store {
         load()
     }
 
-    fun setTheme(v: Int) { theme = v; prefs.edit().putInt("theme", v).apply() }
-    fun setFont(v: Float) { fontScale = v.coerceIn(0.8f, 1.8f); prefs.edit().putFloat("font", fontScale).apply() }
+    fun changeTheme(v: Int) { theme = v; prefs.edit().putInt("theme", v).apply() }
+    fun changeFont(v: Float) { fontScale = v.coerceIn(0.8f, 1.8f); prefs.edit().putFloat("font", fontScale).apply() }
     fun setSource(id: String, on: Boolean) {
         val n = if (on) enabled + id else enabled - id
         if (n.isEmpty()) return // keep at least one

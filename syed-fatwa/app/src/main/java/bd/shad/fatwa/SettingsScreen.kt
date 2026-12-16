@@ -30,7 +30,7 @@ fun SettingsScreen(update: UpdateState) {
         item { SectionLabel("Look") }
         item {
             GlassCard {
-                Segmented(listOf("Phone", "Light", "Dark"), Store.theme, { Store.setTheme(it) })
+                Segmented(listOf("Phone", "Light", "Dark"), Store.theme, { Store.changeTheme(it) })
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Bubble(Icons.Filled.FormatSize, size = 34.dp); Spacer(Modifier.width(14.dp))
@@ -42,7 +42,7 @@ fun SettingsScreen(update: UpdateState) {
                 Spacer(Modifier.height(10.dp))
                 val sizes = listOf(0.9f, 1f, 1.15f, 1.3f, 1.5f)
                 val sel = sizes.indexOfFirst { kotlin.math.abs(it - Store.fontScale) < 0.051f }
-                Segmented(listOf("S", "M", "L", "XL", "XXL"), sel, { Store.setFont(sizes[it]) })
+                Segmented(listOf("S", "M", "L", "XL", "XXL"), sel, { Store.changeFont(sizes[it]) })
                 Spacer(Modifier.height(12.dp))
                 Text("নামাযে সূরা ফাতিহা পড়া ওয়াজিব।", style = MaterialTheme.typography.bodyLarge.copy(fontSize = (16.5 * Store.fontScale).sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
