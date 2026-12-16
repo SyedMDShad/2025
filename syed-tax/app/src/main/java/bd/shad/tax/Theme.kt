@@ -80,6 +80,19 @@ private val Type = Typography(
 fun TaxTheme(themeMode: Int, content: @Composable () -> Unit) {
     val dark = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
     CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, content = content)
+        val scheme = if (dark) Dark else Light
+        MaterialTheme(colorScheme = scheme, typography = Type) {
+            // Text with no colour of its own follows the theme (otherwise it stays black on the dark background).
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)
+        }
+        // Status bar icons follow the app's theme, not only the phone's.
+        val view = androidx.compose.ui.platform.LocalView.current
+        if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+            val w = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
     }
 }
