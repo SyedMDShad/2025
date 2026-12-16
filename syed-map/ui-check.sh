@@ -65,7 +65,7 @@ tap "Maps tab"; sleep 3
 shot 02_maps_list
 check "maps page" "Offline maps"
 if wait_for "Download Barishal" 60; then
-  tap "Download Barishal"; sleep 3
+  up; tap "Download Barishal"; sleep 3
   tap "Allow" last; sleep 2
   shot 03_downloading
   if wait_for "Downloaded" 900; then echo "PASS Barishal map downloaded and installed" >> $RES; else echo "FAIL Barishal map did not finish" >> $RES; fi
