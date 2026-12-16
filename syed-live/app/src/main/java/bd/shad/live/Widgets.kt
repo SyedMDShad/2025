@@ -177,7 +177,7 @@ fun StationRow(s: Station, first: Boolean, last: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun ChipRow(items: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ChipRow(items: List<Pair<String, String>>, selected: String, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
     LazyRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
         items(items, key = { it.first }) { (key, label) -> GlassChip(label, key == selected, { onPick(key) }) }
     }
