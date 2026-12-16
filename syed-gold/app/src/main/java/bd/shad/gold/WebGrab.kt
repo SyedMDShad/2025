@@ -1,0 +1,57 @@
+package bd.shad.gold
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import kotlin.coroutines.resume
+
+/**
+ * Second way to read the BAJUS page: loads it in a hidden browser (like Chrome would), so pages that
+ * check for a real browser still open. Only used from the open app, never in the background.
+ */
+object WebGrab {
+    @SuppressLint("SetJavaScriptEnabled")
+    suspend fun bajusText(ctx: Context, timeoutMs: Long = 25_000): String? = withContext(Dispatchers.Main) {
+        withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                val wv = WebView(ctx.applicationContext)
+                val h = Handler(Looper.getMainLooper())
+                var done = false
+                fun finish(t: String?) {
+                    if (done) return; done = true
+                    h.removeCallbacksAndMessages(null)
+                    runCatching { wv.stopLoading(); wv.destroy() }
+                    if (cont.isActive) cont.resume(t)
+                }
+                cont.invokeOnCancellation { h.post { if (!done) { done = true; h.removeCallbacksAndMessages(null); runCatching { wv.destroy() } } } }
+                wv.settings.javaScriptEnabled = true
+                wv.settings.domStorageEnabled = true
+                wv.settings.blockNetworkImage = true
+                var tries = 0
+                val poll = object : Runnable {
+                    override fun run() {
+                        if (done) return
+                        wv.evaluateJavascript("(function(){return document.body?document.body.innerText:''})()") { raw ->
+                            val txt = runCatching { JSONArray("[$raw]").getString(0) }.getOrDefault("")
+                            val low = txt.lowercase()
+                            if (low.contains("karat") || low.contains("ক্যারেট") || low.contains("traditional")) finish(txt)
+                            else if (++tries > 12) finish(txt.ifBlank { null }) else h.postDelayed(this, 1500)
+                        }
+                    }
+                }
+                wv.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) { h.removeCallbacks(poll); h.postDelayed(poll, 1200) }
+                }
+                wv.loadUrl(Bajus.PAGES.first())
+            }
+        }
+    }
+}
