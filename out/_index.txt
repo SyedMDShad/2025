@@ -1,0 +1,6 @@
+200 330183 cri_sum_test https://site.api.espn.com/apis/site/v2/sports/cricket/24484/summary?event=1525667
+200 304585 cri_sum_t20w https://site.api.espn.com/apis/site/v2/sports/cricket/24465/summary?event=1539521
+200 130444 cri_hdr_now https://site.api.espn.com/apis/v2/scoreboard/header?sport=cricket&lang=en&region=in
+200 419901 cri_sum_live https://site.api.espn.com/apis/site/v2/sports/cricket/8828/summary?event=1552542
+200 272 cri_std_test https://site.api.espn.com/apis/v2/sports/cricket/24484/standings
+200 495883 soc_hdr_now https://site.api.espn.com/apis/v2/scoreboard/header?sport=soccer&lang=en&region=in
