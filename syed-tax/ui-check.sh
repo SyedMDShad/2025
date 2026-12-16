@@ -79,7 +79,7 @@ shot 02_salary
 check "salary tax-free part shown" "Tax-free part: Tk 4,00,000"
 scroll_to "Step by step"; up
 shot 03_steps
-check "step by step" "Taxable income"
+check "step by step" "Tax by slabs"
 check "tax for 12 lakh salary is Tk 45,000" "Tk 45,000"
 scroll_to "Save calculation"
 tap "Save calculation"; sleep 1.5
@@ -94,18 +94,19 @@ tap "Close"; sleep 1
 down
 
 ensure_app "Saved"; tap "Saved"; sleep 1.5; shot 10_saved
-check "saved list" "Assessment year 2026-27"
+check "saved list" "ASSESSMENT YEAR 2026-27"
 check "saved amount" "Tk 45,000"
 
 ensure_app "Tax Rates"; tap "Tax Rates"; sleep 1.5; shot 20_rates
-check "rates screen" "Tax-free limit"
+check "rates screen" "TAX-FREE LIMIT"
 check "general limit Tk 4 lakh" "Tk 4,00,000"
 up; shot 21_rates_more
 up; up; shot 22_rates_end
-down
+down; down; down
 tap "Edit rates"; sleep 1.5; shot 23_edit
 check "edit rates page" "Edit AY 2026-27"
 back; sleep 1
+adb shell input swipe 950 366 150 366 300; sleep 1
 tap "+ New year"; sleep 1.5; shot 24_new_year
 check "add year page" "Add a tax year"
 back; sleep 1
@@ -127,7 +128,7 @@ tap "Settings"; sleep 1; tap "Phone"
 adb install -r syed-tax.apk >/dev/null
 launch
 tap "Saved"; sleep 1.5
-check "data kept after update" "Assessment year 2026-27"
+check "data kept after update" "ASSESSMENT YEAR 2026-27"
 shot 50_after_update
 
 adb logcat -d -s SyedTax:* > shots/applog.txt
