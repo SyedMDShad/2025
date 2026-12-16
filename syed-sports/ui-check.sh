@@ -90,9 +90,9 @@ check "football match page" "Events"
 tap "Stats"; shot 09_football_stats
 back
 tap "EPL"; wait_gone "Loading scores" 30
-tap "Table"; wait_gone "Loading table" 30
+tap "Premier League table"; wait_gone "Loading table" 30
 shot 10_table
-check "league table" "Team"
+check "league table" "Pts"
 back
 
 launch; wait_gone "Loading scores" 30
@@ -104,7 +104,7 @@ wait_gone "Searching all leagues" 60
 shot 13_search
 tap "Follow Barcelona"
 check "team followed" "Following Barcelona"
-back
+back; has "Add football team" || back
 tab "Home"; wait_gone "Loading scores" 40
 sleep 3; shot 14_home_with_team
 check "followed team on home" "Barcelona"
