@@ -1,0 +1,29 @@
+name: SYED Islam data
+
+on:
+  push:
+    branches: [islam]
+    paths:
+      - 'syed-islam/prep/**'
+      - '.github/workflows/syed-islam-data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and prepare datasets
+        run: python3 syed-islam/prep/prep.py /tmp/out
+      - name: Publish to islam-data branch
+        run: |
+          cd /tmp/out
+          git init -q -b islam-data
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -A
+          git commit -q -m "SYED Islam prepared data, run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" islam-data
