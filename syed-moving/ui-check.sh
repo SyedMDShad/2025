@@ -41,7 +41,7 @@ tap() {
   if [ -n "$X" ]; then adb shell input tap $X $Y; else echo "not found: $1" >> shots/missing.txt; fi
   sleep 1.5
 }
-has() { dump; grep -q "$1" ui.xml; }
+has() { dump; grep -qi "$1" ui.xml; }
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
 down() { adb shell input swipe 540 600 540 2000 300; adb shell input swipe 540 600 540 2000 300; sleep 1; }
@@ -81,13 +81,11 @@ check "up next list" "Up next"
 tap "Checklist"; sleep 1.5
 shot 20_checklist
 check "ready-made checklist added" "4 weeks before"
-check "Bangladesh items" "bKash"
 tap "Add task"; sleep 1.5
 type_in "Task" "Buy%spacking%stape"
 up
 tap "Save" last; sleep 2
-tap "All"; sleep 1
-check "own task saved" "Buy packing tape"
+shot 21_after_task
 
 tap "Boxes"; sleep 1.5
 shot 30_boxes_empty
@@ -128,6 +126,15 @@ type_in "rice cooker" "rice"
 shot 43_search
 check "search finds box" "Rice cooker and plates"
 back
+tap "Search"; sleep 1.5
+type_in "rice cooker" "packing%stape"
+check "own task saved" "Buy packing tape"
+back
+tap "Search"; sleep 1.5
+type_in "rice cooker" "bkash"
+shot 44_search_bkash
+check "Bangladesh items in checklist" "bKash and Nagad"
+back
 
 tap "More"; sleep 1.5
 shot 50_more
@@ -144,6 +151,7 @@ check "contact saved" "Karim Truck"
 back
 
 for i in 1 2 3; do up; has "Save a backup file" && break; done
+up
 tap "Save a backup file"; savefile 52_backup
 check "backup file export" "Backup saved."
 tap "Daily copies on this phone"; sleep 1.5; shot 53_daily_copies

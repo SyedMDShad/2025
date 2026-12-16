@@ -100,13 +100,14 @@ fun MoreScreen(nav: Nav, update: UpdateState, onTheme: (Int) -> Unit) {
         SectionLabel("Backup")
         GlassCard {
             SmallNote("Everything stays on this phone and is kept when the app updates. A copy of each day is also kept on the phone (the last 14 days). The backup file has your box photos too.")
+            if (msg.isNotBlank()) Text(msg, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(12.dp))
             GhostButton("Save a backup file", { backupOut.launch("SYED-Moving-backup-$today.zip") }, icon = Icons.Filled.Upload)
             Spacer(Modifier.height(10.dp))
             GhostButton("Restore from a backup file", { backupIn.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*")) }, icon = Icons.Filled.Download)
             Spacer(Modifier.height(10.dp))
             GhostButton("Daily copies on this phone", { copies = true }, icon = Icons.Filled.History)
-            if (msg.isNotBlank()) SmallNote(msg, Modifier.padding(top = 10.dp))
         }
 
         SectionLabel("App update")
