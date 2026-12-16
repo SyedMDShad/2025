@@ -61,10 +61,13 @@ jobs:
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
       - name: Unit tests (motion and sound detectors)
-        run: gradle testDebugUnitTest --no-daemon
+        run: |
+          # Maven Central sometimes answers 429 (too many requests); wait and try again.
+          for i in 1 2 3 4; do gradle testDebugUnitTest --no-daemon && exit 0; echo "try $i failed, waiting"; sleep $((i*45)); done; exit 1
 
       - name: Build APK
-        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+        run: |
+          for i in 1 2 3; do gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS" && exit 0; echo "try $i failed, waiting"; sleep $((i*45)); done; exit 1
 
       - name: Check signature
         run: |
