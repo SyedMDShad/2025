@@ -1,0 +1,13 @@
+PASS home opens
+PASS Bangladesh picked by default
+PASS cricket scores load
+PASS cricket scorecard
+PASS football scores load
+PASS football match page
+PASS league table
+PASS team followed
+PASS followed team on home
+PASS update section
+PASS developer credit
+INFO live tracker already stopped (no live match of your teams)
+PASS no crash
