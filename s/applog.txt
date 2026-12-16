@@ -1,0 +1,17 @@
+--------- beginning of main
+12-16 22:03:53.669  6028  6258 I SyedGold: spot ok: {"day":"2026-12-16","xauBdt":456500.61501885,"xagBdt":5250.98214661,"xauUsd":3656.78445047,"xagUsd":42.0628346,"usdBdt":124.83662113586618,"fetchedAt":1797458633669}
+12-16 22:03:54.386  6028  6259 I SyedGold: BAJUS https://www.bajus.org/gold-price failed: Server answered 403
+12-16 22:03:54.587  6028  6259 I SyedGold: BAJUS https://bajus.org/gold-price failed: Server answered 403
+12-16 22:03:54.714  6028  6259 I SyedGold: BAJUS https://www.bajus.org/index.php/gold-price failed: Server answered 403
+12-16 22:04:30.708  6028  6028 I SyedGold: web view text had no prices: www.bajus.org|Performing security verification||This website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.||Ray ID: a6b0fb15ad5ee5d0|Performance and Security by Cloudflare|Privacy
+12-16 22:04:30.720  6028  6259 I SyedGold: spot ok: {"day":"2026-12-16","xauBdt":456500.61501885,"xagBdt":5250.98214661,"xauUsd":3656.78445047,"xagUsd":42.0628346,"usdBdt":124.83662113586618,"fetchedAt":1797458670720}
+12-16 22:04:31.354  6028  6259 I SyedGold: BAJUS https://www.bajus.org/gold-price failed: Server answered 403
+12-16 22:04:31.886  6028  6259 I SyedGold: BAJUS https://bajus.org/gold-price failed: Server answered 403
+12-16 22:04:32.451  6028  6259 I SyedGold: BAJUS https://www.bajus.org/index.php/gold-price failed: Server answered 403
+12-16 22:04:32.452  6028  6258 I SyedGold: worker check done, local=false changed=false
+12-16 22:05:21.721  6028  6944 I SyedGold: spot https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-12-03/v1/currencies/xau.min.json: Server answered 404
+12-16 22:05:21.992  6028  6944 I SyedGold: spot https://2026-12-03.currency-api.pages.dev/v1/currencies/xau.min.json: Server answered 404
+12-16 22:08:45.327  8089  8230 I SyedGold: spot ok: {"day":"2026-12-16","xauBdt":456500.61501885,"xagBdt":5250.98214661,"xauUsd":3656.78445047,"xagUsd":42.0628346,"usdBdt":124.83662113586618,"fetchedAt":1797458925326}
+12-16 22:08:45.539  8089  8230 I SyedGold: BAJUS https://www.bajus.org/gold-price failed: Server answered 403
+12-16 22:08:45.617  8089  8230 I SyedGold: BAJUS https://bajus.org/gold-price failed: Server answered 403
+12-16 22:08:46.219  8089  8230 I SyedGold: BAJUS https://www.bajus.org/index.php/gold-price failed: Server answered 403

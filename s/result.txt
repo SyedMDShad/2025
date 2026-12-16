@@ -1,0 +1,17 @@
+PASS rates screen opens
+PASS a live price loaded
+NOTE BAJUS page not read on the CI machine (world estimate shown)
+PASS world price read
+PASS per gram view
+PASS chart screen
+PASS calculator
+PASS calculator total
+PASS jewellery empty state
+PASS add jewellery page
+PASS jewellery saved
+PASS jewellery value
+PASS alerts page
+PASS update section
+PASS developer credit
+PASS data kept after update
+PASS background price check is scheduled
