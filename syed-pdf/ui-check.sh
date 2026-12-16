@@ -24,9 +24,9 @@ launch() { adb shell am force-stop $PKG; start_app "$@"; }
 find_xy() {
   dump
   python3 - "$@" <<'PY'
-import re, sys
+import re, sys, html
 x = open('ui.xml', encoding='utf-8').read()
-t = re.escape(sys.argv[1])
+t = re.escape(html.escape(sys.argv[1], quote=True))
 last = len(sys.argv) > 2
 ms = list(re.finditer(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)) or \
     list(re.finditer(r'(?:text|content-desc)="[^"]*%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
@@ -41,7 +41,17 @@ tap() {
   if [ -n "$X" ]; then adb shell input tap $X $Y; else echo "not found: $1" >> shots/missing.txt; fi
   sleep 1.5
 }
-has() { dump; grep -q "$1" ui.xml; }
+has() { dump; grep -qF "$(python3 -c 'import html,sys; print(html.escape(sys.argv[1], quote=True))' "$1")" ui.xml; }
+# Scroll down until the text shows, then tap it (lists can be longer than the screen).
+tapdown() {
+  for i in 1 2 3 4 5; do
+    read X Y _ <<< "$(find_xy "$1")"
+    if [ -n "$X" ] && [ "$Y" -lt 2150 ]; then adb shell input tap $X $Y; sleep 1.5; return 0; fi
+    up
+  done
+  echo "not found: $1" >> shots/missing.txt; return 1
+}
+top() { for i in 1 2 3; do adb shell input swipe 540 700 540 1900 300; done; sleep 1; }
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 waitfor() { for i in $(seq 1 $2); do has "$1" && return 0; sleep 2; done; return 1; }
 up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
@@ -95,10 +105,10 @@ waitfor "INVOICE" 20 && echo "PASS read text from scan" >> $RES || echo "FAIL re
 shot 15_text
 back; back
 shot 16_home_docs
-check "sample files listed" "Test locked PDF"
-
+top
 # Locked file asks for the password
-tap "Test locked PDF"; shot 17_locked
+if tapdown "Test locked PDF"; then echo "PASS sample files listed" >> $RES; else echo "FAIL sample files listed" >> $RES; fi
+shot 17_locked
 tap "Password" last
 adb shell input text abc123; sleep 1
 tap "Open"; sleep 4; shot 18_locked_open
@@ -106,7 +116,7 @@ check "locked file opens with password" "1 / 3"
 back
 
 # Pages and signature
-tap "Pages"; tap "Test typed PDF"; sleep 3; shot 19_pages
+top; tap "Pages"; tap "Test typed PDF"; sleep 3; shot 19_pages
 check "pages screen" "Tap pages to choose them"
 back
 tap "Sign"; tap "Test typed PDF"; sleep 2
@@ -138,7 +148,8 @@ if [ "$BEFORE" == "$AFTER" ] && [ "$N" -ge 4 ]; then echo "PASS files kept throu
 # Dark mode
 adb shell cmd uimode night yes
 launch; shot 40_dark_home
-tap "Test scanned PDF"; sleep 3; shot 41_dark_viewer
+top; tapdown "Test scanned PDF"; sleep 3; shot 41_dark_viewer
+check "dark viewer" "1 / 5"
 adb shell cmd uimode night no
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt

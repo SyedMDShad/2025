@@ -299,7 +299,7 @@ fun WithDoc(s: AppState, id: String, content: @Composable (Doc) -> Unit) {
     val docs by s.store.docs.collectAsStateCompat()
     val d = docs.firstOrNull { it.id == id }
     if (d == null) {
-        LaunchedEffect(Unit) { s.back() }
+        if (LocalActive.current) LaunchedEffect(Unit) { s.back() }
         return
     }
     content(d)

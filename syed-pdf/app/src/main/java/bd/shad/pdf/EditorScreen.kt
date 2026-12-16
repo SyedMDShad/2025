@@ -53,7 +53,7 @@ private object Previews {
 @Composable
 fun EditorScreen(s: AppState, a: Actions) {
     if (s.pages.isEmpty()) {
-        LaunchedEffect(Unit) { s.back() }
+        if (LocalActive.current) LaunchedEffect(Unit) { s.back() }
         return
     }
     val idx = s.current.coerceIn(0, s.pages.lastIndex)

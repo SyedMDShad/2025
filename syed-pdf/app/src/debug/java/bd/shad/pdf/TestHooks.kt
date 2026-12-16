@@ -174,9 +174,11 @@ object TestHooks {
             val out = File(dir, "org.pdf")
             Pdf.organize(typed, null, listOf(PageOp(2, 90), PageOp(0)), out)
             Pdf.open(out).use { d ->
+                val rot = d.getPage(0).rotation
+                d.getPage(0).rotation = 0 // read the words in their normal direction
                 val first = com.tom_roush.pdfbox.text.PDFTextStripper().apply { startPage = 1; endPage = 1 }.getText(d)
-                if (d.numberOfPages == 2 && d.getPage(0).rotation == 90 && first.contains("PAGE 3")) null
-                else "pages ${d.numberOfPages} rot ${d.getPage(0).rotation} text $first"
+                if (d.numberOfPages == 2 && rot == 90 && first.contains("PAGE 3")) null
+                else "pages ${d.numberOfPages} rot $rot text ${first.replace("\n", " ").take(60)}"
             }
         }
 

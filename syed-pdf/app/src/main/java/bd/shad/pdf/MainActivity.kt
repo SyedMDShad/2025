@@ -350,6 +350,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** True for the screen on top, false for one that is leaving. */
+val LocalActive = staticCompositionLocalOf { true }
+
 class Actions(
     val scan: () -> Unit,
     val camera: () -> Unit,
@@ -365,6 +368,8 @@ fun App(s: AppState, a: Actions) {
     Box(Modifier.fillMaxSize()) {
         MeshBackground()
         AnimatedContent(targetState = s.screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { sc ->
+            // A screen that is fading out must not act (for example go back) on its own.
+            CompositionLocalProvider(LocalActive provides (sc == s.screen)) {
             Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 when (sc) {
                     Screen.Home -> HomeScreen(s, a)
@@ -382,6 +387,7 @@ fun App(s: AppState, a: Actions) {
                     Screen.Trash -> TrashScreen(s)
                     Screen.SignPad -> SignPadScreen(s)
                 }
+            }
             }
         }
         BusyOverlay(s)
