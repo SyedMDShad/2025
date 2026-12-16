@@ -1,0 +1,36 @@
+PASS home opens
+PASS student saved
+PASS update section
+PASS developer credit
+PASS home shows next event
+PASS opened Event Planner
+PASS opened Poster Maker
+PASS opened Speaker List
+PASS opened Volunteers
+PASS opened Attendance
+PASS opened Hifz Tracker
+PASS opened Guardians
+PASS opened Marksheet
+PASS opened Question Paper
+PASS opened Certificate
+PASS opened ID Card
+PASS opened Alumni
+PASS opened Receipts
+PASS opened Fees
+PASS opened Salary Sheet
+PASS opened Building Fund
+PASS opened Teachers
+PASS opened Notice
+PASS opened Library
+PASS opened Boarding Meal
+PASS opened Student Menu
+PASS opened Kitchen Stock
+PASS opened Seal Maker
+PASS print opens: 41_print_program
+PASS poster editor opens
+PASS print opens: 43_print_receipt
+PASS print opens: 44_print_marksheets
+PASS results show
+PASS print opens: 47_print_idcards
+PASS print opens: 48_print_salary
+PASS records kept through update
