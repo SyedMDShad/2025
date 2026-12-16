@@ -1,0 +1,25 @@
+PASS home opens
+PASS empty book note
+PASS new loan page
+PASS loan saved
+PASS loan amount
+PASS repayment saved
+PASS loans list
+PASS second loan saved
+PASS people list
+PASS person net
+PASS person page
+PASS running balance
+PASS home total owed
+PASS home total owe
+PASS due soon list
+PASS search finds note
+PASS reminders section
+PASS PDF report export
+PASS CSV export
+PASS backup file export
+PASS daily copy exists
+PASS update section
+PASS developer credit
+PASS daily reminder alarm is set
+PASS book kept after update

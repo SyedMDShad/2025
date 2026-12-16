@@ -1,0 +1,3 @@
+--------- beginning of main
+12-16 22:27:39.879  3480  3480 I SyedLoanBook: next reminder check at 2026-12-17T09:00Z[Etc/UTC]
+12-16 22:33:19.453  7977  7977 I SyedLoanBook: next reminder check at 2026-12-17T09:00Z[Etc/UTC]
