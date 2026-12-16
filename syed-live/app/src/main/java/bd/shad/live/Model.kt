@@ -157,10 +157,10 @@ object Catalog {
             .sortedBy { it.name }
         checked = o.optInt("checked") == 1
         version = o.optLong("version")
-        setChannels(list)
+        putChannels(list)
     }
 
-    private fun setChannels(list: List<Channel>) {
+    private fun putChannels(list: List<Channel>) {
         val sorted = list.sortedWith(compareBy<Channel>({ it.country != "BD" }, { !it.working }, { it.name.lowercase() }))
         channels = sorted
         byId = sorted.associateBy { it.id }
@@ -229,7 +229,7 @@ object Catalog {
                     logo = old.logo.ifBlank { e.logo })
             }
         }
-        setChannels(map.values.toList())
+        putChannels(map.values.toList())
     }
 }
 
