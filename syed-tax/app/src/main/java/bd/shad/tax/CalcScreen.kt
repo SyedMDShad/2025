@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
 
-private fun edit(f: (TaxInput) -> TaxInput) = Repo.setDraft(f(Repo.draft))
+private fun edit(f: (TaxInput) -> TaxInput) = Repo.updateDraft(f(Repo.draft))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

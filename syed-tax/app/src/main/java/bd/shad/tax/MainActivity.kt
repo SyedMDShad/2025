@@ -81,7 +81,7 @@ fun App(onTheme: (Int) -> Unit) {
                         Tab.SAVED -> SavedScreen(onOpen = { Repo.open(it); tab = Tab.CALC.ordinal }, onPdf = { pdfFor = it },
                             onNew = { Repo.newDraft(); tab = Tab.CALC.ordinal })
                         Tab.RATES -> RatesScreen(ratesAy, onYear = { ratesAy = it }, onEdit = { page = Page.EditRates(it) },
-                            onAdd = { page = Page.EditRates(null) }, onUse = { ay -> Repo.setDraft(Repo.draft.copy(ay = ay)); tab = Tab.CALC.ordinal })
+                            onAdd = { page = Page.EditRates(null) }, onUse = { ay -> Repo.updateDraft(Repo.draft.copy(ay = ay)); tab = Tab.CALC.ordinal })
                         Tab.SETTINGS -> SettingsScreen(update, onTheme = onTheme)
                     }
                 }

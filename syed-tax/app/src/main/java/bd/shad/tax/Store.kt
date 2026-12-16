@@ -115,7 +115,7 @@ object Repo {
 
     // ---- Calculations ----
 
-    fun setDraft(i: TaxInput) { draft = i; persist() }
+    fun updateDraft(i: TaxInput) { draft = i; persist() }
 
     fun newDraft() {
         draft = TaxInput(ay = draft.ay, category = draft.category, area = draft.area, filing = draft.filing)
