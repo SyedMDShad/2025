@@ -57,7 +57,7 @@ check "welcome screen" "SYED Health"
 up; shot 02_welcome_more
 tap "Get started"; sleep 2
 shot 03_first_person
-check "add first person opens" "Save"
+check "add first person opens" "Add a person"
 back
 tap "Medicines"; shot 04_meds_empty
 tap "Family"; shot 05_family_empty
@@ -131,7 +131,7 @@ check "allergy shows" "Penicillin"
 up; shot 26_person_more
 tap "Blood pressure"; sleep 1; shot 27_bp_chart
 check "BP chart" "mmHg"
-back; down
+back; back; down
 tap "Med Info"; sleep 1
 tap "Napa"; sleep 1; shot 28_info_napa
 check "Bangla medicine info" "ডাক্তারের"
@@ -153,16 +153,20 @@ grep -q "$PKG" shots/alarm_set.txt && echo "PASS alarm is set with the system" >
 
 # The alarm: Napa is due 3 minutes after the seed time. Put the phone to sleep in Doze and wait.
 adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell svc power stayon false
 adb shell dumpsys battery unplug
-adb shell input keyevent KEYCODE_SLEEP; sleep 3
+adb shell input keyevent KEYCODE_SLEEP; sleep 5
 adb shell dumpsys deviceidle force-idle > shots/doze.txt 2>&1
+adb shell dumpsys deviceidle get deep >> shots/doze.txt 2>&1
 for i in $(seq 1 120); do adb logcat -d -s SyedHealth:I | grep -q "alarm ringing" && break; sleep 2; done
 sleep 4
+adb shell dumpsys activity activities | grep -q "AlarmActivity" && echo "PASS alarm screen opened on its own" >> $RES || echo "FAIL alarm screen did not open with screen off" >> $RES
 adb logcat -d -s SyedHealth:* > shots/applog.txt
 grep -q "alarm fired" shots/applog.txt && echo "PASS alarm fired in Doze" >> $RES || echo "FAIL alarm did not fire" >> $RES
 grep -q "alarm ringing" shots/applog.txt && echo "PASS alarm sound started" >> $RES || echo "FAIL alarm sound did not start" >> $RES
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2
-adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset
+adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell svc power stayon true
+adb shell wm dismiss-keyguard; sleep 2
 shot 40_alarm_screen
 if has "I took it"; then echo "PASS alarm screen shows" >> $RES
 else adb shell wm dismiss-keyguard; sleep 2; shot 41_alarm_screen_unlocked; check "alarm screen shows" "I took it"; fi
