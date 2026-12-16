@@ -121,7 +121,7 @@ tap "Stop measuring"; sleep 1
 
 # ---- other pages
 tap "Saved tab"; sleep 2; shot 12_saved
-check "saved page" "All saved places"
+check "saved page" "kept on this phone"
 tap "Settings tab"; sleep 2; shot 13_settings
 check "settings page" "Appearance"
 up; up; sleep 1; shot 14_settings_bottom
