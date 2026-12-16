@@ -29,12 +29,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Tools
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool pigz
-          pip install -q osmium==4.0.2
+          python3 -m pip install -q --only-binary=:all: 'osmium>=4.0.2'
           # Osmosis + the Mapsforge map writer
           URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/openstreetmap/osmosis/releases/latest \
             | python3 -c "import json,sys;a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets']];print(([u for u in a if u.endswith('.zip')] or [u for u in a if u.endswith(('.tgz','.tar.gz','.tar'))])[0])")
