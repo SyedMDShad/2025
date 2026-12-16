@@ -1,0 +1,22 @@
+PASS home opens
+PASS quick tools
+PASS paint result
+PASS estimate saved
+PASS tiles result
+PASS brick result
+PASS concrete result
+PASS rod result
+PASS log form
+PASS log entry saved
+PASS worker saved
+PASS attendance counts wage
+PASS worker page
+PASS plan editor
+PASS room editor
+PASS plan saved
+PASS home spent
+PASS estimate on home
+PASS settings rates
+PASS update section
+PASS developer credit
+PASS data kept after update
