@@ -44,7 +44,7 @@ tap() {
 has() { dump; grep -q "$1" ui.xml; }
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
-down() { adb shell input swipe 540 600 540 2000 300; adb shell input swipe 540 600 540 2000 300; sleep 1; }
+down() { adb shell input swipe 540 900 540 2100 300; adb shell input swipe 540 900 540 2100 300; sleep 0.5; adb shell cmd statusbar collapse; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && back; }
 type_in() { tap "$1" last; adb shell input text "$2"; sleep 1; hidekb; }
