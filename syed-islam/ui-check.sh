@@ -79,7 +79,7 @@ back
 tap "Settings"; sleep 2; shot 16_settings
 up; up; up; shot 17_settings_more
 up; up; up; up; shot 17_settings_end
-check "update section" "App update"
+check "update section" "Check for update"
 check "developer credit" "Developed by Syed MD Shad"
 back
 
