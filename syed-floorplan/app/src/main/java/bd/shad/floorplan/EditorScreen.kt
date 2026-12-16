@@ -441,7 +441,7 @@ private fun PropsPanel(ed: Editor, s: Sel) {
                 SelType.LABEL -> f.labels.firstOrNull { it.id == s.id }?.let { l ->
                     SmallTextField("Text", l.text, { t -> ed.setLabel(l.id, "text") { it.copy(text = t) } })
                     Gap(8)
-                    Segmented(listOf("Small", "Normal", "Big"), l.size) { v -> ed.change { fl -> fl.copy(labels = fl.labels.map { if (it.id == l.id) it.copy(size = v) else it }) } }
+                    Segmented(listOf("Small", "Normal", "Big"), l.size, { v -> ed.change { fl -> fl.copy(labels = fl.labels.map { if (it.id == l.id) it.copy(size = v) else it }) } })
                 }
                 SelType.DIM -> f.dims.firstOrNull { it.id == s.id }?.let { m ->
                     LengthField("Length", m.length, u, { len ->
@@ -599,14 +599,14 @@ private fun PlanSettingsSheet(ed: Editor, onDismiss: () -> Unit) {
         GlassField(name, { name = it; if (it.isNotBlank()) ed.editPlan("plan:name") { p -> p.copy(name = it.trim()) } }, "Plan name")
         Gap(12)
         FieldLabel("Units")
-        Segmented(listOf("Feet & inches", "Metres"), if (ed.units == Units.FEET) 0 else 1) { i ->
+        Segmented(listOf("Feet & inches", "Metres"), if (ed.units == Units.FEET) 0 else 1, { i ->
             ed.changePlan { it.copy(units = if (i == 0) Units.FEET else Units.METRES) }
-        }
+        })
         Gap(12)
         LengthField("Wall thickness (room walls)", ed.plan.wallThick, ed.units, { v -> ed.editPlan("plan:wall") { it.copy(wallThick = v) } }, min = 2.0)
         Gap(12)
         FieldLabel("Snap to grid")
-        Segmented(listOf("Off", "Fine", "Normal", "Coarse"), ed.snapLevel) { ed.snapLevel = it; Prefs.snap = it }
+        Segmented(listOf("Off", "Fine", "Normal", "Coarse"), ed.snapLevel, { ed.snapLevel = it; Prefs.snap = it })
         Gap(6)
         SmallNote(
             if (ed.units == Units.FEET) "Fine 1\", normal 6\", coarse 1 ft. Lengths can also be typed exactly."
