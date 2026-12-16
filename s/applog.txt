@@ -1,0 +1,5 @@
+--------- beginning of main
+12-16 20:23:33.987  6591  6591 I SyedHealth: alarm set for Dec 16, 8:26 PM
+12-16 20:26:00.013  6591  7410 I SyedHealth: alarm fired: 1 doses due
+12-16 20:26:00.023  6591  7410 I SyedHealth: alarm set for Dec 16, 9:00 PM
+12-16 20:26:00.083  6591  6591 I SyedHealth: alarm ringing

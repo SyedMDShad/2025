@@ -1,0 +1,20 @@
+PASS welcome screen
+PASS add first person opens
+PASS medicine info list loads
+PASS update section
+PASS developer credit
+PASS seeded medicines show on Today
+PASS low stock warning
+PASS medicine detail
+PASS allergy shows
+PASS BP chart
+PASS Bangla medicine info
+PASS alarm is set with the system
+NOTE phone did not reach deep Doze on the emulator
+PASS alarm screen opened on its own
+PASS alarm fired in Doze
+PASS alarm sound started
+PASS alarm screen shows
+PASS alarm stopped
+PASS dose marked taken
+PASS data kept after update

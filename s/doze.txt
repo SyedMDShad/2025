@@ -1,0 +1,3 @@
+  mWakefulness=Asleep
+Unable to go deep idle; stopped at INACTIVE
+INACTIVE
