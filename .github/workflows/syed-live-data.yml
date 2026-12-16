@@ -1,0 +1,32 @@
+name: SYED Live channel list
+
+# Makes the channel and radio lists that SYED Live downloads, checks every TV stream once,
+# and keeps the result on the live-data branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [live]
+    paths:
+      - 'syed-live/tools/**'
+      - '.github/workflows/syed-live-data.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make lists
+        run: python3 syed-live/tools/make_data.py /tmp/out --check
+      - name: Save to live-data branch
+        run: |
+          cd /tmp/out
+          git init -q -b live-data
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add channels.json radio.json
+          git commit -q -m "SYED Live lists $(date -u +%Y-%m-%d)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" live-data
