@@ -54,7 +54,7 @@ fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () 
             if (pick) DevicePicker { pick = false }
             Hairline()
             var info by remember { mutableStateOf(false) }
-            NavRow("About these AirPods", s.model, icon = Icons.Filled.Info) { info = true }
+            NavRow("About", s.model, icon = Icons.Filled.Info) { info = true }
             if (info) InfoDialog("About", "", onDismiss = { info = false }) { InfoRows(s) }
             Hairline()
             var rename by remember { mutableStateOf(false) }

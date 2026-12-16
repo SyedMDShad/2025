@@ -88,9 +88,10 @@ tap "Next track"; sleep 1
 check "stem action saved" "Next track"
 up; shot 12_controls_more
 up; shot 13_controls_more2
-up; up; shot 14_controls_end
+for i in 1 2 3 4 5 6; do up; has "Optimized Battery Charging" && break; done
+shot 14_controls_end
 check "controls end" "Optimized Battery Charging"
-down; down; down
+down; down; down; down; down
 
 ensure_app "Battery"; tap "Battery"; sleep 1.5; shot 20_battery
 check "battery page" "24 hours"

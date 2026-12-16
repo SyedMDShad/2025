@@ -140,6 +140,10 @@ fun App(theme: Int, setTheme: (Int) -> Unit) {
                 Tab.SETTINGS -> SettingsScreen(tick, theme, setTheme, askPerms)
             }
         }
+        // Soft fades so scrolled content never shows under the clock or behind the tab bar.
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(P.bg.copy(alpha = 0.94f)))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(TabSpace + 30.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, P.bg.copy(alpha = 0.92f), P.bg))))
         TabBar(tab, Modifier.align(Alignment.BottomCenter)) { tab = it }
     }
 }
@@ -150,7 +154,7 @@ fun TabBar(current: Tab, modifier: Modifier, onPick: (Tab) -> Unit) {
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                .background(if (c.dark) Color(0xE60C1D18) else Color(0xF2FFFFFF))
+                .background(if (c.dark) Color(0xFF0C1D18) else Color(0xFFFFFFFF))
                 .border(1.dp, c.edge, RoundedCornerShape(30.dp))
                 .padding(6.dp)
         ) {

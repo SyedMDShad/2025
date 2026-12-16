@@ -169,7 +169,9 @@ fun NavRow(title: String, value: String? = null, sub: String? = null, icon: Imag
             Text(title, color = if (enabled) P.text else P.faint, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (sub != null) Small(sub)
         }
-        if (value != null) Text(value, color = P.sub, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+        if (value != null) Text(value, color = P.sub, fontSize = 15.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 8.dp).widthIn(max = 170.dp))
         Text("  ›", color = P.faint, fontSize = 20.sp)
     }
 }
