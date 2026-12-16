@@ -72,7 +72,7 @@ launch
 shot 01_tv
 check "TV tab opens" "Live TV"
 if wait_log "catalog loaded channels=[1-9]" 15; then echo "PASS channel list: $(adb logcat -d -s SYEDLIVE:* | grep -o 'catalog loaded.*' | tail -1)" >> $RES; else echo "FAIL channel list did not load" >> $RES; fi
-check "Bangladesh channels listed" "ATN Bangla"
+check "Bangladesh channels listed" "Ananda TV"
 up; shot 02_tv_scrolled; down
 
 # play a TV channel: try a few that worked at the last check, until one plays
@@ -143,8 +143,9 @@ tap "Radio ·"; sleep 1.5; shot 13_fav_radio
 tap "Settings tab"; sleep 2; shot 14_settings
 check "settings opens" "Theme"
 up; shot 15_settings_more
+up; shot 16_settings_end
 check "update card" "Check for updates"
-up; up; shot 16_settings_end
+up
 check "developer credit" "Developed by Syed MD Shad"
 check "developer email" "Shad.Linux@Gmail.Com"
 

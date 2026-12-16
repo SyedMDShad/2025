@@ -44,7 +44,7 @@ fun Logo(url: String, name: String, size: Dp = 48.dp, radius: Dp = 14.dp) {
     val shape = RoundedCornerShape(radius)
     Box(
         Modifier.size(size).clip(shape)
-            .background(if (isDark()) Color.White.copy(alpha = 0.92f) else Color.White)
+            .background(if (isDark()) Color(0xFFDCE6E9) else Color(0xFFE9F1F3))
             .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), shape),
         contentAlignment = Alignment.Center
     ) {

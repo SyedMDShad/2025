@@ -102,7 +102,7 @@ fun SettingsTab() {
         SectionLabel("Watching")
         SwitchRow(Icons.Filled.PictureInPictureAlt, "Small window when leaving", "TV keeps playing in a small floating window when you go to another app.",
             st.autoPip, true, false) { v -> Store.update { it.copy(autoPip = v) } }
-        SwitchRow(Icons.Filled.Headphones, "TV sound in the background", "Keep hearing a TV channel when the app is closed, like radio.",
+        SwitchRow(Icons.Filled.Headphones, "Background TV sound", "Keep hearing a TV channel when the app is closed, like radio.",
             st.tvInBackground, false, false) { v -> Store.update { it.copy(tvInBackground = v) } }
         SwitchRow(Icons.Filled.VisibilityOff, "Show offline channels", "Also list channels that didn't stream at the last check.",
             st.showOffline, false, true) { v -> Store.update { it.copy(showOffline = v) } }
