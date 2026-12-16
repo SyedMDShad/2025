@@ -123,6 +123,23 @@ tap "Home"
 
 tap "Settings"; sleep 1.5; shot 50_settings
 check "reminders section" "Remind me"
+
+# Exports go through the phone's own "save file" screen.
+savefile() {
+  sleep 4; shot "$1"
+  if has 'text="SAVE"'; then tap "SAVE"; elif has 'text="Save"'; then tap "Save" last; else echo "not found: save button ($1)" >> shots/missing.txt; fi
+  sleep 3
+}
+up
+tap "Export PDF report"; savefile 52_pdf_picker
+check "PDF report export" "PDF report saved."
+tap "Export spreadsheet (CSV)"; savefile 53_csv_picker
+check "CSV export" "Spreadsheet saved."
+tap "Save a backup file"; savefile 54_backup_picker
+check "backup file export" "Backup saved."
+tap "Daily copies on this phone"; sleep 1.5; shot 55_daily_copies
+check "daily copy exists" "$(date +%Y-%m-%d)"
+back
 for i in 1 2 3 4 5 6; do up; has "Developed by Syed MD Shad" && break; done
 shot 51_settings_end
 check "update section" "Version 1.0"
