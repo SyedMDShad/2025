@@ -58,7 +58,7 @@ object Finder {
         SourceResult(src, emptyList(), failed = !anyAnswered)
     }
 
-    private const val SCAN_PAGES = 15
+    private const val SCAN_PAGES = 25
 
     /** Reads Muslim Bangla's newest list pages (20 masail each) and keeps those whose title has every word asked. */
     private suspend fun scanMuslimBangla(query: String): List<Hit> = coroutineScope {

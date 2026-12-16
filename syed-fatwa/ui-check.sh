@@ -83,14 +83,16 @@ if has "answers for"; then
   tap "Hanafi"
   for i in $(seq 1 30); do has "Open original page" && break; has "Could not open this answer" && break; sleep 2; done
   sleep 1; shot 20_answer
-  check "answer opens with text" "Open original page"
+  check "answer opens with text" "প্রশ্ন\|উত্তর\|Open original page"
   check "answer shows its source" "muslimbangla.com\|alkawsar.com"
   tap "Bigger text"; sleep 1; shot 21_answer_big
   tap "Smaller text"
   tap "Save"; sleep 1
-  up; shot 22_answer_end
+  for i in $(seq 1 14); do has "trusted local mufti" && break; up; done
+  shot 22_answer_end
+  check "original page link on answer" "Open original page"
   check "mufti note on answer" "trusted local mufti"
-  down
+  for i in $(seq 1 4); do down; done
   back
 fi
 
