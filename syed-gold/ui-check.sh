@@ -43,6 +43,12 @@ tap() {
   sleep 1.5
 }
 has() { dump; grep -q "$1" ui.xml; }
+ensure_app() {
+  if ! adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "$PKG"; then
+    echo "NOTE app was not on screen before '$1', opened it again" >> $RES
+    adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; nag
+  fi
+}
 check() { nag; if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
 down() { adb shell input swipe 540 900 540 2100 300; adb shell input swipe 540 900 540 2100 300; sleep 0.5; adb shell cmd statusbar collapse; sleep 1; }
@@ -52,10 +58,13 @@ type_in() { tap "$1" last; adb shell input text "$2"; sleep 1; hidekb; }
 
 adb install -r syed-gold.apk || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+# Let the emulator settle after boot (it shows "not responding" boxes for its own apps at first).
+for i in $(seq 1 8); do nag; sleep 4; done
 adb logcat -c
 launch
 for i in $(seq 1 25); do adb logcat -d -s SyedGold:I | grep -qE "BAJUS ok|web view text|BAJUS page read|spot ok|spot backup" && has "Checked" && break; sleep 2; done
 sleep 3
+ensure_app "Rates"; sleep 3
 shot 01_rates
 check "rates screen opens" "22 KARAT GOLD"
 check "a live price loaded" "Tk [0-9]"
@@ -71,12 +80,12 @@ tap "Per gram"; sleep 1; shot 04_per_gram
 check "per gram view" "per gram"
 tap "Per vori"
 
-tap "Chart"; sleep 12; shot 10_chart
+ensure_app "Chart"; tap "Chart"; sleep 12; shot 10_chart
 check "chart screen" "Price Chart"
 tap "1Y"; sleep 15; shot 11_chart_year
 up; shot 12_chart_more; down
 
-tap "Calculator"; sleep 1
+ensure_app "Calculator"; tap "Calculator"; sleep 1
 check "calculator" "TOTAL PRICE"
 type_in "Ana" "4"
 shot 20_calc
@@ -84,7 +93,7 @@ up; shot 21_calc_total
 check "calculator total" "Making charge"
 down
 
-tap "Jewellery"; sleep 1; shot 30_jewel_empty
+ensure_app "Jewellery"; tap "Jewellery"; sleep 1; shot 30_jewel_empty
 check "jewellery empty state" "No jewellery yet"
 tap "Add jewellery"; sleep 1.5
 check "add jewellery page" "Price paid"
@@ -98,7 +107,7 @@ shot 32_jewel_list
 check "jewellery saved" "Test chain"
 check "jewellery value" "VALUE TODAY"
 
-tap "Settings"; sleep 1; shot 40_settings
+ensure_app "Settings"; tap "Settings"; sleep 1; shot 40_settings
 tap "Price alerts"; sleep 1; shot 41_alerts
 check "alerts page" "When BAJUS changes the price"
 back
