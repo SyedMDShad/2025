@@ -19,7 +19,7 @@ import kotlin.coroutines.resume
  */
 object WebGrab {
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun bajusText(ctx: Context, timeoutMs: Long = 50_000): String? = withContext(Dispatchers.Main) {
+    suspend fun bajusText(ctx: Context, timeoutMs: Long = 40_000): String? = withContext(Dispatchers.Main) {
         withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 val wv = WebView(ctx.applicationContext)
@@ -48,13 +48,20 @@ object WebGrab {
                             else {
                                 // The site may first check that this is a real browser; that takes a few seconds.
                                 val checking = low.contains("verif") || low.contains("just a moment") || low.contains("checking your browser") || txt.isBlank()
-                                if (++tries > (if (checking) 30 else 12)) finish(txt.ifBlank { null }) else h.postDelayed(this, 1500)
+                                if (++tries > (if (checking) 22 else 12)) finish(txt.ifBlank { null }) else h.postDelayed(this, 1500)
                             }
                         }
                     }
                 }
                 wv.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) { h.removeCallbacks(poll); h.postDelayed(poll, 1200) }
+
+                    // If the hidden page's browser part stops, close it quietly instead of letting it take the app down.
+                    override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                        android.util.Log.i(TAG, "web view page stopped (crash=${detail?.didCrash()})")
+                        if (!done) { done = true; h.removeCallbacksAndMessages(null); runCatching { wv.destroy() }; if (cont.isActive) cont.resume(null) }
+                        return true
+                    }
                 }
                 wv.loadUrl(Bajus.PAGES.first())
             }

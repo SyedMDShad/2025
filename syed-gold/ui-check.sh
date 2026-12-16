@@ -16,9 +16,10 @@ nag() {
   P=$(python3 -c "
 import re
 x=open('ui.xml',encoding='utf-8').read()
-m=re.search(r'text=\"(?:Wait|Close app)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x)
-print('' if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2))")
-  if [ -n "$P" ]; then adb shell input tap $P; sleep 2; fi
+for t in ('Wait','OK','Close app'):
+    m=re.search(r'text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"'%t,x)
+    if m: print('%d %d %s'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2,t.replace(' ','_'))); break")
+  if [ -n "$P" ]; then set -- $P; echo "system dialog: tapped $3" >> shots/dialogs.txt; adb shell input tap $1 $2; sleep 2; fi
 }
 launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5; nag; }
 find_xy() {
@@ -42,7 +43,7 @@ tap() {
   sleep 1.5
 }
 has() { dump; grep -q "$1" ui.xml; }
-check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
+check() { nag; if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
 down() { adb shell input swipe 540 900 540 2100 300; adb shell input swipe 540 900 540 2100 300; sleep 0.5; adb shell cmd statusbar collapse; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
@@ -122,6 +123,7 @@ adb shell dumpsys jobscheduler | grep -c "$PKG" > shots/jobs.txt
 [ "$(cat shots/jobs.txt)" -gt 0 ] && echo "PASS background price check is scheduled" >> $RES || echo "FAIL background check not scheduled" >> $RES
 adb logcat -d -s SyedGold:* > shots/applog.txt
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+adb logcat -d -b main,system,crash | grep -iE "anr in|bd\.shad\.gold|render process|chromium.*(crash|gone)|lowmemorykiller|has died" | tail -80 > shots/system.txt
 cat $RES
 CR=$(grep -c "FATAL EXCEPTION" shots/crash.txt)
 echo "crashes: $CR"
