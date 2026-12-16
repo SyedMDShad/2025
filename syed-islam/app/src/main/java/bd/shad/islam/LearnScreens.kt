@@ -95,7 +95,7 @@ fun LearnHome() {
         Entry("99 Names of Allah", "Al-Asma al-Husna", Icons.Filled.AutoAwesome, Route.Names),
         Entry("Wudu", "Step by step, Hanafi", Icons.Filled.WaterDrop, Route.Guide("wudu")),
         Entry("Salah", "How to pray, Hanafi", Icons.Filled.Mosque, Route.Guide("salah")),
-        Entry("Sirah", "Life of the Prophet ﷺ", Icons.Filled.Timeline, Route.Timeline("sirah")),
+        Entry("Sirah", "Life of Prophet Muhammad", Icons.Filled.Timeline, Route.Timeline("sirah")),
         Entry("Islamic history", "From the Khulafa to Bengal", Icons.Filled.HistoryEdu, Route.Timeline("history")),
         Entry("Arabic words", "Common words of the Quran", Icons.Filled.Translate, Route.Words),
     )
@@ -190,7 +190,7 @@ fun NamesScreen() {
         item { PageHeader("99 Names of Allah", "Al-Asma al-Husna", app.nav::back) }
         item {
             GlassCard(Modifier.padding(bottom = 12.dp), padding = 16.dp) {
-                SmallNote("The Prophet ﷺ said: Allah has ninety-nine names; whoever learns them and lives by them will enter Paradise. (Sahih al-Bukhari 2736, Sahih Muslim 2677)")
+                BodyText("The Prophet ﷺ said: Allah has ninety-nine names; whoever learns them and lives by them will enter Paradise. (Sahih al-Bukhari 2736, Sahih Muslim 2677)", 14, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SearchBox(q, { q = it }, "Find a name or meaning"); Spacer(Modifier.height(12.dp))
         }

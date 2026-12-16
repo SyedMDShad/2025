@@ -59,6 +59,7 @@ tap "Al-Faatiha"; sleep 3; shot 04_fatiha
 check "fatiha reader" "Al-Faatiha"
 back
 tap "Hadith" last; shot 05_hadith
+up; up; up
 tap "Forty Hadith of an-Nawawi"; sleep 4; shot 06_nawawi
 check "nawawi opens" "Forty Hadith"
 back
@@ -76,7 +77,8 @@ tap "Ramadan"; sleep 2; shot 15_ramadan
 check "ramadan table" "Iftar"
 back
 tap "Settings"; sleep 2; shot 16_settings
-up; up; up; shot 17_settings_end
+up; up; up; shot 17_settings_more
+up; up; up; up; shot 17_settings_end
 check "update section" "App update"
 check "developer credit" "Developed by Syed MD Shad"
 back

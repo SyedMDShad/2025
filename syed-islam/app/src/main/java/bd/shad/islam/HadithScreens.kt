@@ -62,7 +62,7 @@ fun HadithHome() {
     val ready = remember(v) { HadithBooks.associate { it.id to HadithStore.isReady(ctx, it.id) } }
     Page {
         item {
-            LargeTitle("Hadith", "Sayings of the Prophet ﷺ") {
+            LargeTitle("Hadith", "Sayings of the Prophet") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassCircleButton(Icons.Filled.Bookmarks, "Saved hadith", { app.nav.go(Route.HadithMarks) })
                     GlassCircleButton(Icons.Filled.Search, "Search hadith", { app.nav.go(Route.HadithSearch) })

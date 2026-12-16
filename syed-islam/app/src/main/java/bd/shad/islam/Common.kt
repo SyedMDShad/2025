@@ -37,7 +37,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +76,7 @@ fun ArabicText(text: String, size: Int, modifier: Modifier = Modifier, quran: Bo
 @Composable
 fun BodyText(text: String, size: Int, modifier: Modifier = Modifier, color: Color = Color.Unspecified, bold: Boolean = false) {
     if (text.isBlank()) return
-    Text(text, modifier = modifier.fillMaxWidth(),
+    Text(withSalawat(text), modifier = modifier.fillMaxWidth(),
         style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, lineHeight = (size * 1.55f).sp,
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal),
         color = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurface else color)
@@ -160,3 +165,14 @@ fun shareText(ctx: Context, text: String) {
 }
 
 fun bnDigits(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
+
+/** The sign of blessing on the Prophet is too small in ordinary fonts, so it is drawn with the Arabic font and a little bigger. */
+fun withSalawat(text: String): AnnotatedString {
+    if (!text.contains('\uFDFA')) return AnnotatedString(text)
+    return buildAnnotatedString {
+        for (part in text.split('\uFDFA').withIndex()) {
+            if (part.index > 0) withStyle(SpanStyle(fontFamily = ArabicFont, fontSize = 1.5.em)) { append('\uFDFA') }
+            append(part.value)
+        }
+    }
+}

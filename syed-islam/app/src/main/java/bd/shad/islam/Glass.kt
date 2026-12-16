@@ -168,7 +168,7 @@ fun Bubble(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 42.dp, t
 @Composable
 fun SmallNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     if (text.isBlank()) return
-    Text(text, style = MaterialTheme.typography.bodySmall,
+    Text(withSalawat(text), style = MaterialTheme.typography.bodySmall,
         color = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else color, modifier = modifier)
 }
 
