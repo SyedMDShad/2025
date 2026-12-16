@@ -194,23 +194,28 @@ class OverlayLayer(private val density: Float) : Layer() {
         }
     }
 
-    private fun hitMark(tapXY: Point): MapMark? {
-        val tl = lastTopLeft ?: return null
+    private fun hitMark(tap: LatLong): MapMark? {
         val size = MercatorProjection.getMapSize(lastZoom, displayModel.tileSize)
-        var best: MapMark? = null; var bd = 26f * density
+        val tx = MercatorProjection.longitudeToPixelX(tap.longitude, size)
+        val ty = MercatorProjection.latitudeToPixelY(tap.latitude, size)
+        var best: MapMark? = null; var bd = 26.0 * density
         for (m in marks) {
-            val (x, y) = px(LL(m.lat, m.lon), size, tl)
-            val dd = kotlin.math.hypot(x - tapXY.x.toFloat(), y - tapXY.y.toFloat())
+            val x = MercatorProjection.longitudeToPixelX(m.lon, size)
+            val y = MercatorProjection.latitudeToPixelY(m.lat, size)
+            val dd = kotlin.math.hypot(x - tx, y - ty)
             if (dd < bd) { bd = dd; best = m }
         }
         return best
     }
 
-    override fun onTap(tap: LatLong, layerXY: Point, tapXY: Point): Boolean {
-        onTap(tap.latitude, tap.longitude, hitMark(layerXY)); return true
+    // mapsforge passes null for layerXY on layers without a position, so every parameter is nullable.
+    override fun onTap(tap: LatLong?, layerXY: Point?, tapXY: Point?): Boolean {
+        if (tap == null) return false
+        onTap(tap.latitude, tap.longitude, hitMark(tap)); return true
     }
 
-    override fun onLongPress(tap: LatLong, layerXY: Point, tapXY: Point): Boolean {
+    override fun onLongPress(tap: LatLong?, layerXY: Point?, tapXY: Point?): Boolean {
+        if (tap == null) return false
         onLong(tap.latitude, tap.longitude); return true
     }
 }
