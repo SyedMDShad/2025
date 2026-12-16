@@ -1,0 +1,695 @@
+[
+{
+"n": 1,
+"ar": "الرَّحْمَٰنُ",
+"tr": "Ar-Rahman",
+"en": "The Most Gracious",
+"bn": "পরম দয়ালু"
+},
+{
+"n": 2,
+"ar": "الرَّحِيمُ",
+"tr": "Ar-Rahim",
+"en": "The Most Merciful",
+"bn": "অতিশয় মেহেরবান"
+},
+{
+"n": 3,
+"ar": "الْمَلِكُ",
+"tr": "Al-Malik",
+"en": "The King",
+"bn": "সর্বময় অধিপতি"
+},
+{
+"n": 4,
+"ar": "الْقُدُّوسُ",
+"tr": "Al-Quddus",
+"en": "The Most Holy",
+"bn": "মহাপবিত্র"
+},
+{
+"n": 5,
+"ar": "السَّلَامُ",
+"tr": "As-Salam",
+"en": "The Source of Peace",
+"bn": "শান্তির উৎস"
+},
+{
+"n": 6,
+"ar": "الْمُؤْمِنُ",
+"tr": "Al-Mu'min",
+"en": "The Giver of Safety",
+"bn": "নিরাপত্তা দানকারী"
+},
+{
+"n": 7,
+"ar": "الْمُهَيْمِنُ",
+"tr": "Al-Muhaymin",
+"en": "The Guardian",
+"bn": "রক্ষণাবেক্ষণকারী"
+},
+{
+"n": 8,
+"ar": "الْعَزِيزُ",
+"tr": "Al-Aziz",
+"en": "The Almighty",
+"bn": "মহাপরাক্রমশালী"
+},
+{
+"n": 9,
+"ar": "الْجَبَّارُ",
+"tr": "Al-Jabbar",
+"en": "The Compeller",
+"bn": "প্রবল প্রতাপশালী"
+},
+{
+"n": 10,
+"ar": "الْمُتَكَبِّرُ",
+"tr": "Al-Mutakabbir",
+"en": "The Supreme in Greatness",
+"bn": "সর্বশ্রেষ্ঠ মহিমার অধিকারী"
+},
+{
+"n": 11,
+"ar": "الْخَالِقُ",
+"tr": "Al-Khaliq",
+"en": "The Creator",
+"bn": "সৃষ্টিকর্তা"
+},
+{
+"n": 12,
+"ar": "الْبَارِئُ",
+"tr": "Al-Bari",
+"en": "The Maker",
+"bn": "উদ্ভাবনকারী"
+},
+{
+"n": 13,
+"ar": "الْمُصَوِّرُ",
+"tr": "Al-Musawwir",
+"en": "The Shaper of Forms",
+"bn": "আকৃতিদানকারী"
+},
+{
+"n": 14,
+"ar": "الْغَفَّارُ",
+"tr": "Al-Ghaffar",
+"en": "The Ever Forgiving",
+"bn": "পরম ক্ষমাশীল"
+},
+{
+"n": 15,
+"ar": "الْقَهَّارُ",
+"tr": "Al-Qahhar",
+"en": "The Subduer",
+"bn": "মহা পরাক্রান্ত"
+},
+{
+"n": 16,
+"ar": "الْوَهَّابُ",
+"tr": "Al-Wahhab",
+"en": "The Bestower",
+"bn": "মহাদাতা"
+},
+{
+"n": 17,
+"ar": "الرَّزَّاقُ",
+"tr": "Ar-Razzaq",
+"en": "The Provider",
+"bn": "রিজিকদাতা"
+},
+{
+"n": 18,
+"ar": "الْفَتَّاحُ",
+"tr": "Al-Fattah",
+"en": "The Opener",
+"bn": "বিজয়দানকারী, মীমাংসাকারী"
+},
+{
+"n": 19,
+"ar": "الْعَلِيمُ",
+"tr": "Al-Alim",
+"en": "The All-Knowing",
+"bn": "সর্বজ্ঞ"
+},
+{
+"n": 20,
+"ar": "الْقَابِضُ",
+"tr": "Al-Qabid",
+"en": "The Withholder",
+"bn": "সংকুচিতকারী"
+},
+{
+"n": 21,
+"ar": "الْبَاسِطُ",
+"tr": "Al-Basit",
+"en": "The Extender",
+"bn": "প্রসারিতকারী"
+},
+{
+"n": 22,
+"ar": "الْخَافِضُ",
+"tr": "Al-Khafid",
+"en": "The Abaser",
+"bn": "অবনতকারী"
+},
+{
+"n": 23,
+"ar": "الرَّافِعُ",
+"tr": "Ar-Rafi",
+"en": "The Exalter",
+"bn": "উন্নতকারী"
+},
+{
+"n": 24,
+"ar": "الْمُعِزُّ",
+"tr": "Al-Mu'izz",
+"en": "The Giver of Honour",
+"bn": "সম্মানদাতা"
+},
+{
+"n": 25,
+"ar": "الْمُذِلُّ",
+"tr": "Al-Mudhill",
+"en": "The Giver of Disgrace",
+"bn": "অপমানদাতা"
+},
+{
+"n": 26,
+"ar": "السَّمِيعُ",
+"tr": "As-Sami",
+"en": "The All-Hearing",
+"bn": "সর্বশ্রোতা"
+},
+{
+"n": 27,
+"ar": "الْبَصِيرُ",
+"tr": "Al-Basir",
+"en": "The All-Seeing",
+"bn": "সর্বদ্রষ্টা"
+},
+{
+"n": 28,
+"ar": "الْحَكَمُ",
+"tr": "Al-Hakam",
+"en": "The Judge",
+"bn": "মহাবিচারক"
+},
+{
+"n": 29,
+"ar": "الْعَدْلُ",
+"tr": "Al-Adl",
+"en": "The Just",
+"bn": "ন্যায়পরায়ণ"
+},
+{
+"n": 30,
+"ar": "اللَّطِيفُ",
+"tr": "Al-Latif",
+"en": "The Subtle, the Kind",
+"bn": "সূক্ষ্মদর্শী, কোমল"
+},
+{
+"n": 31,
+"ar": "الْخَبِيرُ",
+"tr": "Al-Khabir",
+"en": "The All-Aware",
+"bn": "সর্ববিষয়ে অবগত"
+},
+{
+"n": 32,
+"ar": "الْحَلِيمُ",
+"tr": "Al-Halim",
+"en": "The Forbearing",
+"bn": "পরম সহনশীল"
+},
+{
+"n": 33,
+"ar": "الْعَظِيمُ",
+"tr": "Al-Azim",
+"en": "The Magnificent",
+"bn": "মহান"
+},
+{
+"n": 34,
+"ar": "الْغَفُورُ",
+"tr": "Al-Ghafur",
+"en": "The All-Forgiving",
+"bn": "ক্ষমাশীল"
+},
+{
+"n": 35,
+"ar": "الشَّكُورُ",
+"tr": "Ash-Shakur",
+"en": "The Appreciative",
+"bn": "গুণগ্রাহী"
+},
+{
+"n": 36,
+"ar": "الْعَلِيُّ",
+"tr": "Al-Aliyy",
+"en": "The Most High",
+"bn": "সর্বোচ্চ"
+},
+{
+"n": 37,
+"ar": "الْكَبِيرُ",
+"tr": "Al-Kabir",
+"en": "The Most Great",
+"bn": "সর্ববৃহৎ"
+},
+{
+"n": 38,
+"ar": "الْحَفِيظُ",
+"tr": "Al-Hafiz",
+"en": "The Preserver",
+"bn": "সংরক্ষণকারী"
+},
+{
+"n": 39,
+"ar": "الْمُقِيتُ",
+"tr": "Al-Muqit",
+"en": "The Sustainer",
+"bn": "খাদ্য ও শক্তিদাতা"
+},
+{
+"n": 40,
+"ar": "الْحَسِيبُ",
+"tr": "Al-Hasib",
+"en": "The Reckoner",
+"bn": "হিসাব গ্রহণকারী"
+},
+{
+"n": 41,
+"ar": "الْجَلِيلُ",
+"tr": "Al-Jalil",
+"en": "The Majestic",
+"bn": "মহিমান্বিত"
+},
+{
+"n": 42,
+"ar": "الْكَرِيمُ",
+"tr": "Al-Karim",
+"en": "The Most Generous",
+"bn": "মহানুভব"
+},
+{
+"n": 43,
+"ar": "الرَّقِيبُ",
+"tr": "Ar-Raqib",
+"en": "The Watchful",
+"bn": "পর্যবেক্ষক"
+},
+{
+"n": 44,
+"ar": "الْمُجِيبُ",
+"tr": "Al-Mujib",
+"en": "The Answerer of Prayers",
+"bn": "দোয়া কবুলকারী"
+},
+{
+"n": 45,
+"ar": "الْوَاسِعُ",
+"tr": "Al-Wasi",
+"en": "The All-Encompassing",
+"bn": "সর্বব্যাপী"
+},
+{
+"n": 46,
+"ar": "الْحَكِيمُ",
+"tr": "Al-Hakim",
+"en": "The All-Wise",
+"bn": "প্রজ্ঞাময়"
+},
+{
+"n": 47,
+"ar": "الْوَدُودُ",
+"tr": "Al-Wadud",
+"en": "The Most Loving",
+"bn": "প্রেমময়"
+},
+{
+"n": 48,
+"ar": "الْمَجِيدُ",
+"tr": "Al-Majid",
+"en": "The Most Glorious",
+"bn": "মহাসম্মানিত"
+},
+{
+"n": 49,
+"ar": "الْبَاعِثُ",
+"tr": "Al-Ba'ith",
+"en": "The Resurrector",
+"bn": "পুনরুত্থানকারী"
+},
+{
+"n": 50,
+"ar": "الشَّهِيدُ",
+"tr": "Ash-Shahid",
+"en": "The Witness",
+"bn": "সাক্ষী"
+},
+{
+"n": 51,
+"ar": "الْحَقُّ",
+"tr": "Al-Haqq",
+"en": "The Truth",
+"bn": "চির সত্য"
+},
+{
+"n": 52,
+"ar": "الْوَكِيلُ",
+"tr": "Al-Wakil",
+"en": "The Trustee",
+"bn": "কর্মবিধায়ক"
+},
+{
+"n": 53,
+"ar": "الْقَوِيُّ",
+"tr": "Al-Qawiyy",
+"en": "The Most Strong",
+"bn": "মহাশক্তিমান"
+},
+{
+"n": 54,
+"ar": "الْمَتِينُ",
+"tr": "Al-Matin",
+"en": "The Firm",
+"bn": "সুদৃঢ়"
+},
+{
+"n": 55,
+"ar": "الْوَلِيُّ",
+"tr": "Al-Waliyy",
+"en": "The Protecting Friend",
+"bn": "অভিভাবক বন্ধু"
+},
+{
+"n": 56,
+"ar": "الْحَمِيدُ",
+"tr": "Al-Hamid",
+"en": "The Praiseworthy",
+"bn": "প্রশংসিত"
+},
+{
+"n": 57,
+"ar": "الْمُحْصِي",
+"tr": "Al-Muhsi",
+"en": "The Counter of All",
+"bn": "সব কিছুর হিসাব রক্ষক"
+},
+{
+"n": 58,
+"ar": "الْمُبْدِئُ",
+"tr": "Al-Mubdi",
+"en": "The Originator",
+"bn": "প্রথম সৃষ্টিকারী"
+},
+{
+"n": 59,
+"ar": "الْمُعِيدُ",
+"tr": "Al-Mu'id",
+"en": "The Restorer",
+"bn": "পুনরায় সৃষ্টিকারী"
+},
+{
+"n": 60,
+"ar": "الْمُحْيِي",
+"tr": "Al-Muhyi",
+"en": "The Giver of Life",
+"bn": "জীবনদাতা"
+},
+{
+"n": 61,
+"ar": "الْمُمِيتُ",
+"tr": "Al-Mumit",
+"en": "The Giver of Death",
+"bn": "মৃত্যুদাতা"
+},
+{
+"n": 62,
+"ar": "الْحَيُّ",
+"tr": "Al-Hayy",
+"en": "The Ever Living",
+"bn": "চিরঞ্জীব"
+},
+{
+"n": 63,
+"ar": "الْقَيُّومُ",
+"tr": "Al-Qayyum",
+"en": "The Sustainer of All",
+"bn": "সব কিছুর ধারক"
+},
+{
+"n": 64,
+"ar": "الْوَاجِدُ",
+"tr": "Al-Wajid",
+"en": "The Finder",
+"bn": "অভাবমুক্ত, প্রাপক"
+},
+{
+"n": 65,
+"ar": "الْمَاجِدُ",
+"tr": "Al-Majid",
+"en": "The Noble",
+"bn": "মহিমাময়"
+},
+{
+"n": 66,
+"ar": "الْوَاحِدُ",
+"tr": "Al-Wahid",
+"en": "The One",
+"bn": "এক"
+},
+{
+"n": 67,
+"ar": "الْأَحَدُ",
+"tr": "Al-Ahad",
+"en": "The Unique",
+"bn": "অদ্বিতীয়"
+},
+{
+"n": 68,
+"ar": "الصَّمَدُ",
+"tr": "As-Samad",
+"en": "The Eternal Refuge",
+"bn": "অমুখাপেক্ষী"
+},
+{
+"n": 69,
+"ar": "الْقَادِرُ",
+"tr": "Al-Qadir",
+"en": "The All-Able",
+"bn": "সর্বশক্তিমান"
+},
+{
+"n": 70,
+"ar": "الْمُقْتَدِرُ",
+"tr": "Al-Muqtadir",
+"en": "The All-Powerful",
+"bn": "পূর্ণ ক্ষমতাবান"
+},
+{
+"n": 71,
+"ar": "الْمُقَدِّمُ",
+"tr": "Al-Muqaddim",
+"en": "The Expediter",
+"bn": "অগ্রসরকারী"
+},
+{
+"n": 72,
+"ar": "الْمُؤَخِّرُ",
+"tr": "Al-Mu'akhkhir",
+"en": "The Delayer",
+"bn": "পশ্চাৎকারী"
+},
+{
+"n": 73,
+"ar": "الْأَوَّلُ",
+"tr": "Al-Awwal",
+"en": "The First",
+"bn": "অনাদি"
+},
+{
+"n": 74,
+"ar": "الْآخِرُ",
+"tr": "Al-Akhir",
+"en": "The Last",
+"bn": "অনন্ত"
+},
+{
+"n": 75,
+"ar": "الظَّاهِرُ",
+"tr": "Az-Zahir",
+"en": "The Manifest",
+"bn": "প্রকাশ্য"
+},
+{
+"n": 76,
+"ar": "الْبَاطِنُ",
+"tr": "Al-Batin",
+"en": "The Hidden",
+"bn": "অপ্রকাশ্য"
+},
+{
+"n": 77,
+"ar": "الْوَالِي",
+"tr": "Al-Wali",
+"en": "The Governor",
+"bn": "সব কিছুর শাসক"
+},
+{
+"n": 78,
+"ar": "الْمُتَعَالِي",
+"tr": "Al-Muta'ali",
+"en": "The Most Exalted",
+"bn": "সর্বোচ্চ মর্যাদাবান"
+},
+{
+"n": 79,
+"ar": "الْبَرُّ",
+"tr": "Al-Barr",
+"en": "The Source of Goodness",
+"bn": "কল্যাণকারী"
+},
+{
+"n": 80,
+"ar": "التَّوَّابُ",
+"tr": "At-Tawwab",
+"en": "The Acceptor of Repentance",
+"bn": "তওবা কবুলকারী"
+},
+{
+"n": 81,
+"ar": "الْمُنْتَقِمُ",
+"tr": "Al-Muntaqim",
+"en": "The Avenger",
+"bn": "প্রতিফল দানকারী"
+},
+{
+"n": 82,
+"ar": "الْعَفُوُّ",
+"tr": "Al-Afuww",
+"en": "The Pardoner",
+"bn": "মার্জনাকারী"
+},
+{
+"n": 83,
+"ar": "الرَّءُوفُ",
+"tr": "Ar-Ra'uf",
+"en": "The Most Kind",
+"bn": "অতি দয়ালু"
+},
+{
+"n": 84,
+"ar": "مَالِكُ الْمُلْكِ",
+"tr": "Malik al-Mulk",
+"en": "Owner of All Dominion",
+"bn": "সার্বভৌম ক্ষমতার মালিক"
+},
+{
+"n": 85,
+"ar": "ذُو الْجَلَالِ وَالْإِكْرَامِ",
+"tr": "Dhul-Jalali wal-Ikram",
+"en": "Lord of Majesty and Honour",
+"bn": "মহিমা ও সম্মানের অধিকারী"
+},
+{
+"n": 86,
+"ar": "الْمُقْسِطُ",
+"tr": "Al-Muqsit",
+"en": "The Equitable",
+"bn": "ন্যায়বিচারক"
+},
+{
+"n": 87,
+"ar": "الْجَامِعُ",
+"tr": "Al-Jami",
+"en": "The Gatherer",
+"bn": "একত্রকারী"
+},
+{
+"n": 88,
+"ar": "الْغَنِيُّ",
+"tr": "Al-Ghaniyy",
+"en": "The Self-Sufficient",
+"bn": "অভাবমুক্ত"
+},
+{
+"n": 89,
+"ar": "الْمُغْنِي",
+"tr": "Al-Mughni",
+"en": "The Enricher",
+"bn": "অভাব মোচনকারী"
+},
+{
+"n": 90,
+"ar": "الْمَانِعُ",
+"tr": "Al-Mani",
+"en": "The Preventer",
+"bn": "প্রতিরোধকারী"
+},
+{
+"n": 91,
+"ar": "الضَّارُّ",
+"tr": "Ad-Darr",
+"en": "The One Who Can Harm",
+"bn": "ক্ষতির মালিক"
+},
+{
+"n": 92,
+"ar": "النَّافِعُ",
+"tr": "An-Nafi",
+"en": "The Benefactor",
+"bn": "কল্যাণের মালিক"
+},
+{
+"n": 93,
+"ar": "النُّورُ",
+"tr": "An-Nur",
+"en": "The Light",
+"bn": "জ্যোতি"
+},
+{
+"n": 94,
+"ar": "الْهَادِي",
+"tr": "Al-Hadi",
+"en": "The Guide",
+"bn": "পথপ্রদর্শক"
+},
+{
+"n": 95,
+"ar": "الْبَدِيعُ",
+"tr": "Al-Badi",
+"en": "The Incomparable Originator",
+"bn": "অনুপম স্রষ্টা"
+},
+{
+"n": 96,
+"ar": "الْبَاقِي",
+"tr": "Al-Baqi",
+"en": "The Everlasting",
+"bn": "চিরস্থায়ী"
+},
+{
+"n": 97,
+"ar": "الْوَارِثُ",
+"tr": "Al-Warith",
+"en": "The Inheritor",
+"bn": "উত্তরাধিকারী"
+},
+{
+"n": 98,
+"ar": "الرَّشِيدُ",
+"tr": "Ar-Rashid",
+"en": "The Guide to the Right Path",
+"bn": "সঠিক পথের দিশারী"
+},
+{
+"n": 99,
+"ar": "الصَّبُورُ",
+"tr": "As-Sabur",
+"en": "The Most Patient",
+"bn": "পরম ধৈর্যশীল"
+}
+]

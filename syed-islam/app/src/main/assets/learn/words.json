@@ -1,0 +1,608 @@
+[
+{
+"ar": "اللَّه",
+"en": "Allah",
+"bn": "আল্লাহ",
+"cat": "Allah and faith"
+},
+{
+"ar": "رَبّ",
+"en": "Lord",
+"bn": "রব, প্রতিপালক",
+"cat": "Allah and faith"
+},
+{
+"ar": "إِلَٰه",
+"en": "god, deity",
+"bn": "ইলাহ, উপাস্য",
+"cat": "Allah and faith"
+},
+{
+"ar": "دِين",
+"en": "religion, way of life; judgement",
+"bn": "দ্বীন, জীবনব্যবস্থা; প্রতিদান",
+"cat": "Allah and faith"
+},
+{
+"ar": "إِيمَان",
+"en": "faith",
+"bn": "ঈমান, বিশ্বাস",
+"cat": "Allah and faith"
+},
+{
+"ar": "إِسْلَام",
+"en": "submission to Allah",
+"bn": "ইসলাম, আত্মসমর্পণ",
+"cat": "Allah and faith"
+},
+{
+"ar": "تَقْوَىٰ",
+"en": "God-consciousness",
+"bn": "তাকওয়া, আল্লাহভীতি",
+"cat": "Allah and faith"
+},
+{
+"ar": "رَحْمَة",
+"en": "mercy",
+"bn": "রহমত, দয়া",
+"cat": "Allah and faith"
+},
+{
+"ar": "ذِكْر",
+"en": "remembrance",
+"bn": "জিকির, স্মরণ",
+"cat": "Allah and faith"
+},
+{
+"ar": "صَلَاة",
+"en": "prayer",
+"bn": "সালাত, নামাজ",
+"cat": "Allah and faith"
+},
+{
+"ar": "زَكَاة",
+"en": "zakat, purifying charity",
+"bn": "জাকাত",
+"cat": "Allah and faith"
+},
+{
+"ar": "صَبْر",
+"en": "patience",
+"bn": "সবর, ধৈর্য",
+"cat": "Allah and faith"
+},
+{
+"ar": "شُكْر",
+"en": "thankfulness",
+"bn": "শুকর, কৃতজ্ঞতা",
+"cat": "Allah and faith"
+},
+{
+"ar": "تَوْبَة",
+"en": "repentance",
+"bn": "তওবা",
+"cat": "Allah and faith"
+},
+{
+"ar": "هُدًى",
+"en": "guidance",
+"bn": "হেদায়েত, পথনির্দেশ",
+"cat": "Allah and faith"
+},
+{
+"ar": "حَقّ",
+"en": "truth, right",
+"bn": "হক, সত্য",
+"cat": "Allah and faith"
+},
+{
+"ar": "نُور",
+"en": "light",
+"bn": "নূর, আলো",
+"cat": "Allah and faith"
+},
+{
+"ar": "جَنَّة",
+"en": "garden, Paradise",
+"bn": "জান্নাত, বাগান",
+"cat": "Allah and faith"
+},
+{
+"ar": "نَار",
+"en": "fire, Hell",
+"bn": "আগুন, জাহান্নাম",
+"cat": "Allah and faith"
+},
+{
+"ar": "آخِرَة",
+"en": "the Hereafter",
+"bn": "আখিরাত, পরকাল",
+"cat": "Allah and faith"
+},
+{
+"ar": "نَاس",
+"en": "people, mankind",
+"bn": "মানুষ",
+"cat": "People"
+},
+{
+"ar": "إِنْسَان",
+"en": "human being",
+"bn": "ইনসান, মানুষ",
+"cat": "People"
+},
+{
+"ar": "رَسُول",
+"en": "messenger",
+"bn": "রাসূল, বার্তাবাহক",
+"cat": "People"
+},
+{
+"ar": "نَبِيّ",
+"en": "prophet",
+"bn": "নবী",
+"cat": "People"
+},
+{
+"ar": "مَلَك",
+"en": "angel",
+"bn": "ফেরেশতা",
+"cat": "People"
+},
+{
+"ar": "عَبْد",
+"en": "servant, slave",
+"bn": "বান্দা, দাস",
+"cat": "People"
+},
+{
+"ar": "مُؤْمِن",
+"en": "believer",
+"bn": "মুমিন, বিশ্বাসী",
+"cat": "People"
+},
+{
+"ar": "كَافِر",
+"en": "disbeliever",
+"bn": "কাফির, অবিশ্বাসী",
+"cat": "People"
+},
+{
+"ar": "قَوْم",
+"en": "people, nation",
+"bn": "কওম, জাতি",
+"cat": "People"
+},
+{
+"ar": "أَب",
+"en": "father",
+"bn": "পিতা",
+"cat": "People"
+},
+{
+"ar": "أُمّ",
+"en": "mother",
+"bn": "মা",
+"cat": "People"
+},
+{
+"ar": "اِبْن",
+"en": "son",
+"bn": "পুত্র",
+"cat": "People"
+},
+{
+"ar": "أَخ",
+"en": "brother",
+"bn": "ভাই",
+"cat": "People"
+},
+{
+"ar": "زَوْج",
+"en": "spouse, pair",
+"bn": "স্বামী বা স্ত্রী, জোড়া",
+"cat": "People"
+},
+{
+"ar": "قَالَ",
+"en": "he said",
+"bn": "সে বলল",
+"cat": "Actions"
+},
+{
+"ar": "كَانَ",
+"en": "he was",
+"bn": "সে ছিল",
+"cat": "Actions"
+},
+{
+"ar": "جَعَلَ",
+"en": "he made, placed",
+"bn": "সে বানাল, রাখল",
+"cat": "Actions"
+},
+{
+"ar": "عَلِمَ",
+"en": "he knew",
+"bn": "সে জানল",
+"cat": "Actions"
+},
+{
+"ar": "آمَنَ",
+"en": "he believed",
+"bn": "সে ঈমান আনল",
+"cat": "Actions"
+},
+{
+"ar": "عَمِلَ",
+"en": "he did, worked",
+"bn": "সে কাজ করল",
+"cat": "Actions"
+},
+{
+"ar": "خَلَقَ",
+"en": "he created",
+"bn": "সে সৃষ্টি করল",
+"cat": "Actions"
+},
+{
+"ar": "رَأَىٰ",
+"en": "he saw",
+"bn": "সে দেখল",
+"cat": "Actions"
+},
+{
+"ar": "سَمِعَ",
+"en": "he heard",
+"bn": "সে শুনল",
+"cat": "Actions"
+},
+{
+"ar": "جَاءَ",
+"en": "he came",
+"bn": "সে এল",
+"cat": "Actions"
+},
+{
+"ar": "أَتَىٰ",
+"en": "he came, brought",
+"bn": "সে এল, নিয়ে এল",
+"cat": "Actions"
+},
+{
+"ar": "أَنْزَلَ",
+"en": "he sent down",
+"bn": "সে নাজিল করল",
+"cat": "Actions"
+},
+{
+"ar": "هَدَىٰ",
+"en": "he guided",
+"bn": "সে পথ দেখাল",
+"cat": "Actions"
+},
+{
+"ar": "غَفَرَ",
+"en": "he forgave",
+"bn": "সে ক্ষমা করল",
+"cat": "Actions"
+},
+{
+"ar": "كَتَبَ",
+"en": "he wrote, prescribed",
+"bn": "সে লিখল, বিধান দিল",
+"cat": "Actions"
+},
+{
+"ar": "قَرَأَ",
+"en": "he read, recited",
+"bn": "সে পড়ল",
+"cat": "Actions"
+},
+{
+"ar": "دَعَا",
+"en": "he called, prayed",
+"bn": "সে ডাকল, দোয়া করল",
+"cat": "Actions"
+},
+{
+"ar": "أَكَلَ",
+"en": "he ate",
+"bn": "সে খেল",
+"cat": "Actions"
+},
+{
+"ar": "شَرِبَ",
+"en": "he drank",
+"bn": "সে পান করল",
+"cat": "Actions"
+},
+{
+"ar": "سَمَاء",
+"en": "sky, heaven",
+"bn": "আসমান, আকাশ",
+"cat": "Nature and creation"
+},
+{
+"ar": "أَرْض",
+"en": "earth, land",
+"bn": "জমিন, পৃথিবী",
+"cat": "Nature and creation"
+},
+{
+"ar": "شَمْس",
+"en": "sun",
+"bn": "সূর্য",
+"cat": "Nature and creation"
+},
+{
+"ar": "قَمَر",
+"en": "moon",
+"bn": "চাঁদ",
+"cat": "Nature and creation"
+},
+{
+"ar": "نَجْم",
+"en": "star",
+"bn": "তারা",
+"cat": "Nature and creation"
+},
+{
+"ar": "مَاء",
+"en": "water",
+"bn": "পানি",
+"cat": "Nature and creation"
+},
+{
+"ar": "بَحْر",
+"en": "sea",
+"bn": "সমুদ্র",
+"cat": "Nature and creation"
+},
+{
+"ar": "جَبَل",
+"en": "mountain",
+"bn": "পাহাড়",
+"cat": "Nature and creation"
+},
+{
+"ar": "شَجَر",
+"en": "trees",
+"bn": "গাছ",
+"cat": "Nature and creation"
+},
+{
+"ar": "رِيح",
+"en": "wind",
+"bn": "বাতাস",
+"cat": "Nature and creation"
+},
+{
+"ar": "بَيْت",
+"en": "house",
+"bn": "ঘর",
+"cat": "Nature and creation"
+},
+{
+"ar": "كِتَاب",
+"en": "book",
+"bn": "কিতাব, বই",
+"cat": "Nature and creation"
+},
+{
+"ar": "قَلْب",
+"en": "heart",
+"bn": "অন্তর",
+"cat": "Nature and creation"
+},
+{
+"ar": "نَفْس",
+"en": "self, soul",
+"bn": "নফস, আত্মা",
+"cat": "Nature and creation"
+},
+{
+"ar": "يَد",
+"en": "hand",
+"bn": "হাত",
+"cat": "Nature and creation"
+},
+{
+"ar": "عَيْن",
+"en": "eye, spring",
+"bn": "চোখ, ঝরনা",
+"cat": "Nature and creation"
+},
+{
+"ar": "يَوْم",
+"en": "day",
+"bn": "দিন",
+"cat": "Time"
+},
+{
+"ar": "لَيْل",
+"en": "night",
+"bn": "রাত",
+"cat": "Time"
+},
+{
+"ar": "نَهَار",
+"en": "daytime",
+"bn": "দিনের বেলা",
+"cat": "Time"
+},
+{
+"ar": "سَاعَة",
+"en": "hour; the Hour",
+"bn": "সময়; কিয়ামত",
+"cat": "Time"
+},
+{
+"ar": "شَهْر",
+"en": "month",
+"bn": "মাস",
+"cat": "Time"
+},
+{
+"ar": "سَنَة",
+"en": "year",
+"bn": "বছর",
+"cat": "Time"
+},
+{
+"ar": "صُبْح",
+"en": "morning",
+"bn": "সকাল",
+"cat": "Time"
+},
+{
+"ar": "فِي",
+"en": "in",
+"bn": "মধ্যে, ভেতরে",
+"cat": "Small words"
+},
+{
+"ar": "مِنْ",
+"en": "from",
+"bn": "থেকে",
+"cat": "Small words"
+},
+{
+"ar": "إِلَىٰ",
+"en": "to, towards",
+"bn": "দিকে, পর্যন্ত",
+"cat": "Small words"
+},
+{
+"ar": "عَلَىٰ",
+"en": "on, upon",
+"bn": "উপর",
+"cat": "Small words"
+},
+{
+"ar": "عَنْ",
+"en": "about, from",
+"bn": "সম্পর্কে, থেকে",
+"cat": "Small words"
+},
+{
+"ar": "مَعَ",
+"en": "with",
+"bn": "সাথে",
+"cat": "Small words"
+},
+{
+"ar": "لَا",
+"en": "no, not",
+"bn": "না",
+"cat": "Small words"
+},
+{
+"ar": "مَا",
+"en": "what; not",
+"bn": "কী; না",
+"cat": "Small words"
+},
+{
+"ar": "مَنْ",
+"en": "who",
+"bn": "কে, যে",
+"cat": "Small words"
+},
+{
+"ar": "إِنَّ",
+"en": "indeed",
+"bn": "নিশ্চয়ই",
+"cat": "Small words"
+},
+{
+"ar": "إِنْ",
+"en": "if",
+"bn": "যদি",
+"cat": "Small words"
+},
+{
+"ar": "إِلَّا",
+"en": "except",
+"bn": "ছাড়া",
+"cat": "Small words"
+},
+{
+"ar": "هُوَ",
+"en": "he",
+"bn": "সে (পুরুষ)",
+"cat": "Small words"
+},
+{
+"ar": "هِيَ",
+"en": "she",
+"bn": "সে (নারী)",
+"cat": "Small words"
+},
+{
+"ar": "أَنْتَ",
+"en": "you",
+"bn": "তুমি",
+"cat": "Small words"
+},
+{
+"ar": "نَحْنُ",
+"en": "we",
+"bn": "আমরা",
+"cat": "Small words"
+},
+{
+"ar": "هُمْ",
+"en": "they",
+"bn": "তারা",
+"cat": "Small words"
+},
+{
+"ar": "أَنَا",
+"en": "I",
+"bn": "আমি",
+"cat": "Small words"
+},
+{
+"ar": "هَٰذَا",
+"en": "this",
+"bn": "এটি",
+"cat": "Small words"
+},
+{
+"ar": "ذَٰلِكَ",
+"en": "that",
+"bn": "ওটি",
+"cat": "Small words"
+},
+{
+"ar": "الَّذِي",
+"en": "who, which",
+"bn": "যে, যিনি",
+"cat": "Small words"
+},
+{
+"ar": "كُلّ",
+"en": "all, every",
+"bn": "সব, প্রত্যেক",
+"cat": "Small words"
+},
+{
+"ar": "قَدْ",
+"en": "indeed, certainly",
+"bn": "নিশ্চয়, অবশ্যই",
+"cat": "Small words"
+},
+{
+"ar": "ثُمَّ",
+"en": "then",
+"bn": "তারপর",
+"cat": "Small words"
+},
+{
+"ar": "يَا",
+"en": "O (calling)",
+"bn": "হে",
+"cat": "Small words"
+}
+]

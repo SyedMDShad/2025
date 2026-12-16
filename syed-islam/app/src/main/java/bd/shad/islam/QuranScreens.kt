@@ -1,0 +1,291 @@
+package bd.shad.islam
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+
+const val BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+
+@Composable
+fun LoadingNote() {
+    Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        SmallNote("Loading…")
+    }
+}
+
+@Composable
+fun QuranHome() {
+    val app = LocalApp.current
+    val s = app.settings
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    Page {
+        item {
+            LargeTitle("Quran", "Al-Quran al-Karim") {
+                GlassCircleButton(Icons.Filled.Search, "Search the Quran", { app.nav.go(Route.QuranSearch) })
+            }
+        }
+        if (!Quran.ready) { item { LoadingNote() }; return@Page }
+        if (s.lastSurah > 0) item {
+            val su = Quran.surah(s.lastSurah)
+            GlassCard(Modifier.padding(bottom = 14.dp), strong = true, onClick = { app.nav.go(Route.Reader(s.lastSurah, s.lastAyah.coerceAtLeast(1))) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bubble(Icons.Filled.Bookmark, filled = true)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        SmallNote("Continue where you stopped")
+                        Text("${su.en}, ayah ${s.lastAyah.coerceAtLeast(1)}", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                listOf("Surah", "Juz", "Bookmarks").forEachIndexed { i, t ->
+                    GlassChip(t, mode == i, { mode = i }, Modifier.weight(1f), compact = true)
+                }
+            }
+        }
+        when (mode) {
+            0 -> items(Quran.surahs, key = { it.n }) { su ->
+                GroupRow(first = su.n == 1, last = su.n == 114, onClick = { app.nav.go(Route.Reader(su.n, 1)) }) {
+                    StarNumber(su.n)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(su.en, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        SmallNote("${su.meaning} · ${su.type} · ${su.count} ayahs", Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(su.ar, fontFamily = ArabicFont, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            1 -> items(30) { j ->
+                val (js, ja) = Quran.juzStarts[j]
+                GroupRow(first = j == 0, last = j == 29, onClick = { app.nav.go(Route.Reader(js, ja)) }) {
+                    StarNumber(j + 1)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Juz ${j + 1}", style = MaterialTheme.typography.titleMedium)
+                        SmallNote("Starts at ${Quran.surah(js).en} $js:$ja")
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            else -> {
+                val marks = app.marks.quran.sortedByDescending { it.time }
+                if (marks.isEmpty()) item { EmptyNote("No bookmarks yet", "Tap the bookmark sign on any ayah to keep it here.") }
+                items(marks, key = { "${it.surah}:${it.ayah}" }) { m ->
+                    GroupRow(first = m == marks.first(), last = m == marks.last(), onClick = { app.nav.go(Route.Reader(m.surah, m.ayah)) }) {
+                        Bubble(Icons.Filled.Bookmark, size = 38.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("${Quran.surah(m.surah).en} ${m.surah}:${m.ayah}", style = MaterialTheme.typography.titleMedium)
+                            SmallNote(if (s.showBangla) Quran.bangla(m.surah, m.ayah) else Quran.english(m.surah, m.ayah),
+                                Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        item { TabBarSpace() }
+    }
+}
+
+@Composable
+fun QuranReader(surahN: Int, startAyah: Int) {
+    val app = LocalApp.current
+    val s = app.settings
+    val ctx = LocalContext.current
+    if (!Quran.ready) { Page { item { PageHeader("Quran", "", app.nav::back) }; item { LoadingNote() } }; return }
+    val su = Quran.surah(surahN)
+    // Item 0 is the page header, item 1 the surah card, then one item per ayah.
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = if (startAyah > 1) startAyah + 1 else 0)
+    LaunchedEffect(surahN) {
+        snapshotFlow { state.firstVisibleItemIndex }.collectLatest { i ->
+            delay(600)
+            s.lastSurah = surahN
+            s.lastAyah = (i - 1).coerceIn(1, su.count)
+        }
+    }
+    LaunchedEffect(QuranPlayer.ayah) {
+        if (QuranPlayer.surah == surahN && QuranPlayer.ayah > 0) {
+            val target = QuranPlayer.ayah + 1
+            val visible = state.layoutInfo.visibleItemsInfo.map { it.index }
+            if (target !in visible.dropLast(1)) state.animateScrollToItem(target)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Page(state) {
+            item { PageHeader(su.en, "${su.meaning} · ${su.count} ayahs", app.nav::back) }
+            item {
+                val shape = RoundedCornerShape(28.dp)
+                Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(shape).background(AccentBrush).padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(su.ar, fontFamily = ArabicFont, fontSize = 34.sp, color = Color.White)
+                    Text("${su.type} · Surah ${su.n} · Juz ${Quran.juzOf(su.n, 1)}", color = Champagne, style = MaterialTheme.typography.labelLarge)
+                    if (su.n != 1 && su.n != 9) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(BISMILLAH, fontFamily = QuranFont, fontSize = 26.sp, color = Color.White, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            items(su.count, key = { it }) { i -> AyahCard(su, i + 1) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    if (su.n > 1) GhostButton("Previous surah", { app.nav.back(); app.nav.go(Route.Reader(su.n - 1, 1)) }, Modifier.weight(1f))
+                    if (su.n < 114) GhostButton("Next surah", { app.nav.back(); app.nav.go(Route.Reader(su.n + 1, 1)) }, Modifier.weight(1f))
+                }
+            }
+            item { Spacer(Modifier.height(if (QuranPlayer.playing) 90.dp else 0.dp)); PageSpace() }
+        }
+        if (QuranPlayer.playing || QuranPlayer.error.isNotBlank()) {
+            MiniPlayer(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp), inReader = true)
+        }
+    }
+}
+
+@Composable
+private fun AyahCard(su: Surah, a: Int) {
+    val app = LocalApp.current
+    val s = app.settings
+    val ctx = LocalContext.current
+    val on = QuranPlayer.isOn(su.n, a)
+    val marked = app.marks.hasQuran(su.n, a)
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape)
+            .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else Glass.fill())
+            .border(1.dp, if (on) SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else Glass.edge(), shape)
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StarNumber(a, size = 36.dp)
+            Spacer(Modifier.width(8.dp))
+            SmallNote("${su.n}:$a" + if (a in su.sajda) " · Sajdah" else "", Modifier.weight(1f))
+            SmallIcon(if (on) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (on) "Stop" else "Play ayah $a") {
+                if (on) QuranPlayer.stop() else QuranPlayer.play(su.n, a, s.reciter)
+            }
+            SmallIcon(if (marked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, if (marked) "Remove bookmark" else "Bookmark ayah $a") {
+                app.marks.toggleQuran(su.n, a)
+            }
+            SmallIcon(Icons.Filled.ContentCopy, "Copy ayah $a") { copyText(ctx, ayahText(su, a, s)) }
+            SmallIcon(Icons.Filled.Share, "Share ayah $a") { shareText(ctx, ayahText(su, a, s)) }
+        }
+        Spacer(Modifier.height(10.dp))
+        ArabicText(Quran.arabic(su.n, a), s.arabicSize, quran = true)
+        if (s.showBangla) { Spacer(Modifier.height(10.dp)); BodyText(Quran.bangla(su.n, a), s.textSize) }
+        if (s.showEnglish) { Spacer(Modifier.height(8.dp)); BodyText(Quran.english(su.n, a), s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+fun ayahText(su: Surah, a: Int, s: Settings): String = buildString {
+    append(Quran.arabic(su.n, a)).append("\n\n")
+    if (s.showBangla) append(Quran.bangla(su.n, a)).append("\n\n")
+    if (s.showEnglish) append(Quran.english(su.n, a)).append("\n\n")
+    append("(${su.en} ${su.n}:$a)")
+}
+
+@Composable
+fun SmallIcon(icon: ImageVector, desc: String, size: Dp = 38.dp, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size / 2)).clickable(onClick = onClick).semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
+    }
+}
+
+@Composable
+fun MiniPlayer(modifier: Modifier = Modifier, inReader: Boolean = false) {
+    val app = LocalApp.current
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().height(60.dp)
+            .shadow(if (isDark()) 0.dp else 16.dp, shape, ambientColor = Wine, spotColor = Wine)
+            .clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (QuranPlayer.playing) {
+            if (QuranPlayer.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            else Icon(Icons.Filled.GraphicEq, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${Quran.surah(QuranPlayer.surah).en} · ayah ${QuranPlayer.ayah}", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                SmallNote(Reciters.firstOrNull { it.id == app.settings.reciter }?.name ?: "")
+            }
+            if (!inReader) SmallIcon(Icons.AutoMirrored.Filled.OpenInNew, "Open surah") { app.nav.go(Route.Reader(QuranPlayer.surah, QuranPlayer.ayah)) }
+            SmallIcon(Icons.Filled.Stop, "Stop recitation") { QuranPlayer.stop() }
+        } else {
+            Icon(Icons.Filled.WifiOff, null, tint = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.width(12.dp))
+            Text(QuranPlayer.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 2)
+            SmallIcon(Icons.Filled.Close, "Close") { QuranPlayer.clearError() }
+        }
+    }
+}
+
+@Composable
+fun QuranSearchScreen() {
+    val app = LocalApp.current
+    val s = app.settings
+    var q by rememberSaveable { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<Quran.Hit>?>(null) }
+    LaunchedEffect(q) {
+        if (q.isBlank()) { hits = null; return@LaunchedEffect }
+        delay(350)
+        hits = withContext(Dispatchers.Default) { Quran.search(q) }
+    }
+    Page {
+        item { PageHeader("Search the Quran", "Arabic, Bangla, English or 2:255", app.nav::back) }
+        item { SearchBox(q, { q = it }, "Word or surah:ayah"); Spacer(Modifier.height(14.dp)) }
+        val h = hits
+        if (h != null) {
+            item { SmallNote(if (h.isEmpty()) "Nothing found." else if (h.size >= 300) "First 300 ayahs" else "${h.size} ayahs", Modifier.padding(start = 6.dp, bottom = 8.dp)) }
+            items(h, key = { "${it.surah}:${it.ayah}" }) { hit ->
+                val su = Quran.surah(hit.surah)
+                GlassCard(Modifier.padding(bottom = 10.dp), padding = 14.dp, onClick = { app.nav.go(Route.Reader(hit.surah, hit.ayah)) }) {
+                    Pill("${su.en} ${hit.surah}:${hit.ayah}")
+                    Spacer(Modifier.height(8.dp))
+                    ArabicText(Quran.arabic(hit.surah, hit.ayah), 20, quran = true)
+                    val t = when (hit.lang) { "en" -> Quran.english(hit.surah, hit.ayah); "bn" -> Quran.bangla(hit.surah, hit.ayah)
+                        else -> if (s.showBangla) Quran.bangla(hit.surah, hit.ayah) else Quran.english(hit.surah, hit.ayah) }
+                    Text(t, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        item { PageSpace() }
+    }
+}

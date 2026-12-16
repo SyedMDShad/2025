@@ -1,0 +1,394 @@
+{
+"cats": [
+{
+"name": "Waking and sleeping",
+"bn": "ঘুম ও জাগরণ",
+"icon": "sleep",
+"items": [
+{
+"title": "When you wake up",
+"ar": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+"bn": "সকল প্রশংসা আল্লাহর, যিনি আমাদের (ঘুমের) মৃত্যুর পর জীবিত করেছেন, আর তাঁরই কাছে ফিরে যেতে হবে।",
+"en": "All praise is for Allah, who gave us life after He caused us to die, and to Him is the return.",
+"ref": "Sahih al-Bukhari 6312"
+},
+{
+"title": "Before you sleep",
+"ar": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+"bn": "হে আল্লাহ, তোমার নামেই আমি মরি (ঘুমাই) এবং জীবিত হই (জাগি)।",
+"en": "In Your name, O Allah, I die and I live.",
+"ref": "Sahih al-Bukhari 6324"
+},
+{
+"title": "Ayatul Kursi before sleep",
+"ar": "",
+"bn": "রাতে ঘুমানোর আগে আয়াতুল কুরসি পড়লে সকাল পর্যন্ত আল্লাহর পক্ষ থেকে একজন রক্ষক থাকে।",
+"en": "Whoever reads Ayatul Kursi when going to bed has a guard from Allah until morning.",
+"ref": "Quran 2:255 · Sahih al-Bukhari 2311",
+"q": [
+"2:255"
+]
+}
+]
+},
+{
+"name": "Home, dress and food",
+"bn": "ঘর, পোশাক ও খাবার",
+"icon": "home",
+"items": [
+{
+"title": "Leaving home",
+"ar": "بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+"bn": "আল্লাহর নামে (বের হলাম), আল্লাহর উপর ভরসা করলাম। আল্লাহ ছাড়া কোনো শক্তি ও ক্ষমতা নেই।",
+"en": "In the name of Allah, I trust in Allah. There is no power and no strength except with Allah.",
+"ref": "Sunan Abu Dawud 5095 · Jami at-Tirmidhi 3426"
+},
+{
+"title": "Entering home",
+"ar": "بِسْمِ اللَّهِ وَلَجْنَا وَبِسْمِ اللَّهِ خَرَجْنَا وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا",
+"bn": "আল্লাহর নামে আমরা প্রবেশ করলাম, আল্লাহর নামে বের হলাম এবং আমাদের রব আল্লাহর উপর ভরসা করলাম।",
+"en": "In the name of Allah we enter, in the name of Allah we leave, and upon Allah our Lord we rely.",
+"ref": "Sunan Abu Dawud 5096",
+"note": "Then give salam to the people of the house."
+},
+{
+"title": "Before eating",
+"ar": "بِسْمِ اللَّهِ",
+"bn": "আল্লাহর নামে (শুরু করছি)।",
+"en": "In the name of Allah.",
+"ref": "Sunan Abu Dawud 3767 · Jami at-Tirmidhi 1858",
+"note": "If you forgot at the start, say: بِسْمِ اللَّهِ أَوَّلَهُ وَآخِرَهُ (In the name of Allah, at its beginning and its end)."
+},
+{
+"title": "After eating",
+"ar": "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
+"bn": "সকল প্রশংসা আল্লাহর, যিনি আমাকে এটি খাওয়ালেন এবং আমার কোনো শক্তি ও সামর্থ্য ছাড়াই আমাকে এ রিজিক দিলেন।",
+"en": "All praise is for Allah who fed me this and provided it for me without any might or power from me.",
+"ref": "Sunan Abu Dawud 4023 · Jami at-Tirmidhi 3458"
+},
+{
+"title": "Putting on new clothes",
+"ar": "الْحَمْدُ لِلَّهِ الَّذِي كَسَانِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
+"bn": "সকল প্রশংসা আল্লাহর, যিনি আমাকে এটি পরালেন এবং আমার কোনো শক্তি ও সামর্থ্য ছাড়াই আমাকে তা দিলেন।",
+"en": "All praise is for Allah who clothed me with this and provided it for me without any might or power from me.",
+"ref": "Sunan Abu Dawud 4023"
+},
+{
+"title": "Entering the toilet",
+"ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ",
+"bn": "হে আল্লাহ, আমি তোমার কাছে অপবিত্র পুরুষ ও নারী জিন থেকে আশ্রয় চাই।",
+"en": "O Allah, I seek refuge in You from the male and female evil ones.",
+"ref": "Sahih al-Bukhari 142 · Sahih Muslim 375",
+"note": "Enter with the left foot. Say it before going in."
+},
+{
+"title": "Leaving the toilet",
+"ar": "غُفْرَانَكَ",
+"bn": "(হে আল্লাহ) আমি তোমার ক্ষমা চাই।",
+"en": "I ask Your forgiveness.",
+"ref": "Sunan Abu Dawud 30 · Jami at-Tirmidhi 7",
+"note": "Leave with the right foot."
+}
+]
+},
+{
+"name": "Wudu, mosque and salah",
+"bn": "অজু, মসজিদ ও নামাজ",
+"icon": "mosque",
+"items": [
+{
+"title": "After wudu",
+"ar": "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+"bn": "আমি সাক্ষ্য দিচ্ছি যে আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি এক, তাঁর কোনো শরীক নেই। আর আমি সাক্ষ্য দিচ্ছি যে মুহাম্মাদ তাঁর বান্দা ও রাসূল।",
+"en": "I bear witness that there is no god but Allah alone, with no partner, and I bear witness that Muhammad is His servant and Messenger.",
+"ref": "Sahih Muslim 234",
+"note": "The Prophet ﷺ said the eight gates of Paradise are opened for the one who says this."
+},
+{
+"title": "Entering the mosque",
+"ar": "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ",
+"bn": "হে আল্লাহ, আমার জন্য তোমার রহমতের দরজাগুলো খুলে দাও।",
+"en": "O Allah, open for me the doors of Your mercy.",
+"ref": "Sahih Muslim 713",
+"note": "Enter with the right foot."
+},
+{
+"title": "Leaving the mosque",
+"ar": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ",
+"bn": "হে আল্লাহ, আমি তোমার কাছে তোমার অনুগ্রহ চাই।",
+"en": "O Allah, I ask You of Your bounty.",
+"ref": "Sahih Muslim 713",
+"note": "Leave with the left foot."
+},
+{
+"title": "After the fard salah",
+"ar": "أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+"bn": "আমি আল্লাহর কাছে ক্ষমা চাই (তিনবার)। হে আল্লাহ, তুমিই শান্তি, তোমার কাছ থেকেই শান্তি। তুমি বরকতময়, হে মহিমা ও সম্মানের অধিকারী।",
+"en": "I ask Allah's forgiveness (three times). O Allah, You are Peace and from You is peace. Blessed are You, O Owner of majesty and honour.",
+"ref": "Sahih Muslim 591"
+},
+{
+"title": "Ayatul Kursi after salah",
+"ar": "",
+"bn": "প্রত্যেক ফরজ নামাজের পর আয়াতুল কুরসি পড়া।",
+"en": "Reading Ayatul Kursi after every fard salah.",
+"ref": "Quran 2:255 · an-Nasai, as-Sunan al-Kubra",
+"q": [
+"2:255"
+]
+},
+{
+"title": "Between the two sujud",
+"ar": "رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي",
+"bn": "হে আমার রব, আমাকে ক্ষমা করো, হে আমার রব, আমাকে ক্ষমা করো।",
+"en": "My Lord, forgive me. My Lord, forgive me.",
+"ref": "Sunan Abu Dawud 874 · Sunan Ibn Majah 897"
+}
+]
+},
+{
+"name": "Morning and evening",
+"bn": "সকাল ও সন্ধ্যা",
+"icon": "sun",
+"items": [
+{
+"title": "Protection, three times",
+"ar": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+"bn": "আল্লাহর নামে, যাঁর নামের সাথে আসমান ও জমিনের কোনো কিছুই ক্ষতি করতে পারে না। তিনি সর্বশ্রোতা, সর্বজ্ঞ।",
+"en": "In the name of Allah, with whose name nothing on earth or in the heaven can cause harm, and He is the All-Hearing, the All-Knowing.",
+"ref": "Sunan Abu Dawud 5088 · Jami at-Tirmidhi 3388",
+"note": "Three times in the morning and three times in the evening."
+},
+{
+"title": "Refuge from all harm",
+"ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+"bn": "আমি আল্লাহর পরিপূর্ণ বাণীসমূহের মাধ্যমে তাঁর সৃষ্টির সকল অনিষ্ট থেকে আশ্রয় চাই।",
+"en": "I seek refuge in the perfect words of Allah from the evil of what He has created.",
+"ref": "Sahih Muslim 2709"
+},
+{
+"title": "Sayyidul Istighfar",
+"ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+"bn": "হে আল্লাহ, তুমি আমার রব, তুমি ছাড়া কোনো ইলাহ নেই। তুমি আমাকে সৃষ্টি করেছ, আমি তোমার বান্দা। আমি সাধ্যমতো তোমার সাথে করা অঙ্গীকার ও প্রতিশ্রুতির উপর আছি। আমার কৃতকর্মের অনিষ্ট থেকে তোমার কাছে আশ্রয় চাই। আমার উপর তোমার নিয়ামত স্বীকার করছি এবং আমার গুনাহও স্বীকার করছি। অতএব আমাকে ক্ষমা করো, কারণ তুমি ছাড়া কেউ গুনাহ ক্ষমা করতে পারে না।",
+"en": "O Allah, You are my Lord, there is no god but You. You created me and I am Your servant. I keep Your covenant and promise as much as I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.",
+"ref": "Sahih al-Bukhari 6306",
+"note": "Whoever says it with certainty in the day and dies before evening, or at night and dies before morning, is among the people of Paradise."
+},
+{
+"title": "Glory and praise, 100 times",
+"ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+"bn": "আল্লাহ পবিত্র এবং সকল প্রশংসা তাঁর।",
+"en": "Glory be to Allah and praise be to Him.",
+"ref": "Sahih al-Bukhari 6405",
+"note": "Whoever says it a hundred times in a day, his sins are wiped away even if they are like the foam of the sea."
+}
+]
+},
+{
+"name": "Travel and weather",
+"bn": "সফর ও আবহাওয়া",
+"icon": "travel",
+"items": [
+{
+"title": "Riding a vehicle",
+"ar": "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ",
+"bn": "পবিত্র সেই সত্তা, যিনি এটিকে আমাদের বশীভূত করে দিয়েছেন, অথচ আমরা একে বশ করতে সক্ষম ছিলাম না। আর আমরা অবশ্যই আমাদের রবের কাছে ফিরে যাব।",
+"en": "Glory be to the One who has placed this at our service, for we could never have done it ourselves, and to our Lord we will surely return.",
+"ref": "Quran 43:13-14 · Sahih Muslim 1342"
+},
+{
+"title": "When it rains",
+"ar": "اللَّهُمَّ صَيِّبًا نَافِعًا",
+"bn": "হে আল্লাহ, উপকারী বৃষ্টি দাও।",
+"en": "O Allah, make it a beneficial rain.",
+"ref": "Sahih al-Bukhari 1032"
+},
+{
+"title": "Seeing the new moon",
+"ar": "اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْيُمْنِ وَالْإِيمَانِ وَالسَّلَامَةِ وَالْإِسْلَامِ رَبِّي وَرَبُّكَ اللَّهُ",
+"bn": "হে আল্লাহ, এই চাঁদকে আমাদের জন্য বরকত, ঈমান, নিরাপত্তা ও ইসলামের সাথে উদিত করো। (হে চাঁদ) আমার ও তোমার রব আল্লাহ।",
+"en": "O Allah, bring this moon over us with blessing, faith, safety and Islam. My Lord and your Lord is Allah.",
+"ref": "Jami at-Tirmidhi 3451"
+}
+]
+},
+{
+"name": "Ramadan and fasting",
+"bn": "রমজান ও রোজা",
+"icon": "moon",
+"items": [
+{
+"title": "Breaking the fast",
+"ar": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+"bn": "পিপাসা দূর হলো, শিরাগুলো সিক্ত হলো এবং ইনশাআল্লাহ সওয়াব নিশ্চিত হলো।",
+"en": "The thirst is gone, the veins are moist, and the reward is certain, if Allah wills.",
+"ref": "Sunan Abu Dawud 2357",
+"note": "Said after breaking the fast. Begin with Bismillah, and a date or water is sunnah."
+},
+{
+"title": "Laylatul Qadr",
+"ar": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+"bn": "হে আল্লাহ, তুমি ক্ষমাশীল, ক্ষমা করতে ভালোবাসো, অতএব আমাকে ক্ষমা করো।",
+"en": "O Allah, You are Pardoning and love to pardon, so pardon me.",
+"ref": "Jami at-Tirmidhi 3513 · Sunan Ibn Majah 3850"
+}
+]
+},
+{
+"name": "Hard times",
+"bn": "বিপদ ও দুশ্চিন্তা",
+"icon": "heart",
+"items": [
+{
+"title": "Dua of Yunus (AS) in distress",
+"ar": "لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+"bn": "তুমি ছাড়া কোনো ইলাহ নেই, তুমি পবিত্র। নিশ্চয়ই আমি জালিমদের অন্তর্ভুক্ত ছিলাম।",
+"en": "There is no god but You, glory be to You. Truly I have been among the wrongdoers.",
+"ref": "Quran 21:87 · Jami at-Tirmidhi 3505"
+},
+{
+"title": "Worry and sadness",
+"ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ",
+"bn": "হে আল্লাহ, আমি তোমার কাছে আশ্রয় চাই দুশ্চিন্তা ও দুঃখ থেকে, অক্ষমতা ও অলসতা থেকে, কৃপণতা ও কাপুরুষতা থেকে, ঋণের বোঝা এবং মানুষের প্রাধান্য থেকে।",
+"en": "O Allah, I seek refuge in You from worry and grief, from helplessness and laziness, from miserliness and cowardice, from the burden of debt and from being overpowered by people.",
+"ref": "Sahih al-Bukhari 6369"
+},
+{
+"title": "When something bad happens",
+"ar": "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اللَّهُمَّ أْجُرْنِي فِي مُصِيبَتِي وَأَخْلِفْ لِي خَيْرًا مِنْهَا",
+"bn": "আমরা আল্লাহরই এবং তাঁর কাছেই ফিরে যাব। হে আল্লাহ, আমার বিপদে আমাকে প্রতিদান দাও এবং এর বদলে আমাকে উত্তম কিছু দাও।",
+"en": "We belong to Allah and to Him we return. O Allah, reward me in my affliction and replace it for me with something better.",
+"ref": "Sahih Muslim 918"
+},
+{
+"title": "Freedom from debt",
+"ar": "اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ",
+"bn": "হে আল্লাহ, তোমার হালাল দিয়ে আমাকে হারাম থেকে বাঁচাও এবং তোমার অনুগ্রহে আমাকে তুমি ছাড়া অন্য সবার থেকে অমুখাপেক্ষী করো।",
+"en": "O Allah, suffice me with what You have made lawful instead of what You have forbidden, and make me independent of all others besides You by Your bounty.",
+"ref": "Jami at-Tirmidhi 3563"
+},
+{
+"title": "When angry",
+"ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
+"bn": "আমি বিতাড়িত শয়তান থেকে আল্লাহর কাছে আশ্রয় চাই।",
+"en": "I seek refuge in Allah from the accursed Shaytan.",
+"ref": "Sahih al-Bukhari 3282"
+},
+{
+"title": "A steady heart",
+"ar": "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
+"bn": "হে অন্তরসমূহের পরিবর্তনকারী, আমার অন্তরকে তোমার দ্বীনের উপর অটল রাখো।",
+"en": "O Turner of hearts, keep my heart firm upon Your religion.",
+"ref": "Jami at-Tirmidhi 2140"
+}
+]
+},
+{
+"name": "Duas from the Quran",
+"bn": "কুরআনের দোয়া",
+"icon": "book",
+"items": [
+{
+"title": "Good in both worlds",
+"ar": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+"bn": "হে আমাদের রব, আমাদের দুনিয়াতে কল্যাণ দাও, আখিরাতেও কল্যাণ দাও এবং আমাদের জাহান্নামের আজাব থেকে রক্ষা করো।",
+"en": "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
+"ref": "Quran 2:201"
+},
+{
+"title": "For parents",
+"ar": "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+"bn": "হে আমার রব, তাঁদের প্রতি দয়া করো, যেভাবে তাঁরা শৈশবে আমাকে লালন-পালন করেছেন।",
+"en": "My Lord, have mercy on them as they raised me when I was small.",
+"ref": "Quran 17:24"
+},
+{
+"title": "Forgiveness for parents and believers",
+"ar": "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ",
+"bn": "হে আমাদের রব, যেদিন হিসাব হবে, সেদিন আমাকে, আমার পিতা-মাতাকে এবং মুমিনদের ক্ষমা করো।",
+"en": "Our Lord, forgive me, my parents and the believers on the Day the reckoning takes place.",
+"ref": "Quran 14:41"
+},
+{
+"title": "More knowledge",
+"ar": "رَبِّ زِدْنِي عِلْمًا",
+"bn": "হে আমার রব, আমার জ্ঞান বাড়িয়ে দাও।",
+"en": "My Lord, increase me in knowledge.",
+"ref": "Quran 20:114"
+},
+{
+"title": "Ease in work",
+"ar": "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي",
+"bn": "হে আমার রব, আমার বুক প্রশস্ত করে দাও এবং আমার কাজ সহজ করে দাও।",
+"en": "My Lord, open my chest for me and make my task easy for me.",
+"ref": "Quran 20:25-26"
+},
+{
+"title": "Family that cools the eyes",
+"ar": "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا",
+"bn": "হে আমাদের রব, আমাদের স্ত্রী ও সন্তানদের আমাদের চোখের শীতলতা বানাও এবং আমাদের মুত্তাকিদের নেতা বানাও।",
+"en": "Our Lord, grant us from our spouses and children the coolness of our eyes, and make us leaders of the God-fearing.",
+"ref": "Quran 25:74"
+},
+{
+"title": "Dua of Adam (AS) for forgiveness",
+"ar": "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ",
+"bn": "হে আমাদের রব, আমরা নিজেদের উপর জুলুম করেছি। তুমি যদি আমাদের ক্ষমা না করো ও দয়া না করো, তবে আমরা অবশ্যই ক্ষতিগ্রস্তদের অন্তর্ভুক্ত হব।",
+"en": "Our Lord, we have wronged ourselves. If You do not forgive us and have mercy on us, we will surely be among the losers.",
+"ref": "Quran 7:23"
+}
+]
+},
+{
+"name": "People and family",
+"bn": "মানুষ ও পরিবার",
+"icon": "people",
+"items": [
+{
+"title": "When someone sneezes",
+"ar": "الْحَمْدُ لِلَّهِ",
+"bn": "যে হাঁচি দেয় সে বলবে: আলহামদুলিল্লাহ। শ্রোতা বলবে: ইয়ারহামুকাল্লাহ (আল্লাহ তোমার উপর রহম করুন)। হাঁচিদাতা তখন বলবে: ইয়াহদিকুমুল্লাহু ওয়া ইউসলিহু বালাকুম (আল্লাহ তোমাদের হেদায়েত দিন ও অবস্থা ভালো করুন)।",
+"en": "The one who sneezes says: All praise is for Allah. The listener says: Yarhamukallah (may Allah have mercy on you). The sneezer replies: Yahdikumullahu wa yuslihu balakum (may Allah guide you and set your affairs right).",
+"ref": "Sahih al-Bukhari 6224",
+"note": "يَرْحَمُكَ اللَّهُ · يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ"
+},
+{
+"title": "Thanking someone",
+"ar": "جَزَاكَ اللَّهُ خَيْرًا",
+"bn": "আল্লাহ তোমাকে উত্তম প্রতিদান দিন।",
+"en": "May Allah reward you with good.",
+"ref": "Jami at-Tirmidhi 2035"
+},
+{
+"title": "Visiting the sick",
+"ar": "لَا بَأْسَ طَهُورٌ إِنْ شَاءَ اللَّهُ",
+"bn": "কোনো চিন্তা নেই, ইনশাআল্লাহ এটি (গুনাহ থেকে) পবিত্রতা।",
+"en": "No harm, it is a purification, if Allah wills.",
+"ref": "Sahih al-Bukhari 3616"
+},
+{
+"title": "For the newly married",
+"ar": "بَارَكَ اللَّهُ لَكَ وَبَارَكَ عَلَيْكَ وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ",
+"bn": "আল্লাহ তোমার জন্য বরকত দিন, তোমার উপর বরকত দিন এবং তোমাদের দুজনকে কল্যাণের সাথে একত্র রাখুন।",
+"en": "May Allah bless you, shower blessings upon you, and bring you together in goodness.",
+"ref": "Sunan Abu Dawud 2130 · Jami at-Tirmidhi 1091"
+},
+{
+"title": "Protection for children",
+"ar": "أُعِيذُكُمَا بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ وَمِنْ كُلِّ عَيْنٍ لَامَّةٍ",
+"bn": "আমি তোমাদের দুজনকে আল্লাহর পরিপূর্ণ বাণীসমূহের আশ্রয়ে দিচ্ছি প্রত্যেক শয়তান, বিষাক্ত প্রাণী এবং প্রত্যেক ক্ষতিকর নজর থেকে।",
+"en": "I seek protection for you both in the perfect words of Allah from every devil, every poisonous creature and every harmful eye.",
+"ref": "Sahih al-Bukhari 3371",
+"note": "The Prophet ﷺ said this for Hasan and Husayn. For one child say أُعِيذُكَ."
+},
+{
+"title": "Visiting the graves",
+"ar": "السَّلَامُ عَلَيْكُمْ أَهْلَ الدِّيَارِ مِنَ الْمُؤْمِنِينَ وَالْمُسْلِمِينَ، وَإِنَّا إِنْ شَاءَ اللَّهُ بِكُمْ لَلَاحِقُونَ، أَسْأَلُ اللَّهَ لَنَا وَلَكُمُ الْعَافِيَةَ",
+"bn": "হে এই ঘরগুলোর মুমিন ও মুসলিম অধিবাসীগণ, তোমাদের উপর শান্তি বর্ষিত হোক। ইনশাআল্লাহ আমরাও তোমাদের সাথে মিলিত হব। আমি আমাদের ও তোমাদের জন্য আল্লাহর কাছে নিরাপত্তা চাই।",
+"en": "Peace be upon you, people of these dwellings, believers and Muslims. We will, if Allah wills, join you. I ask Allah for well-being for us and for you.",
+"ref": "Sahih Muslim 975"
+}
+]
+}
+]
+}

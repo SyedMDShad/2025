@@ -1,0 +1,332 @@
+package bd.shad.islam
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String)
+data class DuaCat(val name: String, val bn: String, val icon: String, val items: List<Dua>)
+data class AllahName(val n: Int, val ar: String, val tr: String, val en: String, val bn: String)
+data class GuideItem(val h: String, val en: String, val bn: String, val ar: String)
+data class GuideSection(val title: String, val items: List<GuideItem>)
+data class Guide(val title: String, val sub: String, val intro: String, val introBn: String, val sections: List<GuideSection>)
+data class TimeItem(val y: String, val t: String, val en: String, val bn: String)
+data class Timeline(val title: String, val sub: String, val intro: String, val items: List<TimeItem>)
+private data class Entry(val title: String, val sub: String, val icon: ImageVector, val go: Route)
+data class Word(val ar: String, val en: String, val bn: String, val cat: String)
+
+/** Learning content shipped inside the app; read once and kept in memory. */
+object Learn {
+    private fun text(ctx: Context, f: String) = ctx.assets.open("learn/$f").bufferedReader().use { it.readText() }
+    private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
+
+    private var duas: List<DuaCat>? = null
+    fun duas(ctx: Context): List<DuaCat> = duas ?: JSONObject(text(ctx, "duas.json")).getJSONArray("cats").objs().map { c ->
+        DuaCat(c.getString("name"), c.optString("bn"), c.optString("icon"), c.getJSONArray("items").objs().map { d ->
+            Dua(d.getString("title"), d.optString("ar"), d.optJSONArray("q")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+                d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"))
+        })
+    }.also { duas = it }
+
+    private var names: List<AllahName>? = null
+    fun names(ctx: Context): List<AllahName> = names ?: JSONArray(text(ctx, "names.json")).objs().map {
+        AllahName(it.getInt("n"), it.getString("ar"), it.getString("tr"), it.getString("en"), it.getString("bn"))
+    }.also { names = it }
+
+    private val guides = HashMap<String, Guide>()
+    fun guide(ctx: Context, f: String): Guide = guides.getOrPut(f) {
+        val o = JSONObject(text(ctx, "$f.json"))
+        Guide(o.getString("title"), o.optString("sub"), o.optString("intro"), o.optString("introBn"), o.getJSONArray("sections").objs().map { s ->
+            GuideSection(s.getString("title"), s.getJSONArray("items").objs().map { GuideItem(it.optString("h"), it.optString("en"), it.optString("bn"), it.optString("ar")) })
+        })
+    }
+
+    private val timelines = HashMap<String, Timeline>()
+    fun timeline(ctx: Context, f: String): Timeline = timelines.getOrPut(f) {
+        val o = JSONObject(text(ctx, "$f.json"))
+        Timeline(o.getString("title"), o.optString("sub"), o.optString("intro"), o.getJSONArray("items").objs().map {
+            TimeItem(it.getString("y"), it.getString("t"), it.optString("en"), it.optString("bn"))
+        })
+    }
+
+    private var words: List<Word>? = null
+    fun words(ctx: Context): List<Word> = words ?: JSONArray(text(ctx, "words.json")).objs().map {
+        Word(it.getString("ar"), it.getString("en"), it.getString("bn"), it.getString("cat"))
+    }.also { words = it }
+}
+
+fun duaIcon(k: String): ImageVector = when (k) {
+    "sleep" -> Icons.Filled.Bedtime; "home" -> Icons.Filled.Home; "mosque" -> Icons.Filled.Mosque; "sun" -> Icons.Filled.WbSunny
+    "travel" -> Icons.Filled.DirectionsCar; "moon" -> Icons.Filled.NightsStay; "heart" -> Icons.Filled.Favorite
+    "book" -> Icons.AutoMirrored.Filled.MenuBook; else -> Icons.Filled.People
+}
+
+@Composable
+fun LearnHome() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val duaCount = remember { Learn.duas(ctx).sumOf { it.items.size } }
+    val list = listOf(
+        Entry("Duas", "$duaCount daily duas with Bangla meaning", Icons.Filled.FrontHand, Route.Duas()),
+        Entry("99 Names of Allah", "Al-Asma al-Husna", Icons.Filled.AutoAwesome, Route.Names),
+        Entry("Wudu", "Step by step, Hanafi", Icons.Filled.WaterDrop, Route.Guide("wudu")),
+        Entry("Salah", "How to pray, Hanafi", Icons.Filled.Mosque, Route.Guide("salah")),
+        Entry("Sirah", "Life of the Prophet ﷺ", Icons.Filled.Timeline, Route.Timeline("sirah")),
+        Entry("Islamic history", "From the Khulafa to Bengal", Icons.Filled.HistoryEdu, Route.Timeline("history")),
+        Entry("Arabic words", "Common words of the Quran", Icons.Filled.Translate, Route.Words),
+    )
+    Page {
+        item { LargeTitle("Learn", "Knowledge") }
+        items(list, key = { it.title }) { e ->
+            GlassCard(Modifier.padding(bottom = 12.dp), onClick = { app.nav.go(e.go) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bubble(e.icon, size = 46.dp, filled = true)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title, style = MaterialTheme.typography.titleMedium)
+                        SmallNote(e.sub)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item { TabBarSpace() }
+    }
+}
+
+@Composable
+fun DuaCategories() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val cats = remember { Learn.duas(ctx) }
+    Page {
+        item { PageHeader("Duas", "From the Quran and authentic hadith", app.nav::back) }
+        items(cats.size) { i ->
+            val c = cats[i]
+            GroupRow(first = i == 0, last = i == cats.lastIndex, onClick = { app.nav.go(Route.Duas(i)) }) {
+                Bubble(duaIcon(c.icon), size = 40.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.name, style = MaterialTheme.typography.titleMedium)
+                    SmallNote("${c.bn} · ${c.items.size} duas")
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item { PageSpace() }
+    }
+}
+
+@Composable
+fun DuaList(cat: Int) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val s = app.settings
+    val c = remember { Learn.duas(ctx)[cat] }
+    Page {
+        item { PageHeader(c.name, c.bn, app.nav::back) }
+        items(c.items, key = { it.title }) { d ->
+            val arabic = if (d.q.isNotEmpty() && Quran.ready) d.q.joinToString(" ") { r ->
+                val (su, a) = r.split(":").map { it.toInt() }; Quran.arabic(su, a)
+            } else d.ar
+            GlassCard(Modifier.padding(bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(d.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    val all = listOf(arabic, d.bn, d.en, "(${d.ref})").filter { it.isNotBlank() }.joinToString("\n\n")
+                    SmallIcon(Icons.Filled.ContentCopy, "Copy ${d.title}") { copyText(ctx, all) }
+                    SmallIcon(Icons.Filled.Share, "Share ${d.title}") { shareText(ctx, all) }
+                }
+                if (arabic.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(arabic, s.arabicSize - 2, quran = d.q.isNotEmpty()) }
+                Spacer(Modifier.height(8.dp))
+                BodyText(d.bn, s.textSize)
+                Spacer(Modifier.height(6.dp))
+                BodyText(d.en, s.textSize - 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (d.note.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    if (d.note.any { it in '؀'..'ۿ' } && d.note.none { it in 'a'..'z' }) ArabicText(d.note, 20) else SmallNote(d.note)
+                }
+                Spacer(Modifier.height(10.dp))
+                Pill(d.ref)
+            }
+        }
+        item { PageSpace() }
+    }
+}
+
+@Composable
+fun NamesScreen() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val all = remember { Learn.names(ctx) }
+    var q by rememberSaveable { mutableStateOf("") }
+    val list = if (q.isBlank()) all else all.filter {
+        it.tr.contains(q, true) || it.en.contains(q, true) || it.bn.contains(q) || plainArabic(it.ar).contains(plainArabic(q)) || it.n.toString() == q.trim()
+    }
+    Page {
+        item { PageHeader("99 Names of Allah", "Al-Asma al-Husna", app.nav::back) }
+        item {
+            GlassCard(Modifier.padding(bottom = 12.dp), padding = 16.dp) {
+                SmallNote("The Prophet ﷺ said: Allah has ninety-nine names; whoever learns them and lives by them will enter Paradise. (Sahih al-Bukhari 2736, Sahih Muslim 2677)")
+            }
+            SearchBox(q, { q = it }, "Find a name or meaning"); Spacer(Modifier.height(12.dp))
+        }
+        items(list, key = { it.n }) { n ->
+            GroupRow(first = n == list.first(), last = n == list.last()) {
+                StarNumber(n.n)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(n.tr, style = MaterialTheme.typography.titleMedium)
+                    Text(n.en, style = MaterialTheme.typography.bodyMedium)
+                    SmallNote(n.bn)
+                }
+                Text(n.ar, fontFamily = ArabicFont, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        item { PageSpace() }
+    }
+}
+
+@Composable
+fun GuideScreen(file: String) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val s = app.settings
+    val g = remember { Learn.guide(ctx, file) }
+    Page {
+        item { PageHeader(g.title, g.sub, app.nav::back) }
+        item {
+            GlassCard(strong = true) {
+                BodyText(g.intro, s.textSize - 1)
+                Spacer(Modifier.height(6.dp))
+                BodyText(g.introBn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        g.sections.forEach { sec ->
+            item { SectionLabel(sec.title) }
+            items(sec.items.size) { i ->
+                val it = sec.items[i]
+                GlassCard(Modifier.padding(bottom = 10.dp), padding = 16.dp) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        if (it.h.isNotBlank()) {
+                            if (it.h.all { c -> c.isDigit() }) StarNumber(it.h.toInt(), size = 34.dp) else Pill(it.h)
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            BodyText(it.en, s.textSize - 1)
+                            Spacer(Modifier.height(4.dp))
+                            BodyText(it.bn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (it.ar.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(it.ar, s.arabicSize - 4) }
+                }
+            }
+        }
+        item { PageSpace() }
+    }
+}
+
+@Composable
+fun TimelineScreen(file: String) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val s = app.settings
+    val t = remember { Learn.timeline(ctx, file) }
+    Page {
+        item { PageHeader(t.title, t.sub, app.nav::back) }
+        item { SmallNote(t.intro, Modifier.padding(start = 6.dp, bottom = 12.dp)) }
+        items(t.items.size) { i ->
+            val it = t.items[i]
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                Column(Modifier.width(22.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.padding(top = 22.dp).size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                    if (i != t.items.lastIndex) Box(Modifier.width(2.dp).weight(1f).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)))
+                }
+                Spacer(Modifier.width(8.dp))
+                GlassCard(Modifier.weight(1f).padding(bottom = 12.dp), padding = 16.dp) {
+                    Pill(it.y)
+                    Spacer(Modifier.height(8.dp))
+                    Text(it.t, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    BodyText(it.en, s.textSize - 1)
+                    Spacer(Modifier.height(6.dp))
+                    BodyText(it.bn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item { PageSpace() }
+    }
+}
+
+@Composable
+fun WordsScreen() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val all = remember { Learn.words(ctx) }
+    val cats = remember { listOf("All") + all.map { it.cat }.distinct() }
+    var cat by rememberSaveable { mutableStateOf("All") }
+    var q by rememberSaveable { mutableStateOf("") }
+    var card by rememberSaveable { mutableIntStateOf((System.currentTimeMillis() / 86_400_000L % all.size).toInt()) }
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val list = all.filter { (cat == "All" || it.cat == cat) && (q.isBlank() || it.en.contains(q, true) || it.bn.contains(q) || plainArabic(it.ar).contains(plainArabic(q))) }
+    Page {
+        item { PageHeader("Arabic words", "${all.size} words that come often in the Quran", app.nav::back) }
+        item {
+            val w = all[card % all.size]
+            GlassCard(strong = true, modifier = Modifier.padding(bottom = 14.dp)) {
+                SmallNote("Practice")
+                Text(w.ar, fontFamily = ArabicFont, fontSize = 40.sp, color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                if (shown) {
+                    Text(w.en, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(w.bn, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryButton("Next word", { card = (card + 1 + (0..7).random()) % all.size; shown = false })
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    GhostButton("Show meaning", { shown = true })
+                }
+            }
+        }
+        item {
+            SearchBox(q, { q = it }, "Find a word")
+            Row(Modifier.padding(vertical = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                cats.forEach { c -> GlassChip(c, c == cat, { cat = c }) }
+            }
+        }
+        items(list, key = { it.ar + it.en }) { w ->
+            GroupRow(first = w == list.first(), last = w == list.last()) {
+                Column(Modifier.weight(1f)) {
+                    Text(w.en, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    SmallNote(w.bn)
+                }
+                Text(w.ar, fontFamily = ArabicFont, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        item { PageSpace() }
+    }
+}

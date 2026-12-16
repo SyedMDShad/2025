@@ -1,0 +1,218 @@
+{
+"title": "Salah",
+"sub": "How to pray, Hanafi",
+"intro": "The five daily prayers are fard for every sane adult Muslim. This guide follows the Hanafi way, the way most people in Bangladesh pray.",
+"introBn": "প্রত্যেক প্রাপ্তবয়স্ক সুস্থ মস্তিষ্কের মুসলমানের উপর পাঁচ ওয়াক্ত নামাজ ফরজ। এই নির্দেশনা হানাফি মাজহাব অনুযায়ী, বাংলাদেশের বেশিরভাগ মানুষ যেভাবে নামাজ পড়েন।",
+"sections": [
+{
+"title": "Rakats of each prayer",
+"items": [
+{
+"en": "2 sunnah, then 2 fard.",
+"bn": "২ রাকাত সুন্নত, তারপর ২ রাকাত ফরজ।",
+"h": "Fajr"
+},
+{
+"en": "4 sunnah, 4 fard, then 2 sunnah. 2 nafl after is good.",
+"bn": "৪ রাকাত সুন্নত, ৪ রাকাত ফরজ, তারপর ২ রাকাত সুন্নত। পরে ২ রাকাত নফল উত্তম।",
+"h": "Dhuhr"
+},
+{
+"en": "4 sunnah (not stressed), then 4 fard.",
+"bn": "৪ রাকাত সুন্নত (গায়রে মুয়াক্কাদা), তারপর ৪ রাকাত ফরজ।",
+"h": "Asr"
+},
+{
+"en": "3 fard, then 2 sunnah. 2 nafl after is good.",
+"bn": "৩ রাকাত ফরজ, তারপর ২ রাকাত সুন্নত। পরে ২ রাকাত নফল উত্তম।",
+"h": "Maghrib"
+},
+{
+"en": "4 sunnah (not stressed), 4 fard, 2 sunnah, then 3 witr (wajib).",
+"bn": "৪ রাকাত সুন্নত (গায়রে মুয়াক্কাদা), ৪ রাকাত ফরজ, ২ রাকাত সুন্নত, তারপর ৩ রাকাত বিতর (ওয়াজিব)।",
+"h": "Isha"
+},
+{
+"en": "4 sunnah, 2 fard with the imam, then 4 sunnah and 2 sunnah.",
+"bn": "৪ রাকাত সুন্নত, ইমামের সাথে ২ রাকাত ফরজ, তারপর ৪ রাকাত ও ২ রাকাত সুন্নত।",
+"h": "Jumuah"
+}
+]
+},
+{
+"title": "Before you start",
+"items": [
+{
+"en": "Have wudu. Your body, clothes and the place of prayer must be clean.",
+"bn": "অজু থাকতে হবে। শরীর, কাপড় ও নামাজের জায়গা পবিত্র হতে হবে।"
+},
+{
+"en": "Cover the awrah: for men from the navel to below the knees, for women the whole body except the face, hands and feet.",
+"bn": "সতর ঢাকা: পুরুষের নাভি থেকে হাঁটুর নিচ পর্যন্ত, নারীর মুখ, হাত ও পা ছাড়া পুরো শরীর।"
+},
+{
+"en": "The time of the prayer must have started. Face the qibla.",
+"bn": "নামাজের ওয়াক্ত শুরু হতে হবে। কিবলামুখী হয়ে দাঁড়াতে হবে।"
+}
+]
+},
+{
+"title": "Two rakats, step by step",
+"items": [
+{
+"en": "Stand facing the qibla and make the intention in your heart for the prayer you are about to pray.",
+"bn": "কিবলামুখী হয়ে দাঁড়িয়ে যে নামাজ পড়বেন মনে মনে তার নিয়ত করুন।",
+"h": "1"
+},
+{
+"en": "Raise your hands (men to the ears, women to the shoulders) and say the opening takbir.",
+"bn": "হাত তুলুন (পুরুষ কান পর্যন্ত, নারী কাঁধ পর্যন্ত) এবং তাকবিরে তাহরিমা বলুন।",
+"ar": "اللَّهُ أَكْبَرُ",
+"h": "2"
+},
+{
+"en": "Fold the right hand over the left: men below the navel, women on the chest. Read the Thana quietly.",
+"bn": "ডান হাত বাম হাতের উপর রাখুন: পুরুষ নাভির নিচে, নারী বুকের উপর। নিচু স্বরে সানা পড়ুন।",
+"ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَى جَدُّكَ وَلَا إِلَهَ غَيْرُكَ",
+"h": "3"
+},
+{
+"en": "Quietly say Audhu billah and Bismillah.",
+"bn": "নিচু স্বরে আউযুবিল্লাহ ও বিসমিল্লাহ পড়ুন।",
+"ar": "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ، بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+"h": "4"
+},
+{
+"en": "Read Surah al-Fatiha, say Amin quietly, then read another surah or at least three short ayahs.",
+"bn": "সূরা ফাতিহা পড়ুন, নিচু স্বরে আমীন বলুন, তারপর আরেকটি সূরা বা অন্তত ছোট তিন আয়াত পড়ুন।",
+"h": "5"
+},
+{
+"en": "Say Allahu Akbar and bow (ruku) with hands on the knees and the back straight. Say three times:",
+"bn": "আল্লাহু আকবার বলে রুকুতে যান, হাত হাঁটুর উপর এবং পিঠ সোজা রাখুন। তিনবার বলুন:",
+"ar": "سُبْحَانَ رَبِّيَ الْعَظِيمِ",
+"h": "6"
+},
+{
+"en": "Rise saying Sami Allahu liman hamidah, and when standing straight say Rabbana lakal hamd.",
+"bn": "সামিআল্লাহু লিমান হামিদাহ বলে উঠুন, সোজা দাঁড়িয়ে রাব্বানা লাকাল হামদ বলুন।",
+"ar": "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ · رَبَّنَا لَكَ الْحَمْدُ",
+"h": "7"
+},
+{
+"en": "Say Allahu Akbar and go into sujud: knees first, then hands, then nose and forehead. Say three times:",
+"bn": "আল্লাহু আকবার বলে সিজদায় যান: প্রথমে হাঁটু, তারপর হাত, তারপর নাক ও কপাল। তিনবার বলুন:",
+"ar": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+"h": "8"
+},
+{
+"en": "Say Allahu Akbar and sit up for a moment, then make the second sujud the same way.",
+"bn": "আল্লাহু আকবার বলে একটু সোজা হয়ে বসুন, তারপর একইভাবে দ্বিতীয় সিজদা করুন।",
+"h": "9"
+},
+{
+"en": "Stand for the second rakat and pray it the same way from Surah al-Fatiha (no Thana).",
+"bn": "দ্বিতীয় রাকাতের জন্য দাঁড়ান এবং সূরা ফাতিহা থেকে একইভাবে পড়ুন (সানা নেই)।",
+"h": "10"
+},
+{
+"en": "After the two sujud of the second rakat, sit and read the Tashahhud. Raise the index finger at 'la ilaha' and lower it at 'illallah'.",
+"bn": "দ্বিতীয় রাকাতের দুই সিজদার পর বসে তাশাহহুদ পড়ুন। 'লা ইলাহা' বলার সময় শাহাদাত আঙুল তুলুন এবং 'ইল্লাল্লাহ' বলার সময় নামান।",
+"ar": "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ",
+"h": "11"
+},
+{
+"en": "In the last sitting, read Durood Ibrahim.",
+"bn": "শেষ বৈঠকে দরূদে ইবরাহিম পড়ুন।",
+"ar": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+"h": "12"
+},
+{
+"en": "Then a dua, for example this one taught to Abu Bakr (RA).",
+"bn": "তারপর একটি দোয়া, যেমন আবু বকর (রা.)-কে শেখানো এই দোয়া।",
+"ar": "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي ظُلْمًا كَثِيرًا وَلَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ فَاغْفِرْ لِي مَغْفِرَةً مِنْ عِنْدِكَ وَارْحَمْنِي إِنَّكَ أَنْتَ الْغَفُورُ الرَّحِيمُ",
+"h": "13"
+},
+{
+"en": "Turn your face to the right, then to the left, saying the salam each time.",
+"bn": "প্রথমে ডানে, তারপর বামে মুখ ফিরিয়ে সালাম বলুন।",
+"ar": "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ",
+"h": "14"
+}
+]
+},
+{
+"title": "Three and four rakats",
+"items": [
+{
+"en": "After the second rakat, sit and read only the Tashahhud, then say Allahu Akbar and stand for the third rakat.",
+"bn": "দ্বিতীয় রাকাতের পর বসে শুধু তাশাহহুদ পড়ুন, তারপর আল্লাহু আকবার বলে তৃতীয় রাকাতের জন্য দাঁড়ান।"
+},
+{
+"en": "In the third and fourth rakats of a fard prayer, read only Surah al-Fatiha. In sunnah, nafl and witr, read al-Fatiha and another surah in every rakat.",
+"bn": "ফরজ নামাজের তৃতীয় ও চতুর্থ রাকাতে শুধু সূরা ফাতিহা পড়ুন। সুন্নত, নফল ও বিতরে প্রতি রাকাতে ফাতিহার সাথে আরেকটি সূরা পড়ুন।"
+},
+{
+"en": "In the last sitting read Tashahhud, Durood and a dua, then end with the salam.",
+"bn": "শেষ বৈঠকে তাশাহহুদ, দরূদ ও দোয়া পড়ে সালাম ফিরিয়ে শেষ করুন।"
+}
+]
+},
+{
+"title": "Witr (3 rakats, Hanafi)",
+"items": [
+{
+"en": "Pray two rakats and sit for the Tashahhud, then stand for the third rakat.",
+"bn": "দুই রাকাত পড়ে তাশাহহুদের জন্য বসুন, তারপর তৃতীয় রাকাতের জন্য দাঁড়ান।"
+},
+{
+"en": "In the third rakat read al-Fatiha and a surah, then raise your hands saying Allahu Akbar, fold them again and read Dua Qunut before going to ruku.",
+"bn": "তৃতীয় রাকাতে ফাতিহা ও সূরা পড়ে আল্লাহু আকবার বলে হাত তুলুন, আবার হাত বেঁধে রুকুর আগে দোয়া কুনুত পড়ুন।",
+"ar": "اللَّهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِي عَلَيْكَ الْخَيْرَ وَنَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ، اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَى وَنَحْفِدُ وَنَرْجُو رَحْمَتَكَ وَنَخْشَى عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ"
+},
+{
+"en": "Finish with ruku, sujud, the last sitting and the salam as usual.",
+"bn": "তারপর স্বাভাবিকভাবে রুকু, সিজদা, শেষ বৈঠক ও সালাম দিয়ে শেষ করুন।"
+}
+]
+},
+{
+"title": "If you make a mistake (sajdah sahw)",
+"items": [
+{
+"en": "If you forget a wajib part, such as the first sitting, the salah is still valid but you make two extra sujud at the end.",
+"bn": "যদি কোনো ওয়াজিব ভুলে যান, যেমন প্রথম বৈঠক, তবে নামাজ সহিহ থাকবে, তবে শেষে দুটি সাহু সিজদা দিতে হবে।"
+},
+{
+"en": "In the last sitting read only the Tashahhud, give one salam to the right, make two sujud, then sit and read Tashahhud, Durood and dua and finish with the salam.",
+"bn": "শেষ বৈঠকে শুধু তাশাহহুদ পড়ে ডান দিকে এক সালাম ফেরান, দুটি সিজদা করুন, তারপর বসে তাশাহহুদ, দরূদ ও দোয়া পড়ে সালাম ফেরান।"
+},
+{
+"en": "If a fard part is missed, such as a ruku or a sujud, the salah must be prayed again.",
+"bn": "কোনো ফরজ বাদ পড়লে, যেমন রুকু বা সিজদা, নামাজ আবার পড়তে হবে।"
+}
+]
+},
+{
+"title": "Things that break salah",
+"items": [
+{
+"en": "Talking, eating or drinking, even a little.",
+"bn": "কথা বলা, অল্প হলেও খাওয়া বা পান করা।"
+},
+{
+"en": "Laughing out loud, or losing wudu.",
+"bn": "উচ্চস্বরে হাসা অথবা অজু ভেঙে যাওয়া।"
+},
+{
+"en": "Turning the chest away from the qibla, or a lot of extra movement that looks like you are not praying.",
+"bn": "বুক কিবলা থেকে ঘুরে যাওয়া, অথবা এমন বেশি নড়াচড়া যাতে মনে হয় নামাজ পড়ছেন না।"
+},
+{
+"en": "Leaving out a fard part, or reading so wrongly that the meaning changes badly.",
+"bn": "কোনো ফরজ বাদ দেওয়া, অথবা এমন ভুল পড়া যাতে অর্থ মারাত্মকভাবে বদলে যায়।"
+}
+]
+}
+]
+}
