@@ -1,0 +1,20 @@
+name: SYED Sports data probe
+on:
+  push:
+    branches: [sports-probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe.sh
+      - name: Save samples
+        run: |
+          cp -r out /tmp/out
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout --orphan sports-probe-out
+          git rm -rf . -q
+          cp -r /tmp/out .
+          git add out && git commit -q -m "probe ${{ github.run_number }}" && git push -f origin sports-probe-out
