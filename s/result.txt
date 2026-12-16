@@ -1,0 +1,21 @@
+PASS home opens
+PASS new plan dialog
+PASS editor opens
+PASS template area
+PASS properties panel
+PASS room drawn
+PASS room area shown
+PASS electric tool
+PASS fixture placed
+PASS door placed
+PASS summary
+PASS summary electric
+PASS pdf made and shared
+PASS second floor added
+PASS plan in list
+PASS plan shows floors
+PASS settings
+PASS update section
+PASS developer credit
+PASS editor dark opens
+PASS data kept after update

@@ -1,0 +1,2 @@
+--------- beginning of main
+12-16 23:54:55.507  6183  6183 I SyedFloorPlan: shared application/pdf 67695 bytes
