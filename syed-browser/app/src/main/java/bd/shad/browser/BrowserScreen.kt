@@ -74,8 +74,10 @@ fun App(a: MainActivity) {
     val dark = appDark(Browser.prefs.themeMode)
     BrowserTheme(dark) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            BrowserScreen()
             val s = Browser.screen
+            // The page is taken off screen while another screen is open, so it doesn't use the phone in the background
+            // and the screen reader doesn't read the hidden page.
+            if (s == Screen.BROWSER) BrowserScreen()
             if (s != Screen.BROWSER) {
                 Box(Modifier.fillMaxSize()) {
                     MeshBackground()

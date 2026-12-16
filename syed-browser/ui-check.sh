@@ -153,6 +153,7 @@ adb shell cmd uimode night no
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
 adb logcat -d | grep -E "SyedBrowser|chromium" | tail -300 > shots/applog.txt || true
+adb logcat -d -b all > shots/all.txt; gzip -f shots/all.txt
 adb logcat -d -b main,system,crash | grep -iE "bd\.shad\.browser|lowmemorykiller|DEBUG +:|Fatal signal" | tail -200 > shots/process.txt || true
 cat $RES
 cat shots/missing.txt 2>/dev/null
