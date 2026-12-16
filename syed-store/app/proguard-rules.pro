@@ -1,0 +1,2 @@
+-keep class bd.shad.store.CheckWorker { *; }
+-keep class bd.shad.store.InstallReceiver { *; }

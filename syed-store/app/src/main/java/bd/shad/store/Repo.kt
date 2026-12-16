@@ -1,0 +1,211 @@
+package bd.shad.store
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+const val LOG = "SyedStore"
+private const val API = "https://api.github.com/repos/SyedMDShad/2025"
+private const val CATALOG_URL = "https://raw.githubusercontent.com/SyedMDShad/2025/store/syed-store/app/src/main/assets/catalog.json"
+
+/** Settings and small saved values. Kept in the app's own storage, so they stay across updates. */
+object Prefs {
+    private lateinit var p: SharedPreferences
+    fun init(ctx: Context) { p = ctx.getSharedPreferences("store", Context.MODE_PRIVATE) }
+    var theme: Int
+        get() = p.getInt("theme", 0)
+        set(v) = p.edit().putInt("theme", v).apply()
+    var autoCheck: Boolean
+        get() = p.getBoolean("autoCheck", true)
+        set(v) = p.edit().putBoolean("autoCheck", v).apply()
+    var showOlder: Boolean
+        get() = p.getBoolean("showOlder", true)
+        set(v) = p.edit().putBoolean("showOlder", v).apply()
+    /** 0 = newest build first, 1 = A to Z */
+    var sort: Int
+        get() = p.getInt("sort", 0)
+        set(v) = p.edit().putInt("sort", v).apply()
+    var askedNotify: Boolean
+        get() = p.getBoolean("askedNotify", false)
+        set(v) = p.edit().putBoolean("askedNotify", v).apply()
+    var lastCheck: Long
+        get() = p.getLong("lastCheck", 0)
+        set(v) = p.edit().putLong("lastCheck", v).apply()
+    var lastNotified: String
+        get() = p.getString("lastNotified", "") ?: ""
+        set(v) = p.edit().putString("lastNotified", v).apply()
+    fun etag(key: String): String? = p.getString("etag_$key", null)
+    fun setEtag(key: String, v: String?) = p.edit().putString("etag_$key", v).apply()
+    fun whatsNew(tag: String): String? = p.getString("wn_$tag", null)
+    fun setWhatsNew(tag: String, v: String) = p.edit().putString("wn_$tag", v).apply()
+}
+
+data class Installed(val code: Long, val name: String)
+
+/** Every install the store did, kept forever on the phone. */
+data class HistoryItem(val at: Long, val name: String, val version: String, val ok: Boolean, val note: String)
+
+object History {
+    private fun file(ctx: Context) = File(ctx.filesDir, "history.json")
+    fun load(ctx: Context): List<HistoryItem> = runCatching {
+        val a = JSONArray(file(ctx).readText())
+        (0 until a.length()).map { val o = a.getJSONObject(it)
+            HistoryItem(o.getLong("at"), o.getString("name"), o.optString("version"), o.optBoolean("ok"), o.optString("note")) }
+    }.getOrDefault(emptyList())
+
+    @Synchronized fun add(ctx: Context, item: HistoryItem) {
+        val list = (listOf(item) + load(ctx)).take(500)
+        val a = JSONArray()
+        list.forEach { a.put(JSONObject().put("at", it.at).put("name", it.name).put("version", it.version).put("ok", it.ok).put("note", it.note)) }
+        val f = file(ctx); val tmp = File(f.path + ".tmp")
+        tmp.writeText(a.toString()); tmp.renameTo(f)
+    }
+}
+
+class NetError(msg: String) : Exception(msg)
+
+object Net {
+    class Resp(val code: Int, val body: String, val etag: String?)
+
+    fun get(url: String, etag: String? = null): Resp {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 30000
+        c.setRequestProperty("Accept", "application/vnd.github+json")
+        c.setRequestProperty("User-Agent", "SYED-Store-Android")
+        if (etag != null) c.setRequestProperty("If-None-Match", etag)
+        try {
+            val code = c.responseCode
+            if (code == 304) return Resp(304, "", etag)
+            if (code == 403 || code == 429) {
+                if (c.getHeaderField("X-RateLimit-Remaining") == "0" || code == 429)
+                    throw NetError("GitHub has had too many checks from this network for now. Showing the saved list. Try again in a while.")
+            }
+            if (code != 200) throw NetError("The server answered $code. Try again later.")
+            return Resp(code, c.inputStream.bufferedReader().use { it.readText() }, c.getHeaderField("ETag"))
+        } finally { c.disconnect() }
+    }
+}
+
+/** The app list, what is installed, and loading it all from GitHub. */
+object Repo {
+    var apps by mutableStateOf<List<StoreApp>>(emptyList())
+    val installed = mutableStateMapOf<String, Installed?>()
+    var refreshing by mutableStateOf(false)
+    var error by mutableStateOf("")
+    var checkedAt by mutableLongStateOf(0L)
+
+    private lateinit var app: Context
+    private var catalog: Catalog? = null
+
+    fun init(ctx: Context) {
+        app = ctx.applicationContext
+        Prefs.init(app)
+        checkedAt = Prefs.lastCheck
+        catalog = loadCatalog(app)
+        apps = CatalogParser.group(catalog!!, cachedPages(app))
+        scanInstalled()
+    }
+
+    private fun cacheFile(ctx: Context, name: String) = File(ctx.filesDir, name)
+
+    private fun loadCatalog(ctx: Context): Catalog {
+        val saved = cacheFile(ctx, "catalog.json")
+        val builtIn = ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }
+        val base = CatalogParser.parseCatalog(builtIn)
+        val remote = runCatching { CatalogParser.parseCatalog(saved.readText()) }.getOrNull() ?: return base
+        // The online list wins for apps it knows; apps only in the built-in list are kept too.
+        val ids = remote.apps.map { it.id }.toSet()
+        return Catalog(remote.apps + base.apps.filter { it.id !in ids }, (remote.ignore + base.ignore).distinct())
+    }
+
+    private fun cachedPages(ctx: Context): List<String> = runCatching {
+        val a = JSONArray(cacheFile(ctx, "releases.json").readText())
+        (0 until a.length()).map { a.getString(it) }
+    }.getOrDefault(emptyList())
+
+    private fun savePages(ctx: Context, pages: List<String>) {
+        val a = JSONArray(); pages.forEach { a.put(it) }
+        val f = cacheFile(ctx, "releases.json"); val tmp = File(f.path + ".tmp")
+        tmp.writeText(a.toString()); tmp.renameTo(f)
+    }
+
+    fun scanInstalled() {
+        val pm = app.packageManager
+        val all = apps.map { it.app.pkg }.toSet()
+        all.forEach { pkg -> installed[pkg] = installedInfo(pm, pkg) }
+        installed.keys.filter { it !in all }.forEach { installed.remove(it) }
+    }
+
+    @Suppress("DEPRECATION")
+    fun installedInfo(pm: PackageManager, pkg: String): Installed? = try {
+        val info = if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0)) else pm.getPackageInfo(pkg, 0)
+        Installed(info.longVersionCode, info.versionName ?: "")
+    } catch (e: PackageManager.NameNotFoundException) { null }
+
+    /** Fetches the online app list and the releases. Blocking; call off the main thread. */
+    fun fetch(ctx: Context): List<StoreApp> {
+        runCatching {
+            val r = Net.get(CATALOG_URL)
+            CatalogParser.parseCatalog(r.body) // check it reads before saving
+            cacheFile(ctx, "catalog.json").writeText(r.body)
+        }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
+        val cat = loadCatalog(ctx)
+        val old = cachedPages(ctx)
+        val pages = ArrayList<String>()
+        for (page in 1..5) {
+            val key = "p$page"
+            val r = Net.get("$API/releases?per_page=100&page=$page", Prefs.etag(key).takeIf { old.size >= page })
+            val body = if (r.code == 304) old[page - 1] else r.body.also { Prefs.setEtag(key, r.etag) }
+            pages += body
+            if (JSONArray(body).length() < 100) break
+        }
+        savePages(ctx, pages)
+        catalog = cat
+        Log.i(LOG, "releases ok: ${pages.size} page(s)")
+        return CatalogParser.group(cat, pages)
+    }
+
+    suspend fun refresh() {
+        if (refreshing) return
+        refreshing = true; error = ""
+        val r = withContext(Dispatchers.IO) { runCatching { fetch(app) } }
+        r.onSuccess { apps = it; checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt }
+            .onFailure { error = if (it is NetError) it.message ?: "" else "Could not reach GitHub. Check the internet and try again."; Log.w(LOG, "refresh failed", it) }
+        scanInstalled()
+        refreshing = false
+    }
+
+    /** The text of the commit a build was made from, used as "What's new" when the release has no notes. */
+    suspend fun whatsNew(rel: Release): String {
+        if (rel.notes.isNotBlank()) return rel.notes
+        Prefs.whatsNew(rel.tag)?.let { return it }
+        if (rel.commit.isBlank()) return ""
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val msg = JSONObject(Net.get("$API/commits/${rel.commit}").body).getJSONObject("commit").optString("message").trim()
+                val clean = msg.lines().filterNot { it.startsWith("Co-Authored-By", true) || it.startsWith("Signed-off-by", true) }
+                    .joinToString("\n").trim()
+                if (clean.isNotEmpty()) Prefs.setWhatsNew(rel.tag, clean)
+                clean
+            }.getOrDefault("")
+        }
+    }
+
+    fun visible(): List<StoreApp> = apps.filter { it.latest != null || installed[it.app.pkg] != null }
+    fun action(a: StoreApp): Action = actionFor(a.latest, installed[a.app.pkg]?.code)
+    fun updates(): List<StoreApp> = visible().filter { action(it) == Action.UPDATE }
+}

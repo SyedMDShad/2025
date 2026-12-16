@@ -1,0 +1,216 @@
+package bd.shad.store
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+sealed class JobState {
+    data object Queued : JobState()
+    data class Downloading(val progress: Float) : JobState()
+    data object Installing : JobState()
+    data object WaitingYou : JobState()
+    data class Failed(val msg: String, val conflict: Boolean = false) : JobState()
+}
+
+/** Downloads builds and hands them to Android's installer one by one. You confirm each install on the phone's own box. */
+object Installer {
+    val jobs = mutableStateMapOf<String, JobState>()
+    private val queue = mutableStateListOf<StoreApp>()
+    var message by mutableStateOf("")
+    /** The phone's confirm box, kept in case it could not be shown while the store was in the background. */
+    var pendingConfirm by mutableStateOf<Intent?>(null)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var worker: Job? = null
+    private val waits = HashMap<Int, CompletableDeferred<Pair<Int, String>>>()
+    private lateinit var app: Context
+
+    fun init(ctx: Context) { app = ctx.applicationContext }
+
+    fun canInstall(ctx: Context) = ctx.packageManager.canRequestPackageInstalls()
+
+    fun askPermission(ctx: Context) {
+        ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    val busy: Boolean get() = worker?.isActive == true
+
+    /** Adds apps to the line. SYED Store itself always goes last, because Android closes it while it updates itself. */
+    fun enqueue(ctx: Context, items: List<StoreApp>) {
+        if (!canInstall(ctx)) {
+            message = "Allow SYED Store to install apps, then come back and press the button again."
+            askPermission(ctx); return
+        }
+        message = ""
+        items.filter { it.latest != null && jobs[it.app.id].let { j -> j == null || j is JobState.Failed } }.forEach {
+            jobs[it.app.id] = JobState.Queued; queue += it
+        }
+        val ordered = queue.sortedBy { if (it.app.id == SELF_ID) 1 else 0 }
+        queue.clear(); queue.addAll(ordered)
+        if (worker?.isActive != true) worker = scope.launch { runQueue() }
+    }
+
+    fun cancelAll() {
+        queue.forEach { jobs.remove(it.app.id) }
+        queue.clear()
+    }
+
+    private suspend fun runQueue() {
+        while (queue.isNotEmpty()) {
+            val item = queue.removeAt(0)
+            val rel = item.latest ?: continue
+            val id = item.app.id
+            val r = runCatching {
+                jobs[id] = JobState.Downloading(0f)
+                val file = withContext(Dispatchers.IO) { download(rel, id) { p -> scope.launch { if (jobs[id] is JobState.Downloading) jobs[id] = JobState.Downloading(p) } } }
+                jobs[id] = JobState.Installing
+                val (status, msg) = install(file, item.app)
+                file.delete()
+                status to msg
+            }
+            val (status, msg) = r.getOrElse { -100 to (it.message ?: "Download failed") }
+            Repo.scanInstalled()
+            val ver = "1.0.${rel.build}"
+            when (status) {
+                PackageInstaller.STATUS_SUCCESS -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, true, "Installed")) }
+                PackageInstaller.STATUS_FAILURE_ABORTED -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, "You cancelled it")) }
+                else -> {
+                    val conflict = status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ||
+                        msg.contains("signatures", true) || msg.contains("UPDATE_INCOMPATIBLE", true)
+                    val text = when {
+                        conflict -> "The copy on this phone was made with a different key, so it can't be updated over. Uninstall the old copy first, then install. Its saved data will be lost."
+                        status == PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough free space on the phone."
+                        status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "The phone blocked this install."
+                        status == -100 -> "Download failed. Check the internet and try again."
+                        else -> "Install did not finish. Try again."
+                    }
+                    jobs[id] = JobState.Failed(text, conflict)
+                    History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, text))
+                    Log.w(LOG, "install ${item.app.id} failed: $status $msg")
+                }
+            }
+        }
+        pendingConfirm = null
+    }
+
+    private fun download(rel: Release, id: String, progress: (Float) -> Unit): File {
+        val dir = File(app.cacheDir, "apk").apply { mkdirs() }
+        val out = File(dir, "$id-${rel.build}.apk")
+        var url = rel.apkUrl
+        var c: HttpURLConnection
+        var hops = 0
+        while (true) {
+            c = URL(url).openConnection() as HttpURLConnection
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 15000; c.readTimeout = 60000
+            c.setRequestProperty("User-Agent", "SYED-Store-Android")
+            val code = c.responseCode
+            if (code in 300..399 && hops < 6) { url = URL(URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); hops++; continue }
+            if (code != 200) { c.disconnect(); error("Download failed ($code)") }
+            break
+        }
+        val total = c.contentLengthLong.takeIf { it > 0 } ?: rel.size
+        var done = 0L
+        try {
+            c.inputStream.use { input ->
+                out.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024); var last = 0L
+                    while (true) {
+                        val n = input.read(buf); if (n < 0) break
+                        o.write(buf, 0, n); done += n
+                        if (total > 0 && done - last > 128 * 1024) { last = done; progress(done.toFloat() / total) }
+                    }
+                }
+            }
+        } finally { c.disconnect() }
+        if (rel.size > 0 && done != rel.size) { out.delete(); error("Download was cut short") }
+        return out
+    }
+
+    private suspend fun install(file: File, a: CatalogApp): Pair<Int, String> {
+        val pi = app.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(a.pkg)
+        params.setSize(file.length())
+        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        if (Build.VERSION.SDK_INT >= 34) params.setPackageSource(PackageInstaller.PACKAGE_SOURCE_STORE)
+        val sid = withContext(Dispatchers.IO) {
+            val sid = pi.createSession(params)
+            pi.openSession(sid).use { s ->
+                s.openWrite("app.apk", 0, file.length()).use { o -> file.inputStream().use { it.copyTo(o) }; s.fsync(o) }
+            }
+            sid
+        }
+        val wait = CompletableDeferred<Pair<Int, String>>()
+        waits[sid] = wait
+        val intent = Intent(app, InstallReceiver::class.java).setAction("bd.shad.store.INSTALL").putExtra("sid", sid)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        val sender = PendingIntent.getBroadcast(app, sid, intent, flags).intentSender
+        withContext(Dispatchers.IO) { pi.openSession(sid).use { it.commit(sender) } }
+        return wait.await()
+    }
+
+    fun onResult(ctx: Context, intent: Intent) {
+        val sid = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, intent.getIntExtra("sid", -1))
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
+            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            pendingConfirm = confirm
+            jobs.entries.firstOrNull { it.value is JobState.Installing }?.let { jobs[it.key] = JobState.WaitingYou }
+            runCatching { ctx.startActivity(confirm) }.onFailure { Log.w(LOG, "confirm box not shown now", it) }
+            return
+        }
+        waits.remove(sid)?.complete(status to msg) ?: Log.i(LOG, "late result for session $sid: $status")
+    }
+
+    /** Shows the phone's confirm box again, for when it was closed or never came up. */
+    fun showConfirm(ctx: Context) { pendingConfirm?.let { runCatching { ctx.startActivity(it) } } }
+
+    fun open(ctx: Context, pkg: String) {
+        val i = ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (i != null) ctx.startActivity(i) else message = "This app has no screen to open."
+    }
+
+    fun uninstall(ctx: Context, pkg: String) {
+        Repo.apps.filter { it.app.pkg == pkg }.forEach { a -> if (jobs[a.app.id] is JobState.Failed) jobs.remove(a.app.id) }
+        @Suppress("DEPRECATION")
+        ctx.startActivity(Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun clearDownloads(ctx: Context): Long {
+        val dir = File(ctx.cacheDir, "apk")
+        val size = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+        if (!busy) dir.listFiles()?.forEach { it.delete() }
+        return size
+    }
+}
+
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Installer.onResult(context, intent)
+}
