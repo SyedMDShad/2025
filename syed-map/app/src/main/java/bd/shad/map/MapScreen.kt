@@ -27,8 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material.icons.automirrored.rounded.TurnLeft
-import androidx.compose.material.icons.automirrored.rounded.TurnRight
+import androidx.compose.material.icons.rounded.TurnLeft
+import androidx.compose.material.icons.rounded.TurnRight
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
@@ -380,8 +380,8 @@ private fun RoutePanel(needLocation: () -> Unit) {
 @Composable
 private fun StepRow(s: Step) {
     val icon = when (s.turn) {
-        2, 1 -> Icons.AutoMirrored.Rounded.TurnRight
-        -2, -1 -> Icons.AutoMirrored.Rounded.TurnLeft
+        2, 1 -> Icons.Rounded.TurnRight
+        -2, -1 -> Icons.Rounded.TurnLeft
         5 -> Icons.Rounded.UTurnLeft
         9 -> Icons.Rounded.Flag
         else -> Icons.Rounded.Straight
