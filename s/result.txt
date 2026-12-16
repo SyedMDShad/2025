@@ -1,0 +1,32 @@
+PASS camera tab opens
+PASS baby mode can be picked
+PASS dashcam mode can be picked
+PASS camera opened
+PASS live picture shown
+PASS camera running screen
+PASS camera server open on 8765
+PASS Wi-Fi address shown (10.0.2.16:8765)
+PASS camera answers /hello
+PASS PIN is needed
+PASS status with PIN
+PASS picture over the network (21255 bytes)
+PASS live video stream (229310 bytes in 4 s)
+PASS live sound stream (172844 bytes in 3 s)
+PASS recording started by itself on motion
+PASS motion clip saved
+PASS recording shows
+PASS clip saved (735482 bytes)
+PASS clip listed over the network
+PASS watch tab
+PASS camera found on the Wi-Fi by itself
+PASS live view from the camera
+PASS live view controls
+PASS camera saved in Watch
+PASS recording in list
+PASS update section
+PASS developer credit
+PASS developer email
+PASS dashcam settings
+PASS camera stops
+PASS recording kept after update
+PASS saved camera kept after update

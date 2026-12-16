@@ -1,0 +1,8 @@
+--------- beginning of main
+12-16 23:45:17.852  5972  5972 I SyedCam : mic on at 32000 Hz
+12-16 23:45:17.853  5972  5972 I SyedCam : server on port 8765
+12-16 23:45:17.853  5972  5972 I SyedCam : server port 8765
+12-16 23:45:18.917  5972  5972 I SyedCam : camera bound, front=false
+12-16 23:45:18.950  5972  6748 I SyedCam : nsd registered SYED Cam sdk_gphone64_x86_64
+12-16 23:45:21.991  5972  6768 I SyedCam : recording CCTV_20261216_234521.mp4 720x1280 surface=true audio=true
+12-16 23:45:22.491  5972  6768 I SyedCam : alert motion: Motion seen

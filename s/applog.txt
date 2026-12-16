@@ -1,0 +1,24 @@
+--------- beginning of main
+12-16 23:45:17.852  5972  5972 I SyedCam : mic on at 32000 Hz
+12-16 23:45:17.853  5972  5972 I SyedCam : server on port 8765
+12-16 23:45:17.853  5972  5972 I SyedCam : server port 8765
+12-16 23:45:18.917  5972  5972 I SyedCam : camera bound, front=false
+12-16 23:45:18.950  5972  6748 I SyedCam : nsd registered SYED Cam sdk_gphone64_x86_64
+12-16 23:45:21.991  5972  6768 I SyedCam : recording CCTV_20261216_234521.mp4 720x1280 surface=true audio=true
+12-16 23:45:22.491  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:45:51.965  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:46:22.963  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:46:30.094  5972  6787 I SyedCam : clip CCTV_20261216_234521.mp4 done ok=true frames=347
+12-16 23:46:30.095  5972  6787 I SyedCam : clip saved CCTV_20261216_234521.mp4 1824011
+12-16 23:46:36.059  5972  6768 I SyedCam : recording CCTV_20261216_234635.mp4 720x1280 surface=true audio=true
+12-16 23:46:52.981  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:47:02.684  5972  7604 I SyedCam : clip CCTV_20261216_234635.mp4 done ok=true frames=150
+12-16 23:47:02.688  5972  7604 I SyedCam : clip saved CCTV_20261216_234635.mp4 735482
+12-16 23:47:22.888  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:47:52.993  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:48:23.008  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:48:53.020  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:49:23.012  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:49:53.018  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:50:23.050  5972  6768 I SyedCam : alert motion: Motion seen
+12-16 23:50:35.027  5972  5972 I SyedCam : camera stopped
