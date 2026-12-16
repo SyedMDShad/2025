@@ -93,7 +93,7 @@ fun AppsScreen(onOpen: (String) -> Unit, onRefresh: () -> Unit, onUpdates: () ->
                             Text("Update all (${ups.size})", color = Color.White, style = MaterialTheme.typography.labelLarge)
                         }
                     } else {
-                        Text(if (Repo.refreshing) "Checking GitHub for new builds…" else Fmt.ago(Repo.checkedAt) + " · everything is up to date",
+                        Text(if (Repo.refreshing) "Checking GitHub for new builds…" else Fmt.ago(Repo.checkedAt) + " · nothing to update",
                             color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall)
                     }
                 }

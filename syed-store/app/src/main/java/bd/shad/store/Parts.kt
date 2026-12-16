@@ -51,6 +51,14 @@ object Fmt {
     /** Built in the last two days. */
     fun isRecent(iso: String): Boolean = System.currentTimeMillis() - millis(iso) < 48 * 3600_000L
 
+    /** Short date and time for a list row, e.g. "17 Dec, 4:21 AM". The year is added only when it is not this year. */
+    fun short(iso: String): String {
+        val ms = millis(iso); if (ms <= 0) return ""
+        val y = SimpleDateFormat("yyyy", Locale.US)
+        val pat = if (y.format(Date(ms)) == y.format(Date())) "d MMM, h:mm a" else "d MMM yyyy, h:mm a"
+        return SimpleDateFormat(pat, Locale.US).format(Date(ms))
+    }
+
     fun day(ms: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.US).format(Date(ms))
 
     fun ago(ms: Long): String {
@@ -164,7 +172,7 @@ fun AppRow(s: StoreApp, onOpen: (String) -> Unit) {
             val rel = s.latest
             if (rel != null && rel.publishedAt.isNotBlank()) {
                 val fresh = Fmt.isRecent(rel.publishedAt)
-                Text("Updated " + Fmt.date(rel.publishedAt), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                Text("Updated " + Fmt.short(rel.publishedAt), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                     color = if (fresh) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1)
             }
         }
