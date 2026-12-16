@@ -1,0 +1,10 @@
+--------- beginning of main
+12-16 21:04:26.719  7262  7262 I SYEDLIVE: play radio 79faaa2b-9edb-44c6-a265-09cd7758306f Radio Foorti
+12-16 21:04:26.737  7262  7262 I SYEDLIVE: state=BUFFERING playing=false
+12-16 21:04:28.428  7262  7262 I SYEDLIVE: state=READY playing=true
+12-16 21:04:28.429  7262  7262 I SYEDLIVE: isPlaying=true kind=radio
+12-16 21:05:05.372  7262  7262 I SYEDLIVE: state=IDLE playing=false
+12-16 21:05:05.377  7262  7262 I SYEDLIVE: isPlaying=false kind=radio
+12-16 21:05:09.789  7699  7722 I SYEDLIVE: catalog loaded channels=10471 countries=182
+12-16 21:06:03.496  8073  8104 I SYEDLIVE: catalog loaded channels=10471 countries=182
+12-16 21:06:22.503  8260  8281 I SYEDLIVE: catalog loaded channels=10471 countries=182

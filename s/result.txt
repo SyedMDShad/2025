@@ -1,0 +1,22 @@
+PASS TV tab opens
+PASS channel list: catalog loaded channels=10471 countries=182
+PASS Bangladesh channels listed
+PASS TV plays (Bloomberg TV)
+PASS app still running (after playing TV)
+PASS small window (picture-in-picture)
+PASS app still running (after small window)
+PASS Radio tab opens
+PASS radio plays (Radio Foorti)
+PASS sleep timer shows
+PASS sleep timer set
+PASS media notification shows
+PASS radio keeps playing in background
+PASS app still running (after radio)
+PASS Favourites tab opens
+PASS TV favourite saved
+PASS radio favourite saved
+PASS settings opens
+PASS update card
+PASS developer credit
+PASS developer email
+PASS favourite kept after update
