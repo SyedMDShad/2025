@@ -104,7 +104,7 @@ wait_gone "Searching all leagues" 60
 shot 13_search
 tap "Follow Barcelona"
 check "team followed" "Following Barcelona"
-back; has "Add football team" || back
+back; has "Add football team" && back
 tab "Home"; wait_gone "Loading scores" 40
 sleep 3; shot 14_home_with_team
 check "followed team on home" "Barcelona"

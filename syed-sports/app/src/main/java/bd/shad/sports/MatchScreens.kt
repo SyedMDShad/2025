@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /* ============================== Match page ============================== */
 
@@ -39,11 +40,11 @@ private fun ScoreHeader(m: Match) {
         }
         Spacer(Modifier.height(14.dp))
         if (m.sport == Sport.FOOTBALL) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 TeamColumn(m.first, Modifier.weight(1f))
                 Text(if (m.upcoming) "vs" else "${m.first.score.ifBlank { "0" }} - ${m.second.score.ifBlank { "0" }}",
                     style = if (m.upcoming) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 8.dp))
+                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                 TeamColumn(m.second, Modifier.weight(1f))
             }
         } else {
@@ -67,8 +68,8 @@ private fun ScoreHeader(m: Match) {
         SoftDivider()
         Spacer(Modifier.height(8.dp))
         if (m.start > 0) KeyValue("Start", whenText(m.start))
-        KeyValue("Venue", m.venue)
-        KeyValue("Match", m.title)
+        if (m.venue.isNotBlank()) KeyValue("Venue", m.venue)
+        if (m.title.isNotBlank() && m.title != m.venue) KeyValue("Match", m.title)
     }
 }
 
@@ -350,25 +351,28 @@ fun TableScreen(s: AppState, sport: Sport, league: String, name: String) {
 private fun TableCard(g: TableGroup) {
     if (g.name.isNotBlank()) SectionLabel(g.name, Modifier.padding(top = 0.dp))
     GlassCard(Modifier.padding(bottom = 14.dp), padding = 12.dp) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Column {
-                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cell("#", 26.dp, true, MaterialTheme.colorScheme.onSurfaceVariant, start = true)
-                    Cell("Team", 150.dp, true, MaterialTheme.colorScheme.onSurfaceVariant, start = true)
-                    g.header.forEach { Cell(it, if (it.length > 3) 50.dp else 36.dp, true, MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-                SoftDivider(Modifier.width(176.dp + 48.dp * g.header.size))
-                g.rows.forEach { r ->
-                    Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(r.noteColor?.let { Color(it) } ?: Color.Transparent))
-                        Cell(r.rank.toString(), 22.dp, start = false)
-                        Spacer(Modifier.width(8.dp))
-                        TeamLogo(r.logo, r.team, 20.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(r.team, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(114.dp))
-                        g.header.forEachIndexed { i, h -> Cell(r.cols.getOrElse(i) { "-" }, if (h.length > 3) 50.dp else 36.dp, bold = i == g.header.lastIndex) }
-                    }
+        // Fits the screen width (no sideways scroll), so the points column is always in view.
+        fun colW(h: String) = when { h.length >= 3 -> 36.dp; h.length == 2 -> 30.dp; else -> 26.dp }
+        val head = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cell("#", 26.dp, true, head, start = true)
+                Spacer(Modifier.width(8.dp))
+                Text("Team", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                    color = head, maxLines = 1, modifier = Modifier.weight(1f))
+                g.header.forEach { Cell(it, colW(it), true, head) }
+            }
+            SoftDivider()
+            g.rows.forEach { r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(r.noteColor?.let { Color(it) } ?: Color.Transparent))
+                    Cell(r.rank.toString(), 22.dp, start = false)
+                    Spacer(Modifier.width(8.dp))
+                    TeamLogo(r.logo, r.team, 20.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(r.team, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    g.header.forEachIndexed { i, h -> Cell(r.cols.getOrElse(i) { "-" }, colW(h), bold = i == g.header.lastIndex) }
                 }
             }
         }
