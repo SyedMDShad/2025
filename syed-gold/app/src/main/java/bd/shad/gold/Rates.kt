@@ -13,14 +13,18 @@ const val TAG = "SyedGold"
 object Net {
     const val UA = "Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
-    fun get(url: String, accept: String = "*/*", timeout: Int = 15000): String {
+    /** The phone's own browser name; set at start. Used with the browser's cookies so a page that the hidden browser opened also opens here. */
+    @Volatile var webUa: String? = null
+
+    fun get(url: String, accept: String = "*/*", timeout: Int = 15000, cookie: String? = null): String {
         var u = url
         var hops = 0
         while (true) {
             val c = URL(u).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = timeout; c.readTimeout = timeout + 5000
-            c.setRequestProperty("User-Agent", UA)
+            c.setRequestProperty("User-Agent", if (cookie != null) webUa ?: UA else UA)
+            if (cookie != null) c.setRequestProperty("Cookie", cookie)
             c.setRequestProperty("Accept", accept)
             c.setRequestProperty("Accept-Language", "en-US,en;q=0.9,bn;q=0.8")
             try {
@@ -125,7 +129,7 @@ object BajusParser {
         if (!ordered(gold)) return null
         // A local price far away from the world price (more than 45%) is read wrong.
         if (hint != null && hint.xauBdt > 0) {
-            val est = hint.perVori(Metal.GOLD, Grade.K22)
+            val est = hint.localVori(Metal.GOLD, Grade.K22)
             if (abs(g22 / est - 1) > 0.45) return null
         }
         val s22 = silver[Grade.K22]
@@ -142,7 +146,7 @@ object BajusParser {
     private fun toVori(e: Entry, metal: Metal, hint: Spot?): Double {
         when (e.unit) { 1 -> return e.value * Units.GRAM_PER_VORI; 2 -> return e.value }
         if (metal == Metal.GOLD && hint != null && hint.xauBdt > 0) {
-            val est = hint.perVori(metal, e.grade)
+            val est = hint.localVori(metal, e.grade)
             val asVori = abs(e.value / est - 1)
             val asGram = abs(e.value * Units.GRAM_PER_VORI / est - 1)
             return if (asGram < asVori) e.value * Units.GRAM_PER_VORI else e.value
@@ -192,7 +196,8 @@ object Bajus {
     /** Plain download (also used in the background). Returns null when the page could not be read. */
     fun fetch(hint: Spot?): RateSet? {
         for (u in PAGES) {
-            val html = runCatching { Net.get(u, "text/html,application/xhtml+xml") }
+            val cookie = runCatching { android.webkit.CookieManager.getInstance().getCookie(u) }.getOrNull()?.takeIf { it.isNotBlank() }
+            val html = runCatching { Net.get(u, "text/html,application/xhtml+xml", cookie = cookie) }
                 .onFailure { Log.i(TAG, "BAJUS $u failed: ${it.message}") }.getOrNull() ?: continue
             val r = BajusParser.parse(html, hint)
             if (r != null) { Log.i(TAG, "BAJUS ok from $u: ${r.toJson()}"); return r }

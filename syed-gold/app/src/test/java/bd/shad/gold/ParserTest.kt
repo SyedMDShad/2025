@@ -95,4 +95,17 @@ class ParserTest {
         val est = spot.perVori(Metal.GOLD, Grade.K22)
         assertEquals(4300.0 * 122 / 31.1034768 * 11.664 * 0.916, est, 0.5)
     }
+
+    @Test fun estimateUsesBangladeshDifferenceAndLearns() {
+        Premium.restore(null)
+        val raw = spot.perVori(Metal.GOLD, Grade.K22)
+        assertEquals(raw * 1.3188, spot.localVori(Metal.GOLD, Grade.K22), 1.0)
+        val bajus = RateSet(RateSet.SOURCE_BAJUS, "2026-12-16", 0, mapOf(Grade.K22 to raw * 1.25), mapOf(Grade.K22 to spot.perVori(Metal.SILVER, Grade.K22) * 1.6))
+        Premium.learn(bajus, spot)
+        assertEquals(raw * 1.25, spot.localVori(Metal.GOLD, Grade.K22), 1.0)
+        assertEquals(1.6, Premium.of(Metal.SILVER, Grade.K22), 1e-6)
+        val back = Premium.toJson(); Premium.restore(null); Premium.restore(back)
+        assertEquals(1.25, Premium.of(Metal.GOLD, Grade.K22), 1e-6)
+        Premium.restore(null)
+    }
 }

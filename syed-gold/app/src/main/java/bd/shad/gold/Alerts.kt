@@ -101,6 +101,7 @@ object Alerts {
 class RateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Repo.init(applicationContext)
+        if (Net.webUa == null) Net.webUa = runCatching { android.webkit.WebSettings.getDefaultUserAgent(applicationContext) }.getOrNull()
         val out = runCatching { Repo.refresh(null) }.getOrElse { Log.w(TAG, "worker: ${it.message}"); return Result.retry() }
         Log.i(TAG, "worker check done, local=${out.local != null} changed=${out.changed}")
         Alerts.afterRefresh(applicationContext, out)

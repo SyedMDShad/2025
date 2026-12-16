@@ -92,6 +92,43 @@ data class RateSet(
     }
 }
 
+/**
+ * How much higher BAJUS prices are than the plain world price, per metal and grade. Bangladesh prices carry
+ * a local premium (about 32% for gold and 78% for silver in December 2026). Starts from those figures and
+ * is updated every time the app reads BAJUS, so the estimate follows the real gap.
+ */
+object Premium {
+    private val DEFAULT_GOLD = mapOf(Grade.K22 to 1.3188, Grade.K21 to 1.3183, Grade.K18 to 1.3214, Grade.TRAD to 1.315)
+    private val DEFAULT_SILVER = mapOf(Grade.K22 to 1.7785, Grade.K21 to 1.794, Grade.K18 to 1.7767, Grade.TRAD to 1.6401)
+    private val gold = HashMap(DEFAULT_GOLD)
+    private val silver = HashMap(DEFAULT_SILVER)
+    var learnedDay = ""; private set
+
+    fun of(metal: Metal, grade: Grade): Double = (if (metal == Metal.GOLD) gold else silver)[grade] ?: 1.0
+
+    /** Takes the gap from a BAJUS price set read today and the world price of today. */
+    fun learn(r: RateSet, s: Spot) {
+        var any = false
+        r.gold.forEach { (g, p) -> val w = s.perVori(Metal.GOLD, g); if (w > 0) { val k = p / w; if (k in 0.9..2.0) { gold[g] = k; any = true } } }
+        r.silver.forEach { (g, p) -> val w = s.perVori(Metal.SILVER, g); if (w > 0) { val k = p / w; if (k in 0.9..4.0) { silver[g] = k; any = true } } }
+        if (any) learnedDay = s.day
+    }
+
+    fun toJson(): JSONObject = JSONObject().put("day", learnedDay)
+        .put("gold", JSONObject().apply { gold.forEach { (g, v) -> put(g.key, v) } })
+        .put("silver", JSONObject().apply { silver.forEach { (g, v) -> put(g.key, v) } })
+
+    fun restore(o: JSONObject?) {
+        gold.clear(); gold.putAll(DEFAULT_GOLD); silver.clear(); silver.putAll(DEFAULT_SILVER); learnedDay = ""
+        if (o == null) return
+        learnedDay = o.optString("day")
+        fun read(src: JSONObject?, into: HashMap<Grade, Double>, max: Double) = src?.let { m ->
+            Grade.entries.forEach { g -> val v = m.optDouble(g.key, 0.0); if (v in 0.9..max) into[g] = v }
+        }
+        read(o.optJSONObject("gold"), gold, 2.0); read(o.optJSONObject("silver"), silver, 4.0)
+    }
+}
+
 /** World market: Taka per troy ounce of pure gold and pure silver, plus dollars per ounce and the dollar rate. */
 data class Spot(val day: String, val xauBdt: Double, val xagBdt: Double, val xauUsd: Double = 0.0, val xagUsd: Double = 0.0, val usdBdt: Double = 0.0, val fetchedAt: Long = 0) {
     /** Estimated price in Taka per vori for a grade, without local premium, making charge or VAT. */
@@ -100,8 +137,12 @@ data class Spot(val day: String, val xauBdt: Double, val xagBdt: Double, val xau
         return oz / Units.GRAM_PER_TROY_OZ * Units.GRAM_PER_VORI * grade.purity
     }
 
+    /** Estimated Bangladesh price per vori: world price times the usual BAJUS difference (see [Premium]). */
+    fun localVori(metal: Metal, grade: Grade): Double = perVori(metal, grade) * Premium.of(metal, grade)
+
+    /** Estimated Bangladesh prices, used only when BAJUS could not be read yet. */
     fun toRateSet(): RateSet = RateSet(RateSet.SOURCE_INTL, day, fetchedAt,
-        Grade.entries.associateWith { perVori(Metal.GOLD, it) }, Grade.entries.associateWith { perVori(Metal.SILVER, it) })
+        Grade.entries.associateWith { localVori(Metal.GOLD, it) }, Grade.entries.associateWith { localVori(Metal.SILVER, it) })
 
     fun toJson(): JSONObject = JSONObject().put("day", day).put("xauBdt", xauBdt).put("xagBdt", xagBdt).put("xauUsd", xauUsd)
         .put("xagUsd", xagUsd).put("usdBdt", usdBdt).put("fetchedAt", fetchedAt)

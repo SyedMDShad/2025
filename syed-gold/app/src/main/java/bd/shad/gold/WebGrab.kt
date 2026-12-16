@@ -19,7 +19,7 @@ import kotlin.coroutines.resume
  */
 object WebGrab {
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun bajusText(ctx: Context, timeoutMs: Long = 25_000): String? = withContext(Dispatchers.Main) {
+    suspend fun bajusText(ctx: Context, timeoutMs: Long = 50_000): String? = withContext(Dispatchers.Main) {
         withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 val wv = WebView(ctx.applicationContext)
@@ -28,6 +28,7 @@ object WebGrab {
                 fun finish(t: String?) {
                     if (done) return; done = true
                     h.removeCallbacksAndMessages(null)
+                    runCatching { android.webkit.CookieManager.getInstance().flush() }
                     runCatching { wv.stopLoading(); wv.destroy() }
                     if (cont.isActive) cont.resume(t)
                 }
@@ -35,6 +36,7 @@ object WebGrab {
                 wv.settings.javaScriptEnabled = true
                 wv.settings.domStorageEnabled = true
                 wv.settings.blockNetworkImage = true
+                runCatching { android.webkit.CookieManager.getInstance().setAcceptCookie(true) }
                 var tries = 0
                 val poll = object : Runnable {
                     override fun run() {
@@ -43,7 +45,11 @@ object WebGrab {
                             val txt = runCatching { JSONArray("[$raw]").getString(0) }.getOrDefault("")
                             val low = txt.lowercase()
                             if (low.contains("karat") || low.contains("ক্যারেট") || low.contains("traditional")) finish(txt)
-                            else if (++tries > 12) finish(txt.ifBlank { null }) else h.postDelayed(this, 1500)
+                            else {
+                                // The site may first check that this is a real browser; that takes a few seconds.
+                                val checking = low.contains("verif") || low.contains("just a moment") || low.contains("checking your browser") || txt.isBlank()
+                                if (++tries > (if (checking) 30 else 12)) finish(txt.ifBlank { null }) else h.postDelayed(this, 1500)
+                            }
                         }
                     }
                 }

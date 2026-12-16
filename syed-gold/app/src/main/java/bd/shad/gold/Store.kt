@@ -65,6 +65,7 @@ object Repo {
         bajus = RateSet.fromJson(o.optJSONObject("bajus"))
         bajusPrev = RateSet.fromJson(o.optJSONObject("bajusPrev"))
         spot = Spot.fromJson(o.optJSONObject("spot"))
+        Premium.restore(o.optJSONObject("premium"))
         lastCheck = o.optLong("lastCheck"); lastBajusOk = o.optLong("lastBajusOk")
         history.clear(); o.optJSONArray("history")?.objects()?.mapNotNull { HistPoint.fromJson(it) }?.let { history.addAll(it) }
         jewels.clear(); o.optJSONArray("jewels")?.objects()?.map { Jewel.fromJson(it) }?.let { jewels.addAll(it) }
@@ -74,7 +75,7 @@ object Repo {
     }
 
     fun toJson(): JSONObject = JSONObject().put("version", 1)
-        .put("bajus", bajus?.toJson()).put("bajusPrev", bajusPrev?.toJson()).put("spot", spot?.toJson())
+        .put("bajus", bajus?.toJson()).put("bajusPrev", bajusPrev?.toJson()).put("spot", spot?.toJson()).put("premium", Premium.toJson())
         .put("lastCheck", lastCheck).put("lastBajusOk", lastBajusOk)
         .put("history", JSONArray().apply { history.forEach { put(it.toJson()) } })
         .put("jewels", JSONArray().apply { jewels.forEach { put(it.toJson()) } })
@@ -98,7 +99,7 @@ object Repo {
         save(); return true
     }
 
-    /** Prices to show: BAJUS when we have read it at least once, else the world estimate. */
+    /** Prices to show: BAJUS when we have read it at least once, else the estimate from the world price. */
     val active: RateSet? get() = bajus ?: spot?.toRateSet()
 
     fun upsertJewel(j: Jewel) {
@@ -133,6 +134,7 @@ object Repo {
             var changed = false; var previous: RateSet? = null
             if (local != null) {
                 lastBajusOk = lastCheck
+                if (sp != null) Premium.learn(local, sp)
                 val old = bajus
                 if (!local.sameAs(old)) {
                     changed = old != null; previous = old
@@ -146,7 +148,7 @@ object Repo {
             status = when {
                 local != null -> ""
                 sp != null && bajus != null -> "Could not reach BAJUS. Showing the last BAJUS prices."
-                sp != null -> "Could not reach BAJUS. Showing the world price estimate."
+                sp != null -> "Could not reach BAJUS. Showing an estimate from the world price."
                 bajus != null -> "No internet. Showing saved prices."
                 else -> "No internet. Pull down to try again."
             }

@@ -59,6 +59,7 @@ shot 01_rates
 check "rates screen opens" "22 KARAT GOLD"
 check "a live price loaded" "Tk [0-9]"
 adb logcat -d -s SyedGold:* > shots/applog_start.txt
+sleep 1; adb logcat -d -s SyedGold:* > shots/applog_start.txt
 if grep -q "BAJUS ok" shots/applog_start.txt; then echo "PASS BAJUS price read" >> $RES
 else echo "NOTE BAJUS page not read on the CI machine (world estimate shown)" >> $RES; fi
 grep -q "spot ok\|spot backup ok" shots/applog_start.txt && echo "PASS world price read" >> $RES || echo "NOTE world price not read" >> $RES
@@ -85,7 +86,7 @@ down
 tap "Jewellery"; sleep 1; shot 30_jewel_empty
 check "jewellery empty state" "No jewellery yet"
 tap "Add jewellery"; sleep 1.5
-check "add jewellery page" "Pick purchase date"
+check "add jewellery page" "Price paid"
 type_in "Name" "Test%schain"
 type_in "Vori" "1"
 type_in "Ana" "8"

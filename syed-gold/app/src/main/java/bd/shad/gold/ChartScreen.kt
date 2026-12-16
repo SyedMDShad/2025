@@ -43,8 +43,8 @@ fun ChartScreen() {
 
     val v = Repo.intlVersion
     val world = remember(v, metal, grade, rangeIdx, Repo.spot) {
-        val list = days.mapNotNull { d -> Repo.intlDays[d]?.let { s -> Day.parse(d)?.let { Pt(it, s.perVori(metal, grade), d) } } }.toMutableList()
-        Repo.spot?.let { s -> list.add(Pt(System.currentTimeMillis(), s.perVori(metal, grade), s.day)) }
+        val list = days.mapNotNull { d -> Repo.intlDays[d]?.let { s -> Day.parse(d)?.let { Pt(it, s.localVori(metal, grade), d) } } }.toMutableList()
+        Repo.spot?.let { s -> list.add(Pt(System.currentTimeMillis(), s.localVori(metal, grade), s.day)) }
         list.filter { it.v > 0 }
     }
     val start = Day.parse(Day.minus(daysBack)) ?: 0L
@@ -69,7 +69,7 @@ fun ChartScreen() {
             Text("${grade.label} ${if (metal == Metal.GOLD) "gold" else "silver"}, per vori", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Legend(MaterialTheme.colorScheme.primary, "BAJUS"); Spacer(Modifier.width(14.dp)); Legend(SilverMid, "World estimate")
+                Legend(MaterialTheme.colorScheme.primary, "BAJUS"); Spacer(Modifier.width(14.dp)); Legend(SilverMid, "Estimate from world price")
                 Spacer(Modifier.weight(1f))
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = GoldMid)
             }
@@ -80,7 +80,7 @@ fun ChartScreen() {
         }
 
         if (world.size >= 2) {
-            SectionLabel("World estimate in this period")
+            SectionLabel("Estimate from world price in this period")
             GlassCard {
                 val hi = world.maxBy { it.v }; val lo = world.minBy { it.v }
                 val ch = world.last().v - world.first().v
@@ -171,7 +171,7 @@ private fun LineChart(world: List<Pt>, local: List<Pt>, start: Long, modifier: M
             Spacer(Modifier.height(8.dp))
             Text(Day.pretty(Day.of(t)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             if (lp != null) InfoLine("BAJUS", Fmt.tk(lp.v))
-            if (wp != null) InfoLine("World estimate", Fmt.tk(wp.v))
+            if (wp != null) InfoLine("Estimate", Fmt.tk(wp.v))
         } else {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 SmallNote(Day.short(Day.of(start)), Modifier.weight(1f)); SmallNote("Today")

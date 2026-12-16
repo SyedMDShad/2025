@@ -30,7 +30,7 @@ fun CalcScreen() {
     var rati by remember { mutableStateOf("") }
     var point by remember { mutableStateOf("") }
     var grams by remember { mutableStateOf("") }
-    val today = (Repo.active?.price(metal, grade) ?: if (metal == Metal.SILVER) Repo.spot?.perVori(metal, grade) else null)
+    val today = (Repo.active?.price(metal, grade) ?: if (metal == Metal.SILVER) Repo.spot?.localVori(metal, grade) else null)
     var rate by remember(metal, grade) { mutableStateOf(today?.roundToLong()?.toString() ?: "") }
     var making by remember { mutableStateOf(Fmt.num(Prefs.making)) }
     var vat by remember { mutableStateOf(Fmt.num(Prefs.vat)) }
@@ -85,7 +85,7 @@ fun CalcScreen() {
         GlassCard {
             GlassField(rate, { rate = it }, "Rate per vori", placeholder = "Rate", number = true, suffix = "Tk")
             Row(Modifier.padding(top = 6.dp, start = 4.dp)) {
-                SmallNote(if (today != null) "Today: ${Fmt.tk(today)} (${if (Repo.active?.isLocal == true && (metal == Metal.GOLD || Repo.active?.silver?.isNotEmpty() == true)) "BAJUS" else "world estimate"})" else "No price yet",
+                SmallNote(if (today != null) "Today: ${Fmt.tk(today)} (${if (Repo.active?.isLocal == true && (metal == Metal.GOLD || Repo.active?.silver?.isNotEmpty() == true)) "BAJUS" else "estimate"})" else "No price yet",
                     Modifier.weight(1f))
                 if (today != null && Fmt.parse(rate)?.roundToLong() != today.roundToLong())
                     Text("Use today's", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,

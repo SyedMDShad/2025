@@ -71,7 +71,7 @@ fun RatesScreen(onRefresh: () -> Unit, onOpenCalc: () -> Unit) {
             val silverSet = if (rates?.silver?.isNotEmpty() == true) rates else spot?.toRateSet()
             val silverLocal = silverSet?.isLocal == true
             SectionLabel("Silver") {
-                if (silverSet != null && !silverLocal) Text("World estimate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                if (silverSet != null && !silverLocal) Text("Estimate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             GlassCard(padding = 6.dp) {
                 Grade.entries.forEachIndexed { i, g ->
@@ -129,7 +129,7 @@ private fun HeroCard(rates: RateSet?, price: Double?, unit: String, change: Doub
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("22 KARAT GOLD", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp), color = Gilt)
             Spacer(Modifier.weight(1f))
-            val src = when { rates == null -> ""; rates.isLocal -> "BAJUS"; else -> "WORLD ESTIMATE" }
+            val src = when { rates == null -> ""; rates.isLocal -> "BAJUS"; else -> "ESTIMATE" }
             if (src.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(50)).background(Gilt.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                 Text(src, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Gilt)
             }
@@ -151,7 +151,7 @@ private fun HeroCard(rates: RateSet?, price: Double?, unit: String, change: Doub
             rates == null -> "Pull down to get today's price."
             rates.isLocal && rates.effective.isNotBlank() -> "BAJUS price from ${Day.pretty(rates.effective)}"
             rates.isLocal -> "BAJUS price"
-            else -> "BAJUS could not be reached, so this is the world price in Taka."
+            else -> "BAJUS could not be reached, so this is an estimate: the world price plus the usual Bangladesh difference."
         }
         Text(line1, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
         if (Repo.lastCheck > 0) Text(if (Repo.refreshing) "Checking now…" else "Checked ${Day.time(Repo.lastCheck)}",

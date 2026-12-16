@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Net.webUa = runCatching { android.webkit.WebSettings.getDefaultUserAgent(this) }.getOrNull()
         enableEdgeToEdge()
         Repo.init(this)
         Alerts.channel(this)
@@ -97,7 +98,7 @@ fun App(onTheme: (Int) -> Unit) {
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME && !Repo.refreshing && System.currentTimeMillis() - Repo.lastCheck > 30 * 60_000L) refresh()
+            if (e == Lifecycle.Event.ON_RESUME && !Repo.refreshing && Repo.lastCheck > 0 && System.currentTimeMillis() - Repo.lastCheck > 30 * 60_000L) refresh()
         }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
