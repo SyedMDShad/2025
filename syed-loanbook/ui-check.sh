@@ -106,7 +106,7 @@ tap "Test Rahim"; sleep 1.5
 shot 31_person
 check "person page" "OWES YOU"
 up; up; shot 32_person_more
-check "running balance" "Running balance"
+check "running balance" "RUNNING BALANCE"
 back
 
 tap "Home"; sleep 1.5

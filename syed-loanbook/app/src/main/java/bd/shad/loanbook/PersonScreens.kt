@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,7 +55,7 @@ fun PersonScreen(id: String, nav: Nav) {
             GlassCircleButton(Icons.Filled.Edit, "Edit person", { nav.open(Page.EditPerson(id)) })
         }
         val shape = RoundedCornerShape(28.dp)
-        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).padding(22.dp)) {
+        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape).padding(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p.name, size = 52.dp)
                 Spacer(Modifier.width(14.dp))

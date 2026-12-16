@@ -1,6 +1,7 @@
 package bd.shad.loanbook
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +35,7 @@ fun HomeScreen(nav: Nav, onSeeAll: () -> Unit) {
 
         // Hero: what you will get back and what you have to pay.
         val shape = RoundedCornerShape(28.dp)
-        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).padding(22.dp)) {
+        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape).padding(22.dp)) {
             Text("THEY OWE YOU", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = CopperLight)
             Text(Fmt.tk(t.owedToMe), style = MaterialTheme.typography.headlineLarge, color = Color.White, maxLines = 1)
             Spacer(Modifier.height(14.dp))

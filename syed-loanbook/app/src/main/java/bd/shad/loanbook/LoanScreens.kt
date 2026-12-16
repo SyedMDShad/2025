@@ -45,7 +45,7 @@ fun LoanScreen(id: String, nav: Nav) {
             GlassCircleButton(Icons.Filled.Edit, "Edit loan", { nav.open(Page.EditLoan(id)) })
         }
         val shape = RoundedCornerShape(28.dp)
-        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).padding(22.dp)) {
+        Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape).padding(22.dp)) {
             Text(if (l.settled) "FULLY PAID BACK" else if (lent) "THEY STILL OWE YOU" else "YOU STILL OWE",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = CopperLight)
             Text(Fmt.tk(l.left), style = MaterialTheme.typography.headlineLarge,
