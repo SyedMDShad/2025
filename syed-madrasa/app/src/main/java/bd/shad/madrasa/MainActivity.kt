@@ -138,7 +138,7 @@ fun TabBar(current: Tab, modifier: Modifier = Modifier, onPick: (Tab) -> Unit) {
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 22.dp, vertical = 10.dp).fillMaxWidth().height(66.dp)
             .shadow(if (isDark()) 0.dp else 18.dp, shape, ambientColor = Color(0x33B0284F), spotColor = Color(0x33B0284F))
-            .clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(6.dp),
+            .clip(shape).background(if (isDark()) Color(0xF2301018) else Color(0xF5FFF7F9)).border(1.dp, Glass.edge(), shape).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Tab.entries.forEach { t ->
