@@ -44,7 +44,11 @@ object Net {
             if (b != null) { synchronized(mem) { mem[url] = f.lastModified() to b }; return Result(b, false) }
         }
         return try {
-            val b = fetch(url)
+            // One quiet retry: a single dropped request on a slow or VPN connection should not mark the page offline.
+            val b = try { fetch(url) } catch (e: Exception) {
+                if (e.message?.startsWith("Server answered 4") == true) throw e
+                Thread.sleep(700); fetch(url)
+            }
             synchronized(mem) {
                 if (mem.size > 80) mem.clear()
                 mem[url] = now to b
