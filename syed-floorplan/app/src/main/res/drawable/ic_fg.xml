@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- outer walls of a small plan -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineJoin="miter"
+        android:pathData="M34,34H74V74H34Z" />
+    <!-- inner wall with a door gap -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:pathData="M54,34V48M54,58V74M34,56H44" />
+    <!-- door swing -->
+    <path android:strokeColor="#FF8FDBFF" android:strokeWidth="1.6" android:pathData="M54,58L64,58M64,58A10,10 0,0 0,54,48" />
+    <!-- light point -->
+    <path android:fillColor="#FFFFC247" android:pathData="M42,64m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+</vector>
