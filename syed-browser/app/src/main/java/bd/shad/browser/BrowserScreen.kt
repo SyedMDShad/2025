@@ -302,7 +302,7 @@ fun GlassField(value: String, onChange: (String) -> Unit, hint: String, modifier
             BasicTextField(value, onChange, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), keyboardOptions = keyboard,
                 keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }, onGo = { onDone?.invoke() }, onSearch = { onDone?.invoke() }),
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint })
         }
     }
 }

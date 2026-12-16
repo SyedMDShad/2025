@@ -56,12 +56,20 @@ has() { dump; grep -q "$1" ui.xml; }
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
 down() { adb shell input swipe 540 600 540 2000 300; adb shell input swipe 540 600 540 2000 300; sleep 1; }
-alive() { adb shell pidof $PKG >/dev/null && echo "PASS app still running ($1)" >> $RES || echo "FAIL app not running ($1)" >> $RES; }
+# The emulator's Google services update themselves after boot and Android then closes every app that uses
+# their fonts (all web views). That is not this app's fault: note it, open the app again and go on.
+alive() {
+  if adb shell pidof $PKG >/dev/null; then echo "PASS app still running ($1)" >> $RES
+  elif adb logcat -d | grep -q "Killing .*$PKG.*depends on provider"; then
+    echo "SOFT app closed by Android when Google services restarted ($1)" >> $RES; start_app
+  else echo "FAIL app not running ($1)" >> $RES; start_app; fi
+}
 soft() { if has "$2"; then echo "PASS $1" >> $RES; else echo "SOFT $1 (no '$2')" >> $RES; fi; }
 view() { adb shell am start -a android.intent.action.VIEW -d "$1" -n $PKG/.MainActivity >/dev/null; sleep "${2:-8}"; nag; }
-menu() { tap "Menu"; sleep 1; tap "$1"; sleep 2; }
+menu() { adb shell pidof $PKG >/dev/null || alive "before menu"; tap "Menu"; sleep 1; tap "$1"; sleep 2; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 
+sleep 45
 adb install -r syed-browser.apk || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb logcat -c
@@ -110,7 +118,7 @@ soft "bookmark saved" "example.com"
 back
 menu "History"; shot 10_history
 check "history screen" "Search history"
-soft "history saved" "Today"
+soft "history saved" "TODAY"
 back
 
 # tabs and incognito
