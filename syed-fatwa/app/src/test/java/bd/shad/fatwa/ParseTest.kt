@@ -84,4 +84,10 @@ class ParseTest {
         assertTrue(Parse.isWall("<html><title>Just a moment...</title></html>"))
         assertFalse(Parse.isWall("<html><body>নামায</body></html>"))
     }
+
+    @Test fun wordsMatchBothSpellings() {
+        val t = Parse.words("নামাযে ভুল হলে কী করবো?")
+        val q = Parse.words("নামাজে ভুল")
+        assertTrue(q.all { w -> t.any { it.contains(w) } })
+    }
 }

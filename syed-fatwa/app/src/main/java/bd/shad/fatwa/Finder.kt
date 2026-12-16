@@ -34,19 +34,47 @@ object Finder {
             val body = runCatching { Net.get(url) }.onFailure { Net.log("search $name ${src.id} failed: ${it.message}") }.getOrNull() ?: continue
             if (Parse.isWall(body)) { Net.log("search $name ${src.id} wall"); continue }
             anyAnswered = true
-            val hits = Parse.forSource(runCatching { parse(name, body) }.getOrDefault(emptyList()), src)
-            Net.log("search $name ${src.id} ok: ${hits.size} hits")
+            val raw = runCatching { parse(name, body) }.getOrDefault(emptyList())
+            val hits = Parse.forSource(raw, src)
+            Net.log("search $name ${src.id} ok: ${hits.size} hits (raw ${raw.size}, page ${body.length} chars, first ${raw.take(2).joinToString { it.url }})")
+            if (raw.isEmpty()) Net.log("search $name ${src.id} page starts: ${body.take(300).replace('\n', ' ')}")
             if (hits.isNotEmpty()) return@withContext SourceResult(src, hits, false)
         }
         // Last way: Bing's normal page in the hidden browser.
         val html = WebGrab.html("https://www.bing.com/search?setlang=bn&cc=BD&q=${Net.enc(q)}")
         if (html != null) {
             anyAnswered = true
-            val hits = Parse.forSource(runCatching { Parse.bingHtml(html) }.getOrDefault(emptyList()), src)
-            Net.log("search webview-bing ${src.id} ok: ${hits.size} hits")
+            val raw = runCatching { Parse.bingHtml(html) }.getOrDefault(emptyList())
+            val hits = Parse.forSource(raw, src)
+            Net.log("search webview-bing ${src.id} ok: ${hits.size} hits (raw ${raw.size}, first ${raw.take(2).joinToString { it.url }})")
+            if (hits.isNotEmpty()) return@withContext SourceResult(src, hits, false)
+        }
+        // Muslim Bangla: look through its newest lists by title when the search engines bring nothing.
+        if (src.id == "mb") {
+            val hits = scanMuslimBangla(query)
+            Net.log("search mb-lists ok: ${hits.size} hits")
             if (hits.isNotEmpty()) return@withContext SourceResult(src, hits, false)
         }
         SourceResult(src, emptyList(), failed = !anyAnswered)
+    }
+
+    private const val SCAN_PAGES = 15
+
+    /** Reads Muslim Bangla's newest list pages (20 masail each) and keeps those whose title has every word asked. */
+    private suspend fun scanMuslimBangla(query: String): List<Hit> = coroutineScope {
+        val words = Parse.words(query)
+        if (words.isEmpty()) return@coroutineScope emptyList()
+        (1..SCAN_PAGES).chunked(5).flatMap { group ->
+            group.map { p ->
+                async(Dispatchers.IO) {
+                    val url = if (p == 1) "https://muslimbangla.com/masails" else "https://muslimbangla.com/masails?page=$p"
+                    runCatching { Net.get(url) }.getOrNull()
+                        ?.takeIf { !Parse.isWall(it) }
+                        ?.let { Parse.muslimBanglaList(it, url) }.orEmpty()
+                }
+            }.awaitAll().flatten()
+        }.filter { h -> Parse.words(h.title + " " + h.snippet).let { t -> words.all { w -> t.any { it.contains(w) } } } }
+            .distinctBy { Parse.answerKey(it.url) }
     }
 
     /** Searches every chosen website at the same time and mixes the results, Hanafi sources first. */

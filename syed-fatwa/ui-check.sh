@@ -48,7 +48,7 @@ tap() {
   if [ -n "$X" ]; then adb shell input tap $X $Y; else echo "not found: $1" >> shots/missing.txt; fi
   sleep 1.5
 }
-has() { dump; grep -q "$1" ui.xml; }
+has() { dump; grep -qi "$1" ui.xml; }
 ensure_app() {
   if ! adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "$PKG"; then
     echo "NOTE app was not on screen before '$1', opened it again" >> $RES

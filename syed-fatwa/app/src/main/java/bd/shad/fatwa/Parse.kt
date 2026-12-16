@@ -81,6 +81,12 @@ object Parse {
     }
 
     /** Keeps only answer pages of [src], cleans titles, removes repeats. */
+    /** Words for matching Bangla text the same way whatever the spelling (নামায / নামাজ, য় written two ways). */
+    fun words(s: String): List<String> = s.lowercase()
+        .replace("\u09DF", "\u09AF\u09BC").replace("\u09DC", "\u09A1\u09BC").replace("\u09DD", "\u09A2\u09BC")
+        .replace('\u09AF', '\u099C').replace("\u200C", "").replace("\u200D", "")
+        .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.length >= 2 }
+
     fun forSource(raw: List<Raw>, src: Source): List<Hit> =
         raw.asSequence().filter { src.owns(it.url) }
             .map { Hit(cleanTitle(it.title), normalUrl(it.url), it.snippet, src.id) }
