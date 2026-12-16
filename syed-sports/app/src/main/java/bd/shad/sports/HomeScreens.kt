@@ -64,7 +64,7 @@ private fun TeamBlock(s: AppState, tf: TeamFeed) {
         Spacer(Modifier.width(10.dp))
         Text(f.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f))
-        Icon(if (f.sport == Sport.CRICKET) Icons.Filled.SportsCricket else Icons.Filled.SportsSoccer, f.sport.label,
+        Icon(if (f.sport == Sport.CRICKET) Icons.Filled.SportsCricket else Icons.Filled.SportsSoccer, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text("All matches", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,

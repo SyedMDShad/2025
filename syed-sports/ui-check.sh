@@ -53,6 +53,8 @@ wait_gone() { for i in $(seq 1 ${2:-25}); do has "$1" || return 0; sleep 1; done
 check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
 up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
+# Tab bar buttons sit at the bottom, so take the last match on screen.
+tab() { tap "$1" last; }
 
 adb install -r syed-sports.apk || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
@@ -63,7 +65,7 @@ shot 01_home
 check "home opens" "SYED Sports"
 check "Bangladesh picked by default" "Bangladesh"
 
-tap "Cricket"; wait_gone "Loading scores" 30
+tab "Cricket"; wait_gone "Loading scores" 30
 shot 02_cricket_today
 tap "Day Yesterday"; wait_gone "Loading scores" 30
 shot 03_cricket_yesterday
@@ -75,7 +77,8 @@ check "cricket scorecard" "Batter"
 up; shot 05_cricket_match_more
 back
 
-tap "Football"; wait_gone "Loading scores" 30
+launch; wait_gone "Loading scores" 30
+tab "Football"; wait_gone "Loading scores" 30
 shot 06_football_today
 tap "Day Yesterday"; wait_gone "Loading scores" 30
 shot 07_football_yesterday
@@ -92,7 +95,8 @@ shot 10_table
 check "league table" "Team"
 back
 
-tap "My Teams"; shot 11_teams
+launch; wait_gone "Loading scores" 30
+tab "My Teams"; shot 11_teams
 tap "Add football team"; wait_gone "Loading teams" 40
 shot 12_add_team
 tap "Search any team"; adb shell input text "Barcelona"; sleep 1
@@ -101,11 +105,12 @@ shot 13_search
 tap "Follow Barcelona"
 check "team followed" "Following Barcelona"
 back
-tap "Home"; wait_gone "Loading scores" 40
+tab "Home"; wait_gone "Loading scores" 40
 sleep 3; shot 14_home_with_team
 check "followed team on home" "Barcelona"
 
-tap "Settings"; shot 15_settings
+launch; wait_gone "Loading scores" 30
+tab "Settings"; shot 15_settings
 for i in 1 2 3 4 5 6; do up; has "Developed by Syed MD Shad" && break; done
 shot 16_settings_end
 check "update section" "Version 1.0"
@@ -123,7 +128,7 @@ adb shell cmd statusbar collapse
 adb shell cmd uimode night yes
 launch; wait_gone "Loading scores" 30
 shot 18_home_dark
-tap "Cricket"; wait_gone "Loading scores" 30; shot 19_cricket_dark
+tab "Cricket"; wait_gone "Loading scores" 30; shot 19_cricket_dark
 adb shell cmd uimode night no
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt
