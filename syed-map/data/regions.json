@@ -1,0 +1,10 @@
+[
+  {"id": "dhaka", "name": "Dhaka City", "areas": "Uttara, Airport, Dakshin Khan, Gulshan, Mirpur, Old Dhaka",
+   "bbox": [23.64, 90.30, 23.96, 90.54]},
+  {"id": "north", "name": "Nilphamari & Panchagarh", "areas": "Chilahati, Domar, Nilphamari, Panchagarh",
+   "bbox": [25.80, 88.05, 26.65, 89.15]},
+  {"id": "barishal", "name": "Barishal & Gournadi", "areas": "Gournadi, Sanuhar, Dhamura, Uzirpur, Barishal",
+   "bbox": [22.55, 90.05, 23.15, 90.50]},
+  {"id": "bangladesh", "name": "All Bangladesh", "areas": "Every district. Directions on main roads only.",
+   "bbox": [20.55, 88.00, 26.65, 92.70], "major": true}
+]
