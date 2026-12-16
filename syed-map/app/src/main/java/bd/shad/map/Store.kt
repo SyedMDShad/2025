@@ -59,9 +59,9 @@ object Store {
     }
 
     fun setTheme(v: Int) { themeMode = v; prefs.edit().putInt("theme", v).apply() }
-    fun setLabels(v: Int) { labels = v; prefs.edit().putInt("labels", v).apply() }
+    fun chooseLabels(v: Int) { labels = v; prefs.edit().putInt("labels", v).apply() }
     fun setTravel(v: Int) { travelMode = v; prefs.edit().putInt("travel", v).apply() }
-    fun setShowSaved(v: Boolean) { showSaved = v; prefs.edit().putBoolean("showSaved", v).apply() }
+    fun chooseShowSaved(v: Boolean) { showSaved = v; prefs.edit().putBoolean("showSaved", v).apply() }
 
     fun lastView(): Triple<Double, Double, Int>? {
         if (!prefs.contains("lat")) return null

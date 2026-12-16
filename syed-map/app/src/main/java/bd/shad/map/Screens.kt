@@ -279,8 +279,8 @@ fun SettingsScreen(bottomPad: Int, upd: UpdateState) {
                 Row(verticalAlignment = Alignment.CenterVertically) { IconBadge(Icons.Rounded.Translate, size = 34.dp); Spacer(Modifier.width(12.dp)); Text("Map names", fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("English", Store.labels == 0, { Store.setLabels(0) })
-                    Chip("Bangla", Store.labels == 1, { Store.setLabels(1) })
+                    Chip("English", Store.labels == 0, { Store.chooseLabels(0) })
+                    Chip("Bangla", Store.labels == 1, { Store.chooseLabels(1) })
                 }
             }
         }
@@ -288,7 +288,7 @@ fun SettingsScreen(bottomPad: Int, upd: UpdateState) {
             SectionLabel("Map")
             GlassCard(padding = 4.dp) {
                 SettingRow(Icons.Rounded.Visibility, "Show saved places on the map", trailing = {
-                    Switch(Store.showSaved, { Store.setShowSaved(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Lagoon))
+                    Switch(Store.showSaved, { Store.chooseShowSaved(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Lagoon))
                 })
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { IconBadge(Icons.Rounded.DirectionsCar, size = 34.dp); Spacer(Modifier.width(12.dp)); Text("Usual way to travel", fontWeight = FontWeight.SemiBold) }
