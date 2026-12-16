@@ -323,28 +323,32 @@ private fun toolIcon(t: Tool): ImageVector = when (t) {
 @Composable
 private fun ToolBar(ed: Editor) {
     val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape)
-            .horizontalScroll(rememberScrollState()).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    // Two rows of five, so every tool is always in sight.
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Tool.entries.forEach { t ->
-            val sel = ed.tool == t
-            val s = RoundedCornerShape(18.dp)
-            Column(
-                Modifier.width(64.dp).clip(s)
-                    .background(if (sel) AccentBrush else SolidColor(Color.Transparent))
-                    .clickable {
-                        ed.tool = t; ed.wireStart = null; ed.pendingText = null
-                        if (t != Tool.SELECT) ed.sel = null
+        Tool.entries.chunked(5).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                row.forEach { t ->
+                    val sel = ed.tool == t
+                    val s = RoundedCornerShape(16.dp)
+                    Column(
+                        Modifier.weight(1f).clip(s)
+                            .background(if (sel) AccentBrush else SolidColor(Color.Transparent))
+                            .clickable {
+                                ed.tool = t; ed.wireStart = null; ed.pendingText = null
+                                if (t != Tool.SELECT) ed.sel = null
+                            }
+                            .padding(vertical = 6.dp)
+                            .semantics { contentDescription = "Tool ${t.label}" },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(toolIcon(t), null, tint = if (sel) OnAccent else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                        Text(t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            color = if (sel) OnAccent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    .padding(vertical = 8.dp)
-                    .semantics { contentDescription = "Tool ${t.label}" },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(toolIcon(t), null, tint = if (sel) OnAccent else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
-                Text(t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = if (sel) OnAccent else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
             }
         }
     }
@@ -645,9 +649,9 @@ private fun SummaryPage(ed: Editor, onBack: () -> Unit) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
                 PageHeader("Summary", p.name, onBack = onBack)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Total area", Fmt.area(p.area, u), Modifier.weight(1f), accent = true)
-                    StatTile("Rooms", p.floors.sumOf { it.rooms.size }.toString(), Modifier.weight(1f))
-                    StatTile("Floors", p.floors.size.toString(), Modifier.weight(1f))
+                    StatTile("Total area", Fmt.area(p.area, u), Modifier.weight(1.6f), accent = true)
+                    StatTile("Rooms", p.floors.sumOf { it.rooms.size }.toString(), Modifier.weight(0.9f))
+                    StatTile("Floors", p.floors.size.toString(), Modifier.weight(0.9f))
                 }
                 if (u == Units.FEET) SmallNote(Fmt.areaBoth(p.area), Modifier.padding(top = 6.dp, start = 4.dp))
                 p.floors.forEach { fl ->

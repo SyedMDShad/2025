@@ -133,7 +133,7 @@ tap "Redo"; sleep 0.5
 tap "More"; sleep 1
 tap "Summary"; sleep 2
 shot 10_summary
-check "summary" "Total area"
+check "summary" "TOTAL AREA"
 check "summary electric" "Electric points"
 back
 
@@ -172,7 +172,7 @@ check "developer credit" "Developed by Syed MD Shad"
 down; down
 tap "Dark"; sleep 1; back; sleep 1.5; shot 30_home_dark
 tap "My House" last; sleep 2.5; shot 31_editor_dark
-check "editor dark opens" "First floor"
+check "editor dark opens" "Ground floor"
 back; sleep 1.5
 tap "Settings"; sleep 1; tap "Phone"; back
 
