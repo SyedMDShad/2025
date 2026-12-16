@@ -61,10 +61,10 @@ object Store {
     }
 
     fun isFavourite(sport: Sport, id: String, name: String): Boolean =
-        favourites.any { it.sport == sport && ((id.isNotBlank() && it.id == id) || it.name.equals(name, true)) }
+        favourites.any { it.sport == sport && sameTeam(it.id, it.name, id, name) }
 
     fun toggle(f: Favourite) {
-        val existing = favourites.firstOrNull { it.sport == f.sport && ((f.id.isNotBlank() && it.id == f.id) || it.name.equals(f.name, true)) }
+        val existing = favourites.firstOrNull { it.sport == f.sport && sameTeam(it.id, it.name, f.id, f.name) }
         if (existing != null) favourites.remove(existing) else favourites += f
         saveFavourites()
     }

@@ -57,10 +57,8 @@ data class Favourite(
 ) {
     val key get() = sport.key + ":" + id.ifBlank { name.lowercase() }
 
-    fun matches(s: Side): Boolean {
-        if (id.isNotBlank() && s.id == id) return true
-        return s.name.equals(name, ignoreCase = true)
-    }
+    /** Same team: by ESPN id when both have one (a women's side can share the club's name), else by name. */
+    fun matches(s: Side): Boolean = sameTeam(id, name, s.id, s.name)
 }
 
 /* ---------- match page details ---------- */
@@ -121,3 +119,7 @@ data class TableRow(
 )
 
 data class TableGroup(val name: String, val header: List<String>, val rows: List<TableRow>)
+
+/** Two teams are the same when their ids match; names only count when one of them has no id. */
+fun sameTeam(id1: String, name1: String, id2: String, name2: String): Boolean =
+    if (id1.isNotBlank() && id2.isNotBlank()) id1 == id2 else name1.equals(name2, ignoreCase = true)

@@ -157,4 +157,11 @@ class ParseTest {
         assertEquals("in", list[0].state)
         assertFalse(list[0].upcoming)
     }
+
+    @Test fun sameNameOtherTeamIsNotFavourite() {
+        val fav = Favourite(Sport.FOOTBALL, "83", "Barcelona", "BAR", "")
+        assertTrue(fav.matches(Side("83", "Barcelona", "BAR", "", "", false, true)))
+        assertFalse(fav.matches(Side("21869", "Barcelona", "BAR", "", "", false, true)))
+        assertTrue(Favourite(Sport.CRICKET, "", "Bangladesh", "BAN", "").matches(Side("25", "Bangladesh", "BAN", "", "", false, true)))
+    }
 }
