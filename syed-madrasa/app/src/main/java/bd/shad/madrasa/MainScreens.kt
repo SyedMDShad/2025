@@ -51,7 +51,7 @@ fun HomeScreen() {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Stat("students", students.size.toString(), Modifier.weight(1f))
                 Stat("hifz", students.count { it["cls"] == "Hifz" }.toString(), Modifier.weight(1f))
-                Stat("donations this month", Fmt.tk(donations), Modifier.weight(1.4f), Good)
+                Stat("given this month", Fmt.tk(donations), Modifier.weight(1.4f), Good)
             }
             if (next != null) {
                 val d = Fmt.daysUntil(next["date"])

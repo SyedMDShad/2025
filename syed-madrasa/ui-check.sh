@@ -44,7 +44,8 @@ tap() {
 up() { adb shell input swipe 540 1800 540 900 400; sleep 1; }
 # Scrolls down until the text shows, then taps it.
 seek() {
-  for i in 1 2 3 4 5 6 7 8; do
+  local k
+  for k in 1 2 3 4 5 6 7 8; do
     read X Y <<< "$(find_xy "$1")"
     if [ -n "$X" ] && [ "$Y" -lt 2050 ]; then adb shell input tap $X $Y; sleep 2; return 0; fi
     up
@@ -78,10 +79,10 @@ tap "Students"; shot 02_students_empty
 tap "Add student"; sleep 1; shot 03_add_student
 tap "Name"; adb shell input text "Abdur%sRahim"; sleep 1
 adb shell input keyevent KEYCODE_ESCAPE; sleep 1
-seek "Hifz"; seek "Save"; sleep 1
+seek "Hifz"; tap "Save"; sleep 2
 shot 04_student_saved
 check "student saved" "Abdur Rahim"
-tap "Money"; shot 05_money
+launch; tap "Money"; shot 05_money
 tap "Settings"; shot 06_settings
 check "update section" "Version 1.0"
 up; up; shot 07_settings_end
@@ -129,7 +130,7 @@ check "home shows next event" "Annual Waz Mahfil"
 i=11
 for T in "Event Planner" "Poster Maker" "Speaker List" "Volunteers" "Attendance" "Hifz Tracker" "Guardians" "Marksheet" \
          "Question Paper" "Certificate" "ID Card" "Alumni" "Receipts" "Fees" "Salary Sheet" "Building Fund" \
-         "Teachers & Staff" "Notice" "Library" "Boarding Meal" "Student Menu" "Kitchen Stock" "Seal Maker"; do
+         "Teachers" "Notice" "Library" "Boarding Meal" "Student Menu" "Kitchen Stock" "Seal Maker"; do
   launch
   if seek "$T"; then sleep 1; shot "${i}_$(echo $T | tr ' &' '__')"; echo "PASS opened $T" >> $RES; fi
   i=$((i+1))
@@ -151,7 +152,7 @@ launch; seek "Seal Maker"; up; shot 49_seal
 launch; seek "Attendance"; shot 50_attendance
 seek "Save"; sleep 1; shot 51_attendance_saved
 launch; seek "Fees"; shot 52_fees
-tap "Settings"; up; shot 53_settings_data
+launch; tap "Settings"; up; shot 53_settings_data
 
 # An update must keep every record.
 BEFORE=$(adb shell "run-as $PKG cat files/data/students.json files/data/receipts.json" | md5sum)

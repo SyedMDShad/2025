@@ -213,7 +213,8 @@ fun EmptyCard(text: String, icon: ImageVector = Icons.Filled.Info) {
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     GlassCard(modifier, padding = 14.dp) {
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1,
+        val base = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+        Text(value, style = if (value.length > 9) base.copy(fontSize = 15.sp) else if (value.length > 7) base.copy(fontSize = 18.sp) else base, maxLines = 1,
             color = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurface else color, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

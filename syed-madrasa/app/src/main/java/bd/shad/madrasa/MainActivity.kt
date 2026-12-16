@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root() {
     BackHandler(enabled = Nav.stack.size > 1 || Nav.tab != Tab.HOME) { Nav.back() }
+    CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     Box(Modifier.fillMaxSize()) {
         MeshBackground()
         val top = Nav.top
@@ -99,6 +100,7 @@ fun Root() {
         if (Nav.stack.size == 1) {
             TabBar(Nav.tab, Modifier.align(Alignment.BottomCenter)) { Nav.pick(it) }
         }
+    }
     }
 }
 
