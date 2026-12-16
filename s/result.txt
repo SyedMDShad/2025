@@ -1,0 +1,18 @@
+PASS calculator opens
+PASS result card
+PASS built-in year
+PASS salary tax-free part shown
+PASS step by step
+PASS tax for 12 lakh salary is Tk 45,000
+PASS PDF made
+PASS PDF saved to Downloads
+PASS saved list
+PASS saved amount
+PASS rates screen
+PASS general limit Tk 4 lakh
+PASS edit rates page
+PASS add year page
+PASS settings
+PASS update section
+PASS developer credit
+PASS data kept after update
