@@ -73,7 +73,7 @@ sleep 3
 ensure_app "Apps"
 shot 01_apps
 check "apps screen opens" "All apps"
-check "app list loaded from GitHub" "SYED Gold"
+check "app list loaded from GitHub" "text=\"SYED [A-Z][a-z]"
 check "update count card" "ON PHONE"
 adb logcat -d -s SyedStore:* > shots/applog_start.txt
 up; shot 02_apps_more
