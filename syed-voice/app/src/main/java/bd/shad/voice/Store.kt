@@ -33,9 +33,6 @@ import javax.crypto.spec.GCMParameterSpec
 class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
 
-    var engine: String
-        get() = sp.getString("engine", ENGINE_ELEVEN)!!
-        set(v) = sp.edit().putString("engine", v).apply()
     var voiceId: String
         get() = sp.getString("voice_id", "")!!
         set(v) = sp.edit().putString("voice_id", v).apply()
@@ -48,9 +45,6 @@ class Prefs(ctx: Context) {
     var speed: Float
         get() = sp.getFloat("speed", 1.0f)
         set(v) = sp.edit().putFloat("speed", v).apply()
-    var laptop: String
-        get() = sp.getString("laptop", "")!!
-        set(v) = sp.edit().putString("laptop", v).apply()
     var theme: String
         get() = sp.getString("theme", "system")!!
         set(v) = sp.edit().putString("theme", v).apply()
@@ -65,11 +59,6 @@ class Prefs(ctx: Context) {
             if (v.isBlank()) sp.edit().remove("api_key").apply()
             else sp.edit().putString("api_key", Secret.lock(v.trim())).apply()
         }
-
-    companion object {
-        const val ENGINE_ELEVEN = "eleven"
-        const val ENGINE_LAPTOP = "laptop"
-    }
 }
 
 object Secret {

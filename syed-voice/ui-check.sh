@@ -73,10 +73,6 @@ type_in "Type or paste" "Hello%sfrom%sSYED%sVoice"
 tap "Make voice"; sleep 1
 shot 02_no_key
 check "asks for key" "in Settings first"
-tap "Laptop (free)"; sleep 1
-shot 03_laptop
-check "laptop prompt" "Connect your laptop"
-
 ensure_app "History"; tap "History"; sleep 1.5; shot 10_history
 check "history empty" "No clips yet"
 
@@ -86,8 +82,8 @@ type_in "API key" "test-key-not-real"
 tap "Save key"; sleep 6
 shot 21_bad_key
 if has "did not accept"; then echo "PASS wrong key is refused" >> $RES; else echo "NOTE key check message not seen (network?)" >> $RES; fi
-up; tap "Find my laptop"; sleep 12; shot 22_find
-check "laptop search runs" "No laptop voice found"
+check "no laptop section" "English model"
+if has "Find my laptop"; then echo "FAIL laptop section still there" >> $RES; fi
 up; shot 23_settings_more
 for i in 1 2 3 4 5 6; do up; has "Developed by Syed MD Shad" && break; done
 shot 24_settings_end
@@ -102,7 +98,7 @@ tap "Light"; sleep 1; shot 31_light
 # Update over the old one keeps the settings and the typed text.
 adb install -r syed-voice.apk >/dev/null
 launch
-check "engine kept after update" "Free voice on your laptop"
+check "key prompt after update" "Add your ElevenLabs key"
 check "text kept after update" "Hello from SYED Voice"
 shot 50_after_update
 

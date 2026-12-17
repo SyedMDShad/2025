@@ -41,12 +41,9 @@ import java.util.Locale
 class AppState(ctx: Context) {
     val prefs = Prefs(ctx)
     var text by mutableStateOf(prefs.draft)
-    var engine by mutableStateOf(prefs.engine)
     var hasKey by mutableStateOf(prefs.apiKey.isNotBlank())
     var voiceName by mutableStateOf(prefs.voiceName)
     var account by mutableStateOf<Account?>(null)
-    var laptop by mutableStateOf(prefs.laptop)
-    var laptopName by mutableStateOf<String?>(null)
     var busy by mutableStateOf(false)
     var step by mutableStateOf("")
     var error by mutableStateOf("")
@@ -54,7 +51,6 @@ class AppState(ctx: Context) {
     var theme by mutableStateOf(prefs.theme)
 
     fun putText(t: String) { text = t; prefs.draft = t }
-    fun pickEngine(e: String) { engine = e; prefs.engine = e; error = "" }
 
     fun refreshAccount(scope: CoroutineScope) {
         val key = prefs.apiKey
@@ -62,25 +58,17 @@ class AppState(ctx: Context) {
         scope.launch { account = withContext(Dispatchers.IO) { runCatching { Eleven.account(key) }.getOrNull() } }
     }
 
-    fun checkLaptop(ctx: Context, scope: CoroutineScope) {
-        val a = laptop
-        if (a.isBlank()) { laptopName = null; return }
-        scope.launch { laptopName = withContext(Dispatchers.IO) { Laptop.ping(ctx, a) } ?: "" }
-    }
-
     fun generate(ctx: Context, scope: CoroutineScope) {
         val t = text.trim()
         error = ""
         if (t.isEmpty()) { error = "Type or paste some text first."; return }
-        val eleven = engine == Prefs.ENGINE_ELEVEN
-        if (eleven && !hasKey) { error = "Add your ElevenLabs key in Settings first."; return }
-        if (!eleven && laptop.isBlank()) { error = "Connect your laptop in Settings first."; return }
+        if (!hasKey) { error = "Add your ElevenLabs key in Settings first."; return }
         busy = true; step = "Starting"
         Player.stop()
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    if (eleven) {
+                    run {
                         val key = prefs.apiKey
                         if (prefs.voiceId.isBlank()) {
                             step = "Finding the Adam voice"
@@ -91,16 +79,11 @@ class AppState(ctx: Context) {
                             step = if (n > 1) "Making voice, part $i of $n" else "Making voice"
                         }
                         Clips.add(ctx, bytes, t, "ElevenLabs", prefs.voiceName.ifBlank { Eleven.ADAM_NAME })
-                    } else {
-                        val bytes = Laptop.speak(ctx, laptop, t) { i, n ->
-                            step = if (n > 1) "Laptop is speaking, part $i of $n" else "Laptop is speaking"
-                        }
-                        Clips.add(ctx, bytes, t, "Laptop", if (hasBangla(t)) "Free Bangla voice" else "Free deep voice")
                     }
                 }
             }
             busy = false; step = ""
-            r.onSuccess { last = it; Player.play(ctx, it); if (eleven) refreshAccount(scope) }
+            r.onSuccess { last = it; Player.play(ctx, it); refreshAccount(scope) }
                 .onFailure { error = it.message ?: "Something went wrong. Try again." }
         }
     }
@@ -142,29 +125,21 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
     val c = V
     PlayerTicker()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        BigTitle("SYED Voice", if (app.engine == Prefs.ENGINE_ELEVEN) "Adam · ElevenLabs" else "Free voice on your laptop")
-        Spacer(Modifier.height(6.dp))
-        Segments(listOf("ElevenLabs", "Laptop (free)"), if (app.engine == Prefs.ENGINE_ELEVEN) 0 else 1) {
-            app.pickEngine(if (it == 0) Prefs.ENGINE_ELEVEN else Prefs.ENGINE_LAPTOP)
-        }
-
-        val needsSetup = (app.engine == Prefs.ENGINE_ELEVEN && !app.hasKey) || (app.engine == Prefs.ENGINE_LAPTOP && app.laptop.isBlank())
-        if (needsSetup) {
-            Spacer(Modifier.height(12.dp))
+        BigTitle("SYED Voice", "Adam · ElevenLabs")
+        if (!app.hasKey) {
+            Spacer(Modifier.height(8.dp))
             Pane(onClick = goSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (app.engine == Prefs.ENGINE_ELEVEN) Icons.Rounded.Key else Icons.Rounded.Laptop, null, tint = c.sun, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Rounded.Key, null, tint = c.sun, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (app.engine == Prefs.ENGINE_ELEVEN) "Add your ElevenLabs key" else "Connect your laptop",
-                            color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                        Small(if (app.engine == Prefs.ENGINE_ELEVEN) "One time, in Settings. It stays locked on this phone." else "Find the voice server on your Wi-Fi, in Settings.")
+                        Text("Add your ElevenLabs key", color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Small("One time, in Settings. It stays locked on this phone.")
                     }
                     Icon(Icons.Rounded.ChevronRight, null, tint = c.faint)
                 }
             }
         }
-
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
             value = app.text, onValueChange = { app.putText(it) },
@@ -203,11 +178,9 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             ClipPlayer(last)
         }
 
-        if (app.engine == Prefs.ENGINE_ELEVEN) {
-            app.account?.let { a ->
-                Small("${num(a.left)} ElevenLabs characters left this month", color = c.faint, center = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
-            }
+        app.account?.let { a ->
+            Small("${num(a.left)} ElevenLabs characters left this month", color = c.faint, center = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
         }
         Spacer(Modifier.height(110.dp))
     }
@@ -314,10 +287,7 @@ fun SettingsScreen(app: AppState) {
     var keyBusy by remember { mutableStateOf(false) }
     var model by remember { mutableStateOf(app.prefs.model) }
     var speed by remember { mutableFloatStateOf(app.prefs.speed) }
-    var addr by remember { mutableStateOf(app.laptop) }
-    var lapMsg by remember { mutableStateOf("") }
-    var lapBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { upd.check(scope, false); app.refreshAccount(scope); app.checkLaptop(ctx, scope) }
+    LaunchedEffect(Unit) { upd.check(scope, false); app.refreshAccount(scope) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         BigTitle("Settings")
@@ -407,49 +377,6 @@ fun SettingsScreen(app: AppState) {
                     onValueChangeFinished = { app.prefs.speed = speed },
                     colors = SliderDefaults.colors(thumbColor = c.sun, activeTrackColor = c.cyan, inactiveTrackColor = c.track))
             }
-        }
-
-        Label("Laptop voice (free)")
-        Pane {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Laptop, null, tint = c.cyan, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(when {
-                        app.laptop.isBlank() -> "Not connected"
-                        app.laptopName == null -> "Checking…"
-                        app.laptopName == "" -> "Laptop not answering"
-                        else -> "Connected to ${app.laptopName}"
-                    }, color = c.text, fontWeight = FontWeight.SemiBold)
-                    Small(if (app.laptop.isBlank()) "Phone and MacBook must be on the same Wi-Fi." else app.laptop)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            BigButton(if (lapBusy) "Looking on your Wi-Fi…" else "Find my laptop", Icons.Rounded.WifiFind, enabled = !lapBusy) {
-                lapBusy = true; lapMsg = ""
-                scope.launch {
-                    val found = Laptop.find(ctx)
-                    lapBusy = false
-                    if (found != null) {
-                        addr = found; app.laptop = found; app.prefs.laptop = found; app.checkLaptop(ctx, scope)
-                    } else lapMsg = if (Laptop.wifiIp(ctx) == null) "The phone is not on Wi-Fi." else "No laptop voice found on this Wi-Fi."
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                addr, { addr = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Or type the address, like 192.168.0.5:${Laptop.PORT}") },
-                shape = RoundedCornerShape(16.dp), colors = voiceFieldColors(),
-                trailingIcon = {
-                    TextButton({
-                        val a = if (addr.isNotBlank() && !addr.contains(':')) "$addr:${Laptop.PORT}" else addr
-                        addr = a; app.laptop = a; app.prefs.laptop = a; app.laptopName = null; app.checkLaptop(ctx, scope)
-                    }) { Text("Use", color = c.cyan) }
-                }
-            )
-            ErrorLine(lapMsg)
-            Spacer(Modifier.height(8.dp))
-            Small("English uses a deep male voice from the free Kokoro model. Bangla uses Meta's free MMS Bangla voice. Both run on your MacBook, so they cost nothing.", color = c.faint)
         }
 
         Label("Look")
