@@ -38,7 +38,7 @@ object Finder {
             val hits = Parse.forSource(raw, src)
             Net.log("search $name ${src.id} ok: ${hits.size} hits (raw ${raw.size}, page ${body.length} chars, first ${raw.take(2).joinToString { it.url }})")
             if (raw.isEmpty()) Net.log("search $name ${src.id} page starts: ${body.take(300).replace('\n', ' ')}")
-            if (hits.isNotEmpty()) return@withContext SourceResult(src, hits, false)
+            if (hits.isNotEmpty()) return@withContext SourceResult(src, withKept(src, query, hits), false)
         }
         // Last way: Bing's normal page in the hidden browser.
         val html = WebGrab.html("https://www.bing.com/search?setlang=bn&cc=BD&q=${Net.enc(q)}")
@@ -51,12 +51,16 @@ object Finder {
         }
         // Muslim Bangla: look through its newest lists by title when the search engines bring nothing.
         if (src.id == "mb") {
-            val hits = scanMuslimBangla(query)
-            Net.log("search mb-lists ok: ${hits.size} hits")
+            val kept = MbIndex.search(query)
+            val hits = (kept + if (MbIndex.count < 2000) scanMuslimBangla(query) else emptyList()).distinctBy { Parse.answerKey(it.url) }
+            Net.log("search mb-lists ok: ${hits.size} hits (list on phone ${MbIndex.count})")
             if (hits.isNotEmpty()) return@withContext SourceResult(src, hits, false)
         }
         SourceResult(src, emptyList(), failed = !anyAnswered)
     }
+
+    private suspend fun withKept(src: Source, query: String, hits: List<Hit>): List<Hit> =
+        if (src.id != "mb") hits else (hits + MbIndex.search(query)).distinctBy { Parse.answerKey(it.url) }
 
     private const val SCAN_PAGES = 25
 

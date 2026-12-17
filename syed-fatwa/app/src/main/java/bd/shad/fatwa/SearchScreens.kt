@@ -75,6 +75,10 @@ fun SearchScreen(s: SearchState, onOpen: (String, String) -> Unit, onUpdate: () 
             }
             item { SectionLabel("Searching in") }
             item { SourcesCard() }
+            if ("mb" in Store.enabled) item {
+                SmallNote("Muslim Bangla: ${MbIndex.count} masail titles on this phone for search. More are added while the app is open.",
+                    Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
+            }
             item { Spacer(Modifier.height(12.dp)); MuftiNote() }
         } else {
             if (s.hits.isNotEmpty() && Store.activeSources().size > 1) item {

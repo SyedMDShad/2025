@@ -131,6 +131,7 @@ SAVED_BEFORE=$(grep -c "PASS answer opens" $RES)
 adb install -r syed-fatwa.apk >/dev/null
 launch
 tap "History"; sleep 1.5
+grep "index" shots/applog.txt > shots/index.txt 2>/dev/null; adb logcat -d -s SyedFatwa:* | grep "index" | tail -3 >> $RES
 check "history kept after update" "Recent searches"
 if [ "$SAVED_BEFORE" -gt 0 ]; then
   tap "Saved"; sleep 1.5

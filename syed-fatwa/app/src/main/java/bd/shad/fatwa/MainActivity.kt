@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         WebGrab.appCtx = applicationContext
         enableEdgeToEdge()
         Store.init(this)
+        MbIndex.init(this)
         setContent {
             FatwaTheme(Store.theme) { App() }
         }
@@ -67,7 +68,7 @@ fun App() {
     val latest = remember { LatestState() }
     val update = remember { UpdateState() }
 
-    LaunchedEffect(Unit) { update.check(scope, manual = false) }
+    LaunchedEffect(Unit) { update.check(scope, manual = false); MbIndex.start() }
 
     BackHandler(enabled = open != null || tab != 0) { if (open != null) open = null else tab = 0 }
 
