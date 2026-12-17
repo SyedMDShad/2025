@@ -1,0 +1,17 @@
+--------- beginning of main
+12-17 05:59:17.238  5583  5699 I SyedFatwa: index: 798 masail, next page 41
+12-17 05:59:28.407  5583  5695 I SyedFatwa: search bing ak ok: 0 hits (raw 0, page 1117 chars, first )
+12-17 05:59:28.408  5583  5695 I SyedFatwa: search bing ak page starts: <?xml version="1.0" encoding="utf-8" ?><rss version="2.0"><channel><title>Bing: নামাযে ভুল site:alkawsar.com</title><link>http://www.bing.com:80/search?q=%e0%a6%a8%e0%a6%be%e0%a6%ae%e0%a6%be%e0%a6%af%e0%a7%87+%e0%a6%ad%e0%a7%81%e0%a6%b2+site%3aalkawsar.com</link><description>সন্ধান ফলাফল</descriptio
+12-17 05:59:28.408  5583  5700 I SyedFatwa: search bing mb ok: 0 hits (raw 0, page 1133 chars, first )
+12-17 05:59:28.408  5583  5700 I SyedFatwa: search bing mb page starts: <?xml version="1.0" encoding="utf-8" ?><rss version="2.0"><channel><title>Bing: নামাযে ভুল site:muslimbangla.com</title><link>http://www.bing.com:80/search?q=%e0%a6%a8%e0%a6%be%e0%a6%ae%e0%a6%be%e0%a6%af%e0%a7%87+%e0%a6%ad%e0%a7%81%e0%a6%b2+site%3amuslimbangla.com</link><description>সন্ধান ফলাফল</de
+12-17 05:59:28.500  5583  5695 I SyedFatwa: search ddg ak ok: 0 hits (raw 0, page 15255 chars, first )
+12-17 05:59:28.500  5583  5695 I SyedFatwa: search ddg ak page starts: <!-- <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> --> <!DOCTYPE html> <html lang="en">  <head>     <link rel="canonical" href="https://duckduckgo.com/">     <meta http-equiv="content-type" content="text/html; charset=UTF-8">     <meta name="v
+12-17 05:59:28.504  5583  5700 I SyedFatwa: search ddg mb ok: 0 hits (raw 0, page 15274 chars, first )
+12-17 05:59:28.504  5583  5700 I SyedFatwa: search ddg mb page starts: <!-- <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> --> <!DOCTYPE html> <html lang="en">  <head>     <link rel="canonical" href="https://duckduckgo.com/">     <meta http-equiv="content-type" content="text/html; charset=UTF-8">     <meta name="v
+12-17 05:59:28.913  5583  5695 I SyedFatwa: search mojeek ak failed: Server answered 403
+12-17 05:59:28.918  5583  5700 I SyedFatwa: search mojeek mb failed: Server answered 403
+12-17 05:59:31.783  5583  5697 I SyedFatwa: search webview-bing ak ok: 0 hits (raw 0, first )
+12-17 05:59:31.840  5583  5702 I SyedFatwa: search webview-bing mb ok: 0 hits (raw 0, first )
+12-17 05:59:34.071  5583  5699 I SyedFatwa: index: 1576 masail, next page 81
+12-17 05:59:37.409  5583  6381 I SyedFatwa: search mb-lists ok: 4 hits (list on phone 1736)
+12-17 05:59:37.410  5583  5583 I SyedFatwa: search done: 4 results for 'নামাযে ভুল'

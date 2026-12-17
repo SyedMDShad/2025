@@ -1,0 +1,21 @@
+PASS search screen opens
+PASS sources listed
+PASS live search found answers
+PASS answer opens with text
+PASS answer shows its source
+PASS original page link on answer
+PASS mufti note on answer
+PASS browse topics
+PASS newest masail loaded
+PASS topic search runs
+PASS saved list
+PASS history page
+PASS fatwa websites in settings
+PASS update section
+PASS developer credit
+12-17 06:02:30.022  5583  6688 I SyedFatwa: index: 10944 masail, next page 561
+12-17 06:02:39.256  5583  5697 I SyedFatwa: index stopped: 11254 masail, next page 581, done=true
+12-17 06:06:30.174  9940 10055 I SyedFatwa: index stopped: 11254 masail, next page 581, done=true
+PASS history kept after update
+PASS saved answer kept after update
+PASS saved answer opens offline
