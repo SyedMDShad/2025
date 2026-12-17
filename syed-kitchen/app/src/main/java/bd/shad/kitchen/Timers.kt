@@ -30,8 +30,8 @@ object Timers {
     fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) != null) return
-        val ch = NotificationChannel(CHANNEL, "Kitchen timers", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Rings when a cooking timer is done"
+        val ch = NotificationChannel(CHANNEL, L.t("Kitchen timers", "রান্নার টাইমার"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = L.t("Rings when a cooking timer is done", "রান্নার টাইমার শেষ হলে বাজে")
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             enableVibration(true)
@@ -121,14 +121,14 @@ object Timers {
         val stop = pending(ctx, t.id, ACTION_STOP)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
-            .setContentTitle("${t.label} is done")
-            .setContentText("Your ${Fmt.minutes(((t.totalMs + 59_999) / 60_000).toInt()).ifBlank { "short" }} timer has finished.")
+            .setContentTitle(L.t("${t.label} is done", "${t.label} শেষ"))
+            .setContentText(Fmt.minutes(((t.totalMs + 59_999) / 60_000).toInt()).let { m -> L.t("Your ${m.ifBlank { "short" }} timer has finished.", "${m.ifBlank { "ছোট" }} টাইমার শেষ হয়েছে।") })
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setDeleteIntent(stop)
-            .apply { if (stop != null) addAction(0, "Stop", stop) }
+            .apply { if (stop != null) addAction(0, L.t("Stop", "বন্ধ"), stop) }
             .build()
         n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
         runCatching { NotificationManagerCompat.from(ctx).notify(5000 + t.id, n) }.onFailure { Log.w(TAG, "notify failed", it) }

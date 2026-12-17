@@ -5,9 +5,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class LogicTest {
+    @Before fun english() { L.bn = false }
+
     // ---------- ingredient amounts ----------
 
     @Test fun parsesAmounts() {
@@ -137,5 +140,9 @@ class LogicTest {
         assertEquals(HalalStatus.HALAL, HalalCheck.analyze(p.ingredients, p.additives, p.labels).status)
         assertTrue(FoodFacts.parse("1", """{"status":0,"status_verbose":"product not found"}""") is FoodFacts.Result.NotFound)
         assertTrue(FoodFacts.isBarcode("8941100500019")); assertFalse(FoodFacts.isBarcode("E471"))
+    }
+
+    @Test fun banglaTitlesForEveryStarter() {
+        Starters.all.forEach { assertNotNull(it.id, L.bnTitle(it.id)) }
     }
 }

@@ -124,9 +124,9 @@ fun JSONObject.optStringOrNull(k: String): String? = if (isNull(k) || !has(k)) n
 object Fmt {
     fun minutes(m: Int): String = when {
         m <= 0 -> ""
-        m < 60 -> "$m min"
-        m % 60 == 0 -> "${m / 60} h"
-        else -> "${m / 60} h ${m % 60} min"
+        m < 60 -> L.t("$m min", "$m মিনিট")
+        m % 60 == 0 -> L.t("${m / 60} h", "${m / 60} ঘণ্টা")
+        else -> L.t("${m / 60} h ${m % 60} min", "${m / 60} ঘণ্টা ${m % 60} মিনিট")
     }
 
     fun clock(ms: Long): String {
@@ -138,10 +138,10 @@ object Fmt {
     fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
         val d = (now - at) / 1000
         return when {
-            d < 60 -> "just now"
-            d < 3600 -> "${d / 60} min ago"
-            d < 86400 -> "${d / 3600} h ago"
-            d < 86400 * 7 -> "${d / 86400} days ago"
+            d < 60 -> L.t("just now", "এইমাত্র")
+            d < 3600 -> L.t("${d / 60} min ago", "${d / 60} মিনিট আগে")
+            d < 86400 -> L.t("${d / 3600} h ago", "${d / 3600} ঘণ্টা আগে")
+            d < 86400 * 7 -> L.t("${d / 86400} days ago", "${d / 86400} দিন আগে")
             else -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(at))
         }
     }

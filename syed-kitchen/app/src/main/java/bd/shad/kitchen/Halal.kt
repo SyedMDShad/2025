@@ -468,18 +468,18 @@ object HalalCheck {
     fun verdict(list: List<Finding>, labelledHalal: Boolean, hadInput: Boolean): Verdict {
         val worst = list.maxByOrNull { it.status.rank }?.status
         return when {
-            !hadInput -> Verdict(HalalStatus.UNKNOWN, list, labelledHalal, "Nothing to check", "Type or scan an ingredient list first.")
-            worst == HalalStatus.HARAM -> Verdict(HalalStatus.HARAM, list, labelledHalal, "Not halal",
-                "It has at least one ingredient that is haram." + if (labelledHalal) " The label also mentions halal, so check the certificate." else "")
-            worst == HalalStatus.DOUBTFUL && labelledHalal -> Verdict(HalalStatus.HALAL, list, true, "Labelled halal",
-                "The maker says it is halal. The doubtful items below are normally from halal sources in a certified product.")
-            worst == HalalStatus.DOUBTFUL -> Verdict(HalalStatus.DOUBTFUL, list, false, "Doubtful (mushbooh)",
-                "Some ingredients can come from animals or alcohol. Avoid it, or buy it only with a halal logo.")
-            worst == HalalStatus.UNKNOWN -> Verdict(HalalStatus.UNKNOWN, list, labelledHalal, "Could not decide",
-                "Some numbers are not in the offline list. Nothing haram was found among the rest.")
-            labelledHalal -> Verdict(HalalStatus.HALAL, list, true, "Labelled halal", "The maker says it is halal and nothing haram or doubtful was found.")
-            else -> Verdict(HalalStatus.HALAL, list, false, "Looks halal",
-                "Nothing haram or doubtful was found in the ingredients that were read.")
+            !hadInput -> Verdict(HalalStatus.UNKNOWN, list, labelledHalal, L.t("Nothing to check", "যাচাই করার কিছু নেই"), L.t("Type or scan an ingredient list first.", "আগে উপকরণের তালিকা লিখুন বা স্ক্যান করুন।"))
+            worst == HalalStatus.HARAM -> Verdict(HalalStatus.HARAM, list, labelledHalal, L.t("Not halal", "হালাল নয়"),
+                L.t("It has at least one ingredient that is haram.", "এতে অন্তত একটি হারাম উপকরণ আছে।") + if (labelledHalal) L.t(" The label also mentions halal, so check the certificate.", " লেবেলে হালাল লেখা থাকলেও সার্টিফিকেট যাচাই করুন।") else "")
+            worst == HalalStatus.DOUBTFUL && labelledHalal -> Verdict(HalalStatus.HALAL, list, true, L.t("Labelled halal", "হালাল লেখা আছে"),
+                L.t("The maker says it is halal. The doubtful items below are normally from halal sources in a certified product.", "প্রস্তুতকারক বলছে এটি হালাল। সার্টিফাইড পণ্যে নিচের সন্দেহজনক উপাদানগুলো সাধারণত হালাল উৎস থেকেই আসে।"))
+            worst == HalalStatus.DOUBTFUL -> Verdict(HalalStatus.DOUBTFUL, list, false, L.t("Doubtful (mushbooh)", "সন্দেহজনক (মুশতাবাহ)"),
+                L.t("Some ingredients can come from animals or alcohol. Avoid it, or buy it only with a halal logo.", "কিছু উপাদান প্রাণী বা অ্যালকোহল থেকে আসতে পারে। এড়িয়ে চলুন, অথবা হালাল লোগো দেখে কিনুন।"))
+            worst == HalalStatus.UNKNOWN -> Verdict(HalalStatus.UNKNOWN, list, labelledHalal, L.t("Could not decide", "নিশ্চিত বলা গেল না"),
+                L.t("Some numbers are not in the offline list. Nothing haram was found among the rest.", "কিছু নম্বর অফলাইন তালিকায় নেই। বাকিগুলোর মধ্যে হারাম কিছু পাওয়া যায়নি।"))
+            labelledHalal -> Verdict(HalalStatus.HALAL, list, true, L.t("Labelled halal", "হালাল লেখা আছে"), L.t("The maker says it is halal and nothing haram or doubtful was found.", "প্রস্তুতকারক বলছে এটি হালাল, আর হারাম বা সন্দেহজনক কিছু পাওয়া যায়নি।"))
+            else -> Verdict(HalalStatus.HALAL, list, false, L.t("Looks halal", "হালাল মনে হচ্ছে"),
+                L.t("Nothing haram or doubtful was found in the ingredients that were read.", "পড়া উপকরণগুলোর মধ্যে হারাম বা সন্দেহজনক কিছু পাওয়া যায়নি।"))
         }
     }
 

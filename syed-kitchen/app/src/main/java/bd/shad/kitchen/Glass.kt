@@ -139,7 +139,7 @@ fun LargeTitle(title: String, subtitle: String = "", trailing: @Composable () ->
 @Composable
 fun PageHeader(title: String, subtitle: String = "", onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlassCircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+        GlassCircleButton(Icons.AutoMirrored.Filled.ArrowBack, L.t("Back", "পেছনে"), onBack)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -290,7 +290,7 @@ fun StatusPill(status: HalalStatus, modifier: Modifier = Modifier, big: Boolean 
     val c = status.color()
     Box(modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.16f)).border(1.dp, c.copy(alpha = 0.35f), RoundedCornerShape(50))
         .padding(horizontal = if (big) 14.dp else 10.dp, vertical = if (big) 6.dp else 3.dp)) {
-        Text(status.label, style = (if (big) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium).copy(fontWeight = FontWeight.Bold), color = c)
+        Text(L.status(status), style = (if (big) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium).copy(fontWeight = FontWeight.Bold), color = c)
     }
 }
 
@@ -306,11 +306,11 @@ fun HalalStatus.color(): Color = when (this) {
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = 99) {
     val shape = RoundedCornerShape(50)
     Row(Modifier.clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clickable(enabled = value > min) { onChange(value - 1) }.semantics { contentDescription = "Fewer" },
+        Box(Modifier.size(42.dp).clickable(enabled = value > min) { onChange(value - 1) }.semantics { contentDescription = L.t("Fewer", "কম") },
             contentAlignment = Alignment.Center) { Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
         Text("$value", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.widthIn(min = 30.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Box(Modifier.size(42.dp).clickable(enabled = value < max) { onChange(value + 1) }.semantics { contentDescription = "More" },
+        Box(Modifier.size(42.dp).clickable(enabled = value < max) { onChange(value + 1) }.semantics { contentDescription = L.t("More", "বেশি") },
             contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
     }
 }

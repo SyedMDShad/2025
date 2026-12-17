@@ -49,19 +49,19 @@ fun TimerScreen() {
 
     fun start(m: Int, name: String) {
         if (m <= 0) return
-        Timers.start(ctx, name.trim().ifBlank { "${Fmt.minutes(m)} timer" }, m * 60_000L)
+        Timers.start(ctx, name.trim().ifBlank { L.t("${Fmt.minutes(m)} timer", "${Fmt.minutes(m)}-এর টাইমার") }, m * 60_000L)
         label = ""; mins = ""
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        LargeTitle("Timers", if (Repo.timers.isEmpty()) "" else "${Repo.timers.size} running")
+        LargeTitle(L.t("Timers", "টাইমার"), if (Repo.timers.isEmpty()) "" else L.t("${Repo.timers.size} running", "${Repo.timers.size}টি চলছে"))
 
         if (!canNotify) {
             GlassCard {
-                Text("Notifications are off", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                SmallNote("A timer can only ring when SYED Kitchen is allowed to show notifications.")
+                Text(L.t("Notifications are off", "নোটিফিকেশন বন্ধ"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                SmallNote(L.t("A timer can only ring when SYED Kitchen is allowed to show notifications.", "SYED Kitchen-কে নোটিফিকেশনের অনুমতি দিলে তবেই টাইমার বাজবে।"))
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Allow notifications", {
+                PrimaryButton(L.t("Allow notifications", "অনুমতি দিন"), {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                 })
@@ -73,9 +73,9 @@ fun TimerScreen() {
             TimerCard(t, now)
             Spacer(Modifier.height(12.dp))
         }
-        if (Repo.timers.isEmpty()) EmptyState(Icons.Filled.Timer, "No timers running", "Start one below, or tap the timer button on a recipe step.")
+        if (Repo.timers.isEmpty()) EmptyState(Icons.Filled.Timer, L.t("No timers running", "কোনো টাইমার চলছে না"), L.t("Start one below, or tap the timer button on a recipe step.", "নিচ থেকে চালু করুন, অথবা রেসিপির ধাপে টাইমারের বোতাম চাপুন।"))
 
-        SectionLabel("Quick start")
+        SectionLabel(L.t("Quick start", "এক চাপে চালু"))
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Presets.chunked(3).forEach { row ->
@@ -86,15 +86,15 @@ fun TimerScreen() {
             }
         }
 
-        SectionLabel("Your own timer")
+        SectionLabel(L.t("Your own timer", "নিজের মতো টাইমার"))
         GlassCard {
-            GlassField(label, { label = it }, "Name", placeholder = "e.g. Rice, Biryani dum")
+            GlassField(label, { label = it }, L.t("Name", "নাম"), placeholder = L.t("e.g. Rice, Biryani dum", "যেমন: ভাত, বিরিয়ানির দম"))
             Spacer(Modifier.height(10.dp))
-            GlassField(mins, { mins = it.filter { c -> c.isDigit() }.take(3) }, "Minutes", placeholder = "e.g. 25", number = true, suffix = "min")
+            GlassField(mins, { mins = it.filter { c -> c.isDigit() }.take(3) }, L.t("Minutes", "মিনিট"), placeholder = L.t("e.g. 25", "যেমন: 25"), number = true, suffix = L.t("min", "মিনিট"))
             Spacer(Modifier.height(14.dp))
             val m = mins.toIntOrNull() ?: 0
-            PrimaryButton("Start timer", { start(m, label) }, enabled = m in 1..600, icon = Icons.Filled.PlayArrow)
-            SmallNote("Timers ring with the alarm sound even when the app is closed or the screen is off.", Modifier.padding(top = 10.dp))
+            PrimaryButton(L.t("Start timer", "টাইমার চালু করুন"), { start(m, label) }, enabled = m in 1..600, icon = Icons.Filled.PlayArrow)
+            SmallNote(L.t("Timers ring with the alarm sound even when the app is closed or the screen is off.", "অ্যাপ বন্ধ থাকলেও বা স্ক্রিন অফ থাকলেও টাইমার অ্যালার্মের শব্দে বাজবে।"), Modifier.padding(top = 10.dp))
         }
         TabBarSpace()
     }
@@ -110,8 +110,8 @@ private fun TimerCard(t: KTimer, now: Long) {
             Bubble(if (done) Icons.Filled.NotificationsActive else Icons.Filled.Timer, size = 38.dp)
             Spacer(Modifier.width(12.dp))
             Text(t.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2)
-            if (t.paused) Text("Paused", style = MaterialTheme.typography.labelLarge, color = DoubtColor)
-            if (done) Text("Done", style = MaterialTheme.typography.labelLarge, color = HaramColor)
+            if (t.paused) Text(L.t("Paused", "থামানো"), style = MaterialTheme.typography.labelLarge, color = DoubtColor)
+            if (done) Text(L.t("Done", "শেষ"), style = MaterialTheme.typography.labelLarge, color = HaramColor)
         }
         Spacer(Modifier.height(8.dp))
         Text(if (done) "00:00" else Fmt.clock(left),
@@ -125,11 +125,11 @@ private fun TimerCard(t: KTimer, now: Long) {
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!done) {
-                if (t.paused) GhostButton("Resume", { Timers.resume(ctx, t) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-                else GhostButton("Pause", { Timers.pause(ctx, t) }, Modifier.weight(1f), icon = Icons.Filled.Pause)
+                if (t.paused) GhostButton(L.t("Resume", "আবার চালু"), { Timers.resume(ctx, t) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
+                else GhostButton(L.t("Pause", "থামান"), { Timers.pause(ctx, t) }, Modifier.weight(1f), icon = Icons.Filled.Pause)
             }
-            GhostButton("+1 min", { Timers.addMinute(ctx, t) }, Modifier.weight(1f))
-            GhostButton(if (done) "Dismiss" else "Stop", { Timers.cancel(ctx, t) }, Modifier.weight(1f), color = HaramColor)
+            GhostButton(L.t("+1 min", "+1 মিনিট"), { Timers.addMinute(ctx, t) }, Modifier.weight(1f))
+            GhostButton(if (done) L.t("Dismiss", "বন্ধ করুন") else L.t("Stop", "বন্ধ"), { Timers.cancel(ctx, t) }, Modifier.weight(1f), color = HaramColor)
         }
     }
 }

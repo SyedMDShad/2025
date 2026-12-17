@@ -53,7 +53,7 @@ fun Recipe.matches(q: String): Boolean {
     val s = q.trim()
     if (s.isEmpty()) return true
     return s.split(Regex("""\s+""")).all { w ->
-        title.contains(w, true) || category.contains(w, true) || cuisine.contains(w, true) || ingredients.any { it.contains(w, true) }
+        title.contains(w, true) || (L.bnTitle(id)?.contains(w) == true) || category.contains(w, true) || cuisine.contains(w, true) || ingredients.any { it.contains(w, true) }
     }
 }
 
@@ -79,11 +79,11 @@ fun RecipesScreen(onOpen: (String) -> Unit, onNew: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp)) {
         item {
-            LargeTitle("Recipes", "SYED Kitchen") { GlassCircleButton(Icons.Filled.Add, "New recipe", onNew) }
-            GlassField(query, { query = it }, "", placeholder = "Search recipes or ingredients")
+            LargeTitle(L.t("Recipes", "রেসিপি"), "SYED Kitchen") { GlassCircleButton(Icons.Filled.Add, L.t("New recipe", "নতুন রেসিপি"), onNew) }
+            GlassField(query, { query = it }, "", placeholder = L.t("Search recipes or ingredients", "রেসিপি বা উপকরণ খুঁজুন"))
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                filters.forEach { f -> GlassChip(f, f == filter, { filter = f }) }
+                filters.forEach { f -> GlassChip(L.cat(f), f == filter, { filter = f }) }
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -93,13 +93,13 @@ fun RecipesScreen(onOpen: (String) -> Unit, onNew: () -> Unit) {
         if (shown.isEmpty()) {
             item {
                 when {
-                    filter == "Favourites" && query.isBlank() -> EmptyState(Icons.Filled.Favorite, "No favourites yet", "Tap the heart on a recipe to keep it here.")
-                    filter == "My recipes" && query.isBlank() -> EmptyState(Icons.Filled.EditNote, "No recipes of your own yet", "Tap + to write one, with a photo if you like.")
-                    else -> EmptyState(Icons.Filled.Search, "Nothing found", "Try another word, like an ingredient you have.")
+                    filter == "Favourites" && query.isBlank() -> EmptyState(Icons.Filled.Favorite, L.t("No favourites yet", "এখনো কোনো প্রিয় রেসিপি নেই"), L.t("Tap the heart on a recipe to keep it here.", "রেসিপির হার্টে চাপ দিলে এখানে থাকবে।"))
+                    filter == "My recipes" && query.isBlank() -> EmptyState(Icons.Filled.EditNote, L.t("No recipes of your own yet", "এখনো নিজের কোনো রেসিপি নেই"), L.t("Tap + to write one, with a photo if you like.", "+ চেপে নতুন রেসিপি লিখুন, চাইলে ছবিসহ।"))
+                    else -> EmptyState(Icons.Filled.Search, L.t("Nothing found", "কিছু পাওয়া যায়নি"), L.t("Try another word, like an ingredient you have.", "অন্য শব্দ দিয়ে খুঁজুন, যেমন ঘরে থাকা কোনো উপকরণ।"))
                 }
             }
         } else {
-            item { SectionLabel(if (query.isBlank()) "${shown.size} recipes" else "${shown.size} found") }
+            item { SectionLabel(if (query.isBlank()) L.t("${shown.size} recipes", "${shown.size}টি রেসিপি") else L.t("${shown.size} found", "${shown.size}টি পাওয়া গেছে")) }
             items(shown, key = { it.id }) { r ->
                 RecipeRow(r) { onOpen(r.id) }
                 Spacer(Modifier.height(10.dp))
@@ -120,9 +120,9 @@ private fun TodayPick(r: Recipe, onClick: () -> Unit) {
         Icon(categoryIcon(r.category), null, tint = Color.White.copy(alpha = 0.16f),
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(120.dp))
         Column(Modifier.padding(20.dp)) {
-            Text("TODAY'S PICK", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.85f))
+            Text(L.t("TODAY'S PICK", "আজকের রেসিপি"), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.85f))
             Spacer(Modifier.height(6.dp))
-            Text(r.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(L.title(r), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(0.8f))
             if (r.about.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
@@ -131,8 +131,8 @@ private fun TodayPick(r: Recipe, onClick: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroTag(Icons.Filled.Schedule, Fmt.minutes(r.totalMin).ifBlank { "Quick" })
-                HeroTag(Icons.Filled.People, "Serves ${r.servings}")
+                HeroTag(Icons.Filled.Schedule, Fmt.minutes(r.totalMin).ifBlank { L.t("Quick", "ঝটপট") })
+                HeroTag(Icons.Filled.People, L.t("Serves ${r.servings}", "${r.servings} জনের"))
             }
         }
     }
@@ -165,13 +165,13 @@ private fun RecipeRow(r: Recipe, onClick: () -> Unit) {
             RecipeThumb(r, 62.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(r.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+                Text(L.title(r), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
-                val bits = listOfNotNull(r.category, Fmt.minutes(r.totalMin).ifBlank { null }, if (r.builtIn) null else "Mine")
+                val bits = listOfNotNull(L.cat(r.category), Fmt.minutes(r.totalMin).ifBlank { null }, if (r.builtIn) null else L.t("Mine", "আমার"))
                 Text(bits.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            if (Repo.isFavourite(r.id)) Icon(Icons.Filled.Favorite, "Favourite", tint = Terracotta, modifier = Modifier.size(20.dp))
+            if (Repo.isFavourite(r.id)) Icon(Icons.Filled.Favorite, L.t("Favourite", "প্রিয়"), tint = Terracotta, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -185,7 +185,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
     if (r == null) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             PageHeader("Recipe", onBack = onBack)
-            EmptyState(Icons.Filled.Restaurant, "This recipe is gone", "It may have been deleted.")
+            EmptyState(Icons.Filled.Restaurant, L.t("This recipe is gone", "রেসিপিটি পাওয়া যাচ্ছে না"), L.t("It may have been deleted.", "হয়তো মুছে ফেলা হয়েছে।"))
         }
         return
     }
@@ -199,15 +199,15 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            PageHeader(r.category, r.cuisine, onBack = onBack) {
+            PageHeader(L.cat(r.category), L.cat(r.cuisine), onBack = onBack) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlassCircleButton(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        if (fav) "Remove from favourites" else "Add to favourites", { Repo.toggleFavourite(r.id) })
-                    GlassCircleButton(Icons.Filled.Share, "Share", {
+                        if (fav) L.t("Remove from favourites", "প্রিয় থেকে সরান") else L.t("Add to favourites", "প্রিয়তে রাখুন"), { Repo.toggleFavourite(r.id) })
+                    GlassCircleButton(Icons.Filled.Share, L.t("Share", "শেয়ার"), {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r.asText(factor, people))
-                        ctx.startActivity(Intent.createChooser(send, "Share recipe"))
+                        ctx.startActivity(Intent.createChooser(send, L.t("Share recipe", "রেসিপি শেয়ার করুন")))
                     })
-                    GlassCircleButton(Icons.Filled.Edit, "Edit", { onEdit(r.id) })
+                    GlassCircleButton(Icons.Filled.Edit, L.t("Edit", "এডিট"), { onEdit(r.id) })
                 }
             }
 
@@ -218,24 +218,24 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                 else Icon(categoryIcon(r.category), null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.align(Alignment.Center).size(84.dp))
             }
             Spacer(Modifier.height(16.dp))
-            Text(r.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+            Text(L.title(r), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             if (r.about.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(r.about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                InfoTile("Prep", Fmt.minutes(r.prepMin).ifBlank { "–" }, Modifier.weight(1f))
-                InfoTile("Cook", Fmt.minutes(r.cookMin).ifBlank { "–" }, Modifier.weight(1f))
-                InfoTile("Total", Fmt.minutes(r.totalMin).ifBlank { "–" }, Modifier.weight(1f))
+                InfoTile(L.t("Prep", "প্রস্তুতি"), Fmt.minutes(r.prepMin).ifBlank { "–" }, Modifier.weight(1f))
+                InfoTile(L.t("Cook", "রান্না"), Fmt.minutes(r.cookMin).ifBlank { "–" }, Modifier.weight(1f))
+                InfoTile(L.t("Total", "মোট"), Fmt.minutes(r.totalMin).ifBlank { "–" }, Modifier.weight(1f))
             }
 
-            SectionLabel("Ingredients")
+            SectionLabel(L.t("Ingredients", "উপকরণ"))
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Servings", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        SmallNote(if (people == r.servings) "As written" else "Amounts changed for $people")
+                        Text(L.t("Servings", "কতজনের"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        SmallNote(if (people == r.servings) L.t("As written", "রেসিপিতে যেমন লেখা") else L.t("Amounts changed for $people", "$people জনের জন্য পরিমাণ বদলানো হয়েছে"))
                     }
                     Stepper(people, { people = it })
                 }
@@ -260,19 +260,19 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                SmallNote("Tick what you already have. The rest can go to your shopping list.")
+                SmallNote(L.t("Tick what you already have. The rest can go to your shopping list.", "ঘরে যা আছে তাতে টিক দিন। বাকিগুলো বাজারের তালিকায় যাবে।"))
                 Spacer(Modifier.height(10.dp))
-                GhostButton("Add to shopping list", {
+                GhostButton(L.t("Add to shopping list", "বাজারের তালিকায় যোগ করুন"), {
                     val need = r.ingredients.withIndex().filter { (i, l) -> i !in have && !Ingredients.isHeader(l) }.map { Ingredients.scale(it.value, factor) }
                     val before = Repo.shopping.size
-                    Repo.addShopping(need, r.title)
+                    Repo.addShopping(need, L.title(r))
                     val added = Repo.shopping.size - before
-                    msg = if (added > 0) "Added $added items to your shopping list." else "These are already on your shopping list."
+                    msg = if (added > 0) L.t("Added $added items to your shopping list.", "বাজারের তালিকায় $addedটি জিনিস যোগ হয়েছে।") else L.t("These are already on your shopping list.", "এগুলো আগেই বাজারের তালিকায় আছে।")
                 }, icon = Icons.Filled.ShoppingCart)
             }
 
             if (r.steps.isNotEmpty()) {
-                SectionLabel("Steps")
+                SectionLabel(L.t("Steps", "রান্নার ধাপ"))
                 GlassCard {
                     r.steps.forEachIndexed { i, s ->
                         val done = i in doneSteps
@@ -280,7 +280,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                             Box(Modifier.size(30.dp).clip(CircleShape)
                                 .background(if (done) HerbBrush else AccentBrush)
                                 .clickable { if (done) doneSteps.remove(i) else doneSteps.add(i) }
-                                .semantics { contentDescription = "Step ${i + 1}" + if (done) ", done" else "" },
+                                .semantics { contentDescription = L.t("Step ${i + 1}", "ধাপ ${i + 1}") + if (done) L.t(", done", ", হয়ে গেছে") else "" },
                                 contentAlignment = Alignment.Center) {
                                 if (done) Icon(Icons.Filled.Check, null, tint = OnAccent, modifier = Modifier.size(17.dp))
                                 else Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = OnAccent)
@@ -293,8 +293,8 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                                 if (mins != null && !done) {
                                     Spacer(Modifier.height(8.dp))
                                     TimerChip(mins) {
-                                        Timers.start(ctx, "${r.title}, step ${i + 1}", mins * 60_000L)
-                                        msg = "Timer started: ${Fmt.minutes(mins)}. See the Timers tab."
+                                        Timers.start(ctx, L.t("${r.title}, step ${i + 1}", "${L.title(r)}, ধাপ ${i + 1}"), mins * 60_000L)
+                                        msg = L.t("Timer started: ${Fmt.minutes(mins)}. See the Timers tab.", "টাইমার চালু হয়েছে: ${Fmt.minutes(mins)}। টাইমার ট্যাবে দেখুন।")
                                     }
                                 }
                             }
@@ -305,7 +305,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
             }
 
             if (r.notes.isNotBlank()) {
-                SectionLabel("Notes")
+                SectionLabel(L.t("Notes", "টিপস"))
                 GlassCard { Text(r.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
             }
             Spacer(Modifier.height(90.dp))
@@ -347,6 +347,6 @@ private fun TimerChip(mins: Int, onClick: () -> Unit) {
         .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Timer, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Start ${Fmt.minutes(mins)} timer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(L.t("Start ${Fmt.minutes(mins)} timer", "${Fmt.minutes(mins)}-এর টাইমার চালু করুন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }

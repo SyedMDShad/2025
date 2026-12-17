@@ -117,22 +117,22 @@ class UpdateState {
             busy = false
             r.onSuccess { rel ->
                 if (rel != null && rel.build > BuildConfig.VERSION_CODE) newRelease = rel
-                else if (manual) msg = "You have the newest version."
-            }.onFailure { if (manual) msg = "Could not check right now. Try again later." }
+                else if (manual) msg = L.t("You have the newest version.", "আপনার কাছে নতুন ভার্সনই আছে।")
+            }.onFailure { if (manual) msg = L.t("Could not check right now. Try again later.", "এখন দেখা গেল না। পরে আবার চেষ্টা করুন।") }
         }
     }
 
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED Kitchen to install updates, then come back and press the button again."
+            msg = L.t("Allow SYED Kitchen to install updates, then come back and press the button again.", "SYED Kitchen-কে আপডেট ইনস্টলের অনুমতি দিন, তারপর ফিরে এসে আবার বোতাম চাপুন।")
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { Updater.download(ctx, rel) { p -> progress = p } } }
             progress = -1f
-            r.onSuccess { Updater.install(ctx, it) }.onFailure { msg = "Download failed. Check the internet and try again." }
+            r.onSuccess { Updater.install(ctx, it) }.onFailure { msg = L.t("Download failed. Check the internet and try again.", "ডাউনলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।") }
         }
     }
 }

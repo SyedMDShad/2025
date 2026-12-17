@@ -41,75 +41,80 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onENumbers: () -
             val ok = withContext(Dispatchers.IO) {
                 runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess
             }
-            backupMsg = if (ok) "Backup saved." else "Could not save the backup."
+            backupMsg = if (ok) L.t("Backup saved.", "ব্যাকআপ সেভ হয়েছে।") else L.t("Could not save the backup.", "ব্যাকআপ সেভ করা গেল না।")
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
-            backupMsg = if (text != null && Repo.restore(text)) "Backup restored: ${Repo.mine.size} of your recipes, ${Repo.shopping.size} shopping items."
-            else "This file is not a SYED Kitchen backup."
+            backupMsg = if (text != null && Repo.restore(text)) L.t("Backup restored: ${Repo.mine.size} of your recipes, ${Repo.shopping.size} shopping items.", "ব্যাকআপ ফেরানো হয়েছে: আপনার ${Repo.mine.size}টি রেসিপি, বাজারের ${Repo.shopping.size}টি জিনিস।")
+            else L.t("This file is not a SYED Kitchen backup.", "এটি SYED Kitchen-এর ব্যাকআপ ফাইল নয়।")
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        LargeTitle("Settings")
+        LargeTitle(L.t("Settings", "সেটিংস"))
 
-        SectionLabel("Look")
+        SectionLabel(L.t("Language", "ভাষা"))
         GlassCard {
-            Text("Theme", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            Segmented(listOf("Phone", "Light", "Dark"), theme, { theme = it; onTheme(it) })
+            Segmented(listOf("বাংলা", "English"), if (L.bn) 0 else 1, { L.set(it == 0) })
         }
 
-        SectionLabel("Halal Check")
+        SectionLabel(L.t("Look", "দেখতে"))
+        GlassCard {
+            Text(L.t("Theme", "থিম"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Segmented(listOf(L.t("Phone", "ফোনের মতো"), L.t("Light", "লাইট"), L.t("Dark", "ডার্ক")), theme, { theme = it; onTheme(it) })
+        }
+
+        SectionLabel(L.t("Halal Check", "হালাল যাচাই"))
         GlassCard(padding = 14.dp) {
-            SettingRow(Icons.Filled.Language, "Look up barcodes online", "Uses Open Food Facts, a free food database. Works with a VPN on.",
+            SettingRow(Icons.Filled.Language, L.t("Look up barcodes online", "বারকোড অনলাইনে খুঁজুন"), L.t("Uses Open Food Facts, a free food database. Works with a VPN on.", "Open Food Facts নামের ফ্রি খাবারের ডাটাবেস ব্যবহার করে। VPN চালু থাকলেও চলে।"),
                 trailing = { KSwitch(online) { online = it; Prefs.onlineLookup = it } })
             SoftDivider()
-            SettingRow(Icons.AutoMirrored.Filled.MenuBook, "E-number list", "${HalalDb.eNumbers.size} additives, works offline", onClick = onENumbers)
+            SettingRow(Icons.AutoMirrored.Filled.MenuBook, L.t("E-number list", "ই-নম্বরের তালিকা"), L.t("${HalalDb.eNumbers.size} additives, works offline", "${HalalDb.eNumbers.size}টি উপাদান, ইন্টারনেট ছাড়াই চলে"), onClick = onENumbers)
             Spacer(Modifier.height(4.dp))
-            SmallNote("The offline list follows common halal certifier guidance. Scholars differ on some items, so those are marked doubtful. Results are guidance only; the halal logo or a scholar has the final word.")
+            SmallNote(L.t("The offline list follows common halal certifier guidance. Scholars differ on some items, so those are marked doubtful. Results are guidance only; the halal logo or a scholar has the final word.", "অফলাইন তালিকাটি প্রচলিত হালাল সার্টিফায়ারদের নির্দেশনা মেনে তৈরি। কিছু বিষয়ে আলেমদের মতভেদ আছে, সেগুলো সন্দেহজনক দেখানো হয়েছে। ফলাফল শুধু নির্দেশনা; শেষ কথা হালাল লোগো বা আলেমের।"))
         }
 
-        SectionLabel("Recipes")
+        SectionLabel(L.t("Recipes", "রেসিপি"))
         GlassCard(padding = 14.dp) {
-            SettingRow(Icons.Filled.Restaurant, "Recipes", "${Starters.all.size} come with the app, ${Repo.mine.size} of your own")
+            SettingRow(Icons.Filled.Restaurant, L.t("Recipes", "রেসিপি"), L.t("${Starters.all.size} come with the app, ${Repo.mine.size} of your own", "${Starters.all.size}টি অ্যাপের সাথে, ${Repo.mine.size}টি নিজের"))
             if (deleted.isNotEmpty()) {
                 SoftDivider()
-                SettingRow(Icons.Filled.Restore, "Bring back deleted recipes", "${deleted.size} recipes that came with the app",
+                SettingRow(Icons.Filled.Restore, L.t("Bring back deleted recipes", "মুছে ফেলা রেসিপি ফিরিয়ে আনুন"), L.t("${deleted.size} recipes that came with the app", "অ্যাপের সাথে আসা ${deleted.size}টি রেসিপি"),
                     onClick = { Repo.restoreStarters(); backupMsg = "" })
             }
         }
 
-        SectionLabel("Backup")
+        SectionLabel(L.t("Backup", "ব্যাকআপ"))
         GlassCard {
-            SmallNote("Your recipes, favourites, shopping list and past checks stay on this phone and are kept when the app updates. A backup file lets you move them to a new phone. Photos are not in the backup file.")
+            SmallNote(L.t("Your recipes, favourites, shopping list and past checks stay on this phone and are kept when the app updates. A backup file lets you move them to a new phone. Photos are not in the backup file.", "আপনার রেসিপি, প্রিয়, বাজারের তালিকা আর আগের যাচাই এই ফোনেই থাকে, অ্যাপ আপডেট হলেও থেকে যায়। ব্যাকআপ ফাইল দিয়ে নতুন ফোনে নেওয়া যায়। ছবি ব্যাকআপ ফাইলে থাকে না।"))
             Spacer(Modifier.height(12.dp))
-            GhostButton("Save a backup file", {
+            GhostButton(L.t("Save a backup file", "ব্যাকআপ ফাইল সেভ করুন"), {
                 exporter.launch("SYED-Kitchen-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".json")
             }, icon = Icons.Filled.Upload)
             Spacer(Modifier.height(10.dp))
-            GhostButton("Restore from a backup file", { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
+            GhostButton(L.t("Restore from a backup file", "ব্যাকআপ ফাইল থেকে ফেরান"), { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
             if (backupMsg.isNotBlank()) SmallNote(backupMsg, Modifier.padding(top = 10.dp))
         }
 
-        SectionLabel("App update")
+        SectionLabel(L.t("App update", "অ্যাপ আপডেট"))
         GlassCard {
-            SettingRow(Icons.Filled.SystemUpdate, "SYED Kitchen", "Version ${BuildConfig.VERSION_NAME}")
+            SettingRow(Icons.Filled.SystemUpdate, "SYED Kitchen", L.t("Version ${BuildConfig.VERSION_NAME}", "ভার্সন ${BuildConfig.VERSION_NAME}"))
             Spacer(Modifier.height(6.dp))
             val nr = update.newRelease
             when {
                 update.progress >= 0f -> {
                     LinearProgressIndicator(progress = { update.progress }, modifier = Modifier.fillMaxWidth(), color = Terracotta)
-                    SmallNote("Downloading… ${(update.progress * 100).toInt()}%", Modifier.padding(top = 6.dp))
+                    SmallNote(L.t("Downloading… ${(update.progress * 100).toInt()}%", "ডাউনলোড হচ্ছে… ${(update.progress * 100).toInt()}%"), Modifier.padding(top = 6.dp))
                 }
-                nr != null -> PrimaryButton("Install version 1.0.${nr.build}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
-                else -> GhostButton(if (update.busy) "Checking…" else "Check for update", { update.check(scope, manual = true) }, icon = Icons.Filled.Refresh)
+                nr != null -> PrimaryButton(L.t("Install version 1.0.${nr.build}", "ভার্সন 1.0.${nr.build} ইনস্টল করুন"), { update.install(ctx, scope) }, icon = Icons.Filled.Download)
+                else -> GhostButton(if (update.busy) L.t("Checking…", "দেখা হচ্ছে…") else L.t("Check for update", "আপডেট আছে কি না দেখুন"), { update.check(scope, manual = true) }, icon = Icons.Filled.Refresh)
             }
             if (update.msg.isNotBlank()) SmallNote(update.msg, Modifier.padding(top = 8.dp))
-            SmallNote("Updates install over this version. Your data stays.", Modifier.padding(top = 8.dp))
+            SmallNote(L.t("Updates install over this version. Your data stays.", "আপডেট এই ভার্সনের ওপরেই বসবে। আপনার সব তথ্য থেকে যাবে।"), Modifier.padding(top = 8.dp))
         }
 
         Spacer(Modifier.height(26.dp))

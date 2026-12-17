@@ -70,6 +70,22 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 for i in $(seq 1 8); do nag; sleep 4; done
 adb logcat -c
 launch
+# Bangla is the default language.
+shot 00_bangla_recipes
+check "Bangla by default" "আজকের রেসিপি"
+check "Bangla recipe names" "রেসিপি"
+tap "হালাল"; sleep 1.5
+type_first "ই-নম্বর" "E120"
+tap "যাচাই করুন"; sleep 1.5
+shot 00_bangla_halal
+check "Bangla halal result" "হারাম"
+tap "মুছুন"; sleep 1
+tap "সেটিংস"; sleep 1.5
+shot 00_bangla_settings
+check "language switch" "ভাষা"
+tap "English"; sleep 1.5
+check "switched to English" "Settings"
+tap "Recipes"; sleep 1.5
 ensure_app "Recipes"
 shot 01_recipes
 check "recipes screen opens" "TODAY'S PICK"
@@ -162,6 +178,7 @@ adb install -r syed-kitchen.apk >/dev/null
 launch
 tap "Shopping"; sleep 1.5
 check "shopping list kept after update" "1 kg onions"
+check "English kept after update" "Shopping"
 tap "Recipes"; sleep 1
 tap "My recipes"; sleep 1
 check "own recipe kept after update" "Test dal"

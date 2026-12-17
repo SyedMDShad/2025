@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Repo.init(this)
+        L.load()
         Timers.channel(this)
         Timers.resync(this)
         if (savedInstanceState == null) openTab.intValue = intent?.getIntExtra("tab", -1) ?: -1
@@ -68,7 +69,12 @@ class MainActivity : ComponentActivity() {
 
 enum class KTab(val label: String, val icon: ImageVector) {
     RECIPES("Recipes", Icons.AutoMirrored.Filled.MenuBook), SHOPPING("Shopping", Icons.Filled.ShoppingCart), TIMERS("Timers", Icons.Filled.Timer),
-    HALAL("Halal", Icons.Filled.VerifiedUser), SETTINGS("Settings", Icons.Filled.Settings)
+    HALAL("Halal", Icons.Filled.VerifiedUser), SETTINGS("Settings", Icons.Filled.Settings);
+
+    val text: String get() = when (this) {
+        RECIPES -> L.t("Recipes", "রেসিপি"); SHOPPING -> L.t("Shopping", "বাজার"); TIMERS -> L.t("Timers", "টাইমার")
+        HALAL -> L.t("Halal", "হালাল"); SETTINGS -> L.t("Settings", "সেটিংস")
+    }
 }
 
 /** A page opened on top of the tabs. */
@@ -152,7 +158,7 @@ fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
                     .background(if (sel) SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) else SolidColor(Color.Transparent))
-                    .clickable { onSelect(i) }.padding(vertical = 7.dp).semantics { contentDescription = t.label },
+                    .clickable { onSelect(i) }.padding(vertical = 7.dp).semantics { contentDescription = t.text },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box {
@@ -164,7 +170,7 @@ fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
                         }
                     }
                 }
-                Text(t.label, fontSize = 10.5.sp, maxLines = 1,
+                Text(t.text, fontSize = 10.5.sp, maxLines = 1,
                     color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

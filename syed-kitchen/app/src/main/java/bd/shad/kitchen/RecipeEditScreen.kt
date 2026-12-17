@@ -37,7 +37,7 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
     val scope = rememberCoroutineScope()
     val orig = remember(id) { id?.let { Repo.mine.firstOrNull { r -> r.id == it } ?: Repo.recipe(it) } }
 
-    var title by rememberSaveable { mutableStateOf(orig?.title ?: "") }
+    var title by rememberSaveable { mutableStateOf(orig?.let { L.title(it) } ?: "") }
     var category by rememberSaveable { mutableStateOf(orig?.category ?: "Curry") }
     var cuisine by rememberSaveable { mutableIntStateOf(Cuisines.indexOf(orig?.cuisine ?: "Bangladeshi").coerceAtLeast(0)) }
     var servings by rememberSaveable { mutableIntStateOf(orig?.servings ?: 4) }
@@ -58,12 +58,12 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
         scope.launch {
             val name = withContext(Dispatchers.IO) { Photos.import(ctx, uri) }
             busy = false
-            if (name != null) photo = name else error = "Could not use that photo. Try another one."
+            if (name != null) photo = name else error = L.t("Could not use that photo. Try another one.", "ছবিটি নেওয়া গেল না। অন্য ছবি দিন।")
         }
     }
 
     fun save() {
-        if (title.isBlank()) { error = "Give the recipe a name first."; return }
+        if (title.isBlank()) { error = L.t("Give the recipe a name first.", "আগে রেসিপির একটা নাম দিন।"); return }
         val base = orig ?: Recipe(id = newId(), title = "", category = category)
         val r = base.copy(
             title = title.trim(), category = category, cuisine = Cuisines[cuisine], servings = servings,
@@ -79,8 +79,8 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).imePadding()) {
-        PageHeader(if (orig == null) "New recipe" else "Edit recipe",
-            if (orig?.builtIn == true) "Your changes are saved as your own copy" else "", onBack = { onDone(null, false) })
+        PageHeader(if (orig == null) L.t("New recipe", "নতুন রেসিপি") else L.t("Edit recipe", "রেসিপি এডিট"),
+            if (orig?.builtIn == true) L.t("Your changes are saved as your own copy", "আপনার বদলগুলো নিজের কপি হিসেবে রাখা হবে") else "", onBack = { onDone(null, false) })
 
         // Photo
         val shape = RoundedCornerShape(24.dp)
@@ -92,76 +92,76 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = if (p != null) 0.35f else 0f)).padding(10.dp)) {
                 Icon(Icons.Filled.AddAPhoto, null, tint = Color.White, modifier = Modifier.size(34.dp))
-                Text(when { busy -> "Adding photo…"; p != null -> "Change photo"; else -> "Add a photo" },
+                Text(when { busy -> L.t("Adding photo…", "ছবি যোগ হচ্ছে…"); p != null -> L.t("Change photo", "ছবি বদলান"); else -> L.t("Add a photo", "ছবি দিন") },
                     style = MaterialTheme.typography.labelLarge, color = Color.White)
             }
         }
         if (photo != null) {
             Spacer(Modifier.height(8.dp))
-            GhostButton("Remove photo", { photo = null }, icon = Icons.Filled.HideImage)
+            GhostButton(L.t("Remove photo", "ছবি সরান"), { photo = null }, icon = Icons.Filled.HideImage)
         }
 
         Spacer(Modifier.height(16.dp))
-        GlassField(title, { title = it }, "Name", placeholder = "e.g. Ammu's chicken curry")
+        GlassField(title, { title = it }, L.t("Name", "নাম"), placeholder = L.t("e.g. Ammu's chicken curry", "যেমন: আম্মুর মুরগির তরকারি"))
         Spacer(Modifier.height(12.dp))
-        GlassField(about, { about = it }, "Short description", placeholder = "Optional", singleLine = false, minLines = 2)
+        GlassField(about, { about = it }, L.t("Short description", "ছোট বিবরণ"), placeholder = L.t("Optional", "ইচ্ছা হলে"), singleLine = false, minLines = 2)
 
-        SectionLabel("Kind")
+        SectionLabel(L.t("Kind", "ধরন"))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Categories.forEach { c -> GlassChip(c, c == category, { category = c }) }
+            Categories.forEach { c -> GlassChip(L.cat(c), c == category, { category = c }) }
         }
         Spacer(Modifier.height(10.dp))
-        Segmented(Cuisines, cuisine, { cuisine = it })
+        Segmented(Cuisines.map { L.cat(it) }, cuisine, { cuisine = it })
 
-        SectionLabel("Time and servings")
+        SectionLabel(L.t("Time and servings", "সময় ও কতজনের"))
         GlassCard {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassField(prep, { prep = it.filter { c -> c.isDigit() }.take(4) }, "Prep", Modifier.weight(1f), "0", number = true, suffix = "min")
-                GlassField(cook, { cook = it.filter { c -> c.isDigit() }.take(4) }, "Cooking", Modifier.weight(1f), "0", number = true, suffix = "min")
+                GlassField(prep, { prep = it.filter { c -> c.isDigit() }.take(4) }, L.t("Prep", "প্রস্তুতি"), Modifier.weight(1f), "0", number = true, suffix = "min")
+                GlassField(cook, { cook = it.filter { c -> c.isDigit() }.take(4) }, L.t("Cooking", "রান্না"), Modifier.weight(1f), "0", number = true, suffix = "min")
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Serves", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text(L.t("Serves", "কতজনের"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 Stepper(servings, { servings = it })
             }
         }
 
-        SectionLabel("Ingredients")
+        SectionLabel(L.t("Ingredients", "উপকরণ"))
         GlassField(ingredients, { ingredients = it }, "", placeholder = "One per line, e.g.\n500 g chicken\n2 onions, sliced\n1 tsp turmeric",
             singleLine = false, minLines = 6)
-        SmallNote("Start a line with the amount (like 1 1/2 cups) so it can change with the servings. A line ending with : is a heading.",
+        SmallNote(L.t("Start a line with the amount (like 1 1/2 cups) so it can change with the servings. A line ending with : is a heading.", "প্রতি লাইনের শুরুতে পরিমাণ লিখুন (যেমন 1 1/2 কাপ), তাহলে কতজনের বদলালে পরিমাণও বদলাবে। : দিয়ে শেষ হওয়া লাইন শিরোনাম হবে।"),
             Modifier.padding(start = 6.dp, top = 6.dp))
 
-        SectionLabel("Steps")
+        SectionLabel(L.t("Steps", "রান্নার ধাপ"))
         GlassField(steps, { steps = it }, "", placeholder = "One step per line", singleLine = false, minLines = 6)
-        SmallNote("Mention a time (like 10 minutes) and a timer button appears on that step.", Modifier.padding(start = 6.dp, top = 6.dp))
+        SmallNote(L.t("Mention a time (like 10 minutes) and a timer button appears on that step.", "ধাপে সময় লিখলে (যেমন 10 minutes বা 10 মিনিট) সেই ধাপে টাইমারের বোতাম আসবে।"), Modifier.padding(start = 6.dp, top = 6.dp))
 
-        SectionLabel("Notes")
+        SectionLabel(L.t("Notes", "টিপস"))
         GlassField(notes, { notes = it }, "", placeholder = "Tips, who likes it, where it came from", singleLine = false, minLines = 3)
 
         if (error.isNotBlank()) SmallNote(error, Modifier.padding(top = 12.dp, start = 6.dp), color = HaramColor)
         Spacer(Modifier.height(20.dp))
-        PrimaryButton("Save recipe", { save() }, enabled = !busy, icon = Icons.Filled.Check)
+        PrimaryButton(L.t("Save recipe", "রেসিপি সেভ করুন"), { save() }, enabled = !busy, icon = Icons.Filled.Check)
         if (orig != null) {
             Spacer(Modifier.height(10.dp))
-            GhostButton("Delete recipe", { askDelete = true }, icon = Icons.Filled.Delete, color = HaramColor)
+            GhostButton(L.t("Delete recipe", "রেসিপি মুছুন"), { askDelete = true }, icon = Icons.Filled.Delete, color = HaramColor)
         }
         Spacer(Modifier.height(48.dp))
     }
 
     if (askDelete && orig != null) {
         GlassDialog(onDismiss = { askDelete = false }) {
-            Text("Delete this recipe?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(L.t("Delete this recipe?", "রেসিপিটি মুছবেন?"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
             SmallNote(when {
-                orig.builtIn -> "It comes with the app, so you can bring it back later in Settings."
-                orig.baseId != null -> "Your changes are deleted and the original recipe comes back."
-                else -> "This can't be undone."
+                orig.builtIn -> L.t("It comes with the app, so you can bring it back later in Settings.", "এটি অ্যাপের সাথে আসে, তাই পরে সেটিংস থেকে ফিরিয়ে আনা যাবে।")
+                orig.baseId != null -> L.t("Your changes are deleted and the original recipe comes back.", "আপনার বদলগুলো মুছে যাবে, আসল রেসিপিটি ফিরে আসবে।")
+                else -> L.t("This can't be undone.", "এটা আর ফেরানো যাবে না।")
             })
             Spacer(Modifier.height(18.dp))
-            PrimaryButton("Delete", { askDelete = false; Repo.deleteRecipe(orig); onDone(null, true) })
+            PrimaryButton(L.t("Delete", "মুছুন"), { askDelete = false; Repo.deleteRecipe(orig); onDone(null, true) })
             Spacer(Modifier.height(8.dp))
-            GhostButton("Keep it", { askDelete = false })
+            GhostButton(L.t("Keep it", "থাক"), { askDelete = false })
         }
     }
 }

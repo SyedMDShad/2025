@@ -66,7 +66,7 @@ object HalalUi {
             return
         }
         val v = HalalCheck.analyze(t)
-        val name = title.ifBlank { "Ingredient list" }
+        val name = title.ifBlank { L.t("Ingredient list", "উপকরণের তালিকা") }
         result = Result(name, verdict = v, text = t, source = source)
         Repo.addHalal(HalalRecord(newId(), System.currentTimeMillis(), name, "", t, emptyList(), emptyList(), v.status))
     }
@@ -74,19 +74,19 @@ object HalalUi {
     fun showProduct(p: Product) {
         val v = HalalCheck.analyze(p.ingredients, p.additives, p.labels)
         val warning = if (p.ingredients.isBlank() && p.additives.isEmpty())
-            "The food database has no ingredient list for this product. Use Read label to check the pack itself." else ""
+            L.t("The food database has no ingredient list for this product. Use Read label to check the pack itself.", "এই পণ্যের উপকরণের তালিকা ডাটাবেসে নেই। প্যাকেট দেখতে লেবেল পড়ুন ব্যবহার করুন।") else ""
         val title = listOf(p.brand, p.name).filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { p.name }
-        result = Result(title, "Barcode ${p.code}", v, text = p.ingredients, barcode = p.code,
-            source = "Ingredients from Open Food Facts. A pack sold here may differ, so compare with the label.", warning = warning)
+        result = Result(title, L.t("Barcode ${p.code}", "বারকোড ${p.code}"), v, text = p.ingredients, barcode = p.code,
+            source = L.t("Ingredients from Open Food Facts. A pack sold here may differ, so compare with the label.", "উপকরণ Open Food Facts থেকে নেওয়া। দেশে বিক্রি হওয়া প্যাকেট আলাদা হতে পারে, লেবেলের সাথে মিলিয়ে নিন।"), warning = warning)
         Repo.addHalal(HalalRecord(newId(), System.currentTimeMillis(), title, p.code, p.ingredients, p.additives, p.labels,
             if (warning.isNotBlank() && !v.labelledHalal) HalalStatus.UNKNOWN else v.status))
     }
 
     fun reopen(rec: HalalRecord) {
         val v = HalalCheck.analyze(rec.text, rec.additives, rec.labels)
-        result = Result(rec.title, if (rec.barcode.isNotBlank()) "Barcode ${rec.barcode}" else "Checked ${Fmt.ago(rec.at)}", v,
+        result = Result(rec.title, if (rec.barcode.isNotBlank()) L.t("Barcode ${rec.barcode}", "বারকোড ${rec.barcode}") else L.t("Checked ${Fmt.ago(rec.at)}", "যাচাই: ${Fmt.ago(rec.at)}"), v,
             text = rec.text, barcode = rec.barcode,
-            warning = if (rec.text.isBlank() && rec.additives.isEmpty()) "No ingredient list was found for this product." else "")
+            warning = if (rec.text.isBlank() && rec.additives.isEmpty()) L.t("No ingredient list was found for this product.", "এই পণ্যের উপকরণের তালিকা পাওয়া যায়নি।") else "")
     }
 }
 
@@ -99,32 +99,32 @@ fun HalalScreen(onENumbers: () -> Unit) {
 
     fun lookupBarcode(code: String) {
         if (!Prefs.onlineLookup) {
-            HalalUi.result = HalalUi.Result("Barcode $code", warning = "Online lookup is off in Settings. Use Read label to check the ingredients on the pack.")
+            HalalUi.result = HalalUi.Result(L.t("Barcode $code", "বারকোড $code"), warning = L.t("Online lookup is off in Settings. Use Read label to check the ingredients on the pack.", "সেটিংসে অনলাইন খোঁজা বন্ধ আছে। প্যাকেটের উপকরণ দেখতে লেবেল পড়ুন ব্যবহার করুন।"))
             return
         }
-        HalalUi.busy = "Looking up barcode $code…"
+        HalalUi.busy = L.t("Looking up barcode $code…", "বারকোড $code খোঁজা হচ্ছে…")
         scope.launch {
             val r = withContext(Dispatchers.IO) { FoodFacts.lookup(code) }
             HalalUi.busy = ""
             when (r) {
                 is FoodFacts.Result.Found -> HalalUi.showProduct(r.product)
-                FoodFacts.Result.NotFound -> HalalUi.result = HalalUi.Result("Barcode $code",
-                    warning = "This product is not in the free food database. Many local products aren't. Use Read label to check the ingredients on the pack.")
-                is FoodFacts.Result.Failed -> HalalUi.result = HalalUi.Result("Barcode $code", warning = r.why + " You can still use Read label, which works offline.")
+                FoodFacts.Result.NotFound -> HalalUi.result = HalalUi.Result(L.t("Barcode $code", "বারকোড $code"),
+                    warning = L.t("This product is not in the free food database. Many local products aren't. Use Read label to check the ingredients on the pack.", "এই পণ্যটি ফ্রি ডাটাবেসে নেই, অনেক দেশি পণ্যই নেই। প্যাকেটের উপকরণ দেখতে লেবেল পড়ুন ব্যবহার করুন।"))
+                is FoodFacts.Result.Failed -> HalalUi.result = HalalUi.Result(L.t("Barcode $code", "বারকোড $code"), warning = r.why + L.t(" You can still use Read label, which works offline.", " লেবেল পড়ুন ব্যবহার করতে পারেন, এটা ইন্টারনেট ছাড়াই চলে।"))
             }
         }
     }
 
     fun readPhoto(uri: Uri) {
-        HalalUi.busy = "Reading the label…"
+        HalalUi.busy = L.t("Reading the label…", "লেবেল পড়া হচ্ছে…")
         scope.launch {
             val text = Lens.readText(ctx, uri)
             HalalUi.busy = ""
             if (text == null) {
-                HalalUi.result = HalalUi.Result("Label photo", warning = "No text could be read. Take the photo closer, in good light, with only the ingredient list in view.")
+                HalalUi.result = HalalUi.Result(L.t("Label photo", "লেবেলের ছবি"), warning = L.t("No text could be read. Take the photo closer, in good light, with only the ingredient list in view.", "কোনো লেখা পড়া যায়নি। ভালো আলোতে কাছ থেকে শুধু উপকরণের তালিকার ছবি তুলুন।"))
             } else {
                 HalalUi.input = text
-                HalalUi.checkText(text, "Label photo", "Read from your photo. Check the text below matches the pack; fix it and tap Check if needed.")
+                HalalUi.checkText(text, L.t("Label photo", "লেবেলের ছবি"), L.t("Read from your photo. Check the text below matches the pack; fix it and tap Check if needed.", "ছবি থেকে পড়া হয়েছে। নিচের লেখা প্যাকেটের সাথে মিলিয়ে নিন; দরকার হলে ঠিক করে যাচাই করুন চাপুন।"))
             }
         }
     }
@@ -140,41 +140,41 @@ fun HalalScreen(onENumbers: () -> Unit) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
         photoUri = uri.toString()
         runCatching { camera.launch(uri) }.onFailure {
-            HalalUi.result = HalalUi.Result("Label photo", warning = "No camera app was found. Pick a photo of the label from your gallery instead.")
+            HalalUi.result = HalalUi.Result(L.t("Label photo", "লেবেলের ছবি"), warning = L.t("No camera app was found. Pick a photo of the label from your gallery instead.", "ক্যামেরা অ্যাপ পাওয়া যায়নি। গ্যালারি থেকে লেবেলের ছবি বেছে নিন।"))
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        LargeTitle("Halal Check", "Food and E-numbers") { GlassCircleButton(Icons.AutoMirrored.Filled.MenuBook, "E-number list", onENumbers) }
+        LargeTitle(L.t("Halal Check", "হালাল যাচাই"), L.t("Food and E-numbers", "খাবার ও ই-নম্বর")) { GlassCircleButton(Icons.AutoMirrored.Filled.MenuBook, L.t("E-number list", "ই-নম্বরের তালিকা"), onENumbers) }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigAction(Icons.Filled.QrCodeScanner, "Scan barcode", Modifier.weight(1f)) {
+            BigAction(Icons.Filled.QrCodeScanner, L.t("Scan barcode", "বারকোড স্ক্যান"), Modifier.weight(1f)) {
                 scope.launch {
                     when (val s = Lens.scanBarcode(ctx)) {
                         is Lens.Scan.Code -> { HalalUi.input = s.value; if (FoodFacts.isBarcode(s.value)) lookupBarcode(s.value) else HalalUi.checkText(s.value) }
-                        is Lens.Scan.Failed -> HalalUi.result = HalalUi.Result("Scanner", warning = s.why)
+                        is Lens.Scan.Failed -> HalalUi.result = HalalUi.Result(L.t("Scanner", "স্ক্যানার"), warning = s.why)
                         Lens.Scan.Cancelled -> {}
                     }
                 }
             }
-            BigAction(Icons.Filled.DocumentScanner, "Read label", Modifier.weight(1f)) { takeLabelPhoto() }
+            BigAction(Icons.Filled.DocumentScanner, L.t("Read label", "লেবেল পড়ুন"), Modifier.weight(1f)) { takeLabelPhoto() }
         }
         Spacer(Modifier.height(12.dp))
 
         GlassCard {
-            GlassField(HalalUi.input, { HalalUi.input = it }, "", placeholder = "Type an E-number (E471), an ingredient (gelatin), a barcode, or paste the ingredient list",
+            GlassField(HalalUi.input, { HalalUi.input = it }, "", placeholder = L.t("Type an E-number (E471), an ingredient (gelatin), a barcode, or paste the ingredient list", "ই-নম্বর (E471), উপকরণ (gelatin), বারকোড লিখুন, অথবা উপকরণের তালিকা পেস্ট করুন"),
                 singleLine = false, minLines = 3)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton("Check", {
+                PrimaryButton(L.t("Check", "যাচাই করুন"), {
                     val t = HalalUi.input.trim()
                     if (FoodFacts.isBarcode(t)) lookupBarcode(t) else HalalUi.checkText(t)
                 }, Modifier.weight(1f), enabled = HalalUi.input.isNotBlank() && HalalUi.busy.isEmpty(), icon = Icons.Filled.Search)
-                GhostButton("Photo", { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                GhostButton(L.t("Photo", "ছবি"), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     Modifier.weight(0.7f), icon = Icons.Filled.Image)
             }
             if (HalalUi.input.isNotBlank()) {
-                Text("Clear", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                Text(L.t("Clear", "মুছুন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { HalalUi.input = ""; HalalUi.result = null }
                         .padding(horizontal = 6.dp, vertical = 4.dp))
             }
@@ -195,8 +195,8 @@ fun HalalScreen(onENumbers: () -> Unit) {
         Disclaimer()
 
         if (Repo.halal.isNotEmpty()) {
-            SectionLabel("Checked before") {
-                Text("Clear", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            SectionLabel(L.t("Checked before", "আগে যাচাই করা")) {
+                Text(L.t("Clear", "মুছুন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { askClear = true }.padding(horizontal = 8.dp, vertical = 2.dp))
             }
             GlassCard(padding = 6.dp) {
@@ -219,11 +219,11 @@ fun HalalScreen(onENumbers: () -> Unit) {
 
     if (askClear) {
         GlassDialog(onDismiss = { askClear = false }) {
-            Text("Clear all past checks?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(L.t("Clear all past checks?", "আগের সব যাচাই মুছবেন?"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(16.dp))
-            PrimaryButton("Clear", { Repo.clearHalal(); askClear = false })
+            PrimaryButton(L.t("Clear", "মুছুন"), { Repo.clearHalal(); askClear = false })
             Spacer(Modifier.height(8.dp))
-            GhostButton("Keep them", { askClear = false })
+            GhostButton(L.t("Keep them", "থাক"), { askClear = false })
         }
     }
 }
@@ -275,16 +275,16 @@ private fun ResultCard(r: HalalUi.Result) {
         val items = r.matches ?: v?.findings ?: emptyList()
         if (r.matches != null && items.isEmpty()) {
             Spacer(Modifier.height(10.dp))
-            SmallNote("This is not in the offline list. If it is a plant, mineral or plain chemical name it is usually fine; if unsure, ask a scholar or check for a halal logo.")
+            SmallNote(L.t("This is not in the offline list. If it is a plant, mineral or plain chemical name it is usually fine; if unsure, ask a scholar or check for a halal logo.", "এটি অফলাইন তালিকায় নেই। উদ্ভিদ, খনিজ বা সাধারণ রাসায়নিক হলে সাধারণত সমস্যা নেই; নিশ্চিত না হলে আলেমকে জিজ্ঞেস করুন বা হালাল লোগো দেখুন।"))
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
-            Text(if (r.matches != null) "WHAT THE LIST SAYS" else "WHAT WAS FOUND", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            Text(if (r.matches != null) L.t("WHAT THE LIST SAYS", "তালিকায় যা আছে") else L.t("WHAT WAS FOUND", "যা পাওয়া গেছে"), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             items.forEach { f -> FindingRow(f) }
         } else if (v != null && v.status == HalalStatus.HALAL && r.warning.isBlank()) {
             Spacer(Modifier.height(8.dp))
-            SmallNote("No E-numbers or animal and alcohol ingredients were found.")
+            SmallNote(L.t("No E-numbers or animal and alcohol ingredients were found.", "কোনো ই-নম্বর বা প্রাণী ও অ্যালকোহলজাত উপকরণ পাওয়া যায়নি।"))
         }
         if (r.source.isNotBlank()) { Spacer(Modifier.height(10.dp)); SmallNote(r.source) }
     }
@@ -309,7 +309,7 @@ private fun Disclaimer() {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(DoubtColor.copy(alpha = 0.10f)).padding(14.dp), verticalAlignment = Alignment.Top) {
         Icon(Icons.Filled.Info, null, tint = DoubtColor, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text("This is guidance only. The halal logo on the pack, the maker, or a trusted scholar has the final word. Makers change recipes, and the same E-number can come from plant or animal sources.",
+        Text(L.t("This is guidance only. The halal logo on the pack, the maker, or a trusted scholar has the final word. Makers change recipes, and the same E-number can come from plant or animal sources.", "এটি শুধু একটি নির্দেশনা। শেষ কথা প্যাকেটের হালাল লোগো, প্রস্তুতকারক বা বিশ্বস্ত আলেমের। প্রস্তুতকারকরা রেসিপি বদলায়, আর একই ই-নম্বর উদ্ভিদ বা প্রাণী দুই উৎস থেকেই আসতে পারে।"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -320,7 +320,7 @@ private fun Disclaimer() {
 fun ENumbersScreen(onBack: () -> Unit) {
     var q by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val filters = listOf("All", "Haram", "Doubtful", "Halal")
+    val filters = listOf(L.t("All", "সব"), L.status(HalalStatus.HARAM), L.status(HalalStatus.DOUBTFUL), L.status(HalalStatus.HALAL))
     val all = remember { HalalDb.eNumbers.values.sortedBy { it.code.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 } }
     val shown = all.filter { e ->
         (q.isBlank() || e.code.contains(q.trim(), true) || e.name.contains(q.trim(), true)) && when (filter) {
@@ -332,14 +332,14 @@ fun ENumbersScreen(onBack: () -> Unit) {
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp)) {
         item {
-            PageHeader("E-number list", "${all.size} food additives, offline", onBack = onBack)
-            GlassField(q, { q = it }, "", placeholder = "Search number or name")
+            PageHeader(L.t("E-number list", "ই-নম্বরের তালিকা"), L.t("${all.size} food additives, offline", "${all.size}টি খাদ্য উপাদান, ইন্টারনেট ছাড়া"), onBack = onBack)
+            GlassField(q, { q = it }, "", placeholder = L.t("Search number or name", "নম্বর বা নাম খুঁজুন"))
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEachIndexed { i, f -> GlassChip(f, i == filter, { filter = i }) }
             }
             Spacer(Modifier.height(12.dp))
-            SmallNote("Doubtful means it can be made from animals or with alcohol. In a product with a trusted halal logo it is normally from a halal source.")
+            SmallNote(L.t("Doubtful means it can be made from animals or with alcohol. In a product with a trusted halal logo it is normally from a halal source.", "সন্দেহজনক মানে এটি প্রাণী থেকে বা অ্যালকোহল দিয়ে তৈরি হতে পারে। বিশ্বস্ত হালাল লোগো থাকলে সাধারণত হালাল উৎস থেকেই আসে।"))
             Spacer(Modifier.height(10.dp))
         }
         items(shown, key = { it.code }) { e ->
@@ -348,7 +348,7 @@ fun ENumbersScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
         }
-        if (shown.isEmpty()) item { EmptyState(Icons.Filled.Search, "Nothing found", "Try only the number, like 471.") }
+        if (shown.isEmpty()) item { EmptyState(Icons.Filled.Search, L.t("Nothing found", "কিছু পাওয়া যায়নি"), L.t("Try only the number, like 471.", "শুধু নম্বর দিয়ে খুঁজুন, যেমন 471।")) }
         item { Spacer(Modifier.height(40.dp)) }
     }
 }

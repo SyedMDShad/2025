@@ -38,30 +38,30 @@ fun ShoppingScreen() {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp)) {
         item {
-            LargeTitle("Shopping", if (toBuy.isEmpty()) "" else "${toBuy.size} to buy") {
-                if (toBuy.isNotEmpty()) GlassCircleButton(Icons.Filled.Share, "Share list", {
-                    val text = "Shopping list\n" + toBuy.joinToString("\n") { "• " + it.text }
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share list"))
+            LargeTitle(L.t("Shopping", "বাজারের তালিকা"), if (toBuy.isEmpty()) "" else L.t("${toBuy.size} to buy", "${toBuy.size}টি কেনা বাকি")) {
+                if (toBuy.isNotEmpty()) GlassCircleButton(Icons.Filled.Share, L.t("Share list", "তালিকা শেয়ার করুন"), {
+                    val text = L.t("Shopping list\n", "বাজারের তালিকা\n") + toBuy.joinToString("\n") { "• " + it.text }
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), L.t("Share list", "তালিকা শেয়ার করুন")))
                 })
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 GlassField(input, { input = it }, "", Modifier.weight(1f), placeholder = "Add an item, e.g. 1 kg onions")
                 Spacer(Modifier.width(10.dp))
-                GlassCircleButton(Icons.Filled.Add, "Add item", { add() }, size = 50.dp)
+                GlassCircleButton(Icons.Filled.Add, L.t("Add item", "যোগ করুন"), { add() }, size = 50.dp)
             }
             Spacer(Modifier.height(8.dp))
         }
         if (Repo.shopping.isEmpty()) {
-            item { EmptyState(Icons.Filled.ShoppingBasket, "Your list is empty", "Add items here, or open a recipe and tap Add to shopping list.") }
+            item { EmptyState(Icons.Filled.ShoppingBasket, L.t("Your list is empty", "তালিকা খালি"), L.t("Add items here, or open a recipe and tap Add to shopping list.", "এখানে জিনিস লিখুন, অথবা কোনো রেসিপি খুলে বাজারের তালিকায় যোগ করুন।")) }
         }
         if (toBuy.isNotEmpty()) {
-            item { SectionLabel("To buy") }
+            item { SectionLabel(L.t("To buy", "কিনতে হবে")) }
             items(toBuy, key = { it.id }) { s -> ShopRow(s, onEdit = { editing = s }); Spacer(Modifier.height(8.dp)) }
         }
         if (got.isNotEmpty()) {
             item {
-                SectionLabel("In the bag") {
-                    Text("Clear", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                SectionLabel(L.t("In the bag", "কেনা হয়েছে")) {
+                    Text(L.t("Clear", "মুছুন"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Repo.clearDone() }.padding(horizontal = 8.dp, vertical = 2.dp))
                 }
             }
@@ -70,7 +70,7 @@ fun ShoppingScreen() {
         if (Repo.shopping.size > 3) {
             item {
                 Spacer(Modifier.height(12.dp))
-                GhostButton("Clear the whole list", { askClear = true }, icon = Icons.Filled.DeleteSweep, color = HaramColor)
+                GhostButton(L.t("Clear the whole list", "পুরো তালিকা মুছুন"), { askClear = true }, icon = Icons.Filled.DeleteSweep, color = HaramColor)
             }
         }
         item { TabBarSpace() }
@@ -79,22 +79,22 @@ fun ShoppingScreen() {
     editing?.let { item ->
         var text by remember(item.id) { mutableStateOf(item.text) }
         GlassDialog(onDismiss = { editing = null }) {
-            Text("Change item", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(L.t("Change item", "জিনিসটি বদলান"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(12.dp))
             GlassField(text, { text = it }, "")
             Spacer(Modifier.height(16.dp))
-            PrimaryButton("Save", { Repo.editShop(item.id, text); editing = null })
+            PrimaryButton(L.t("Save", "সেভ"), { Repo.editShop(item.id, text); editing = null })
             Spacer(Modifier.height(8.dp))
-            GhostButton("Remove from list", { Repo.removeShop(item.id); editing = null }, color = HaramColor)
+            GhostButton(L.t("Remove from list", "তালিকা থেকে সরান"), { Repo.removeShop(item.id); editing = null }, color = HaramColor)
         }
     }
     if (askClear) {
         GlassDialog(onDismiss = { askClear = false }) {
-            Text("Clear the whole list?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(L.t("Clear the whole list?", "পুরো তালিকা মুছবেন?"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(16.dp))
-            PrimaryButton("Clear list", { Repo.clearShopping(); askClear = false })
+            PrimaryButton(L.t("Clear list", "তালিকা মুছুন"), { Repo.clearShopping(); askClear = false })
             Spacer(Modifier.height(8.dp))
-            GhostButton("Keep it", { askClear = false })
+            GhostButton(L.t("Keep it", "থাক"), { askClear = false })
         }
     }
 }
@@ -104,15 +104,15 @@ private fun ShopRow(s: ShopItem, onEdit: () -> Unit) {
     GlassCard(padding = 0.dp, shape = RoundedCornerShape(18.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { Repo.toggleShop(s.id) }.padding(10.dp)
-                .semantics { contentDescription = if (s.done) "Bought: ${s.text}" else "Mark bought: ${s.text}" }) { TickCircle(s.done) }
+                .semantics { contentDescription = if (s.done) L.t("Bought: ${s.text}", "কেনা হয়েছে: ${s.text}") else L.t("Mark bought: ${s.text}", "কেনা হয়েছে চিহ্ন দিন: ${s.text}") }) { TickCircle(s.done) }
             Column(Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 12.dp, horizontal = 4.dp)) {
                 Text(s.text, style = MaterialTheme.typography.bodyLarge,
                     color = if (s.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     textDecoration = if (s.done) TextDecoration.LineThrough else null)
-                if (s.from.isNotBlank()) SmallNote("For ${s.from}")
+                if (s.from.isNotBlank()) SmallNote(L.t("For ${s.from}", "${s.from}-এর জন্য"))
             }
             Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { Repo.removeShop(s.id) }.padding(12.dp)) {
-                Icon(Icons.Filled.Close, "Remove ${s.text}", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Close, L.t("Remove ${s.text}", "সরান: ${s.text}"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }
