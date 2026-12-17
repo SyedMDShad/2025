@@ -44,6 +44,10 @@ class AppState(ctx: Context) {
     var hasKey by mutableStateOf(prefs.apiKey.isNotBlank())
     var voiceName by mutableStateOf(prefs.voiceName)
     var account by mutableStateOf<Account?>(null)
+    var accts by mutableStateOf(prefs.accounts())
+    var activeId by mutableStateOf(prefs.active()?.id ?: "")
+    val credit = mutableStateMapOf<String, Account>()
+    val activeName get() = accts.firstOrNull { it.id == activeId }?.name ?: ""
     var busy by mutableStateOf(false)
     var step by mutableStateOf("")
     var error by mutableStateOf("")
@@ -52,10 +56,24 @@ class AppState(ctx: Context) {
 
     fun putText(t: String) { text = t; prefs.draft = t }
 
+    /** Reloads the saved accounts and asks ElevenLabs how many characters each one has left. */
+    fun reload() {
+        accts = prefs.accounts(); activeId = prefs.active()?.id ?: ""
+        hasKey = accts.isNotEmpty(); voiceName = prefs.voiceName
+        account = credit[activeId]
+    }
+
+    fun pick(id: String) { prefs.activeId = id; reload(); last = null; error = "" }
+
     fun refreshAccount(scope: CoroutineScope) {
-        val key = prefs.apiKey
-        if (key.isBlank()) { account = null; return }
-        scope.launch { account = withContext(Dispatchers.IO) { runCatching { Eleven.account(key) }.getOrNull() } }
+        reload()
+        accts.forEach { a ->
+            scope.launch {
+                val acc = withContext(Dispatchers.IO) { runCatching { Eleven.account(prefs.keyOf(a)) }.getOrNull() }
+                if (acc != null) credit[a.id] = acc else credit.remove(a.id)
+                if (a.id == activeId) account = acc
+            }
+        }
     }
 
     fun generate(ctx: Context, scope: CoroutineScope) {
@@ -124,8 +142,9 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val c = V
     PlayerTicker()
+    LaunchedEffect(app.activeId) { app.refreshAccount(scope) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        BigTitle("SYED Voice", "Adam · ElevenLabs")
+        BigTitle("SYED Voice", if (app.activeName.isBlank()) "Adam · ElevenLabs" else "Adam · ${app.activeName}")
         if (!app.hasKey) {
             Spacer(Modifier.height(8.dp))
             Pane(onClick = goSettings) {
@@ -179,7 +198,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
         }
 
         app.account?.let { a ->
-            Small("${num(a.left)} ElevenLabs characters left this month", color = c.faint, center = true,
+            Small("${num(a.left)} characters left on ${app.activeName}", color = c.faint, center = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
         }
         Spacer(Modifier.height(110.dp))
@@ -283,6 +302,8 @@ fun SettingsScreen(app: AppState) {
     val c = V
     val upd = remember { UpdateState() }
     var keyText by remember { mutableStateOf("") }
+    var nameText by remember { mutableStateOf("") }
+    var removing by remember { mutableStateOf<Acct?>(null) }
     var keyMsg by remember { mutableStateOf("") }
     var keyBusy by remember { mutableStateOf(false) }
     var model by remember { mutableStateOf(app.prefs.model) }
@@ -292,54 +313,75 @@ fun SettingsScreen(app: AppState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         BigTitle("Settings")
 
-        Label("ElevenLabs")
-        Pane {
-            if (app.hasKey) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.VerifiedUser, null, tint = c.good, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
+        Label("ElevenLabs accounts")
+        if (app.accts.isNotEmpty()) Pane {
+            app.accts.forEachIndexed { i, acc ->
+                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.track)
+                val on = acc.id == app.activeId
+                Row(Modifier.fillMaxWidth().clickable { app.pick(acc.id) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+                        tint = if (on) c.good else c.faint, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Key saved", color = c.text, fontWeight = FontWeight.SemiBold)
-                        Small(app.account?.let { "${num(it.left)} of ${num(it.limit)} characters left · ${it.tier}" } ?: "Locked on this phone")
+                        Text(acc.name.ifBlank { "Account" }, color = c.text, fontWeight = FontWeight.SemiBold)
+                        Small(app.credit[acc.id]?.let { "${num(it.left)} of ${num(it.limit)} characters left · ${it.tier}" }
+                            ?: "Checking characters…")
                     }
-                    SoftButton("Remove") {
-                        app.prefs.apiKey = ""; app.hasKey = false; app.account = null
-                        app.prefs.voiceId = ""; app.prefs.voiceName = ""; app.voiceName = ""; keyMsg = ""
-                    }
-                }
-            } else {
-                Small("Paste your ElevenLabs API key. It is locked on this phone and only sent to ElevenLabs.")
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    keyText, { keyText = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    shape = RoundedCornerShape(16.dp), colors = voiceFieldColors()
-                )
-                Spacer(Modifier.height(10.dp))
-                BigButton(if (keyBusy) "Checking…" else "Save key", Icons.Rounded.Key, enabled = keyText.isNotBlank() && !keyBusy) {
-                    val k = keyText.trim()
-                    keyBusy = true; keyMsg = ""
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) { runCatching { Eleven.account(k) to runCatching { Eleven.findAdam(k) } } }
-                        keyBusy = false
-                        r.onSuccess { (acc, voice) ->
-                            app.prefs.apiKey = k; app.hasKey = true; app.account = acc; keyText = ""
-                            voice.onSuccess { app.prefs.voiceId = it.id; app.prefs.voiceName = it.name; app.voiceName = it.name }
-                                .onFailure { keyMsg = it.message ?: "" }
-                        }.onFailure { keyMsg = it.message ?: "Could not check the key." }
+                    IconButton(onClick = { removing = acc }) {
+                        Icon(Icons.Rounded.DeleteOutline, "Remove ${acc.name}", tint = c.faint)
                     }
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            Small("Tap an account to use it. Only the account you pick is used.", color = c.faint)
+        }
+        Spacer(Modifier.height(10.dp))
+        Pane {
+            Text(if (app.accts.isEmpty()) "Add your ElevenLabs account" else "Add another account", color = c.text, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Small("Keys are locked on this phone and only sent to ElevenLabs.")
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                nameText, { nameText = it }, Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text("Account name") }, shape = RoundedCornerShape(16.dp), colors = voiceFieldColors()
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                keyText, { keyText = it }, Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                shape = RoundedCornerShape(16.dp), colors = voiceFieldColors()
+            )
+            Spacer(Modifier.height(10.dp))
+            BigButton(if (keyBusy) "Checking…" else "Save key", Icons.Rounded.Key, enabled = keyText.isNotBlank() && !keyBusy) {
+                val k = keyText.trim()
+                val name = nameText.trim().ifBlank { "Account ${app.accts.size + 1}" }
+                keyBusy = true; keyMsg = ""
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { Eleven.account(k) to runCatching { Eleven.findAdam(k) } } }
+                    keyBusy = false
+                    r.onSuccess { (acc, voice) ->
+                        val v = voice.getOrNull()
+                        val added = app.prefs.addAccount(name, k, v?.id ?: "", v?.name ?: "")
+                        app.credit[added.id] = acc
+                        keyText = ""; nameText = ""
+                        app.reload(); app.last = null
+                        voice.onFailure { keyMsg = it.message ?: "" }
+                    }.onFailure { keyMsg = it.message ?: "Could not check the key." }
+                }
+            }
             ErrorLine(keyMsg)
-            if (app.hasKey) {
-                Spacer(Modifier.height(14.dp))
+        }
+        if (app.hasKey) {
+            Spacer(Modifier.height(10.dp))
+            Pane {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.RecordVoiceOver, null, tint = c.cyan, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.voiceName.ifBlank { Eleven.ADAM_NAME }, color = c.text, fontWeight = FontWeight.SemiBold)
-                        Small(if (app.voiceName.isBlank()) "Will be found on first use" else "Default voice")
+                        Small(if (app.voiceName.isBlank()) "Will be found on first use" else "Voice on ${app.activeName}")
                     }
                     SoftButton(if (keyBusy) "Looking…" else "Find again", enabled = !keyBusy) {
                         keyBusy = true; keyMsg = ""
@@ -352,6 +394,17 @@ fun SettingsScreen(app: AppState) {
                     }
                 }
             }
+        }
+        removing?.let { acc ->
+            AlertDialog(
+                onDismissRequest = { removing = null },
+                title = { Text("Remove ${acc.name}?") },
+                text = { Text("Its key is deleted from this phone. Your saved clips stay.") },
+                confirmButton = { TextButton(onClick = {
+                    app.prefs.removeAccount(acc.id); app.credit.remove(acc.id); removing = null; app.reload()
+                }) { Text("Remove") } },
+                dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } }
+            )
         }
 
         Label("English model")

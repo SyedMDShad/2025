@@ -33,12 +33,13 @@ import javax.crypto.spec.GCMParameterSpec
 class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
 
+    /** The active account's voice (the same Adam voice id is kept for each account). */
     var voiceId: String
-        get() = sp.getString("voice_id", "")!!
-        set(v) = sp.edit().putString("voice_id", v).apply()
+        get() = active()?.voiceId ?: ""
+        set(v) { active()?.let { update(it.copy(voiceId = v)) } }
     var voiceName: String
-        get() = sp.getString("voice_name", "")!!
-        set(v) = sp.edit().putString("voice_name", v).apply()
+        get() = active()?.voiceName ?: ""
+        set(v) { active()?.let { update(it.copy(voiceName = v)) } }
     var model: String
         get() = sp.getString("model", Eleven.MODEL_V2)!!
         set(v) = sp.edit().putString("model", v).apply()
@@ -52,13 +53,53 @@ class Prefs(ctx: Context) {
         get() = sp.getString("draft", "")!!
         set(v) = sp.edit().putString("draft", v).apply()
 
-    /** ElevenLabs key, locked with a key that lives only inside this phone's secure chip. */
-    var apiKey: String
-        get() = sp.getString("api_key", null)?.let { runCatching { Secret.open(it) }.getOrNull() } ?: ""
-        set(v) {
-            if (v.isBlank()) sp.edit().remove("api_key").apply()
-            else sp.edit().putString("api_key", Secret.lock(v.trim())).apply()
-        }
+    /** The active account's ElevenLabs key. */
+    val apiKey: String get() = active()?.let { keyOf(it) } ?: ""
+
+    /** Several ElevenLabs accounts. Each key is locked with a key that lives only inside this phone's secure chip. */
+    fun accounts(): List<Acct> {
+        migrate()
+        val arr = runCatching { JSONArray(sp.getString("accounts", "[]")) }.getOrDefault(JSONArray())
+        return (0 until arr.length()).map { Acct.from(arr.getJSONObject(it)) }
+    }
+    var activeId: String
+        get() = sp.getString("active", "")!!
+        set(v) = sp.edit().putString("active", v).apply()
+    fun active(): Acct? = accounts().let { l -> l.firstOrNull { it.id == activeId } ?: l.firstOrNull() }
+    fun keyOf(a: Acct) = runCatching { Secret.open(a.locked) }.getOrDefault("")
+
+    private fun write(list: List<Acct>) {
+        val arr = JSONArray(); list.forEach { arr.put(it.toJson()) }
+        sp.edit().putString("accounts", arr.toString()).apply()
+    }
+    private fun update(a: Acct) = write(accounts().map { if (it.id == a.id) a else it })
+
+    fun addAccount(name: String, key: String, voiceId: String, voiceName: String): Acct {
+        val a = Acct("a" + System.currentTimeMillis(), name.trim(), Secret.lock(key.trim()), voiceId, voiceName)
+        write(accounts() + a); activeId = a.id
+        return a
+    }
+    fun removeAccount(id: String) {
+        val rest = accounts().filter { it.id != id }
+        write(rest)
+        if (activeId == id) activeId = rest.firstOrNull()?.id ?: ""
+    }
+
+    /** Older versions kept one key: it becomes an account named "Main". */
+    private fun migrate() {
+        val old = sp.getString("api_key", null) ?: return
+        val a = Acct("a0", "Main", old, sp.getString("voice_id", "")!!, sp.getString("voice_name", "")!!)
+        val arr = runCatching { JSONArray(sp.getString("accounts", "[]")) }.getOrDefault(JSONArray()).put(a.toJson())
+        sp.edit().putString("accounts", arr.toString()).putString("active", a.id)
+            .remove("api_key").remove("voice_id").remove("voice_name").apply()
+    }
+}
+
+data class Acct(val id: String, val name: String, val locked: String, val voiceId: String, val voiceName: String) {
+    fun toJson() = JSONObject().put("id", id).put("name", name).put("key", locked).put("vid", voiceId).put("vname", voiceName)
+    companion object {
+        fun from(o: JSONObject) = Acct(o.getString("id"), o.optString("name"), o.optString("key"), o.optString("vid"), o.optString("vname"))
+    }
 }
 
 object Secret {

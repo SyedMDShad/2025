@@ -78,6 +78,7 @@ check "history empty" "No clips yet"
 
 ensure_app "Settings"; tap "Settings"; sleep 2; shot 20_settings
 check "key box" "Save key"
+check "account name box" "Account name"
 type_in "API key" "test-key-not-real"
 tap "Save key"; sleep 6
 shot 21_bad_key

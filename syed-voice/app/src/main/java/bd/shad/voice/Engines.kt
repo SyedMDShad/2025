@@ -52,7 +52,11 @@ object Eleven {
             val d = JSONObject(body).opt("detail")
             when (d) { is JSONObject -> d.optString("message").ifBlank { d.optString("status") }; is String -> d; else -> "" }
         }.getOrDefault("")
+        val all = (detail + " " + body).lowercase()
         return when {
+            code == 402 || all.contains("free_users_not_allowed") || all.contains("payment_required") ||
+                (all.contains("free") && all.contains("library")) ->
+                "This account is on the ElevenLabs free plan, and ElevenLabs does not let free accounts use this Voice Library voice through the API. Pick another account in Settings, or upgrade this one."
             code == 401 && detail.contains("quota", true) -> "Your ElevenLabs characters for this month are used up."
             code == 401 -> "ElevenLabs did not accept this key. Check the key in Settings." + if (detail.isNotBlank()) " ($detail)" else ""
             code == 429 -> "ElevenLabs is busy right now. Try again in a minute."
