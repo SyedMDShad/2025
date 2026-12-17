@@ -74,6 +74,11 @@ launch
 shot 00_bangla_recipes
 check "Bangla by default" "আজকের রেসিপি"
 check "Bangla recipe names" "রেসিপি"
+tap "আজকের রেসিপি"; sleep 2
+up; shot 00_bangla_detail
+check "Bangla ingredients" "চামচ"
+check "two people by default" "মূল রেসিপি"
+back; sleep 1.5
 tap "হালাল"; sleep 1.5
 dump; read X Y <<< "$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x);a,b,c,d=map(int,m.groups()) if m else (538,825,538,825);print((a+c)//2,(b+d)//2)")"
 adb shell input tap $X $Y; sleep 1; adb shell input text E120; sleep 1; hidekb
@@ -101,7 +106,7 @@ tap "Shorshe Ilish" last; sleep 1.5
 shot 04_detail
 check "recipe page" "INGREDIENTS"
 tap "More"; sleep 1
-check "servings change the amounts" "Amounts changed for 5"
+check "servings change the amounts" "amounts set for 3"
 up; shot 05_detail_ingredients
 tap "Add to shopping list"; sleep 1
 check "added to shopping list" "to your shopping list"
