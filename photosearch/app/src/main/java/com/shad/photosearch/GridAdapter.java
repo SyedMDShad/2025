@@ -68,20 +68,22 @@ public class GridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
         Context c = parent.getContext();
         if (type == 1) {
-            TextView t = Ui.text(c, "", 18, Ui.fg(c), true);
-            t.setPadding(Ui.dp(c, 12), Ui.dp(c, 18), Ui.dp(c, 12), Ui.dp(c, 8));
+            TextView t = Ui.text(c, "", 20, Ui.fg(c), true);
+            t.setPadding(Ui.dp(c, 14), Ui.dp(c, 22), Ui.dp(c, 12), Ui.dp(c, 10));
+            t.setLetterSpacing(-0.01f);
             t.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
             return new RecyclerView.ViewHolder(t) { };
         }
         Square box = new Square(c);
         RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, -2);
-        int gap = Ui.dp(c, 1);
+        int gap = Ui.dp(c, 1.5f);
         lp.setMargins(gap, gap, gap, gap);
         box.setLayoutParams(lp);
         Cell h = new Cell(box);
         h.image = new ImageView(c);
         h.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        h.image.setBackgroundColor(Ui.card(c));
+        h.image.setBackground(Ui.round(Ui.card(c), Ui.dp(c, 5)));
+        h.image.setClipToOutline(true);
         box.addView(h.image, new FrameLayout.LayoutParams(-1, -1));
         h.label = Ui.text(c, "", 12, Color.WHITE, true);
         h.label.setShadowLayer(6, 0, 1, Color.BLACK);

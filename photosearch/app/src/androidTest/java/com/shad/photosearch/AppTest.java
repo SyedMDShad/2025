@@ -24,6 +24,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import java.util.List;
+import java.util.ArrayList;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -190,10 +192,93 @@ public class AppTest {
         SystemClock.sleep(4000);
         assertTrue(Media.load(context.getContentResolver(), false).size() > before);
 
+        // The new Tools tab and each tool.
+        in.runOnMainSync(() -> {
+            Intent home = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            context.startActivity(home);
+        });
+        SystemClock.sleep(2000);
+        tap(main, "Tools tab");
+        SystemClock.sleep(1500);
+        keep("8_tools");
+        List<Uri> photos = new ArrayList<>();
+        for (Media m : Media.load(context.getContentResolver(), false)) if (!m.video && photos.size() < 4) photos.add(m.uri);
+        Uri clipUri = Media.viewing.get(clip).uri;
+
+        ToolActivity t = openTool(Tools.ENHANCE);
+        in.runOnMainSync(() -> t.photos.picked(new ArrayList<>(photos.subList(0, 1))));
+        SystemClock.sleep(5000);
+        keep("9_enhance");
+        in.runOnMainSync(t::finish);
+
+        ToolActivity col = openTool(Tools.COLLAGE);
+        in.runOnMainSync(() -> col.photos.picked(new ArrayList<>(photos)));
+        SystemClock.sleep(5000);
+        keep("10_collage");
+        int beforeCollage = Media.load(context.getContentResolver(), false).size();
+        in.runOnMainSync(() -> byText(col.getWindow().getDecorView(), "Save collage").performClick());
+        SystemClock.sleep(5000);
+        assertTrue("collage not saved", Media.load(context.getContentResolver(), false).size() > beforeCollage);
+        in.runOnMainSync(col::finish);
+
+        ToolActivity vid = openTool(Tools.VIDEO);
+        List<Uri> two = new ArrayList<>();
+        two.add(clipUri);
+        two.add(clipUri);
+        in.runOnMainSync(() -> vid.media.picked(two));
+        SystemClock.sleep(5000);
+        keep("11_video_editor");
+        int beforeVideo = videos(context);
+        in.runOnMainSync(() -> byText(vid.getWindow().getDecorView(), "Save video").performClick());
+        long until = SystemClock.elapsedRealtime() + 240_000;
+        while (SystemClock.elapsedRealtime() < until && videos(context) <= beforeVideo) SystemClock.sleep(2000);
+        keep("11b_video_saved");
+        assertTrue("merged video not saved", videos(context) > beforeVideo);
+        in.runOnMainSync(vid::finish);
+
+        ToolActivity small = openTool(Tools.COMPRESS);
+        in.runOnMainSync(() -> small.media.picked(new ArrayList<>(two.subList(0, 1))));
+        SystemClock.sleep(4000);
+        keep("12_compress");
+        in.runOnMainSync(small::finish);
+
+        ToolActivity au = openTool(Tools.AUDIO);
+        in.runOnMainSync(() -> au.media.picked(new ArrayList<>(two.subList(0, 1))));
+        SystemClock.sleep(4000);
+        keep("13_audio");
+        in.runOnMainSync(au::finish);
+
+        ToolActivity sc = openTool(Tools.SCAN);
+        SystemClock.sleep(2000);
+        keep("14_scan");
+        in.runOnMainSync(sc::finish);
+
+        ToolActivity cl = openTool(Tools.CLEAN);
+        SystemClock.sleep(8000);
+        keep("15_cleaner");
+        in.runOnMainSync(cl::finish);
+
         shell("cmd uimode night yes");
         SystemClock.sleep(4000);
         keep("7_dark");
         shell("cmd uimode night no");
+    }
+
+    private ToolActivity openTool(int kind) {
+        Instrumentation.ActivityMonitor m = in.addMonitor(ToolActivity.class.getName(), null, false);
+        context.startActivity(new Intent(context, ToolActivity.class).putExtra("tool", kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity got = in.waitForMonitorWithTimeout(m, 10_000);
+        assertNotNull(got);
+        in.removeMonitor(m);
+        SystemClock.sleep(1500);
+        return (ToolActivity) got;
+    }
+
+    private static int videos(android.content.Context c) {
+        try (android.database.Cursor cur = c.getContentResolver().query(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL),
+                new String[]{"_id"}, null, null, null)) {
+            return cur == null ? 0 : cur.getCount();
+        }
     }
 
     private void tap(Activity a, String description) {

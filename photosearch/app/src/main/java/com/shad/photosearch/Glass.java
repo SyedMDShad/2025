@@ -35,6 +35,7 @@ public class Glass extends FrameLayout {
             }
         });
         setClipToOutline(true);
+        setElevation(Ui.dp(getContext(), 10));
     }
 
     @Override protected void onDraw(Canvas canvas) {
@@ -51,5 +52,13 @@ public class Glass extends FrameLayout {
             canvas.drawRenderNode(node);
         }
         canvas.drawColor(Ui.glass(getContext()));
+        if (radius > 0) {
+            edge.setColor(Ui.line(getContext()));
+            edge.setStrokeWidth(Ui.dp(getContext(), 1));
+            canvas.drawRoundRect(0.5f, 0.5f, getWidth() - 0.5f, getHeight() - 0.5f, radius, radius, edge);
+        }
     }
+
+    private final android.graphics.Paint edge = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    { edge.setStyle(android.graphics.Paint.Style.STROKE); }
 }

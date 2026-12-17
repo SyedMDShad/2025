@@ -18,7 +18,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/icon"
-        android:label="Syed Gallery"
+        android:label="SYED Gallery"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
         <activity android:name=".MainActivity" android:exported="true"
             android:windowSoftInputMode="stateHidden|adjustResize"
@@ -33,6 +33,10 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".EditorActivity" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".ToolActivity" android:theme="@style/Main"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui,subject_segment" />
         <service android:name=".ScanService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

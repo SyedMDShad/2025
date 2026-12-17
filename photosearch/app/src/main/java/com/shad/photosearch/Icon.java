@@ -12,7 +12,7 @@ import android.graphics.drawable.Drawable;
 public class Icon extends Drawable {
 
     public static final int LIBRARY = 0, ALBUMS = 1, SEARCH = 2, BACK = 3, SHARE = 4, HEART = 5, HEART_FILLED = 6,
-            INFO = 7, EDIT = 8, TRASH = 9, PLAY = 10, MORE = 11, CHECK = 12;
+            INFO = 7, EDIT = 8, TRASH = 9, PLAY = 10, MORE = 11, CHECK = 12, TOOLS = 13;
 
     private final int kind;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -48,6 +48,15 @@ public class Icon extends Drawable {
                         c.drawRoundRect(new RectF(3 + x * 10, 3 + y * 10, 11 + x * 10, 11 + y * 10), 2, 2, paint);
                     }
                 }
+                break;
+            case TOOLS:
+                // A magic wand with two sparkles.
+                c.drawLine(4, 20, 14, 10, paint);
+                c.drawLine(13, 8.5f, 15.5f, 11, paint);
+                p.moveTo(17, 2.5f); p.lineTo(18, 5.5f); p.lineTo(21, 6.5f); p.lineTo(18, 7.5f);
+                p.lineTo(17, 10.5f); p.lineTo(16, 7.5f); p.lineTo(13, 6.5f); p.lineTo(16, 5.5f); p.close();
+                c.drawLine(7, 4, 7, 8, paint);
+                c.drawLine(5, 6, 9, 6, paint);
                 break;
             case SEARCH:
                 c.drawCircle(10, 10, 6.5f, paint);

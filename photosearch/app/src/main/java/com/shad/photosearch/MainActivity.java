@@ -55,7 +55,7 @@ import java.util.concurrent.Executors;
 /** Library, Albums and Search, with frosted bars over a full screen grid. */
 public class MainActivity extends Activity implements GridAdapter.Listener {
 
-    private static final int LIBRARY = 0, ALBUMS = 1, SEARCH = 2;
+    private static final int LIBRARY = 0, ALBUMS = 1, SEARCH = 2, TOOLS = 3;
     private static final int[] LEVELS = {1, 3, 5, 7};
 
     private static class Album {
@@ -115,10 +115,9 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
 
     private void build() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.bg(this));
+        root.setBackground(Ui.backdrop(this));
 
         content = new FrameLayout(this);
-        content.setBackgroundColor(Ui.bg(this));
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
 
         grid = new RecyclerView(this);
@@ -164,7 +163,9 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         top.addView(back, new LinearLayout.LayoutParams(dp(40), dp(44)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        title = Ui.text(this, "", 30, Ui.fg(this), true);
+        title = Ui.text(this, "", 32, Ui.fg(this), true);
+        title.setLetterSpacing(-0.02f);
+        Ui.shine(title);
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         subtitle = Ui.text(this, "", 13, Ui.grey(this), false);
@@ -178,13 +179,19 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         head.addView(top);
 
         box = new EditText(this);
-        box.setHint("Text, name, month, year");
+        box.setHint("Search words inside photos, files, dates");
         box.setSingleLine(true);
         box.setTextSize(16);
         box.setTextColor(Ui.fg(this));
         box.setHintTextColor(Ui.grey(this));
-        box.setBackground(Ui.round(Ui.dark(this) ? 0x663A3A3C : 0xCCE5E5EA, dp(12)));
-        box.setPadding(dp(14), dp(10), dp(14), dp(10));
+        android.graphics.drawable.GradientDrawable field = Ui.round(Ui.dark(this) ? 0x66272338 : 0xE6FFFFFF, dp(16));
+        field.setStroke(dp(1), 0x557B5CFF);
+        box.setBackground(field);
+        Icon lens = new Icon(Icon.SEARCH, Ui.grey(this));
+        lens.setBounds(0, 0, dp(18), dp(18));
+        box.setCompoundDrawablesRelative(lens, null, null, null);
+        box.setCompoundDrawablePadding(dp(10));
+        box.setPadding(dp(14), dp(12), dp(14), dp(12));
         box.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         box.setOnEditorActionListener((v, a, e) -> {
             remember(box.getText().toString());
@@ -274,14 +281,14 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
 
     private void buildTabs() {
         tabs.removeAllViews();
-        String[] names = {"Library", "Albums", "Search"};
-        int[] icons = {Icon.LIBRARY, Icon.ALBUMS, Icon.SEARCH};
-        for (int i = 0; i < 3; i++) {
-            int index = i, colour = i == tab ? Ui.BLUE : Ui.fg(this);
+        String[] names = {"Library", "Albums", "Search", "Tools"};
+        int[] icons = {Icon.LIBRARY, Icon.ALBUMS, Icon.SEARCH, Icon.TOOLS};
+        for (int i = 0; i < names.length; i++) {
+            int index = i, colour = i == tab ? Color.WHITE : Ui.fg(this);
             LinearLayout t = new LinearLayout(this);
             t.setOrientation(LinearLayout.VERTICAL);
             t.setGravity(Gravity.CENTER);
-            if (i == tab) t.setBackground(Ui.round(Ui.dark(this) ? 0x40FFFFFF : 0x14000000, dp(28)));
+            if (i == tab) t.setBackground(Ui.aurora(dp(28)));
             ImageView image = new ImageView(this);
             image.setImageDrawable(new Icon(icons[i], colour));
             t.addView(image, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -327,7 +334,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
 
     private void setColumns() {
         int columns = LEVELS[level];
-        if (tab == SEARCH) columns = 3;
+        if (tab == SEARCH || tab == TOOLS) columns = 3;
         GridLayoutManager lm = new GridLayoutManager(this, columns);
         lm.setSpanSizeLookup(adapter.spans(columns));
         grid.setLayoutManager(lm);
@@ -367,7 +374,8 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
     }
 
     private void render() {
-        boolean albumList = tab == ALBUMS && open == null, search = tab == SEARCH;
+        boolean tools = tab == TOOLS;
+        boolean albumList = (tab == ALBUMS && open == null) || tools, search = tab == SEARCH;
         back.setVisibility(open != null ? View.VISIBLE : View.GONE);
         box.setVisibility(search ? View.VISIBLE : View.GONE);
         status.setVisibility(search ? View.VISIBLE : View.GONE);
@@ -380,6 +388,10 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             title.setText("Search");
             subtitle.setText("");
             runSearch();
+        } else if (tools) {
+            title.setText("Tools");
+            subtitle.setText("Edit, clean up and create. Originals are never changed.");
+            renderTools();
         } else if (albumList) {
             title.setText("Albums");
             subtitle.setText("");
@@ -451,13 +463,15 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             card.setPadding(dp(6), dp(6), dp(6), dp(10));
             ImageView cover = new ImageView(this);
             cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cover.setBackground(Ui.round(Ui.card(this), dp(14)));
+            cover.setBackground(Ui.panel(this, dp(18)));
+            cover.setElevation(dp(3));
             cover.setClipToOutline(true);
             if (!a.items.isEmpty()) {
                 Glide.with(this).load(a.items.get(a.items.size() - 1).uri).centerCrop().into(cover);
             }
             card.addView(cover, new LinearLayout.LayoutParams(width - dp(12), width - dp(12)));
-            TextView name = Ui.text(this, a.title, 15, Ui.fg(this), false);
+            TextView name = Ui.text(this, a.title, 15, Ui.fg(this), true);
+            name.setPadding(dp(2), dp(8), 0, 0);
             name.setSingleLine(true);
             card.addView(name);
             card.addView(Ui.text(this, String.valueOf(a.items.size()), 13, Ui.grey(this), false));
@@ -476,16 +490,13 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         page.addView(line(shots));
         page.addView(heading("Utilities"));
         page.addView(line(deleted));
-        TextView credit = Ui.text(this, "Developed by Syed MD Shad\n+8801756684429", 12, Ui.grey(this), false);
-        credit.setGravity(Gravity.CENTER);
-        credit.setPadding(0, dp(28), 0, 0);
-        page.addView(credit);
         albumsView.removeAllViews();
         albumsView.addView(page);
     }
 
     private TextView heading(String s) {
-        TextView t = Ui.text(this, s, 21, Ui.fg(this), true);
+        TextView t = Ui.text(this, s, 22, Ui.fg(this), true);
+        t.setLetterSpacing(-0.01f);
         t.setPadding(dp(6), dp(18), 0, dp(6));
         return t;
     }
@@ -493,7 +504,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
     private View line(Album a) {
         LinearLayout l = new LinearLayout(this);
         l.setPadding(dp(14), dp(14), dp(14), dp(14));
-        l.setBackground(Ui.round(Ui.card(this), dp(14)));
+        l.setBackground(Ui.panel(this, dp(16)));
         l.addView(Ui.text(this, a.title, 16, Ui.BLUE, false), new LinearLayout.LayoutParams(0, -2, 1));
         l.addView(Ui.text(this, a.items.size() + "  ›", 16, Ui.grey(this), false));
         l.setOnClickListener(v -> openAlbum(a));
@@ -672,11 +683,21 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         recent.removeAllViews();
         if (!show) return;
         String saved = prefs().getString("recent", "");
-        if (saved.isEmpty()) {
-            recent.addView(Ui.text(this, "Type any word written inside a photo or document.", 15, Ui.grey(this), false));
-            return;
+        recent.addView(Ui.text(this, "Type any word written inside a photo, screenshot or document.", 15, Ui.grey(this), false));
+        recent.addView(Ui.text(this, "Try", 19, Ui.fg(this), true), topGap(18));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this);
+        for (String s : new String[]{"Receipt", "Bill", "Invoice", "Prescription", "Password", "Ticket", "NID", "Bank", "Screenshots", "Video"}) {
+            TextView chip = Ui.pill(this, s, v -> { box.setText(s); box.setSelection(s.length()); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(0, 0, dp(8), 0);
+            chips.addView(chip, lp);
         }
-        recent.addView(Ui.text(this, "Recent searches", 19, Ui.fg(this), true));
+        hs.addView(chips);
+        recent.addView(hs, topGap(10));
+        if (saved.isEmpty()) return;
+        recent.addView(Ui.text(this, "Recent searches", 19, Ui.fg(this), true), topGap(22));
         for (String s : saved.split("\n")) {
             TextView t = Ui.text(this, s, 17, Ui.BLUE, false);
             t.setPadding(0, dp(10), 0, dp(10));
@@ -686,6 +707,90 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
             });
             recent.addView(t);
         }
+    }
+
+    private LinearLayout.LayoutParams topGap(int gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(gap), 0, 0);
+        return lp;
+    }
+
+    // ---------------------------------------------------------------- tools
+
+    private void renderTools() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(16), 0, dp(16), 0);
+        page.addView(heading("Photos"));
+        page.addView(toolRow(Tools.ENHANCE, Tools.BG));
+        page.addView(toolRow(Tools.COLLAGE, Tools.SCAN));
+        page.addView(heading("Video and audio"));
+        page.addView(toolRow(Tools.VIDEO, Tools.COMPRESS));
+        page.addView(toolRow(Tools.AUDIO, Tools.CLEAN));
+        page.addView(heading("Settings"));
+        page.addView(settingLine("App update", "Updates come through SYED Store", v -> Tools.openStore(this)));
+        page.addView(settingLine("Search reading", ScanService.running ? "Reading new items now" : "Read, pause or deep Bengali", v -> searchOptions()));
+        page.addView(settingLine("All files access", Environment.isExternalStorageManager() ? "On: PDFs and documents are searched" : "Off: tap to search PDFs and documents", v -> allFiles()));
+        TextView credit = Ui.text(this, "SYED Gallery " + version() + "\n\nDeveloped by Syed MD Shad\nShad.Linux@Gmail.Com\n+8801756684429", 12, Ui.grey(this), false);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(0, dp(30), 0, dp(10));
+        page.addView(credit);
+        albumsView.removeAllViews();
+        albumsView.addView(page);
+    }
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+    }
+
+    private View toolRow(int a, int b) {
+        LinearLayout row = new LinearLayout(this);
+        row.addView(toolCard(a), toolLp(0));
+        row.addView(toolCard(b), toolLp(dp(10)));
+        return row;
+    }
+
+    private LinearLayout.LayoutParams toolLp(int left) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(132), 1);
+        lp.setMargins(left, 0, 0, dp(10));
+        return lp;
+    }
+
+    private View toolCard(int kind) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(14), dp(14), dp(12));
+        card.setBackground(Ui.panel(this, dp(22)));
+        card.setElevation(dp(2));
+        TextView badge = Ui.text(this, Tools.SYMBOL[kind], 18, Color.WHITE, true);
+        badge.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, Tools.COLORS[kind]);
+        g.setCornerRadius(dp(13));
+        badge.setBackground(g);
+        card.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView name = Ui.text(this, Tools.NAMES[kind], 15, Ui.fg(this), true);
+        name.setPadding(0, dp(10), 0, dp(2));
+        card.addView(name);
+        TextView about = Ui.text(this, Tools.ABOUT[kind], 12, Ui.grey(this), false);
+        about.setMaxLines(2);
+        card.addView(about);
+        card.setOnClickListener(v -> startActivity(new Intent(this, ToolActivity.class).putExtra("tool", kind)));
+        return card;
+    }
+
+    private View settingLine(String name, String note, View.OnClickListener click) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(16), dp(12), dp(16), dp(12));
+        l.setBackground(Ui.panel(this, dp(16)));
+        l.addView(Ui.text(this, name, 16, Ui.fg(this), true));
+        l.addView(Ui.text(this, note, 13, Ui.grey(this), false));
+        l.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(3), 0, dp(5));
+        l.setLayoutParams(lp);
+        return l;
     }
 
     private void searchOptions() {
