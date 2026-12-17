@@ -1,5 +1,6 @@
 package bd.shad.pods
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -271,7 +272,7 @@ fun Ring(level: Int?, charging: Boolean, size: Dp, stroke: Dp = 5.dp, content: @
     // While charging: a soft glow breathes and a bright spark runs round the filled part of the ring.
     val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "charge")
     val glow by inf.animateFloat(0.15f, 0.55f, androidx.compose.animation.core.infiniteRepeatable(tween(1100), androidx.compose.animation.core.RepeatMode.Reverse), label = "glow")
-    val run by inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1800, easing = androidx.compose.animation.core.LinearEasing)), label = "run")
+    val spark by inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1800, easing = androidx.compose.animation.core.LinearEasing)), label = "run")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val s = stroke.toPx()
@@ -284,7 +285,7 @@ fun Ring(level: Int?, charging: Boolean, size: Dp, stroke: Dp = 5.dp, content: @
                 style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round), topLeft = tl, size = sz)
             if (charging && level != null) {
                 val sweep = (360f * frac).coerceAtLeast(30f)
-                drawArc(Color.White.copy(alpha = 0.85f), -90f + sweep * run - 8f, 16f, false,
+                drawArc(Color.White.copy(alpha = 0.85f), -90f + sweep * spark - 8f, 16f, false,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round), topLeft = tl, size = sz)
             }
         }
