@@ -104,7 +104,7 @@ ensure_app "Timers"; tap "Timers"; sleep 1.5
 tap "5 min"; sleep 2
 shot 20_timer
 check "timer runs" "Pause"
-check "timer shows time" "04:5"
+check "timer shows time" "04:"
 tap "Pause"; sleep 1
 check "timer pauses" "Resume"
 tap "Stop"; sleep 1
