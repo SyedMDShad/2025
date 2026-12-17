@@ -1,0 +1,26 @@
+PASS home opens empty
+PASS new move page
+PASS move saved
+PASS move name
+PASS up next list
+PASS ready-made checklist added
+PASS boxes page
+PASS new box page
+PASS box saved
+PASS box goes to the new home
+PASS box in list
+PASS box list PDF
+PASS box labels PDF
+PASS cost saved
+PASS search finds box
+PASS own task saved
+PASS Bangladesh items in checklist
+PASS more page
+PASS contact saved
+PASS backup file export
+PASS daily copy exists
+PASS update section
+PASS developer credit
+PASS reminder alarm is set
+PASS move kept after update
+PASS box kept after update
