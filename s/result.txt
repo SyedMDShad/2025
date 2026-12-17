@@ -1,0 +1,12 @@
+PASS speak screen
+PASS key prompt
+PASS asks for key
+PASS history empty
+PASS key box
+PASS account name box
+PASS wrong key is refused
+PASS no laptop section
+PASS update section
+PASS developer credit
+PASS key prompt after update
+PASS text kept after update
