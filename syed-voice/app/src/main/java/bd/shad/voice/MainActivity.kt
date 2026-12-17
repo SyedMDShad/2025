@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
     /** Text shared from another app (Share > SYED Voice) goes straight into the text box. */
     private fun takeShared(i: Intent?) {
-        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { app?.setText(it) }
+        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { app?.putText(it) }
     }
 
     override fun onStop() {

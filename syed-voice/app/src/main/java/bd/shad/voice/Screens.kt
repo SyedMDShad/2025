@@ -53,8 +53,8 @@ class AppState(ctx: Context) {
     var last by mutableStateOf<Clip?>(null)
     var theme by mutableStateOf(prefs.theme)
 
-    fun setText(t: String) { text = t; prefs.draft = t }
-    fun setEngine(e: String) { engine = e; prefs.engine = e; error = "" }
+    fun putText(t: String) { text = t; prefs.draft = t }
+    fun pickEngine(e: String) { engine = e; prefs.engine = e; error = "" }
 
     fun refreshAccount(scope: CoroutineScope) {
         val key = prefs.apiKey
@@ -145,7 +145,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
         BigTitle("SYED Voice", if (app.engine == Prefs.ENGINE_ELEVEN) "Adam · ElevenLabs" else "Free voice on your laptop")
         Spacer(Modifier.height(6.dp))
         Segments(listOf("ElevenLabs", "Laptop (free)"), if (app.engine == Prefs.ENGINE_ELEVEN) 0 else 1) {
-            app.setEngine(if (it == 0) Prefs.ENGINE_ELEVEN else Prefs.ENGINE_LAPTOP)
+            app.pickEngine(if (it == 0) Prefs.ENGINE_ELEVEN else Prefs.ENGINE_LAPTOP)
         }
 
         val needsSetup = (app.engine == Prefs.ENGINE_ELEVEN && !app.hasKey) || (app.engine == Prefs.ENGINE_LAPTOP && app.laptop.isBlank())
@@ -167,7 +167,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
 
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
-            value = app.text, onValueChange = { app.setText(it) },
+            value = app.text, onValueChange = { app.putText(it) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp),
             placeholder = { Text("Type or paste English or Bangla text here") },
             shape = RoundedCornerShape(20.dp), colors = voiceFieldColors(),
@@ -177,10 +177,10 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             SoftButton("Paste", Icons.Rounded.ContentPaste) {
                 val cm = ctx.getSystemService(ClipboardManager::class.java)
                 val p = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                if (!p.isNullOrBlank()) app.setText(if (app.text.isBlank()) p else app.text + "\n" + p)
+                if (!p.isNullOrBlank()) app.putText(if (app.text.isBlank()) p else app.text + "\n" + p)
             }
             Spacer(Modifier.width(8.dp))
-            SoftButton("Clear", Icons.Rounded.Close, enabled = app.text.isNotEmpty()) { app.setText("") }
+            SoftButton("Clear", Icons.Rounded.Close, enabled = app.text.isNotEmpty()) { app.putText("") }
             Spacer(Modifier.weight(1f))
             Small(num(app.text.length.toLong()) + " characters" + if (hasBangla(app.text)) " · Bangla" else "", color = c.faint)
         }
@@ -281,7 +281,7 @@ fun HistoryScreen(app: AppState, goSpeak: () -> Unit) {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RoundIcon(Icons.Rounded.Download, "Save to phone", 38.dp) { saveClip(ctx, clip) }
                     RoundIcon(Icons.Rounded.Share, "Share", 38.dp) { Clips.share(ctx, clip) }
-                    RoundIcon(Icons.Rounded.EditNote, "Use this text again", 38.dp) { app.setText(clip.text); goSpeak() }
+                    RoundIcon(Icons.Rounded.EditNote, "Use this text again", 38.dp) { app.putText(clip.text); goSpeak() }
                     Spacer(Modifier.weight(1f))
                     RoundIcon(Icons.Rounded.DeleteOutline, "Delete", 38.dp) { ask = clip }
                 }
