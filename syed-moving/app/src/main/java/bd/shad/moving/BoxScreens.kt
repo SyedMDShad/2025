@@ -140,13 +140,17 @@ fun BoxesScreen(nav: Nav) {
                     BoxRow(b) { nav.open(Page.BoxPage(b.id)) }
                 }
             }
-            SectionLabel("Moving day")
-            GlassCard {
-                val packed = all.count { it.status == BoxStatus.PACKED }
-                val loaded = all.count { it.status == BoxStatus.LOADED }
-                GhostButton("Put all $packed packed boxes on the truck", { bulk = BoxStatus.PACKED to BoxStatus.LOADED }, icon = Icons.Filled.LocalShipping)
-                Spacer(Modifier.height(10.dp))
-                GhostButton("Mark all $loaded boxes on the truck as unpacked", { bulk = BoxStatus.LOADED to BoxStatus.UNPACKED }, icon = Icons.Filled.Unarchive)
+            val packed = all.count { it.status == BoxStatus.PACKED }
+            val loaded = all.count { it.status == BoxStatus.LOADED }
+            if (packed > 0 || loaded > 0) {
+                SectionLabel("Moving day")
+                GlassCard {
+                    if (packed > 0) GhostButton(if (packed == 1) "Put the 1 packed box on the truck" else "Put all $packed packed boxes on the truck",
+                        { bulk = BoxStatus.PACKED to BoxStatus.LOADED }, icon = Icons.Filled.LocalShipping)
+                    if (packed > 0 && loaded > 0) Spacer(Modifier.height(10.dp))
+                    if (loaded > 0) GhostButton(if (loaded == 1) "Mark the 1 box on the truck as unpacked" else "Mark all $loaded boxes on the truck as unpacked",
+                        { bulk = BoxStatus.LOADED to BoxStatus.UNPACKED }, icon = Icons.Filled.Unarchive)
+                }
             }
             SectionLabel("Print")
             GlassCard {
