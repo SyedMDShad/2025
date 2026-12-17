@@ -33,6 +33,13 @@ object Prefs {
     var autoCheck: Boolean
         get() = p.getBoolean("autoCheck", true)
         set(v) = p.edit().putBoolean("autoCheck", v).apply()
+    var autoUpdate: Boolean
+        get() = p.getBoolean("autoUpdate", true)
+        set(v) = p.edit().putBoolean("autoUpdate", v).apply()
+    /** App ids already seen, so a brand-new app can be announced once. */
+    var knownIds: Set<String>
+        get() = p.getStringSet("knownIds", null) ?: emptySet()
+        set(v) = p.edit().putStringSet("knownIds", HashSet(v)).apply()
     var showOlder: Boolean
         get() = p.getBoolean("showOlder", true)
         set(v) = p.edit().putBoolean("showOlder", v).apply()

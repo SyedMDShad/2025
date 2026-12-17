@@ -44,6 +44,7 @@ object Installer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var worker: Job? = null
     private val waits = HashMap<Int, CompletableDeferred<Pair<Int, String>>>()
+    private val quiet = HashSet<Int>()
     private lateinit var app: Context
 
     fun init(ctx: Context) { app = ctx.applicationContext }
@@ -149,7 +150,37 @@ object Installer {
         return out
     }
 
-    private suspend fun install(file: File, a: CatalogApp): Pair<Int, String> {
+    /** True when Android lets the store update this app with no box on screen: Android 12 or newer, and the store
+     *  is the app's installer (it was installed or updated once through SYED Store). */
+    fun canUpdateQuietly(ctx: Context, pkg: String): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return false
+        return runCatching {
+            val s = ctx.packageManager.getInstallSourceInfo(pkg)
+            s.installingPackageName == ctx.packageName ||
+                (Build.VERSION.SDK_INT >= 34 && s.updateOwnerPackageName == ctx.packageName)
+        }.getOrDefault(false)
+    }
+
+    /** Background updates with no box on screen. Returns the apps that still need a tap. Store itself goes last. */
+    suspend fun updateQuietly(ctx: Context, items: List<StoreApp>): List<StoreApp> {
+        init(ctx)
+        val left = ArrayList<StoreApp>()
+        for (item in items.sortedBy { if (it.app.id == SELF_ID) 1 else 0 }) {
+            val rel = item.latest ?: continue
+            if (!canUpdateQuietly(ctx, item.app.pkg) || !ctx.packageManager.canRequestPackageInstalls()) { left += item; continue }
+            val r = runCatching {
+                val file = withContext(Dispatchers.IO) { download(rel, item.app.id) { } }
+                val res = install(file, item.app, background = true)
+                file.delete(); res
+            }.getOrElse { -100 to (it.message ?: "") }
+            if (r.first == PackageInstaller.STATUS_SUCCESS)
+                History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, "1.0.${rel.build}", true, "Updated by itself"))
+            else { left += item; Log.i(LOG, "quiet update ${item.app.id}: ${r.first} ${r.second}") }
+        }
+        return left
+    }
+
+    private suspend fun install(file: File, a: CatalogApp, background: Boolean = false): Pair<Int, String> {
         val pi = app.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(a.pkg)
@@ -165,17 +196,24 @@ object Installer {
         }
         val wait = CompletableDeferred<Pair<Int, String>>()
         waits[sid] = wait
+        if (background) quiet += sid
         val intent = Intent(app, InstallReceiver::class.java).setAction("bd.shad.store.INSTALL").putExtra("sid", sid)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
         val sender = PendingIntent.getBroadcast(app, sid, intent, flags).intentSender
         withContext(Dispatchers.IO) { pi.openSession(sid).use { it.commit(sender) } }
-        return wait.await()
+        val res = wait.await()
+        if (quiet.remove(sid) && res.first == PackageInstaller.STATUS_PENDING_USER_ACTION) runCatching { pi.abandonSession(sid) }
+        return res
     }
 
     fun onResult(ctx: Context, intent: Intent) {
         val sid = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, intent.getIntExtra("sid", -1))
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && sid in quiet) {
+            // Android wants a tap for this one; the update notification will ask for it instead.
+            waits.remove(sid)?.complete(status to msg); return
+        }
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             @Suppress("DEPRECATION")
             val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)

@@ -123,6 +123,8 @@ check "latest builds list" "NEWEST FIRST"
 
 ensure_app "Settings"; tap "Settings"; sleep 1.5; shot 30_settings
 check "settings screen" "Check for updates by itself"
+check "auto update setting" "Update apps automatically"
+if adb shell dumpsys package bd.shad.gold | grep -q "installerPackageName=bd.shad.store"; then echo "PASS store is Gold's installer, so Gold can update with no box" >> $RES; else echo "FAIL store is not Gold's installer" >> $RES; fi
 tap "Install history"; sleep 1.5; shot 31_history
 check "history records the install" "SYED Gold"
 back

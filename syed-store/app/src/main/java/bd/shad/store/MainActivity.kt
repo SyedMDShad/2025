@@ -88,7 +88,16 @@ fun App(startTab: MutableIntState, onTheme: (Int) -> Unit) {
     LaunchedEffect(startTab.intValue) { tab = startTab.intValue }
 
     val notifyAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    fun refresh() { scope.launch { Repo.refresh() } }
+    fun refresh() {
+        scope.launch {
+            Repo.refresh()
+            // Quiet updates for apps the store already installed; Store itself waits for the background check.
+            if (Prefs.autoUpdate && !Installer.busy) {
+                val q = Repo.updates().filter { it.app.id != SELF_ID && Installer.canUpdateQuietly(ctx, it.app.pkg) }
+                if (q.isNotEmpty()) { Installer.updateQuietly(ctx, q); Repo.scanInstalled() }
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         if (!Prefs.askedNotify && Build.VERSION.SDK_INT >= 33 && !Checker.canNotify(ctx)) {
             Prefs.askedNotify = true

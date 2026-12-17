@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onHistory: () -> Unit, onOpen: (Strin
     val ctx = LocalContext.current
     var theme by remember { mutableIntStateOf(Prefs.theme) }
     var auto by remember { mutableStateOf(Prefs.autoCheck) }
+    var autoUp by remember { mutableStateOf(Prefs.autoUpdate) }
     var older by remember { mutableStateOf(Prefs.showOlder) }
     var note by remember { mutableStateOf("") }
     val canInstall = Installer.canInstall(ctx)
@@ -37,8 +39,15 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onHistory: () -> Unit, onOpen: (Strin
             SectionLabel("Updates")
             GlassCard(padding = 16.dp) {
                 SettingRow(Icons.Filled.NotificationsActive, "Check for updates by itself",
-                    "Twice a day. Tells you when an app on this phone has a new version.") {
+                    "Every 6 hours. Tells you about new versions and new apps.") {
                     StoreSwitch(auto) { auto = it; Prefs.autoCheck = it; Checker.schedule(ctx) }
+                }
+                SoftDivider()
+                SettingRow(Icons.Filled.Autorenew, "Update apps automatically",
+                    if (android.os.Build.VERSION.SDK_INT >= 31)
+                        "Apps installed through SYED Store update by themselves, with no box to tap. An app installed another way asks once; after that it updates by itself too."
+                    else "This phone's Android asks for a tap on each update, so you get a notification instead.") {
+                    StoreSwitch(autoUp) { autoUp = it; Prefs.autoUpdate = it }
                 }
                 SoftDivider()
                 SettingRow(Icons.Filled.InstallMobile, "Allowed to install apps",

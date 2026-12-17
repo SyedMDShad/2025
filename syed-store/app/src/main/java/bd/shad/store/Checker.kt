@@ -27,11 +27,13 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val apps = runCatching { Repo.fetch(applicationContext) }.getOrElse { return Result.retry() }
         Prefs.lastCheck = System.currentTimeMillis()
         val pm = applicationContext.packageManager
-        val ups = apps.filter { a ->
+        var ups = apps.filter { a ->
             val inst = Repo.installedInfo(pm, a.app.pkg)
             actionFor(a.latest, inst?.code) == Action.UPDATE
         }
+        if (Prefs.autoUpdate && ups.isNotEmpty()) ups = Installer.updateQuietly(applicationContext, ups)
         Checker.notifyUpdates(applicationContext, ups)
+        Checker.notifyNewApps(applicationContext, apps)
         return Result.success()
     }
 }
@@ -48,15 +50,35 @@ object Checker {
     fun schedule(ctx: Context) {
         val wm = WorkManager.getInstance(ctx)
         if (!Prefs.autoCheck) { wm.cancelUniqueWork("check"); return }
-        val req = PeriodicWorkRequestBuilder<CheckWorker>(12, TimeUnit.HOURS)
+        val req = PeriodicWorkRequestBuilder<CheckWorker>(6, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setInitialDelay(2, TimeUnit.HOURS)
+            .setInitialDelay(1, TimeUnit.HOURS)
             .build()
-        wm.enqueueUniquePeriodicWork("check", ExistingPeriodicWorkPolicy.KEEP, req)
+        wm.enqueueUniquePeriodicWork("check", ExistingPeriodicWorkPolicy.UPDATE, req)
     }
 
     fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Tells you once about each app that is new in the store. The first check only learns what is there. */
+    fun notifyNewApps(ctx: Context, apps: List<StoreApp>) {
+        val now = apps.filter { it.latest != null }.map { it.app.id }.toSet()
+        val known = Prefs.knownIds
+        Prefs.knownIds = known + now
+        if (known.isEmpty() || !canNotify(ctx)) return
+        val fresh = apps.filter { it.app.id in now && it.app.id !in known }
+        if (fresh.isEmpty()) return
+        val open = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java).putExtra("tab", 0)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val title = if (fresh.size == 1) "New in SYED Store: ${fresh[0].app.name}" else "${fresh.size} new apps in SYED Store"
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title)
+            .setContentText(fresh.joinToString(", ") { it.app.name.removePrefix("SYED ") })
+            .setContentIntent(open).setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(8, n) }
+    }
 
     fun notifyUpdates(ctx: Context, ups: List<StoreApp>) {
         val key = ups.joinToString(",") { it.app.id + ":" + it.latest?.build }
@@ -69,7 +91,7 @@ object Checker {
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)
-            .setContentText(ups.joinToString(", ") { it.app.name.removePrefix("SYED ") })
+            .setContentText("Tap to update: " + ups.joinToString(", ") { it.app.name.removePrefix("SYED ") })
             .setContentIntent(open).setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(7, n) }
