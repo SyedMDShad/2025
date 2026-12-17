@@ -449,6 +449,7 @@ object HalalCheck {
         if (found.containsKey("E441")) found.remove("gelatin")
         if (found.containsKey("E920")) found.remove("cysteine")
         if (found.containsKey("E1510")) found.remove("alcohol")
+        if (found.keys.any { Regex("E(322|4\\d\\d)[A-Z]?").matches(it) }) found.remove("emulsifier")
 
         val list = found.values.sortedByDescending { it.status.rank }
         return verdict(list, labelledHalal, text.isNotBlank() || additiveTags.isNotEmpty())
