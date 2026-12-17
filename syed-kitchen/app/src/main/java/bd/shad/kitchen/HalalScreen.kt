@@ -294,12 +294,12 @@ private fun ResultCard(r: HalalUi.Result) {
 fun FindingRow(f: Finding) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(f.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface,
+            Text(L.hn(f.title), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             StatusPill(f.status)
         }
-        if (f.note.isNotBlank()) Text(f.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (f.note.isNotBlank()) Text(L.hn(f.note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp))
     }
 }

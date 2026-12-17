@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 object L {
     var bn by mutableStateOf(true)
 
-    fun load() { bn = Repo.prefs.getBoolean("lang_bn", true) }
+    fun load() { bn = Repo.prefs.getBoolean("lang_bn", true); loadPeople() }
     fun set(v: Boolean) { bn = v; Repo.prefs.edit().putBoolean("lang_bn", v).apply() }
 
     fun t(en: String, bn: String): String = if (this.bn) bn else en
@@ -48,4 +48,18 @@ object L {
 
     /** Built-in recipes show their Bangla name; her own recipes show what she wrote. */
     fun title(r: Recipe): String = if (bn && r.builtIn) bnTitle(r.id) ?: r.title else r.title
+
+    /** Western digits shown as Bangla digits when the app is in Bangla. */
+    fun digits(s: String): String = if (!bn) s else buildString { s.forEach { c -> append(if (c in '0'..'9') '০' + (c - '0') else c) } }
+    private fun bnOf(r: Recipe): Bn.R? = if (bn && r.builtIn) Bn.recipes[r.id.removePrefix("s-")] else null
+    fun about(r: Recipe): String = bnOf(r)?.about ?: r.about
+    fun ingredients(r: Recipe): List<String> = bnOf(r)?.ing ?: r.ingredients
+    fun steps(r: Recipe): List<String> = bnOf(r)?.steps ?: r.steps
+    fun notes(r: Recipe): String = bnOf(r)?.notes ?: r.notes
+    /** Halal guide text (notes and word titles) in Bangla; E-number names stay as printed on labels. */
+    fun hn(s: String): String = if (bn) Bn.halal[s] ?: s else s
+    /** How many people the amounts are shown for. Starts at 2 and remembers the last choice. */
+    var people by mutableStateOf(2)
+    fun loadPeople() { people = Repo.prefs.getInt("people", 2).coerceIn(1, 99) }
+    fun setPeople(v: Int) { people = v.coerceIn(1, 99); Repo.prefs.edit().putInt("people", people).apply() }
 }

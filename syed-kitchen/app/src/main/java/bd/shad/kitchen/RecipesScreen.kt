@@ -124,9 +124,9 @@ private fun TodayPick(r: Recipe, onClick: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(L.title(r), style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(0.8f))
-            if (r.about.isNotBlank()) {
+            if (L.about(r).isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
-                Text(r.about, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f), maxLines = 2,
+                Text(L.about(r), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f), maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(0.85f))
             }
             Spacer(Modifier.height(12.dp))
@@ -189,7 +189,9 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
         }
         return
     }
-    var people by rememberSaveable(r.id) { mutableIntStateOf(r.servings) }
+    val people = L.people
+    val ings = L.ingredients(r)
+    val stepsL = L.steps(r)
     val factor = people.toDouble() / r.servings.coerceAtLeast(1)
     val have = remember(r.id) { mutableStateListOf<Int>() }
     val doneSteps = remember(r.id) { mutableStateListOf<Int>() }
@@ -219,9 +221,9 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
             }
             Spacer(Modifier.height(16.dp))
             Text(L.title(r), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
-            if (r.about.isNotBlank()) {
+            if (L.about(r).isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(r.about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L.about(r), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -235,14 +237,14 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(L.t("Servings", "কতজনের"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        SmallNote(if (people == r.servings) L.t("As written", "রেসিপিতে যেমন লেখা") else L.t("Amounts changed for $people", "$people জনের জন্য পরিমাণ বদলানো হয়েছে"))
+                        SmallNote(if (people == r.servings) L.t("As written", "রেসিপিতে যেমন লেখা") else L.t("Recipe is for ${r.servings}; amounts set for $people", L.digits("মূল রেসিপি ${r.servings} জনের; পরিমাণ $people জনের জন্য")))
                     }
-                    Stepper(people, { people = it })
+                    Stepper(people, { L.setPeople(it) })
                 }
                 Spacer(Modifier.height(8.dp))
                 SoftDivider()
                 Spacer(Modifier.height(4.dp))
-                r.ingredients.forEachIndexed { i, line ->
+                ings.forEachIndexed { i, line ->
                     if (Ingredients.isHeader(line)) {
                         Text(Ingredients.parse(line).rest.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
@@ -253,7 +255,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                             verticalAlignment = Alignment.CenterVertically) {
                             TickCircle(ticked)
                             Spacer(Modifier.width(12.dp))
-                            Text(Ingredients.scale(line, factor), style = MaterialTheme.typography.bodyLarge,
+                            Text(L.digits(Ingredients.scale(line, factor)), style = MaterialTheme.typography.bodyLarge,
                                 color = if (ticked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 textDecoration = if (ticked) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
                         }
@@ -263,7 +265,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                 SmallNote(L.t("Tick what you already have. The rest can go to your shopping list.", "ঘরে যা আছে তাতে টিক দিন। বাকিগুলো বাজারের তালিকায় যাবে।"))
                 Spacer(Modifier.height(10.dp))
                 GhostButton(L.t("Add to shopping list", "বাজারের তালিকায় যোগ করুন"), {
-                    val need = r.ingredients.withIndex().filter { (i, l) -> i !in have && !Ingredients.isHeader(l) }.map { Ingredients.scale(it.value, factor) }
+                    val need = ings.withIndex().filter { (i, l) -> i !in have && !Ingredients.isHeader(l) }.map { L.digits(Ingredients.scale(it.value, factor)) }
                     val before = Repo.shopping.size
                     Repo.addShopping(need, L.title(r))
                     val added = Repo.shopping.size - before
@@ -271,10 +273,10 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                 }, icon = Icons.Filled.ShoppingCart)
             }
 
-            if (r.steps.isNotEmpty()) {
+            if (stepsL.isNotEmpty()) {
                 SectionLabel(L.t("Steps", "রান্নার ধাপ"))
                 GlassCard {
-                    r.steps.forEachIndexed { i, s ->
+                    stepsL.forEachIndexed { i, s ->
                         val done = i in doneSteps
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                             Box(Modifier.size(30.dp).clip(CircleShape)
@@ -287,7 +289,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(s, style = MaterialTheme.typography.bodyLarge,
+                                Text(L.digits(s), style = MaterialTheme.typography.bodyLarge,
                                     color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                                 val mins = Ingredients.minutesIn(s)
                                 if (mins != null && !done) {
@@ -299,14 +301,14 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                                 }
                             }
                         }
-                        if (i < r.steps.lastIndex) SoftDivider(Modifier.padding(start = 42.dp))
+                        if (i < stepsL.lastIndex) SoftDivider(Modifier.padding(start = 42.dp))
                     }
                 }
             }
 
-            if (r.notes.isNotBlank()) {
+            if (L.notes(r).isNotBlank()) {
                 SectionLabel(L.t("Notes", "টিপস"))
-                GlassCard { Text(r.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
+                GlassCard { Text(L.notes(r), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
             }
             Spacer(Modifier.height(90.dp))
         }

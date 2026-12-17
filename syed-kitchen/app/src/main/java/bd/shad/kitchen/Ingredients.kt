@@ -27,16 +27,16 @@ object Ingredients {
         "pinch", "pinches", "piece", "pieces", "pcs", "pc", "clove", "cloves", "cm", "inch", "inches",
         "handful", "handfuls", "oz", "lb", "lbs", "can", "cans", "packet", "packets", "slice", "slices",
         "bunch", "bunches", "sprig", "sprigs", "stick", "sticks", "pod", "pods", "leaf", "leaves", "drop", "drops",
-        "dozen", "glass", "glasses", "bowl", "bowls"
+        "dozen", "glass", "glasses", "bowl", "bowls", "কেজি", "গ্রাম", "লিটার", "মিলি"
     )
     private val unitSet = units.toSet()
-    private val metric = setOf("g", "gm", "gms", "gram", "grams", "mg", "ml", "kg", "kgs", "l", "litre", "litres", "liter", "liters")
+    private val metric = setOf("কেজি", "গ্রাম", "লিটার", "মিলি", "g", "gm", "gms", "gram", "grams", "mg", "ml", "kg", "kgs", "l", "litre", "litres", "liter", "liters")
 
     private const val NUM = """\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?"""
     private val lead = Regex("""^($NUM)(?:\s*(?:-|–|to)\s*($NUM))?\s*""")
 
     fun normalize(raw: String): String {
-        var s = raw.trim()
+        var s = buildString { raw.trim().forEach { c -> append(if (c in '০'..'৯') '0' + (c - '০') else c) } }
         unicodeFractions.forEach { (c, r) ->
             // "1½" -> "1 1/2", "½" -> "1/2"
             s = s.replace(Regex("""(\d)$c"""), "$1 $r").replace(c.toString(), r)
@@ -76,7 +76,7 @@ object Ingredients {
         val q2 = m.groupValues[2].takeIf { it.isNotBlank() }?.let { num(it) }
         var rest = s.substring(m.range.last + 1).trim()
         var unit = ""
-        val w = Regex("""^([A-Za-z]+)\.?(?=\s|$)""").find(rest)
+        val w = Regex("""^([A-Za-z\u0980-\u09FF]+)\.?(?=\s|$)""").find(rest)
         if (w != null && w.groupValues[1].lowercase() in unitSet) {
             unit = w.groupValues[1]
             rest = rest.substring(w.range.last + 1).trim()
@@ -93,6 +93,7 @@ object Ingredients {
         val a = fmt(l.qty * factor, u)
         val b = l.qtyTo?.let { fmt(it * factor, u) }
         val amount = if (b != null && b != a) "$a-$b" else a
+        if (l.unit.isEmpty() && (l.rest.startsWith("টি") || l.rest.startsWith("টা"))) return amount + l.rest
         return listOf(amount, l.unit, l.rest).filter { it.isNotBlank() }.joinToString(" ")
     }
 
@@ -128,7 +129,8 @@ object Ingredients {
     }
 
     /** Minutes mentioned in a step ("cook for 10-12 minutes" gives 12, "1 hour" gives 60). */
-    fun minutesIn(step: String): Int? {
+    fun minutesIn(stepRaw: String): Int? {
+        val step = normalize(stepRaw).replace("ঘণ্টা", " hours ").replace("মিনিট", " minutes ")
         val m = Regex("""(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(minutes|minute|mins|min|hours|hour|hrs|hr)\b""", RegexOption.IGNORE_CASE)
             .find(step) ?: return null
         val n = (m.groupValues[2].ifBlank { m.groupValues[1] }).toDoubleOrNull() ?: return null

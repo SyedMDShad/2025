@@ -145,4 +145,22 @@ class LogicTest {
     @Test fun banglaTitlesForEveryStarter() {
         Starters.all.forEach { assertNotNull(it.id, L.bnTitle(it.id)) }
     }
+
+    @Test fun banglaRecipeContentMatches() {
+        Starters.all.forEach { r ->
+            val b = Bn.recipes[r.id.removePrefix("s-")]
+            assertNotNull(r.id, b)
+            assertEquals(r.id, r.ingredients.size, b!!.ing.size)
+            assertEquals(r.id, r.steps.size, b.steps.size)
+            r.ingredients.zip(b.ing).forEach { (e, x) -> assertEquals("${r.id}: $x", Ingredients.parse(e).qty != null, Ingredients.parse(x).qty != null) }
+        }
+    }
+
+    @Test fun banglaScaling() {
+        assertEquals("⅓ কেজি গরুর মাংস", Ingredients.scale("1 কেজি গরুর মাংস", 2.0 / 6))
+        assertEquals("1টি বড় পেঁয়াজ", Ingredients.scale("3টি বড় পেঁয়াজ", 2.0 / 6))
+        assertEquals("250 গ্রাম চাল", Ingredients.scale("৫০০ গ্রাম চাল", 0.5))
+        assertEquals(10, Ingredients.minutesIn("8-10 মিনিট ভেজে সোনালি করুন।"))
+        assertEquals(60, Ingredients.minutesIn("১ ঘণ্টা রাখুন।"))
+    }
 }

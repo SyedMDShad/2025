@@ -43,10 +43,10 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
     var servings by rememberSaveable { mutableIntStateOf(orig?.servings ?: 4) }
     var prep by rememberSaveable { mutableStateOf(orig?.prepMin?.takeIf { it > 0 }?.toString() ?: "") }
     var cook by rememberSaveable { mutableStateOf(orig?.cookMin?.takeIf { it > 0 }?.toString() ?: "") }
-    var about by rememberSaveable { mutableStateOf(orig?.about ?: "") }
-    var ingredients by rememberSaveable { mutableStateOf(orig?.ingredients?.joinToString("\n") ?: "") }
-    var steps by rememberSaveable { mutableStateOf(orig?.steps?.joinToString("\n") ?: "") }
-    var notes by rememberSaveable { mutableStateOf(orig?.notes ?: "") }
+    var about by rememberSaveable { mutableStateOf(orig?.let { L.about(it) } ?: "") }
+    var ingredients by rememberSaveable { mutableStateOf(orig?.let { L.ingredients(it) }?.joinToString("\n") ?: "") }
+    var steps by rememberSaveable { mutableStateOf(orig?.let { L.steps(it) }?.joinToString("\n") ?: "") }
+    var notes by rememberSaveable { mutableStateOf(orig?.let { L.notes(it) } ?: "") }
     var photo by rememberSaveable { mutableStateOf(orig?.photo) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -137,7 +137,7 @@ fun RecipeEditScreen(id: String?, onDone: (saved: String?, deleted: Boolean) -> 
         SmallNote(L.t("Mention a time (like 10 minutes) and a timer button appears on that step.", "ধাপে সময় লিখলে (যেমন 10 minutes বা 10 মিনিট) সেই ধাপে টাইমারের বোতাম আসবে।"), Modifier.padding(start = 6.dp, top = 6.dp))
 
         SectionLabel(L.t("Notes", "টিপস"))
-        GlassField(notes, { notes = it }, "", placeholder = "Tips, who likes it, where it came from", singleLine = false, minLines = 3)
+        GlassField(notes, { notes = it }, "", placeholder = L.t("Tips, who likes it, where it came from", "টিপস, কে পছন্দ করে, কোথা থেকে পাওয়া"), singleLine = false, minLines = 3)
 
         if (error.isNotBlank()) SmallNote(error, Modifier.padding(top = 12.dp, start = 6.dp), color = HaramColor)
         Spacer(Modifier.height(20.dp))
