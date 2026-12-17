@@ -26,12 +26,15 @@ fun statusLine(s: PodsState): String = when {
     s.connected && s.full -> "Connected · all controls"
     s.connected && s.link == Link.CONNECTING -> "Connected · opening controls…"
     s.connected -> "Connected · battery and ear detection"
-    s.nearby -> "Nearby"
+    s.nearby && !s.lidOpen && (s.inCaseLeft || s.inCaseRight) -> "In the case, nearby"
+    s.nearby && (s.leftInEar || s.rightInEar) -> "Nearby · connect in Bluetooth for controls"
+    s.nearby -> "Nearby · not connected to this phone"
+    s.hasData -> "Not nearby · showing the last reading"
     else -> "Not connected"
 }
 
 @Composable
-fun HomeScreen(tick: Int, askPerms: () -> Unit, goTo: (Tab) -> Unit) {
+fun HomeScreen(tick: Int, askPerms: () -> Unit, openFind: () -> Unit, goTo: (Tab) -> Unit) {
     val ctx = LocalContext.current
     val s by PodsHub.state.collectAsState()
     val hasBt = remember(tick) { Perms.bluetooth(ctx) }
@@ -47,6 +50,18 @@ fun HomeScreen(tick: Int, askPerms: () -> Unit, goTo: (Tab) -> Unit) {
                 MintButton("Allow Bluetooth", Modifier.fillMaxWidth(), onClick = askPerms)
                 Spacer(Modifier.height(10.dp))
                 QuietButton("Try demo", Modifier.fillMaxWidth()) { PodsHub.setDemo(ctx, true) }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        val bg = remember(tick) { Perms.background(ctx) }
+        if (hasBt && !s.demo && !bg) {
+            Pane {
+                Text("Keep SYED Pods always on", color = P.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Small("Samsung stops apps in the background to save battery. Allow SYED Pods to run so it stays linked to your AirPods, keeps the battery live and warns you on time.")
+                Spacer(Modifier.height(10.dp))
+                MintButton("Allow running in background", Modifier.fillMaxWidth()) { Perms.openBackground(ctx) }
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -69,6 +84,8 @@ fun HomeScreen(tick: Int, askPerms: () -> Unit, goTo: (Tab) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             LastSeen()
+            Spacer(Modifier.height(12.dp))
+            FindCard(s, openFind)
         }
 
         if (s.hasData || s.connected || s.demo) {
@@ -76,15 +93,19 @@ fun HomeScreen(tick: Int, askPerms: () -> Unit, goTo: (Tab) -> Unit) {
                 BatteryTrio(s, 50.dp)
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    EarChip("Left", s.leftInEar); Spacer(Modifier.width(8.dp)); EarChip("Right", s.rightInEar)
+                    EarChip("Left", s.leftInEar, s.inCaseLeft); Spacer(Modifier.width(8.dp)); EarChip("Right", s.rightInEar, s.inCaseRight)
                     Spacer(Modifier.weight(1f))
                     Small(if (s.exact) "Exact %" else "10% steps", color = P.faint)
                 }
+                Spacer(Modifier.height(10.dp))
+                LiveLine(s)
             }
             Spacer(Modifier.height(12.dp))
             NoisePane(s)
             Spacer(Modifier.height(12.dp))
             QuickPane(s)
+            Spacer(Modifier.height(12.dp))
+            FindCard(s, openFind)
             if (s.connected && s.link == Link.BLOCKED && !s.demo) {
                 Spacer(Modifier.height(12.dp))
                 BlockedPane(s)
@@ -104,6 +125,39 @@ fun HomeScreen(tick: Int, askPerms: () -> Unit, goTo: (Tab) -> Unit) {
     }
 }
 
+/** "Live" with a beating dot while broadcasts keep coming, and how long ago the last one came. */
+@Composable
+fun LiveLine(s: PodsState) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
+    val last = if (s.demo) now else maxOf(s.nearbySeen, if (s.full) s.updated else 0L)
+    val ago = ((now - last) / 1000).coerceAtLeast(0)
+    val live = s.demo || ago < 30
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+    val a by inf.animateFloat(0.25f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+        androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "live")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Dot(if (live) P.mint.copy(alpha = a) else P.faint, 7.dp)
+        Spacer(Modifier.width(6.dp))
+        val what = when {
+            last == 0L -> "Waiting for the AirPods…"
+            live && s.anyCharging -> "Live · charging · updated ${ago}s ago"
+            live -> "Live · updated ${ago}s ago"
+            ago < 3600 -> "Last heard ${ago / 60} min ago"
+            else -> "Last heard ${ago / 3600} h ago"
+        }
+        Small(what, color = if (live) P.sub else P.faint)
+    }
+}
+
+@Composable
+fun FindCard(s: PodsState, open: () -> Unit) {
+    Pane(pad = 16.dp) {
+        NavRow("Find my AirPods", sub = if (s.nearby || s.demo) "Nearby now · see how close" else "Distance, sound and last place seen",
+            icon = Icons.Filled.MyLocation, onClick = open)
+    }
+}
+
 @Composable
 private fun LastSeen() {
     val ctx = LocalContext.current
@@ -118,13 +172,13 @@ private fun LastSeen() {
 }
 
 @Composable
-fun EarChip(side: String, inEar: Boolean) {
+fun EarChip(side: String, inEar: Boolean, inCase: Boolean = false) {
     val c = P
     Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if (inEar) c.mint.copy(alpha = 0.15f) else c.track).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Dot(if (inEar) c.mint else c.faint, 7.dp)
         Spacer(Modifier.width(6.dp))
-        Text("$side ${if (inEar) "in ear" else "out"}", color = if (inEar) c.text else c.sub, fontSize = 12.sp)
+        Text("$side ${if (inEar) "in ear" else if (inCase) "in case" else "out"}", color = if (inEar) c.text else c.sub, fontSize = 12.sp)
     }
 }
 

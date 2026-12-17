@@ -32,6 +32,7 @@ data class PodsState(
     val inCaseLeft: Boolean = false, val inCaseRight: Boolean = false,
     val lidOpen: Boolean = false,
     val nearbySeen: Long = 0L,               // last time a broadcast from our AirPods was heard
+    val rssi: Int = 0,                       // smoothed signal strength of our AirPods' broadcast (dBm)
     val mode: Int = 0,                       // Aap.MODE_*, 0 unknown
     val controls: Map<Int, Int> = emptyMap(),
     val info: DeviceInfo = DeviceInfo(),
@@ -40,6 +41,7 @@ data class PodsState(
 ) {
     val hasData get() = left.known || right.known || case.known
     val nearby get() = System.currentTimeMillis() - nearbySeen < 60_000
+    val anyCharging get() = left.charging || right.charging || case.charging
     val full get() = link == Link.READY
     val minBud: Int? get() = listOfNotNull(left.level, right.level).minOrNull()
 }
@@ -105,7 +107,7 @@ object PodsHub {
         demo = true, deviceName = "Saad's AirPods Pro", deviceAddress = "DEMO", connected = true,
         link = Link.READY, linkNote = "Demo mode", model = "AirPods Pro 2 (USB-C)",
         left = Batt(82, false), right = Batt(79, false), case = Batt(64, true), exact = true,
-        leftInEar = true, rightInEar = true, lidOpen = false, nearbySeen = System.currentTimeMillis(),
+        leftInEar = true, rightInEar = true, lidOpen = false, nearbySeen = System.currentTimeMillis(), rssi = -52,
         mode = Aap.MODE_ADAPTIVE,
         controls = mapOf(Aap.Id.CONVERSATION to 1, Aap.Id.PERSONAL_VOLUME to 1, Aap.Id.ADAPTIVE_LEVEL to 50,
             Aap.Id.TONE_VOLUME to 75, Aap.Id.MODE_CYCLE to 0x0E, Aap.Id.SWIPE to 1, Aap.Id.ONE_BUD_ANC to 1,

@@ -59,6 +59,7 @@ class Store(ctx: Context) {
     var encKey: ByteArray? get() = bytes("enc"); set(v) = putBytes("enc", v)
     var lastInfo: String get() = str("info"); set(v) = put("info", v)
     var lastBattery: String get() = str("last_batt"); set(v) = put("last_batt", v)
+    var lastSpot: String get() = str("last_spot"); set(v) = put("last_spot", v)
 
     private fun bytes(k: String): ByteArray? = str(k).takeIf { it.isNotEmpty() }?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() }
     private fun putBytes(k: String, v: ByteArray?) = put(k, v?.let { Base64.encodeToString(it, Base64.NO_WRAP) })

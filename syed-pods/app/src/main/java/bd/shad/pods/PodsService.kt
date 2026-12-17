@@ -88,6 +88,7 @@ class PodsService : Service() {
         registerReceivers()
         startScan()
         findConnected()
+        scope.launch { watchdog() }
         scope.launch {
             PodsHub.state.map { Triple(Notifier.summary(it), it.mode to it.full, it.connected to it.nearby) }
                 .distinctUntilChanged().collectLatest {
@@ -100,6 +101,41 @@ class PodsService : Service() {
                     checkAlerts(s)
                 }
         }
+    }
+
+    private var lastSpotSave = 0L
+
+    /** Every 20 seconds: make sure the scan is running and the connection state is right, and note where the AirPods are. */
+    private suspend fun watchdog() {
+        while (true) {
+            delay(20_000)
+            if (store.demo) continue
+            val a = adapter ?: continue
+            if (!a.isEnabled) continue
+            val s = PodsHub.state.value
+            // Phones sometimes stop a long scan quietly; restart it if nothing came for two minutes.
+            if (System.currentTimeMillis() - s.nearbySeen > 120_000) { ble?.stop(); startScan() }
+            checkLinkState()
+            if ((s.connected || s.nearby) && System.currentTimeMillis() - lastSpotSave > 180_000) {
+                lastSpotSave = System.currentTimeMillis()
+                Locator.capture(this, if (s.connected) "connected" else "nearby")
+            }
+        }
+    }
+
+    /** Asks Android directly which of our AirPods are connected, in case a connect or disconnect event was missed. */
+    @SuppressLint("MissingPermission")
+    private fun checkLinkState() {
+        val a = adapter ?: return
+        if (Build.VERSION.SDK_INT >= 28) runCatching { org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("Landroid/bluetooth/BluetoothDevice;") }
+        val bonded = runCatching { a.bondedDevices.filter { isMine(it) } }.getOrDefault(emptyList())
+        val on = bonded.firstOrNull { d -> runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false) }
+        val cur = device
+        if (on != null && cur == null) { PodsHub.note("Found the AirPods connected"); onConnected(on) }
+        else if (on == null && cur != null && bonded.isNotEmpty()) {
+            val still = runCatching { cur.javaClass.getMethod("isConnected").invoke(cur) as Boolean }.getOrNull()
+            if (still == false) onDisconnected()
+        } else if (on == null) findConnected()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -208,10 +244,12 @@ class PodsService : Service() {
         val name = runCatching { d.name }.getOrNull().orEmpty()
         PodsHub.update { it.copy(connected = true, deviceName = name, deviceAddress = d.address) }
         PodsHub.note("Connected to $name")
+        lastSpotSave = System.currentTimeMillis(); Locator.capture(this, "connected")
         openLink()
     }
 
     private fun onDisconnected() {
+        if (device != null) { lastSpotSave = System.currentTimeMillis(); Locator.capture(this, "disconnected") }
         retryJob?.cancel()
         link?.close(); link = null
         PodsHub.sender = null
@@ -254,6 +292,9 @@ class PodsService : Service() {
     fun retry() { failures = 0; if (device != null) openLink() else findConnected() }
 
     fun refind() { device = null; link?.close(); link = null; PodsHub.sender = null; findConnected() }
+
+    /** The Find screen asks for the fastest scan and to follow a weak signal. */
+    fun setFinding(on: Boolean) { ble?.finding = on; if (on) ble?.start(fast = true, force = false) else startScan() }
 
     fun leaveDemo() { PodsHub.update { PodsState() }; startScan(); findConnected() }
 
@@ -301,6 +342,10 @@ class PodsService : Service() {
         val s = PodsHub.state.value
         if (s.demo) return
         val useBatt = !(s.full && s.exact)   // the control channel is better when it is open
+        val fresh = ad.time - s.nearbySeen < 8_000 && s.rssi != 0
+        val rs = if (fresh) (s.rssi * 0.6 + ad.rssi * 0.4).toInt() else ad.rssi
+        val lIn = ad.leftCharging || (ad.bothInCase && !ad.leftInEar)
+        val rIn = ad.rightCharging || (ad.bothInCase && !ad.rightInEar)
         PodsHub.update {
             it.copy(
                 model = if (it.info.modelNumber.isBlank()) Proximity.modelName(ad.modelId) else it.model,
@@ -311,7 +356,9 @@ class PodsService : Service() {
                 leftInEar = ad.leftInEar,
                 rightInEar = ad.rightInEar,
                 lidOpen = ad.lidOpen,
-                nearbySeen = ad.time
+                inCaseLeft = lIn, inCaseRight = rIn,
+                nearbySeen = ad.time,
+                rssi = rs
             )
         }
         if (!s.full) onEar((if (ad.leftInEar) 1 else 0) + (if (ad.rightInEar) 1 else 0))

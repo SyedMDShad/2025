@@ -15,6 +15,12 @@ class BleWatch(private val adapter: BluetoothAdapter, private val store: Store, 
     private var running = false
     private var fastMode = false
     private val seen = HashMap<String, ProxAd>()
+    /** The broadcast address we last took as ours. AirPods keep one address for about 15 minutes. */
+    private var locked: String? = null
+    private var lockedAt = 0L
+    /** Set while the Find screen is open: also follow a weak signal so you can walk towards it. */
+    @Volatile var finding = false
+    var lastModel = 0
 
     private val cb = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) = handle(result)
@@ -29,18 +35,28 @@ class BleWatch(private val adapter: BluetoothAdapter, private val store: Store, 
         val mine = if (irk != null) Proximity.addressMatches(r.device.address, irk) else false
         seen[ad.address] = ad
         // Without the key we cannot prove whose AirPods these are: take the closest one (strong signal).
-        if (mine) onAd(ad, true)
-        else if (irk == null) {
-            val now = System.currentTimeMillis()
-            val best = seen.values.filter { now - it.time < 10_000 }.maxByOrNull { it.rssi }
-            if (best != null && best.address == ad.address && ad.rssi >= -72) onAd(ad, false)
-        }
+        val now = System.currentTimeMillis()
+        if (mine) { take(ad, true); return }
+        if (irk != null) return
+        // Without the key we cannot prove whose AirPods these are. Keep following the address we already took,
+        // otherwise take the closest AirPods (strong signal).
+        if (ad.address == locked && now - lockedAt < 120_000) { take(ad, false); return }
+        val fresh = seen.values.filter { now - it.time < 10_000 }
+        val best = fresh.maxByOrNull { it.rssi } ?: return
+        if (best.address != ad.address) return
+        val alone = fresh.size == 1 && (lastModel == 0 || ad.modelId == lastModel)
+        if (ad.rssi >= -80 || (finding && alone)) take(ad, false)
         if (seen.size > 40) seen.entries.removeAll { System.currentTimeMillis() - it.value.time > 30_000 }
     }
 
+    private fun take(ad: ProxAd, mine: Boolean) {
+        locked = ad.address; lockedAt = ad.time; lastModel = ad.modelId
+        onAd(ad, mine)
+    }
+
     @SuppressLint("MissingPermission")
-    fun start(fast: Boolean) {
-        if (running && fast == fastMode) return
+    fun start(fast: Boolean, force: Boolean = false) {
+        if (running && fast == fastMode && !force) return
         if (running) stop()
         fastMode = fast
         val scanner = adapter.bluetoothLeScanner ?: return

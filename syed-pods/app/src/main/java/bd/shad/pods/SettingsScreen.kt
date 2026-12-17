@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () -> Unit) {
+fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () -> Unit, openFind: () -> Unit) {
     val ctx = LocalContext.current
     val s by PodsHub.state.collectAsState()
     val st = remember { Store(ctx) }
@@ -61,9 +61,7 @@ fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () 
             NavRow("Rename", s.info.name.ifBlank { s.deviceName }.ifBlank { null }, icon = Icons.Filled.Edit, enabled = s.full) { rename = true }
             if (rename) RenameDialog(s.info.name.ifBlank { s.deviceName }) { rename = false }
             Hairline()
-            var find by remember { mutableStateOf(false) }
-            NavRow("Find my AirPods", sub = "Play a loud sound in one AirPod", icon = Icons.Filled.VolumeUp, enabled = s.connected || s.demo) { find = true }
-            if (find) FindDialog { find = false }
+            NavRow("Find my AirPods", sub = "Distance, sound and last place seen", icon = Icons.Filled.MyLocation, onClick = openFind)
         }
 
         Label("Case popup")
@@ -200,21 +198,6 @@ private fun RenameDialog(current: String, onDone: () -> Unit) {
     }) {
         OutlinedTextField(name, { if (it.length <= 32) name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = P.mint, focusedTextColor = P.text, unfocusedTextColor = P.text, cursorColor = P.mint))
-    }
-}
-
-@Composable
-private fun FindDialog(onDone: () -> Unit) {
-    val ctx = LocalContext.current
-    var playing by remember { mutableIntStateOf(99) }
-    DisposableEffect(Unit) { onDispose { Media.stopTone() } }
-    InfoDialog("Find my AirPods", "Take the AirPods out of your ears first. The sound is loud.", "Stop and close", onDismiss = { Media.stopTone(); onDone() }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(-1 to "Left", 0 to "Both", 1 to "Right").forEach { (side, name) ->
-                if (playing == side) MintButton("■ $name", Modifier.weight(1f)) { Media.stopTone(); playing = 99 }
-                else QuietButton("▶ $name", Modifier.weight(1f)) { Media.tone(ctx, side); playing = side }
-            }
-        }
     }
 }
 

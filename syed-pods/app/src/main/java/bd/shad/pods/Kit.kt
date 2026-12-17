@@ -268,14 +268,25 @@ fun Ring(level: Int?, charging: Boolean, size: Dp, stroke: Dp = 5.dp, content: @
     val c = P
     val frac by animateFloatAsState(((level ?: 0) / 100f), tween(600), label = "ring")
     val col = levelColor(c, level, charging)
+    // While charging: a soft glow breathes and a bright spark runs round the filled part of the ring.
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "charge")
+    val glow by inf.animateFloat(0.15f, 0.55f, androidx.compose.animation.core.infiniteRepeatable(tween(1100), androidx.compose.animation.core.RepeatMode.Reverse), label = "glow")
+    val run by inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1800, easing = androidx.compose.animation.core.LinearEasing)), label = "run")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val s = stroke.toPx()
-            drawArc(c.track, -90f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(s),
-                topLeft = Offset(s / 2, s / 2), size = androidx.compose.ui.geometry.Size(this.size.width - s, this.size.height - s))
+            val tl = Offset(s / 2, s / 2)
+            val sz = androidx.compose.ui.geometry.Size(this.size.width - s, this.size.height - s)
+            drawArc(c.track, -90f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(s), topLeft = tl, size = sz)
+            if (charging && level != null) drawArc(col.copy(alpha = glow), -90f, 360f, false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(s * 2.6f), topLeft = tl, size = sz)
             if (level != null) drawArc(col, -90f, 360f * frac, false,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                topLeft = Offset(s / 2, s / 2), size = androidx.compose.ui.geometry.Size(this.size.width - s, this.size.height - s))
+                style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round), topLeft = tl, size = sz)
+            if (charging && level != null) {
+                val sweep = (360f * frac).coerceAtLeast(30f)
+                drawArc(Color.White.copy(alpha = 0.85f), -90f + sweep * run - 8f, 16f, false,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(s, cap = androidx.compose.ui.graphics.StrokeCap.Round), topLeft = tl, size = sz)
+            }
         }
         content()
     }

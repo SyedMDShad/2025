@@ -63,7 +63,7 @@ hidekb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && back; 
 type_in() { tap "$1" last; adb shell input text "$2"; sleep 1; hidekb; }
 
 adb install -r syed-pods.apk || exit 1
-for p in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN; do adb shell pm grant $PKG android.permission.$p; done
+for p in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant $PKG android.permission.$p; done
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 for i in $(seq 1 8); do nag; sleep 4; done
 adb logcat -c
@@ -78,7 +78,15 @@ shot 02_home_demo
 check "demo battery" "82%"
 check "noise control" "Noise Control"
 check "quick toggles" "Conversation Awareness"
-up; shot 03_home_demo_more; down
+check "live battery line" "Live"
+up; shot 03_home_demo_more
+tap "Find my AirPods"; sleep 2
+shot 05_find
+check "find distance" "Very close"
+check "find sound" "Play a sound"
+up; shot 06_find_more
+check "find last place" "Last place seen"
+back; sleep 1; down
 
 ensure_app "Controls"; tap "Controls"; sleep 1.5; shot 10_controls
 check "controls page" "Press once"

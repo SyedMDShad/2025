@@ -118,6 +118,7 @@ fun rememberResumeTick(): Int {
 fun App(theme: Int, setTheme: (Int) -> Unit) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var finding by rememberSaveable { mutableStateOf(false) }
     val tick = rememberResumeTick()
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         PodsService.start(ctx)
@@ -129,15 +130,16 @@ fun App(theme: Int, setTheme: (Int) -> Unit) {
         ask.launch(list.toTypedArray())
     }
     LaunchedEffect(tick) { if (Perms.bluetooth(ctx)) PodsService.start(ctx) }
-    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
+    BackHandler(enabled = tab != Tab.HOME && !finding) { tab = Tab.HOME }
+    BackHandler(enabled = finding) { finding = false }
 
     Backdrop {
         AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
             when (t) {
-                Tab.HOME -> HomeScreen(tick, askPerms) { tab = it }
+                Tab.HOME -> HomeScreen(tick, askPerms, { finding = true }) { tab = it }
                 Tab.CONTROLS -> ControlsScreen()
                 Tab.BATTERY -> BatteryScreen()
-                Tab.SETTINGS -> SettingsScreen(tick, theme, setTheme, askPerms)
+                Tab.SETTINGS -> SettingsScreen(tick, theme, setTheme, askPerms) { finding = true }
             }
         }
         // Soft fades so scrolled content never shows under the clock or behind the tab bar.
@@ -145,6 +147,7 @@ fun App(theme: Int, setTheme: (Int) -> Unit) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(TabSpace + 30.dp)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, P.bg.copy(alpha = 0.92f), P.bg))))
         TabBar(tab, Modifier.align(Alignment.BottomCenter)) { tab = it }
+        if (finding) Box(Modifier.fillMaxSize().background(P.bg)) { FindScreen { finding = false } }
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -76,7 +77,12 @@ fun BattTile(label: String, b: Batt, artSize: Dp, art: @Composable (Modifier) ->
         Ring(b.level, b.charging, artSize + 26.dp, 4.dp) { art(Modifier.size(artSize)) }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (b.charging) Icon(Icons.Filled.Bolt, null, tint = c.mint, modifier = Modifier.size(16.dp))
+            if (b.charging) {
+                val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "bolt")
+                val a by inf.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+                    androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "bolt")
+                Icon(Icons.Filled.Bolt, null, tint = c.mint.copy(alpha = a), modifier = Modifier.size(16.dp))
+            }
             Text(b.level?.let { "$it%" } ?: "–", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(label, color = c.sub, fontSize = 13.sp)
