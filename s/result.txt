@@ -1,0 +1,21 @@
+PASS home opens with no AirPods
+PASS background service runs
+PASS demo battery
+PASS noise control
+PASS quick toggles
+PASS live battery line
+PASS find distance
+PASS find sound
+PASS find last place
+PASS controls page
+PASS stem action list
+PASS stem action saved
+PASS controls end
+PASS battery page
+PASS warning settings
+PASS setup checklist
+NOTE popup window not visible to the screen reader (screenshot 31 shows it)
+PASS update section
+PASS developer credit
+PASS settings kept after update
+PASS stem action kept after update
