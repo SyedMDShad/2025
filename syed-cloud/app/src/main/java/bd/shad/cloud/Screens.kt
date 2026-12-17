@@ -35,7 +35,7 @@ fun TransfersTab() {
         .sortedBy { if (it.state == TState.RUNNING) 0 else if (it.state == TState.WAITING) 1 else 2 }
     val failed = jobs.filter { it.state == TState.FAILED }
     val done = jobs.filter { it.state == TState.DONE }.sortedByDescending { it.finished }.take(100)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             Title("Transfers", if (Prefs.wifiOnly) "Only on Wi-Fi (change in Settings)" else "On any internet") {
                 if (active.any { it.state != TState.PAUSED }) RoundIcon(Icons.Filled.Pause, "Pause all", { Transfers.pauseAll() })
@@ -84,6 +84,7 @@ private fun JobRow(j: TJob) {
 
 // ---------------- Settings ----------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, onStats: () -> Unit) {
     val ctx = LocalContext.current
@@ -140,7 +141,7 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
             ToggleRow("Wi-Fi only", "Upload and download only on Wi-Fi", Prefs.wifiOnly, Icons.Filled.Wifi) { Prefs.wifiOnly = it; Transfers.kick(); Backup.schedule(ctx); refresh() }
             Line()
             SettingRow("Piece size", "Big files are split into pieces of this size", Icons.Filled.ViewModule)
-            Row(Modifier.padding(start = 62.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(start = 62.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(128, 512, 1024, 1900).forEach { m -> Pill(if (m >= 1024) "%.1f GB".format(m / 1024f).replace(".0", "") else "$m MB", Prefs.pieceMiB == m) { Prefs.pieceMiB = m; refresh() } }
             }
         }
@@ -160,7 +161,7 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
             SettingRow("Add a folder", "For example DCIM/Camera or WhatsApp media", Icons.Filled.CreateNewFolder, { AutoLock.hold = true; pickBackup.launch(null) })
             Line()
             SettingRow("Keep backups on", "", Icons.Filled.CloudUpload)
-            Row(Modifier.padding(start = 62.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(start = 62.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Telegram", Prefs.backupTarget == "tg") { Prefs.backupTarget = "tg"; refresh() }
                 Pill("Google Drive", Prefs.backupTarget == "gd") { Prefs.backupTarget = "gd"; refresh() }
             }
@@ -177,7 +178,7 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
                 Line()
             }
             SettingRow("Lock the app", "After leaving it for this long", Icons.Filled.Timer)
-            Row(Modifier.padding(start = 62.dp, end = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(start = 62.dp, end = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0 to "At once", 1 to "1 min", 5 to "5 min", 30 to "30 min").forEach { (m, t) -> Pill(t, Prefs.autoLockMin == m) { Prefs.autoLockMin = m; refresh() } }
             }
             Line()
@@ -186,7 +187,7 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
 
         Section("Look")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0 to "Phone setting", 1 to "Dark", 2 to "Light").forEach { (m, t) -> Pill(t, Prefs.theme == m) { onTheme(m) } }
             }
         }
@@ -222,6 +223,7 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
             if (update.msg.isNotEmpty()) { Spacer(Modifier.height(6.dp)); Note(update.msg) }
         }
         Credit()
+        Spacer(Modifier.height(110.dp))
     }
 
     when (dialog) {

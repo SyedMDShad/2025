@@ -146,10 +146,10 @@ check "two accounts pooled" "free of 30"
 ensure_app "Transfers"; tap "Transfers" last; sleep 1; shot 60_transfers
 check "upload listed" "Uploaded to Telegram"
 
-ensure_app "Settings"; tap "Settings" last; sleep 1; tap "Dark"; sleep 1
+ensure_app "Settings"; tap "Settings" last; sleep 1; scroll_to "Dark"; tap "Dark"; sleep 1
 tap "Telegram" last; sleep 1.5; shot 70_tg_dark
 tap "Drive" last; sleep 1.5; shot 71_drive_dark
-tap "Settings" last; sleep 1; tap "Phone setting"; sleep 1
+tap "Settings" last; sleep 1; shot 72_settings_dark; scroll_to "Phone setting"; tap "Phone setting"; sleep 1
 
 # Update over the old one keeps the data (the app asks for the lock code again).
 adb install -r syed-cloud.apk >/dev/null
