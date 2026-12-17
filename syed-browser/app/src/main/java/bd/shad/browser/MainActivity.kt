@@ -8,7 +8,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.app.PictureInPictureParams
+import android.util.Rational
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -53,8 +56,10 @@ class MainActivity : FragmentActivity() {
         )
         Browser.applyPageSettings()
         refreshDefault()
-        if (savedInstanceState == null) handleIntent(intent)
         if (savedInstanceState == null) update.check(lifecycleScope, false)
+        fastestRefresh()
+        Fetcher.restore()
+        if (savedInstanceState == null) handleIntent(intent)
         setContent { App(this) }
     }
 
@@ -65,6 +70,7 @@ class MainActivity : FragmentActivity() {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
+        if (i.getStringExtra("screen") == "downloads") { Browser.screen = Screen.DOWNLOADS; return }
         val text: String? = when (i.action) {
             Intent.ACTION_VIEW -> i.dataString?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra(SearchManager.QUERY)
@@ -82,15 +88,62 @@ class MainActivity : FragmentActivity() {
         super.onPause()
         Browser.save()
         CookieManager.getInstance().flush()
-        Browser.current?.webView?.onPause()
+        // Going into picture in picture also pauses the activity; the video must keep playing then.
+        if (!isInPictureInPictureMode) { Browser.foreground = false; Browser.syncActive() }
     }
 
     override fun onResume() {
         super.onResume()
         Browser.activity = this
         Browser.wrapper.baseContext = this
-        Browser.current?.webView?.onResume()
+        Browser.foreground = true
+        Browser.syncActive()
         refreshDefault()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Browser.foreground = false
+        Browser.syncActive()
+    }
+
+    // ---------- picture in picture (small video window over other apps)
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val t = Browser.current ?: return
+        if (Browser.prefs.autoPip && t.playing && t.playingVideo && Browser.screen == Screen.BROWSER) startPip(false)
+    }
+
+    /** fromMenu: the person asked for it, so explain when there is no video. */
+    fun startPip(fromMenu: Boolean) {
+        val t = Browser.current
+        if (fromMenu && (t == null || !t.playingVideo)) {
+            if (t?.playing != true) { Browser.toast("Play a video first, then choose Pop-up player"); return }
+        }
+        try {
+            val b = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+            if (Build.VERSION.SDK_INT >= 31) b.setSeamlessResizeEnabled(true)
+            enterPictureInPictureMode(b.build())
+        } catch (e: Exception) { Browser.toast("Pop-up player isn't available on this phone") }
+    }
+
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        Browser.inPip = inPip
+        Browser.current?.webView?.evaluateJavascript(Scripts.pip(inPip), null)
+        if (!inPip) Browser.bumpView()
+        Browser.foreground = inPip || lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        Browser.syncActive()
+    }
+
+    /** Ask the screen for its fastest refresh rate (120 Hz on the S25 Ultra) so scrolling is smooth. */
+    private fun fastestRefresh() {
+        try {
+            val d = if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+            val mode = d?.supportedModes?.filter { it.physicalWidth == d.mode.physicalWidth && it.physicalHeight == d.mode.physicalHeight }
+                ?.maxByOrNull { it.refreshRate } ?: return
+            window.attributes = window.attributes.apply { preferredDisplayModeId = mode.modeId }
+        } catch (_: Exception) {}
     }
 
     override fun onDestroy() {

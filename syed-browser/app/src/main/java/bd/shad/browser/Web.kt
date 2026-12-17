@@ -21,7 +21,7 @@ object Web {
 
     @SuppressLint("SetJavaScriptEnabled")
     fun create(tab: Tab): WebView {
-        val wv = WebView(Browser.wrapper)
+        val wv = SyedWebView(Browser.wrapper, tab)
         if (tab.incognito) Incognito.apply(wv)
         val s = wv.settings
         if (mobileUa.isEmpty()) mobileUa = s.userAgentString.replace("; wv)", ")").replace(" Version/4.0", "")
@@ -46,7 +46,8 @@ object Web {
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(wv, Browser.prefs.thirdParty)
         }
-        wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+        // Keep the page process important even when the screen is off, so background play isn't cut off.
+        wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         wv.isScrollbarFadingEnabled = true
         wv.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         wv.addJavascriptInterface(Bridge(tab), "SyedBridge")
@@ -55,6 +56,7 @@ object Web {
         wv.setDownloadListener { url, ua, cd, mime, len -> Downloads.ask(tab, url, ua ?: mobileUa, cd, mime, len) }
         wv.setFindListener { active, count, done -> if (done) { Browser.findIndex = active; Browser.findCount = count } }
         wv.setOnLongClickListener { longPress(tab, wv) }
+        wv.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN && Browser.current !== tab) Browser.focus(tab); false }
         return wv
     }
 
@@ -141,6 +143,7 @@ class Client(private val tab: Tab) : WebViewClient() {
         if (tab.progress >= 100) tab.progress = 5
         tab.blocked = 0
         tab.media.clear()
+        Playback.pageChanged(tab)
         tab.fillOffer = false
         tab.fillDismissed = false
         tab.favicon = favicon?.asImageBitmap()
@@ -267,7 +270,13 @@ class Bridge(private val tab: Tab) {
         post { tab.lastUser = value; tab.lastUserHost = tab.pageHost; tab.lastUserTime = System.currentTimeMillis() }
     }
     @JavascriptInterface fun hasPassword() { post { Logins.pageHasPassword(tab) } }
-    @JavascriptInterface fun media(url: String?) { if (url != null) post { Media.add(tab, url) } }
+    @JavascriptInterface fun media(url: String?, height: Double, label: String?) {
+        if (url != null) post { Media.add(tab, url, height.toInt(), label ?: "") }
+    }
+    @JavascriptInterface fun playState(playing: Boolean, video: Boolean, pos: Double, dur: Double, title: String?) {
+        post { Playback.state(tab, playing, video, pos, dur, title ?: "") }
+    }
+    @JavascriptInterface fun bgOn(): Boolean = Browser.prefs.bgPlay
     @JavascriptInterface fun blobStart(id: String, name: String, mime: String, size: Double) { Downloads.blobStart(id, name, mime, size.toLong()) }
     @JavascriptInterface fun blobChunk(id: String, b64: String) { Downloads.blobChunk(id, b64) }
     @JavascriptInterface fun blobEnd(id: String) { Downloads.blobEnd(id) }
@@ -277,6 +286,20 @@ class Bridge(private val tab: Tab) {
 object Media {
     private val FILES = setOf("mp4", "webm", "m4v", "mov", "mkv", "3gp", "mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
     private val STREAMS = setOf("m3u8", "mpd")
+    private val QUALITY = Regex("(?<![0-9])(4320|2160|1440|1080|720|540|480|360|240|144)[pP]?(?![0-9])")
+
+    /** YouTube streams are protected, so they are never offered for download. */
+    fun protectedHost(host: String): Boolean {
+        val h = host.lowercase()
+        return h == "youtube.com" || h.endsWith(".youtube.com") || h.endsWith("googlevideo.com") || h.endsWith("ytimg.com") ||
+            h.endsWith("youtube-nocookie.com") || h == "youtu.be"
+    }
+
+    fun guessHeight(s: String): Int {
+        val l = s.lowercase()
+        if ("4k" in l || "uhd" in l) return 2160
+        return QUALITY.findAll(s).maxOfOrNull { it.groupValues[1].toInt() } ?: 0
+    }
 
     fun check(tab: Tab, uri: Uri) {
         val path = uri.path?.lowercase() ?: return
@@ -284,13 +307,28 @@ object Media {
         if (ext in FILES || ext in STREAMS) { val u = uri.toString(); Browser.handler.post { add(tab, u) } }
     }
 
-    fun add(tab: Tab, url: String) {
+    fun add(tab: Tab, url: String, height: Int = 0, label: String = "") {
         if (!(url.startsWith("http://") || url.startsWith("https://"))) return
-        if (tab.media.size >= 40 || tab.media.any { it.url == url }) return
         val uri = Uri.parse(url)
+        if (protectedHost(uri.host ?: "") || protectedHost(tab.pageHost)) return
+        val h = maxOf(height, guessHeight(label), guessHeight(url))
+        val i = tab.media.indexOfFirst { it.url == url }
+        if (i >= 0) {
+            val old = tab.media[i]
+            if (h > old.height || (label.isNotBlank() && old.label.isBlank())) tab.media[i] = old.copy(height = maxOf(h, old.height), label = label.ifBlank { old.label })
+            sortMedia(tab)
+            return
+        }
+        if (tab.media.size >= 60) return
         val last = uri.lastPathSegment ?: "media"
         val ext = last.substringAfterLast('.', "").lowercase()
-        tab.media.add(MediaItem(url, last.take(80), ext in STREAMS))
+        tab.media.add(MediaItem(url, last.take(80), ext in STREAMS, h, label.take(40)))
+        sortMedia(tab)
+    }
+
+    private fun sortMedia(tab: Tab) {
+        val sorted = tab.media.sortedWith(compareBy<MediaItem> { it.stream }.thenByDescending { it.height })
+        if (sorted != tab.media.toList()) { tab.media.clear(); tab.media.addAll(sorted) }
     }
 }
 
@@ -334,15 +372,35 @@ object Scripts {
 (function(){
  if (window.__syed) return; window.__syed = 1;
  var B = window.SyedBridge; if (!B) return;
+ var yt = /(^|\\.)youtube\\.com${'$'}/.test(location.hostname);
  try {
   if (B.adOn()) {
    var st = document.createElement('style');
-   st.textContent = 'ins.adsbygoogle,div[id^="div-gpt-ad"],div[id^="google_ads_iframe"],iframe[src*="doubleclick.net"],iframe[src*="googlesyndication.com"],iframe[id^="google_ads_iframe"],div[data-google-query-id]{display:none!important}';
+   st.textContent = 'ins.adsbygoogle,div[id^="div-gpt-ad"],div[id^="google_ads_iframe"],iframe[src*="doubleclick.net"],iframe[src*="googlesyndication.com"],iframe[id^="google_ads_iframe"],div[data-google-query-id]{display:none!important}'
+    + (yt ? 'ytd-ad-slot-renderer,ytm-ad-slot-renderer,ad-slot-renderer,ytm-promoted-sparkles-web-renderer,ytd-promoted-sparkles-web-renderer,ytm-promoted-video-renderer,ytm-companion-ad-renderer,ytd-in-feed-ad-layout-renderer,ytm-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-statement-banner-renderer,#player-ads,#masthead-ad,.ytp-ad-overlay-container,.ytp-ad-overlay-slot,ytm-paid-content-overlay-renderer,ytd-merch-shelf-renderer{display:none!important}' : '');
    (document.head || document.documentElement).appendChild(st);
+   if (yt && window.top === window) {
+    setInterval(function(){
+     var ad = document.querySelector('.ad-showing,.ad-interrupting');
+     if (!ad) return;
+     var v = document.querySelector('video');
+     if (v) { v.muted = true; if (isFinite(v.duration) && v.duration > 0) v.currentTime = v.duration; }
+     var s = document.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytm-skip-ad-button,button.ytp-ad-skip-button-container');
+     if (s) s.click();
+    }, 400);
+    document.addEventListener('playing', function(e){
+     var v = e.target; if (v && v.tagName === 'VIDEO' && !document.querySelector('.ad-showing') && v.muted && v.__syedMuted) { v.muted = false; v.__syedMuted = 0; }
+    }, true);
+   }
   }
  } catch (e) {}
  if (window.top !== window) return;
- function vis(e){ return !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length)); }
+ try {
+  if (B.bgOn()) {
+   Object.defineProperty(document, 'hidden', { configurable: true, get: function(){ return false; } });
+   Object.defineProperty(document, 'visibilityState', { configurable: true, get: function(){ return 'visible'; } });
+  }
+ } catch (e) {}
  function grab(scope){
   scope = scope || document;
   var pws = [].slice.call(scope.querySelectorAll('input[type=password]')).filter(function(e){ return e.value; });
@@ -371,19 +429,57 @@ object Scripts {
  document.addEventListener('keydown', function(e){
   if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') grab(e.target.form || document);
  }, true);
+ function abs(u){ try { return new URL(u, location.href).href; } catch (e) { return ''; } }
+ function q(s){ var m = /(4320|2160|1440|1080|720|540|480|360|240|144)/.exec(s || ''); return m ? +m[1] : 0; }
  var told = false;
  function look(){
   if (!told && document.querySelector('input[type=password]')) { told = true; B.hasPassword(); }
-  [].slice.call(document.querySelectorAll('video,audio,video source,audio source')).forEach(function(m){
-   var s = m.currentSrc || m.src; if (s && /^https?:/.test(s)) B.media(s);
+  [].slice.call(document.querySelectorAll('video,audio')).forEach(function(m){
+   var s = m.currentSrc || m.src; if (s && /^https?:/.test(s)) B.media(s, m.videoHeight || 0, '');
+   [].slice.call(m.querySelectorAll('source')).forEach(function(so){
+    var u = abs(so.getAttribute('src')); if (!/^https?:/.test(u)) return;
+    var l = so.getAttribute('label') || so.getAttribute('size') || so.getAttribute('res') || so.getAttribute('data-res') || so.getAttribute('data-quality') || so.getAttribute('title') || '';
+    B.media(u, q(l), l);
+   });
+  });
+  var n = 0;
+  [].slice.call(document.querySelectorAll('a[href]')).some(function(a){
+   var u = a.href || ''; if (!/^https?:/.test(u) || !/\\.(mp4|webm|m4v|mov|mkv|mp3|m4a)(\\?|#|${'$'})/i.test(u)) return false;
+   var l = (a.textContent || '').trim().slice(0, 40); B.media(u, q(l) || q(u), l); return ++n > 40;
   });
  }
  look();
  var timer = 0;
- try { new MutationObserver(function(){ if (timer) return; timer = setTimeout(function(){ timer = 0; look(); }, 800); })
-  .observe(document.documentElement, {childList: true, subtree: true}); } catch (e) {}
- document.addEventListener('play', function(e){ var s = e.target.currentSrc || e.target.src; if (s && /^https?:/.test(s)) B.media(s); }, true);
+ try {
+  var mo = new MutationObserver(function(){ if (timer) return; timer = setTimeout(function(){ timer = 0; look(); }, 1200); });
+  mo.observe(document.documentElement, {childList: true, subtree: true});
+  setTimeout(function(){ mo.disconnect(); }, 15000);
+ } catch (e) {}
+ function report(e){
+  var m = e.target; if (!m || !m.tagName) return;
+  if (e.type === 'play' || e.type === 'playing') window.__syedMedia = m;
+  if (window.__syedMedia && window.__syedMedia !== m) return;
+  var on = !m.paused && !m.ended;
+  B.playState(on, m.tagName === 'VIDEO', m.currentTime || 0, isFinite(m.duration) ? m.duration : 0, document.title || '');
+  if (e.type === 'play') look();
+ }
+ ['play','playing','pause','ended','seeked'].forEach(function(t){ document.addEventListener(t, report, true); });
 })();
+""".trimIndent()
+
+    /** Makes the playing video fill the page while the app is a small picture-in-picture window. */
+    fun pip(on: Boolean): String = """
+(function(on){
+ var s = document.getElementById('__syed_pip');
+ var old = document.querySelector('[data-syed-pip]');
+ if (!on) { if (s) s.remove(); if (old) old.removeAttribute('data-syed-pip'); return; }
+ var m = window.__syedMedia || document.querySelector('video');
+ if (!m || m.tagName !== 'VIDEO') return;
+ m.setAttribute('data-syed-pip', '1');
+ if (!s) { s = document.createElement('style'); s.id = '__syed_pip'; document.documentElement.appendChild(s); }
+ s.textContent = 'video[data-syed-pip]{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;transform:none!important;margin:0!important}';
+ if (m.paused) m.play();
+})($on);
 """.trimIndent()
 
     fun fill(user: String, pass: String): String = """

@@ -12,15 +12,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// SYED Browser has its own identity: rose glass. Blush, rose and berry on soft blush by day,
-// on deep plum-black by night. No green (Seba), no violet or blue (App Lock), no amber (Sleep).
-val Blush = Color(0xFFFF8FB8)
-val Rose = Color(0xFFFF4F8B)
-val Berry = Color(0xFFD6286B)
-val Plum = Color(0xFF7A1E4A)
+// SYED Browser has its own identity: "sunset glass". Coral into rose into deep magenta,
+// on warm pearl by day and on ink-black by night. No green (Seba), no violet or blue (App Lock), no amber (Sleep).
+val Blush = Color(0xFFFF8A6B)   // coral
+val Rose = Color(0xFFFF3D7F)
+val Berry = Color(0xFFC2187A)   // magenta
+val Plum = Color(0xFF6E1450)
 val OnAccent = Color.White
 
 val AccentBrush = Brush.linearGradient(listOf(Blush, Rose, Berry))
+val SheenBrush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.06f), Blush.copy(alpha = 0.35f)))
 val AccentBrushH = Brush.horizontalGradient(listOf(Blush, Rose, Berry))
 
 private val Light = lightColorScheme(
@@ -28,7 +29,7 @@ private val Light = lightColorScheme(
     primaryContainer = Color(0xFFFFD9E6), onPrimaryContainer = Color(0xFF4A0A24),
     secondary = Color(0xFFA8326A), secondaryContainer = Color(0xFFFFDCEA),
     tertiary = Plum, error = Color(0xFFC8372A),
-    background = Color(0xFFFFF6F9), onBackground = Color(0xFF2A1220),
+    background = Color(0xFFFFF7F4), onBackground = Color(0xFF26121C),
     surface = Color(0xFFFFFBFC), onSurface = Color(0xFF2A1220),
     surfaceVariant = Color(0xFFF7E6EE), onSurfaceVariant = Color(0xFF7A5A69),
     outline = Color(0xFFE8CFDB), outlineVariant = Color(0xFFF1DEE7),
@@ -43,8 +44,8 @@ private val Dark = darkColorScheme(
     primaryContainer = Color(0xFF5A1533), onPrimaryContainer = Color(0xFFFFE1EC),
     secondary = Color(0xFFFF9EC2), secondaryContainer = Color(0xFF4D1530),
     tertiary = Color(0xFFE7B6CB), error = Color(0xFFFF8A75),
-    background = Color(0xFF12090E), onBackground = Color(0xFFFBE8F0),
-    surface = Color(0xFF1B1016), onSurface = Color(0xFFFBE8F0),
+    background = Color(0xFF0C080D), onBackground = Color(0xFFFBEAF0),
+    surface = Color(0xFF17101A), onSurface = Color(0xFFFBEAF0),
     surfaceVariant = Color(0xFF28171F), onSurfaceVariant = Color(0xFFC0A0AF),
     outline = Color(0xFF3F2632), outlineVariant = Color(0xFF331F29),
     tertiaryContainer = Color(0xFF5A1533), onTertiaryContainer = Color(0xFFFFE1EC),

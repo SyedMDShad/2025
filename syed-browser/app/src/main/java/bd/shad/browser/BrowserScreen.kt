@@ -39,6 +39,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -73,6 +74,10 @@ val IncognitoBar = Color(0xFF2A1020)
 fun App(a: MainActivity) {
     val dark = appDark(Browser.prefs.themeMode)
     BrowserTheme(dark) {
+        if (Browser.inPip) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) { Browser.current?.let { WebArea(it) } }
+            return@BrowserTheme
+        }
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val s = Browser.screen
             // The page is taken off screen while another screen is open, so it doesn't use the phone in the background
@@ -97,6 +102,7 @@ fun App(a: MainActivity) {
             if (Browser.menu) MenuSheet()
             if (shieldOpen) ShieldSheet()
             if (Browser.mediaSheet) MediaSheet()
+            if (splitSheet) SplitSheet()
             Browser.linkMenu?.let { LinkSheet(it) }
             Dialogs()
             if (Browser.fullscreen != null) FullscreenLayer()
@@ -105,6 +111,7 @@ fun App(a: MainActivity) {
 }
 
 var shieldOpen by mutableStateOf(false)
+var splitSheet by mutableStateOf(false)
 
 fun copyText(ctx: Context, text: String, label: String = "Link") {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -130,10 +137,16 @@ fun BrowserScreen() {
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding()) {
-            WebArea(t)
-            if (t == null || t.home) StartPage(t)
+            if (Win.panes.isEmpty()) StartPage(t)
+            else Workspace { p ->
+                Box(Modifier.fillMaxSize()) {
+                    WebArea(p)
+                    if (p.home) StartPage(p)
+                }
+            }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (t != null && !t.home && t.media.any { !it.stream } && !t.fillOffer && Browser.saveAsk == null) VideoChip(t)
                 if (t != null && t.fillOffer && !t.home) FillBar(t)
                 Browser.saveAsk?.let { SaveBar(it) }
                 SnackLine()
@@ -145,12 +158,13 @@ fun BrowserScreen() {
 }
 
 @Composable
-private fun WebArea(t: Tab?) {
+fun WebArea(t: Tab?) {
     val v = Browser.viewVersion
     val home = t?.home ?: true
     AndroidView(
         factory = { ctx -> FrameLayout(ctx) },
         modifier = Modifier.fillMaxSize(),
+        onRelease = { it.removeAllViews() },
         update = { box ->
             v.hashCode(); home.hashCode()
             val wv = if (t == null) null else if (!t.home || t.webView != null || t.pendingUrl != null) Browser.ensureWebView(t) else null
@@ -186,11 +200,18 @@ private fun FullscreenLayer() {
 private fun BottomBar(t: Tab?) {
     val incog = t?.incognito == true
     val dark = isDark()
-    val barBg = when { incog -> IncognitoBar; dark -> Color(0xFF1B1016).copy(alpha = 0.98f); else -> Color(0xFFFFFBFC).copy(alpha = 0.98f) }
+    val barBg = when {
+        incog -> Brush.verticalGradient(listOf(Color(0xFF3A1428), IncognitoBar))
+        dark -> Brush.verticalGradient(listOf(Color(0xFF2A1520), Color(0xFF160C13)))
+        else -> Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFFF0EC)))
+    }
     val ink = if (incog) Color(0xFFFBE8F0) else MaterialTheme.colorScheme.onSurface
     val soft = if (incog) Color(0xFFC0A0AF) else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().background(barBg).navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(2.dp)) {
+    val capsule = RoundedCornerShape(28.dp)
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 6.dp, top = 2.dp)
+        .shadow(22.dp, capsule, ambientColor = Rose.copy(alpha = 0.35f), spotColor = Berry.copy(alpha = 0.35f))
+        .clip(capsule).background(barBg).border(1.dp, if (incog) SolidColor(Color.White.copy(alpha = 0.12f)) else Glass.edge(), capsule)) {
+        Box(Modifier.fillMaxWidth().height(2.dp).padding(horizontal = 22.dp)) {
             if (t != null && t.loading && !t.home) {
                 Box(Modifier.fillMaxWidth(t.progress.coerceIn(5, 100) / 100f).fillMaxHeight().background(AccentBrushH))
             } else Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.08f)))
@@ -592,7 +613,7 @@ private fun MenuSheet() {
         MenuItem(Icons.Filled.VisibilityOff, "Incognito tab") { close(); Browser.newTab(incognito = true) },
         MenuItem(Icons.Filled.Bookmarks, "Bookmarks") { close(); Browser.screen = Screen.BOOKMARKS },
         MenuItem(Icons.Filled.History, "History") { close(); Browser.screen = Screen.HISTORY },
-        MenuItem(Icons.Filled.Download, "Downloads") { close(); Browser.screen = Screen.DOWNLOADS },
+        MenuItem(Icons.Filled.Download, "Downloader") { close(); Browser.screen = Screen.DOWNLOADS },
         MenuItem(Icons.Filled.Key, "Saved logins") { close(); Browser.screen = Screen.LOGINS },
         MenuItem(if (marked) Icons.Filled.Star else Icons.Filled.StarBorder, if (marked) "Bookmarked" else "Add bookmark", on = marked, enabled = page) {
             val tt = t ?: return@MenuItem
@@ -605,6 +626,9 @@ private fun MenuSheet() {
         MenuItem(Icons.Filled.FindInPage, "Find in page", enabled = page) { close(); Browser.finding = true; Browser.findCount = 0 },
         MenuItem(Icons.Filled.DesktopWindows, "Desktop site", on = t?.desktop == true, enabled = page) { close(); t?.let { Browser.setDesktop(it, !it.desktop) } },
         MenuItem(Icons.Filled.VideoLibrary, if (t != null && t.media.isNotEmpty()) "Media (${t.media.size})" else "Media", enabled = page) { close(); Browser.mediaSheet = true },
+        MenuItem(Icons.Filled.GridView, if (Win.split > 1) "Split screen (${Win.split})" else "Split screen", on = Win.split > 1) { close(); splitSheet = true },
+        MenuItem(Icons.Filled.PictureInPictureAlt, "Floating window", enabled = t != null && Win.floats.none { it.tab === t }) { close(); t?.let { Win.float(it) } },
+        MenuItem(Icons.Filled.FeaturedVideo, "Pop-up player", enabled = page) { close(); Browser.activity?.startPip(true) },
         MenuItem(Icons.Filled.Settings, "Settings") { close(); Browser.screen = Screen.SETTINGS }
     )
     Sheet(onClose = close) {
@@ -674,27 +698,94 @@ private fun ShieldSheet() {
     }
 }
 
+fun qualityText(h: Int): String = when {
+    h >= 2160 -> "4K"; h >= 1440 -> "1440p"; h >= 1080 -> "1080p HD"; h >= 720 -> "720p HD"; h > 0 -> "${h}p"; else -> ""
+}
+
+@Composable
+private fun VideoChip(t: Tab) {
+    val best = t.media.firstOrNull { !it.stream } ?: return
+    val q = qualityText(best.height)
+    Row(Modifier.clip(RoundedCornerShape(50)).background(AccentBrushH).clickable { Browser.mediaSheet = true }
+        .padding(horizontal = 14.dp, vertical = 9.dp).semantics { contentDescription = "Download video" },
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Download, null, tint = OnAccent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (q.isEmpty()) "Download video" else "Download video · $q", color = OnAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+    }
+}
+
 @Composable
 private fun MediaSheet() {
     val t = Browser.current ?: run { Browser.mediaSheet = false; return }
+    val yt = Media.protectedHost(t.pageHost)
     Sheet(onClose = { Browser.mediaSheet = false }) {
-        Text("Media on this page", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        SmallNote("Video and audio files this page loaded. Play the video first if it isn't listed. Protected streams (like YouTube) can't be saved.",
+        Text("Video and audio on this page", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        SmallNote(if (yt) "YouTube videos can't be downloaded. Ads on YouTube are still blocked."
+            else "Best quality is at the top. If a video is missing, play it first, then open this again.",
             Modifier.padding(top = 4.dp, bottom = 10.dp))
-        if (t.media.isEmpty()) {
+        val list = t.media.toList()
+        if (list.isEmpty()) {
             GlassCard { Text("Nothing found yet", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        } else LazyColumn(Modifier.heightIn(max = 420.dp)) {
-            items(t.media) { m ->
+        } else LazyColumn(Modifier.heightIn(max = 440.dp)) {
+            val bestUrl = list.firstOrNull { !it.stream }?.url
+            items(list) { m ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Bubble(if (m.stream) Icons.Filled.Stream else Icons.Filled.Movie, size = 38.dp)
+                    Bubble(if (m.stream) Icons.Filled.Stream else if (m.name.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac")) Icons.Filled.MusicNote else Icons.Filled.Movie, size = 38.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(m.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
-                        SmallNote(if (m.stream) "Stream in pieces, can't be saved as one file" else Browser.host(m.url))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val q = qualityText(m.height).ifEmpty { m.label }
+                            if (q.isNotEmpty()) {
+                                Text(q, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            if (m.url == bestUrl) Box(Modifier.clip(RoundedCornerShape(50)).background(AccentBrushH).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                                Text("Best", color = OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text(m.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                        SmallNote(if (m.stream) "Plays in small pieces (stream), can't be saved as one file" else Browser.host(m.url))
                     }
                     if (!m.stream) TextButton(onClick = { Browser.mediaSheet = false; Downloads.askLink(t, m.url) }) { Text("Download") }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SplitSheet() {
+    Sheet(onClose = { splitSheet = false }) {
+        Text("Split screen", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        SmallNote("Show up to 4 tabs at once. Tap a page to use it with the address bar.", Modifier.padding(top = 4.dp, bottom = 14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            (1..4).forEach { n ->
+                val on = Win.split == n
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                    .background(if (on) AccentBrush else SolidColor(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)))
+                    .clickable { splitSheet = false; Win.setSplit(n) }.padding(vertical = 14.dp).semantics { contentDescription = "$n on screen" },
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    SplitIcon(n, if (on) OnAccent else MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (n == 1) "1 tab" else "$n tabs", style = MaterialTheme.typography.labelMedium, color = if (on) OnAccent else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        SmallNote("For a movable window, open the menu and choose Floating window. Drag its top bar to move it, drag the corner to resize, or drop it on a side of the screen to fill that half.")
+    }
+}
+
+@Composable
+private fun SplitIcon(n: Int, c: Color) {
+    val cell = Modifier.border(1.5.dp, c, RoundedCornerShape(3.dp))
+    Column(Modifier.size(30.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        when (n) {
+            1 -> Box(cell.fillMaxSize())
+            2 -> { Box(cell.weight(1f).fillMaxWidth()); Box(cell.weight(1f).fillMaxWidth()) }
+            3 -> { Box(cell.weight(1f).fillMaxWidth()); Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) { Box(cell.weight(1f).fillMaxHeight()); Box(cell.weight(1f).fillMaxHeight()) } }
+            else -> repeat(2) { Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) { Box(cell.weight(1f).fillMaxHeight()); Box(cell.weight(1f).fillMaxHeight()) } }
         }
     }
 }
@@ -710,6 +801,8 @@ private fun LinkSheet(m: LinkMenu) {
         val rows = buildList<Triple<ImageVector, String, () -> Unit>> {
             m.link?.let { l ->
                 add(Triple(Icons.AutoMirrored.Filled.OpenInNew, "Open in new tab") { close(); Browser.newTab(l, m.tab.incognito, select = false, parent = m.tab); Browser.toast("Opened in a new tab") })
+                add(Triple(Icons.Filled.PictureInPictureAlt, "Open in floating window") { close(); Win.float(Browser.newTab(l, m.tab.incognito, select = false, parent = m.tab)) })
+                if (Win.split < 4) add(Triple(Icons.Filled.GridView, "Open in split screen") { close(); Win.addPane(Browser.newTab(l, m.tab.incognito, select = false, parent = m.tab)) })
                 if (!m.tab.incognito) add(Triple(Icons.Filled.VisibilityOff, "Open in incognito tab") { close(); Browser.newTab(l, true) })
                 add(Triple(Icons.Filled.ContentCopy, "Copy link") { close(); copyText(ctx, l) })
                 add(Triple(Icons.Filled.Share, "Share link") { close(); shareText(ctx, l) })

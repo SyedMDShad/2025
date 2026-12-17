@@ -38,6 +38,14 @@ object Downloads {
         Browser.dlAsk = DlAsk(tab, url, tab.webView?.settings?.userAgentString ?: "", guessMime(name), -1, name, tab.webView?.url ?: "")
     }
 
+    /** Downloads show their progress in a notification; Android 13+ asks once for that. */
+    fun askNotify() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !Browser.prefs.askedNotify) {
+            Browser.prefs.saveAskedNotify()
+            Browser.activity?.needPermissions(listOf(android.Manifest.permission.POST_NOTIFICATIONS)) {}
+        }
+    }
+
     fun guessMime(name: String): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
 
@@ -55,25 +63,11 @@ object Downloads {
             }
             a.url.startsWith("data:") -> saveData(ctx, a.url, name, a.mime)
             a.url.startsWith("http://") || a.url.startsWith("https://") -> {
-                try {
-                    val r = DownloadManager.Request(Uri.parse(a.url))
-                    Incognito.cookies(a.tab.incognito).getCookie(a.url)?.let { r.addRequestHeader("Cookie", it) }
-                    if (a.ua.isNotEmpty()) r.addRequestHeader("User-Agent", a.ua)
-                    if (a.referer.startsWith("http")) r.addRequestHeader("Referer", a.referer)
-                    r.setMimeType(a.mime)
-                    r.setTitle(name)
-                    r.setDescription("SYED Browser")
-                    r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "$FOLDER/$name")
-                    val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                    val id = dm.enqueue(r)
-                    Browser.db.addDownload(id, name, a.url, "", a.mime, a.size)
-                    Browser.dataVersion++
-                    Browser.toast("Downloading $name")
-                } catch (e: Exception) {
-                    Log.w("SyedBrowser", "download: $e")
-                    Browser.toast("This file can't be downloaded")
-                }
+                if (Media.protectedHost(Uri.parse(a.url).host ?: "")) { Browser.toast("YouTube videos can't be downloaded"); return }
+                askNotify()
+                val cookie = Incognito.cookies(a.tab.incognito).getCookie(a.url)
+                if (Fetcher.add(a.url, name, a.mime, a.size, cookie, a.ua, a.referer)) Browser.toast("Downloading $name")
+                else Browser.toast("This file can't be downloaded")
             }
             else -> Browser.toast("This file can't be downloaded")
         }
@@ -152,6 +146,10 @@ object Downloads {
 
     // ---------- list screen helpers
     fun status(ctx: Context, d: Dl): DlStatus {
+        if (d.dmId == Fetcher.ENGINE) {
+            val j = Fetcher.jobs[d.id]
+            return if (j != null) DlStatus(j.state, j.done, j.total) else DlStatus(d.state, d.done, d.size)
+        }
         if (d.dmId < 0) return DlStatus(DONE, d.size, d.size)
         val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         dm.query(DownloadManager.Query().setFilterById(d.dmId))?.use { c ->
@@ -192,6 +190,7 @@ object Downloads {
 
     /** Deletes the file from the phone and the row from the list. */
     fun delete(ctx: Context, d: Dl) {
+        if (d.dmId == Fetcher.ENGINE) { Fetcher.cancel(d); return }
         try {
             if (d.dmId >= 0) (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(d.dmId)
             else ctx.contentResolver.delete(Uri.parse(d.uri), null, null)

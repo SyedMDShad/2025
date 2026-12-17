@@ -211,25 +211,106 @@ fun HistoryScreen() {
         { Browser.db.clearHistory(); Browser.dataVersion++ }, { clear = false })
 }
 
-// ================================================================== downloads
+// ================================================================== downloader
+private fun startLink(url: String, name: String, mime: String, size: Long): Boolean {
+    Downloads.askNotify()
+    val cookie = Incognito.cookies(false).getCookie(url)
+    val ua = Browser.current?.webView?.settings?.userAgentString ?: ""
+    return Fetcher.add(url, name, mime, size, cookie, ua, "")
+}
+
 @Composable
 fun DownloadsScreen() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val ver = Browser.dataVersion
     val list = remember(ver) { Browser.db.downloads() }
     var tick by remember { mutableIntStateOf(0) }
     var statuses by remember { mutableStateOf<Map<Long, DlStatus>>(emptyMap()) }
     LaunchedEffect(list, tick) {
         statuses = withContext(Dispatchers.IO) { list.associate { it.id to Downloads.status(ctx, it) } }
-        delay(1000); tick++
+        delay(700); tick++
     }
     var del by remember { mutableStateOf<Dl?>(null) }
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<Grabber.Found>>(emptyList()) }
+
+    fun go() {
+        val l = link.trim()
+        if (l.isEmpty() || busy) return
+        busy = true; note = ""; found = emptyList()
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                try { Grabber.resolve(l) } catch (e: Exception) { Grabber.Result(false, "", "", -1, emptyList(), "Couldn't open this link. Check it and try again.") }
+            }
+            busy = false
+            when {
+                r.direct -> {
+                    if (startLink(r.files[0].url, r.name, r.mime, r.size)) { link = ""; Browser.toast("Downloading ${r.name}") }
+                    else note = "This file can't be downloaded"
+                }
+                r.files.any { !it.stream } -> { found = r.files; note = "" }
+                else -> { note = r.message; found = r.files }
+            }
+        }
+    }
+
     ScreenColumn {
-        PageHeader("Downloads", "Saved in Downloads/${Downloads.FOLDER}", onBack = { back() })
+        PageHeader("Downloader", "Saved in Downloads/${Downloads.FOLDER}", onBack = { back() })
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp)) {
+            item {
+                GlassCard {
+                    Text("Paste a link", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    SmallNote("A file link downloads right away. For a web page, I look for its video and offer the best quality.", Modifier.padding(top = 2.dp, bottom = 10.dp))
+                    GlassField(link, { link = it; note = ""; found = emptyList() }, "https://…", Modifier.fillMaxWidth(), leading = Icons.Filled.Link,
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Go), onDone = { go() })
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GhostButton("Paste", {
+                            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val txt = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim() ?: ""
+                            if (txt.isEmpty()) Browser.toast("Nothing copied yet") else { link = txt; note = ""; found = emptyList() }
+                        }, Modifier.weight(1f), icon = Icons.Filled.ContentPaste)
+                        PrimaryButton(if (busy) "Checking…" else "Download", { go() }, Modifier.weight(1f), enabled = !busy && link.isNotBlank(), icon = Icons.Filled.Download)
+                    }
+                    if (note.isNotEmpty()) SmallNote(note, Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.error)
+                    if (found.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Found on this page", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val best = found.firstOrNull { !it.stream }?.url
+                        found.forEach { f ->
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(qualityText(f.height).ifEmpty { f.label.ifEmpty { if (f.stream) "Stream" else "Video" } },
+                                            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                        if (f.url == best) {
+                                            Spacer(Modifier.width(6.dp))
+                                            Box(Modifier.clip(RoundedCornerShape(50)).background(AccentBrushH).padding(horizontal = 7.dp, vertical = 1.dp)) {
+                                                Text("Best", color = OnAccent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                    SmallNote(if (f.stream) "Stream, can't be saved as one file" else android.webkit.URLUtil.guessFileName(f.url, null, null))
+                                }
+                                if (!f.stream) TextButton(onClick = {
+                                    val name = Downloads.cleanName(android.webkit.URLUtil.guessFileName(f.url, null, null))
+                                    if (startLink(f.url, name, Downloads.guessMime(name), -1)) { Browser.toast("Downloading $name"); found = emptyList(); link = "" }
+                                }) { Text("Download") }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                if (list.isNotEmpty()) Text("Files", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+            }
             if (list.isEmpty()) item { EmptyNote(Icons.Filled.Download, "No downloads yet", "Files and videos you save show here") }
             items(list, key = { it.id }) { d ->
                 val s = statuses[d.id]
+                val engine = d.dmId == Fetcher.ENGINE
                 GroupRow(first = d == list.first(), last = d == list.last(), onClick = { if (s?.state == Downloads.DONE) Downloads.open(ctx, d) }) {
                     val icon = when {
                         d.mime.startsWith("video") -> Icons.Filled.Movie
@@ -237,35 +318,53 @@ fun DownloadsScreen() {
                         d.mime.startsWith("image") -> Icons.Filled.Image
                         d.mime.contains("pdf") -> Icons.Filled.PictureAsPdf
                         d.mime.contains("android.package") -> Icons.Filled.Android
+                        d.mime.contains("zip") || d.mime.contains("compressed") -> Icons.Filled.FolderZip
                         else -> Icons.Filled.InsertDriveFile
                     }
                     Bubble(icon, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(d.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                        val speed = if (engine) (Fetcher.jobs[d.id]?.speed ?: 0L) else 0L
                         val line = when (s?.state) {
                             null -> ""
                             Downloads.DONE -> sizeText(if (s.total > 0) s.total else d.size).ifEmpty { "Done" }
-                            Downloads.FAILED -> "Failed"
-                            Downloads.PAUSED -> "Waiting for network"
-                            else -> if (s.total > 0) "${sizeText(s.done)} of ${sizeText(s.total)}" else "Downloading ${sizeText(s.done)}"
+                            Downloads.FAILED -> if (s.total > 0) "Stopped at ${sizeText(s.done)} of ${sizeText(s.total)}. Tap resume to try again." else "Failed"
+                            Downloads.PAUSED -> if (engine) (if (s.total > 0) "Paused · ${sizeText(s.done)} of ${sizeText(s.total)}" else "Paused · ${sizeText(s.done)}") else "Waiting for network"
+                            else -> (if (s.total > 0) "${sizeText(s.done)} of ${sizeText(s.total)}" else "Downloading ${sizeText(s.done)}") +
+                                (if (speed > 0) " · ${sizeText(speed)}/s" else "")
                         }
                         Text(line, style = MaterialTheme.typography.bodySmall, color = if (s?.state == Downloads.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (s != null && s.state == Downloads.RUNNING) {
+                        if (s != null && s.state != Downloads.DONE) {
                             Spacer(Modifier.height(5.dp))
                             if (s.total > 0) LinearProgressIndicator(progress = { (s.done.toFloat() / s.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                            else LinearProgressIndicator(Modifier.fillMaxWidth())
+                            else if (s.state == Downloads.RUNNING) LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
+                    }
+                    if (engine && s != null && s.state != Downloads.DONE) {
+                        val running = s.state == Downloads.RUNNING
+                        Icon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (running) "Pause download" else "Resume download",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(38.dp).clip(CircleShape).clickable {
+                                if (running) Fetcher.pause(d.id) else Fetcher.resume(Browser.db.download(d.id) ?: d)
+                                tick++
+                            }.padding(8.dp))
                     }
                     if (s?.state == Downloads.DONE) Icon(Icons.Filled.Share, "Share file", tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(38.dp).clip(CircleShape).clickable { Downloads.share(ctx, d) }.padding(9.dp))
-                    Icon(Icons.Filled.Delete, "Delete file", tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(if (s?.state == Downloads.DONE) Icons.Filled.Delete else Icons.Filled.Close, if (s?.state == Downloads.DONE) "Delete file" else "Cancel download",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(38.dp).clip(CircleShape).clickable { del = d }.padding(9.dp))
                 }
             }
         }
     }
-    del?.let { d -> Confirm("Delete ${d.name}?", "The file will be removed from the phone.", "Delete", { Downloads.delete(ctx, d) }, { del = null }) }
+    del?.let { d ->
+        val done = statuses[d.id]?.state == Downloads.DONE
+        Confirm(if (done) "Delete ${d.name}?" else "Cancel ${d.name}?",
+            if (done) "The file will be removed from the phone." else "The download stops and the part saved so far is removed.",
+            if (done) "Delete" else "Cancel download", { Downloads.delete(ctx, d) }, { del = null })
+    }
 }
 
 // ================================================================== saved logins
@@ -473,6 +572,8 @@ fun SettingsScreen(a: MainActivity) {
                     }
                 }) { Text("Update") }
             }
+            ToggleRow("Background play", "Videos and music keep playing when you leave the app or lock the phone", p.bgPlay, false) { p.saveBgPlay(it) }
+            ToggleRow("Picture in picture", "A playing video shrinks to a small window when you go to the home screen", p.autoPip, false) { p.saveAutoPip(it) }
             ToggleRow("Block pop-ups", "Stop pages opening new windows by themselves", p.popups, false) { p.savePopups(it) }
             ToggleRow("Allow third-party cookies", "Some sign-ins need this. Turn off for more privacy.", p.thirdParty, true) { p.saveThirdParty(it); Browser.applyCookieSetting() }
 

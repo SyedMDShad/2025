@@ -27,6 +27,10 @@ class Prefs(ctx: Context) {
     var askDownload by mutableStateOf(p.getBoolean("askDownload", true))
     var totalBlocked by mutableLongStateOf(p.getLong("totalBlocked", 0L))
     var filtersUpdated by mutableLongStateOf(p.getLong("filtersUpdated", 0L))
+    var bgPlay by mutableStateOf(p.getBoolean("bgPlay", true))
+    var autoPip by mutableStateOf(p.getBoolean("autoPip", true))
+    val askedNotify: Boolean get() = p.getBoolean("askedNotify", false)
+    fun saveAskedNotify() { set("askedNotify", true) }
 
     fun set(key: String, v: Any) {
         p.edit().apply {
@@ -47,6 +51,8 @@ class Prefs(ctx: Context) {
     fun saveSavePasswords(v: Boolean) { savePasswords = v; set("savePasswords", v) }
     fun saveAskDownload(v: Boolean) { askDownload = v; set("askDownload", v) }
     fun saveFiltersUpdated(v: Long) { filtersUpdated = v; set("filtersUpdated", v) }
+    fun saveBgPlay(v: Boolean) { bgPlay = v; set("bgPlay", v) }
+    fun saveAutoPip(v: Boolean) { autoPip = v; set("autoPip", v) }
     fun addBlocked(n: Int) { totalBlocked += n; set("totalBlocked", totalBlocked) }
 
     var session: String
@@ -71,13 +77,14 @@ class Prefs(ctx: Context) {
 data class Bookmark(val id: Long, val url: String, val title: String)
 data class Visit(val id: Long, val url: String, val title: String, val time: Long)
 data class Login(val id: Long, val host: String, val user: String, val secret: ByteArray, val time: Long)
-data class Dl(val id: Long, val dmId: Long, val name: String, val url: String, val uri: String, val mime: String, val size: Long, val time: Long)
+data class Dl(val id: Long, val dmId: Long, val name: String, val url: String, val uri: String, val mime: String, val size: Long, val time: Long,
+              val done: Long = 0, val state: Int = 1)
 
 /**
  * Bookmarks, history, saved logins and downloads in one small database on the phone.
  * New versions only ever ADD tables or columns (onUpgrade never drops anything), so nothing is lost on update.
  */
-class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "browser.db", null, 1) {
+class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "browser.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL, title TEXT NOT NULL, created INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL, visited INTEGER NOT NULL, visits INTEGER NOT NULL DEFAULT 1)")
@@ -86,9 +93,19 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "browser.db",
         db.execSQL("CREATE TABLE never_save(host TEXT PRIMARY KEY)")
         db.execSQL("CREATE TABLE allow_ads(host TEXT PRIMARY KEY)")
         db.execSQL("CREATE TABLE downloads(id INTEGER PRIMARY KEY AUTOINCREMENT, dm_id INTEGER NOT NULL, name TEXT NOT NULL, url TEXT NOT NULL, uri TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL)")
+        addV2(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { /* only add, never drop */ }
+    /** Version 2: the app's own downloader keeps how far each file got, so it can pause and resume. */
+    private fun addV2(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE downloads ADD COLUMN done INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE downloads ADD COLUMN state INTEGER NOT NULL DEFAULT 1")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // only add, never drop
+        if (oldVersion < 2) addV2(db)
+    }
 
     // ---------- bookmarks
     fun bookmarks(q: String = ""): List<Bookmark> {
@@ -195,10 +212,17 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "browser.db",
         })
     fun downloads(): List<Dl> {
         val out = ArrayList<Dl>()
-        readableDatabase.rawQuery("SELECT id,dm_id,name,url,uri,mime,size,created FROM downloads ORDER BY created DESC", null).use { c ->
-            while (c.moveToNext()) out += Dl(c.getLong(0), c.getLong(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getLong(6), c.getLong(7))
+        readableDatabase.rawQuery("SELECT id,dm_id,name,url,uri,mime,size,created,done,state FROM downloads ORDER BY created DESC", null).use { c ->
+            while (c.moveToNext()) out += Dl(c.getLong(0), c.getLong(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getLong(6), c.getLong(7),
+                c.getLong(8), c.getInt(9))
         }
         return out
+    }
+    fun download(id: Long): Dl? = downloads().firstOrNull { it.id == id }
+    fun setDownload(id: Long, done: Long, size: Long, state: Int, name: String? = null) {
+        writableDatabase.update("downloads", ContentValues().apply {
+            put("done", done); put("size", size); put("state", state); if (name != null) put("name", name)
+        }, "id=?", arrayOf("$id"))
     }
     fun deleteDownload(id: Long) { writableDatabase.delete("downloads", "id=?", arrayOf("$id")) }
 

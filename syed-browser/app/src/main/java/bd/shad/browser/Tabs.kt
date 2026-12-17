@@ -33,7 +33,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
 
-data class MediaItem(val url: String, val name: String, val stream: Boolean)
+data class MediaItem(val url: String, val name: String, val stream: Boolean, val height: Int = 0, val label: String = "")
 
 /** One open tab. Its WebView is made only when the tab is first shown, so many tabs stay light. */
 class Tab(val id: Long, val incognito: Boolean) {
@@ -55,6 +55,11 @@ class Tab(val id: Long, val incognito: Boolean) {
     var fillOffer by mutableStateOf(false)
     var fillDismissed = false
     val media = mutableStateListOf<MediaItem>()
+    var playing by mutableStateOf(false)      // video or audio playing now
+    var playingVideo = false
+    var mediaPos = 0.0
+    var mediaDur = 0.0
+    var mediaTitle = ""
 
     @Volatile var pageHost: String = ""
     private val pendingBlocked = AtomicInteger(0)
@@ -121,6 +126,8 @@ object Browser {
     var fullscreenCb: WebChromeClient.CustomViewCallback? = null
     var dataVersion by mutableIntStateOf(0)   // bumped when bookmarks / history change
     var tabsIncognito by mutableStateOf(false)
+    var foreground = true                      // the app is on screen
+    var inPip by mutableStateOf(false)         // shown as a small picture-in-picture window
 
     fun init(ctx: Context) {
         if (ready) return
@@ -172,22 +179,50 @@ object Browser {
 
     fun select(t: Tab) {
         current?.let { if (it !== t) capture(it) }
+        Win.show(t)
         current = t
         finding = false
         if (!t.home || t.pendingUrl != null) ensureWebView(t)
+        syncActive()
+    }
+
+    /** A tap inside a split pane or a floating window makes it the one the bars act on. */
+    fun focus(t: Tab) {
+        if (current === t || t !in tabs) return
+        current = t
+        finding = false
+        editing = false
+    }
+
+    /**
+     * Pages not on screen are paused, so they don't take speed from the page you are using.
+     * A page that is playing keeps going (in the background too, when Background play is on).
+     */
+    fun syncActive() {
+        tabs.forEach { t ->
+            val wv = t.webView ?: return@forEach
+            val shown = (foreground && Win.shows(t)) || (inPip && t === current)
+            val keep = t.playing && (foreground || prefs.bgPlay)
+            try { if (shown || keep) wv.onResume() else wv.onPause() } catch (_: Exception) {}
+        }
     }
 
     fun close(t: Tab) {
         val i = tabs.indexOf(t)
         if (i < 0) return
         tabs.removeAt(i)
+        Playback.tabClosed(t)
+        val handled = Win.remove(t)
         t.webView?.let { wv ->
             (wv.parent as? ViewGroup)?.removeView(wv)
             wv.stopLoading(); wv.destroy()
         }
         t.webView = null
         if (t.incognito && tabs.none { it.incognito }) handler.postDelayed({ if (tabs.none { it.incognito }) Incognito.wipe() }, 1500)
-        if (current === t) {
+        if (current === t && handled) {
+            current = Win.panes.firstOrNull() ?: tabs.lastOrNull()
+            current?.let { if (!it.home || it.pendingUrl != null) ensureWebView(it) }
+        } else if (current === t) {
             val parent = tabs.firstOrNull { it.id == t.parent && it.incognito == t.incognito }
             val next = parent ?: tabs.filter { it.incognito == t.incognito }.let { same ->
                 if (same.isEmpty()) null else same[minOf(i, same.size - 1).coerceAtLeast(0)]
@@ -295,6 +330,7 @@ object Browser {
             if (tabs.isNotEmpty()) current = tabs[o.optInt("cur").coerceIn(0, tabs.size - 1)]
         } catch (_: Exception) {}
         if (tabs.isEmpty()) newTab()
+        current?.let { Win.panes.clear(); Win.panes.add(it) }
     }
 
     /** A small picture of the page for the tab list. */

@@ -107,9 +107,25 @@ view "https://codeload.github.com/octocat/Hello-World/zip/refs/heads/master" 8
 shot 07_download_ask
 soft "download question" "Download file?"
 tap "Download"; sleep 6
-menu "Downloads"; sleep 2; shot 08_downloads
+menu "Downloader"; sleep 2; shot 08_downloads
+check "downloader screen" "Paste a link"
 soft "file in downloads" "Hello-World"
-back
+tap "https://"; sleep 1
+adb shell input text "https://youtu.be/abc123"; sleep 1
+adb shell input keyevent 66; sleep 3; shot 08b_youtube_link
+check "youtube link refused" "YouTube links are not supported"
+back; back
+
+# split screen and floating window
+menu "Split screen"; sleep 1
+tap "2 on screen"; sleep 3; shot 08c_split
+alive "after split screen"
+menu "Split screen"; sleep 1
+tap "1 on screen"; sleep 2
+menu "Floating window"; sleep 3; shot 08d_float
+check "floating window" "Move window"
+tap "Close window"; sleep 2
+alive "after floating window"
 
 # bookmarks and history
 menu "Bookmarks"; shot 09_bookmarks

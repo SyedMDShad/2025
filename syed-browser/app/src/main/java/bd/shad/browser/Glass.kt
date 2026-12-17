@@ -37,13 +37,13 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun MeshBackground(modifier: Modifier = Modifier) {
     val dark = isDark()
-    val base = if (dark) Color(0xFF12090E) else Color(0xFFFFF6F9)
+    val base = if (dark) Color(0xFF0C080D) else Color(0xFFFFF7F4)
     val blobs = if (dark) listOf(
-        Color(0xFF7A1840) to Offset(0.05f, -0.02f), Color(0xFF5A1236) to Offset(1.05f, 0.32f),
-        Color(0xFF3A1428) to Offset(0.0f, 0.8f), Color(0xFF6A1A3A) to Offset(1.0f, 1.02f)
+        Color(0xFF8A2A1C) to Offset(0.0f, -0.04f), Color(0xFF7A1452) to Offset(1.06f, 0.28f),
+        Color(0xFF3A0E2E) to Offset(0.0f, 0.78f), Color(0xFF6A1238) to Offset(1.0f, 1.04f)
     ) else listOf(
-        Color(0xFFFFC6DA) to Offset(0.0f, 0.0f), Color(0xFFFFD6E4) to Offset(1.05f, 0.3f),
-        Color(0xFFFCE0EA) to Offset(0.05f, 0.78f), Color(0xFFF8CFE0) to Offset(1.0f, 1.0f)
+        Color(0xFFFFC9B8) to Offset(0.0f, 0.0f), Color(0xFFFFC3DA) to Offset(1.05f, 0.28f),
+        Color(0xFFFFE0D2) to Offset(0.05f, 0.8f), Color(0xFFF9C9E2) to Offset(1.0f, 1.0f)
     )
     Canvas(modifier.fillMaxSize().background(base)) {
         val r = size.maxDimension * 0.6f
