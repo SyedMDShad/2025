@@ -174,7 +174,7 @@
       "name": "SYED Voice",
       "pkg": "bd.shad.voice",
       "tag": "voice-build-",
-      "about": "Text to speech in English and Bangla: the Adam voice through your ElevenLabs key, or a free voice from your MacBook."
+      "about": "Text to speech in English and Bangla with the ElevenLabs Adam voice, using your own key."
     },
     {
       "id": "gallery",
