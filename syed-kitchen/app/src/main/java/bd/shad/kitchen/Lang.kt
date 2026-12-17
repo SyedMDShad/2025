@@ -44,8 +44,8 @@ object L {
         "thai-soup" to "থাই চিকেন স্যুপ"
     )
 
-    fun bnTitle(id: String): String? = titles[id]
+    fun bnTitle(id: String): String? = titles[id.removePrefix("s-")]
 
     /** Built-in recipes show their Bangla name; her own recipes show what she wrote. */
-    fun title(r: Recipe): String = if (bn && r.builtIn) titles[r.id] ?: r.title else r.title
+    fun title(r: Recipe): String = if (bn && r.builtIn) bnTitle(r.id) ?: r.title else r.title
 }
