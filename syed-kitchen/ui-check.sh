@@ -117,7 +117,7 @@ tap "Check"; sleep 1.5
 shot 31_halal_e120
 check "E120 is haram" "Haram"
 tap "Clear"; sleep 1
-type_first "Type an E-number" "Sugar,%sfish%sgelatin,%scitric%sacid%sE330,%semulsifier%sE471"
+type_first "Type an E-number" "E471,%sfish%sgelatin,%sE330"
 tap "Check"; sleep 1.5
 up; shot 32_halal_list
 check "ingredient list checked" "Doubtful (mushbooh)"
