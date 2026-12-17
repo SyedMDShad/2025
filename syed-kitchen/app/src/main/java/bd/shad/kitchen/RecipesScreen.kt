@@ -267,7 +267,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                     val before = Repo.shopping.size
                     Repo.addShopping(need, L.title(r))
                     val added = Repo.shopping.size - before
-                    msg = if (added > 0) L.t("Added $added items to your shopping list.", "বাজারের তালিকায় $addedটি জিনিস যোগ হয়েছে।") else L.t("These are already on your shopping list.", "এগুলো আগেই বাজারের তালিকায় আছে।")
+                    msg = if (added > 0) L.t("Added $added items to your shopping list.", "বাজারের তালিকায় ${added}টি জিনিস যোগ হয়েছে।") else L.t("These are already on your shopping list.", "এগুলো আগেই বাজারের তালিকায় আছে।")
                 }, icon = Icons.Filled.ShoppingCart)
             }
 
