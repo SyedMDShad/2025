@@ -30,7 +30,7 @@ object Ingredients {
         "dozen", "glass", "glasses", "bowl", "bowls", "কেজি", "গ্রাম", "লিটার", "মিলি"
     )
     private val unitSet = units.toSet()
-    private val metric = setOf("কেজি", "গ্রাম", "লিটার", "মিলি", "g", "gm", "gms", "gram", "grams", "mg", "ml", "kg", "kgs", "l", "litre", "litres", "liter", "liters")
+    private val metric = setOf("গ্রাম", "মিলি", "g", "gm", "gms", "gram", "grams", "mg", "ml", "kg", "kgs", "l", "litre", "litres", "liter", "liters")
 
     private const val NUM = """\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?"""
     private val lead = Regex("""^($NUM)(?:\s*(?:-|–|to)\s*($NUM))?\s*""")
