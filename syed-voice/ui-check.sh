@@ -82,12 +82,12 @@ check "history empty" "No clips yet"
 
 ensure_app "Settings"; tap "Settings"; sleep 2; shot 20_settings
 check "key box" "Save key"
-check "laptop box" "Find my laptop"
 type_in "API key" "test-key-not-real"
 tap "Save key"; sleep 6
 shot 21_bad_key
 if has "did not accept"; then echo "PASS wrong key is refused" >> $RES; else echo "NOTE key check message not seen (network?)" >> $RES; fi
-tap "Find my laptop"; sleep 12; shot 22_find
+up; tap "Find my laptop"; sleep 12; shot 22_find
+check "laptop search runs" "No laptop voice found"
 up; shot 23_settings_more
 for i in 1 2 3 4 5 6; do up; has "Developed by Syed MD Shad" && break; done
 shot 24_settings_end
