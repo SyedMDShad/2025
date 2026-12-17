@@ -86,8 +86,26 @@ jobs:
           path: |
             syed-store/syed-store.apk
 
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Snapshot of all releases for the store to fall back on when the GitHub API is busy for a network.
+      - name: Publish release index to store-index branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 syed-store/tools/make-index.py /tmp/index.json
+          mkdir /tmp/idx && cd /tmp/idx
+          git init -q && git checkout -q -b store-index
+          cp /tmp/index.json .
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add index.json && git commit -qm "SYED Store release index"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store-index
+
   ui-check:
-    needs: build
+    needs: [build, index]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

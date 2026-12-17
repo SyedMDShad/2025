@@ -20,6 +20,7 @@ import java.net.URL
 
 const val LOG = "SyedStore"
 private const val API = "https://api.github.com/repos/SyedMDShad/2025"
+private const val INDEX_URL = "https://raw.githubusercontent.com/SyedMDShad/2025/store-index/index.json"
 private const val CATALOG_URL = "https://raw.githubusercontent.com/SyedMDShad/2025/store/syed-store/app/src/main/assets/catalog.json"
 
 /** Settings and small saved values. Kept in the app's own storage, so they stay across updates. */
@@ -106,6 +107,7 @@ object Repo {
     val installed = mutableStateMapOf<String, Installed?>()
     var refreshing by mutableStateOf(false)
     var error by mutableStateOf("")
+    private var notice = ""
     var checkedAt by mutableLongStateOf(0L)
 
     private lateinit var app: Context
@@ -116,7 +118,7 @@ object Repo {
         Prefs.init(app)
         checkedAt = Prefs.lastCheck
         catalog = loadCatalog(app)
-        apps = CatalogParser.group(catalog!!, cachedPages(app))
+        apps = CatalogParser.group(catalog!!, cachedPages(app) + cachedIndex(app))
         scanInstalled()
     }
 
@@ -136,6 +138,18 @@ object Repo {
         val a = JSONArray(cacheFile(ctx, "releases.json").readText())
         (0 until a.length()).map { a.getString(it) }
     }.getOrDefault(emptyList())
+
+    private fun cachedIndex(ctx: Context): List<String> =
+        runCatching { listOf(cacheFile(ctx, "index.json").readText()) }.getOrDefault(emptyList())
+
+    /** The store's own snapshot of all releases, kept on GitHub's file server, which has no per-network limit. */
+    private fun fetchIndex(ctx: Context): String? = runCatching {
+        val body = Net.get(INDEX_URL).body
+        JSONArray(body) // check it reads before saving
+        val f = cacheFile(ctx, "index.json"); val tmp = File(f.path + ".tmp")
+        tmp.writeText(body); tmp.renameTo(f)
+        body
+    }.onFailure { Log.i(LOG, "release index not read: ${it.message}") }.getOrNull()
 
     private fun savePages(ctx: Context, pages: List<String>) {
         val a = JSONArray(); pages.forEach { a.put(it) }
@@ -166,15 +180,27 @@ object Repo {
         val cat = loadCatalog(ctx)
         val old = cachedPages(ctx)
         val pages = ArrayList<String>()
-        for (page in 1..5) {
-            val key = "p$page"
-            val r = Net.get("$API/releases?per_page=100&page=$page", Prefs.etag(key).takeIf { old.size >= page })
-            val body = if (r.code == 304) old[page - 1] else r.body.also { Prefs.setEtag(key, r.etag) }
-            pages += body
-            if (JSONArray(body).length() < 100) break
+        try {
+            for (page in 1..5) {
+                val key = "p$page"
+                val r = Net.get("$API/releases?per_page=100&page=$page", Prefs.etag(key).takeIf { old.size >= page })
+                val body = if (r.code == 304) old[page - 1] else r.body.also { Prefs.setEtag(key, r.etag) }
+                pages += body
+                if (JSONArray(body).length() < 100) break
+            }
+        } catch (e: Exception) {
+            // GitHub's API allows 60 checks an hour per network without a sign-in, and a shared VPN address can use
+            // them up. Fall back to the store's own release list so the apps still show and install.
+            val idx = fetchIndex(ctx) ?: throw e
+            catalog = cat
+            notice = "GitHub is busy for this network, so this is the store's own list. The very newest builds may show a little later."
+            Log.i(LOG, "releases ok: from the store index (${e.message})")
+            return CatalogParser.group(cat, old + idx)
         }
         savePages(ctx, pages)
+        runCatching { cacheFile(ctx, "index.json").delete() }
         catalog = cat
+        notice = ""
         Log.i(LOG, "releases ok: ${pages.size} page(s)")
         return CatalogParser.group(cat, pages)
     }
@@ -183,7 +209,7 @@ object Repo {
         if (refreshing) return
         refreshing = true; error = ""
         val r = withContext(Dispatchers.IO) { runCatching { fetch(app) } }
-        r.onSuccess { apps = it; checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt }
+        r.onSuccess { apps = it; checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt; error = notice }
             .onFailure { error = if (it is NetError) it.message ?: "" else "Could not reach GitHub. Check the internet and try again."; Log.w(LOG, "refresh failed", it) }
         scanInstalled()
         refreshing = false

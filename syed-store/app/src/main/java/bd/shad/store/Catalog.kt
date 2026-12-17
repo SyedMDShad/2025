@@ -91,7 +91,8 @@ object CatalogParser {
                     build = build!!, tag = tag,
                     apkUrl = apk.optString("browser_download_url"), apkName = apk.optString("name"),
                     size = apk.optLong("size"), publishedAt = r.optString("published_at"),
-                    notes = r.optString("body").takeIf { it != "null" }?.trim().orEmpty(),
+                    notes = (r.optString("body").takeIf { it != "null" }?.trim().orEmpty())
+                        .ifEmpty { r.optString("whats_new").trim() },
                     commit = r.optString("target_commitish")
                 )
                 if (rel.apkUrl.isEmpty()) continue
