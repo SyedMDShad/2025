@@ -308,7 +308,7 @@ fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = 99) {
     Row(Modifier.clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clickable(enabled = value > min) { onChange(value - 1) }.semantics { contentDescription = L.t("Fewer", "কম") },
             contentAlignment = Alignment.Center) { Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
-        Text("$value", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+        Text(L.digits("$value"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.widthIn(min = 30.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Box(Modifier.size(42.dp).clickable(enabled = value < max) { onChange(value + 1) }.semantics { contentDescription = L.t("More", "বেশি") },
             contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }

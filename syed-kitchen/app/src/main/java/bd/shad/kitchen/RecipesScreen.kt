@@ -132,7 +132,7 @@ private fun TodayPick(r: Recipe, onClick: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeroTag(Icons.Filled.Schedule, Fmt.minutes(r.totalMin).ifBlank { L.t("Quick", "ঝটপট") })
-                HeroTag(Icons.Filled.People, L.t("Serves ${r.servings}", "${r.servings} জনের"))
+                HeroTag(Icons.Filled.People, L.t("Serves ${r.servings}", L.digits("${r.servings} জনের")))
             }
         }
     }
