@@ -83,9 +83,9 @@ up; shot 03_home_demo_more
 tap "Find my AirPods"; sleep 2
 shot 05_find
 check "find distance" "Very close"
-check "find sound" "Play a sound"
+check "find sound" "PLAY A SOUND"
 up; shot 06_find_more
-check "find last place" "Last place seen"
+check "find last place" "LAST PLACE SEEN"
 back; sleep 1; down
 
 ensure_app "Controls"; tap "Controls"; sleep 1.5; shot 10_controls
