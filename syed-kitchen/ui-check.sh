@@ -75,7 +75,7 @@ shot 00_bangla_recipes
 check "Bangla by default" "আজকের রেসিপি"
 check "Bangla recipe names" "রেসিপি"
 tap "হালাল"; sleep 1.5
-type_first "পেস্ট করুন" "E120"
+type_first "(E471)" "E120"
 tap "যাচাই করুন"; sleep 1.5
 shot 00_bangla_halal
 check "Bangla halal result" "হারাম"
