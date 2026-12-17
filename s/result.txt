@@ -1,0 +1,32 @@
+PASS Bangla by default
+PASS Bangla recipe names
+PASS Bangla ingredients
+PASS two people by default
+PASS Bangla halal result
+PASS language switch
+PASS switched to English
+PASS recipes screen opens
+PASS built-in recipes listed
+PASS search finds hilsa
+PASS recipe page
+PASS servings change the amounts
+PASS added to shopping list
+PASS step timer button
+PASS shopping list has the recipe items
+PASS item added by hand
+PASS timer runs
+PASS timer shows time
+PASS timer pauses
+PASS halal screen
+PASS halal disclaimer
+PASS E120 is haram
+PASS ingredient list checked
+PASS online barcode lookup
+PASS E-number list page
+PASS new recipe page
+PASS new recipe saved
+PASS update section
+PASS developer credit
+PASS shopping list kept after update
+PASS English kept after update
+PASS own recipe kept after update
