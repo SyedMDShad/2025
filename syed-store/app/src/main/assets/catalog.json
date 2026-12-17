@@ -55,7 +55,7 @@
       "name": "SYED Browser",
       "pkg": "bd.shad.browser",
       "tag": "browser-build-",
-      "about": "Fast browser with built-in ad block, downloads and saved logins."
+      "about": "Fast browser with ad block, a downloader, background play, pop-up player and split screen."
     },
     {
       "id": "map",
