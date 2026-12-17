@@ -75,7 +75,8 @@ shot 00_bangla_recipes
 check "Bangla by default" "আজকের রেসিপি"
 check "Bangla recipe names" "রেসিপি"
 tap "হালাল"; sleep 1.5
-type_first "(E471)" "E120"
+dump; read X Y <<< "$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'class=\"android.widget.EditText\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x);a,b,c,d=map(int,m.groups()) if m else (538,825,538,825);print((a+c)//2,(b+d)//2)")"
+adb shell input tap $X $Y; sleep 1; adb shell input text E120; sleep 1; hidekb
 tap "যাচাই করুন"; sleep 1.5
 shot 00_bangla_halal
 check "Bangla halal result" "হারাম"
