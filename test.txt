@@ -1,0 +1,9 @@
+
+com.shad.photosearch.AppTest:.
+com.shad.photosearch.SearchTest:..
+
+Time: 143.88
+
+OK (3 tests)
+
+
