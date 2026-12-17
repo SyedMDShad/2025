@@ -1,0 +1,20 @@
+PASS first screen asks for a lock code
+PASS Telegram section opens
+PASS Telegram asks for API key
+PASS Drive section opens
+PASS transfers screen
+PASS settings
+PASS update section
+PASS developer credit
+PASS storage summary
+PASS demo Telegram
+PASS new folder made
+PASS file uploaded
+PASS preview opens
+PASS search finds the file
+NOTE app was not on screen before 'Drive', opened it again
+PASS demo Drive pool
+PASS two accounts pooled
+PASS upload listed
+PASS locked after restart
+PASS files kept after update
