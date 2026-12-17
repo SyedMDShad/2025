@@ -1,0 +1,28 @@
+PASS start page shows
+PASS search box
+PASS ad block lists loaded: ad block ready rules=291700
+PASS address editor opens
+PASS typed address opens page
+PASS app still running (after opening a page)
+PASS menu opens
+PASS app still running (after the ad page)
+PASS ads blocked: 2 batches
+PASS ad block sheet
+PASS download question
+PASS downloader screen
+PASS file in downloads
+PASS youtube link refused
+PASS app still running (after split screen)
+PASS floating window
+PASS app still running (after floating window)
+PASS bookmarks screen
+PASS bookmark saved
+PASS history screen
+PASS history saved
+PASS tabs screen
+PASS incognito tab
+PASS saved logins screen
+PASS update card
+PASS developer credit
+PASS bookmark kept after update
+PASS tabs kept after update
