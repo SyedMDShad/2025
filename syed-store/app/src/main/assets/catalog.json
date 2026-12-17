@@ -1,32 +1,216 @@
 {
   "version": 1,
-  "ignore": ["apps-v", "tools-v", "crypto-v", "map-data"],
+  "ignore": [
+    "apps-v",
+    "tools-v",
+    "crypto-v",
+    "map-data",
+    "cloud-tdlib"
+  ],
   "apps": [
-    {"id": "store", "name": "SYED Store", "pkg": "bd.shad.store", "tag": "store-build-", "about": "This app. Install and update all your SYED apps in one place."},
-    {"id": "madrasa", "name": "SYED Madrasa", "pkg": "bd.shad.madrasa", "tag": "madrasa-build-", "about": "Madrasa office: students, fees, receipts, attendance, salary, hifz, events, posters and more."},
-    {"id": "islam", "name": "SYED Islam", "pkg": "bd.shad.islam", "tag": "islam-build-", "about": "Learn wudu and namaz, 99 names, sirah, Islamic history and Arabic words."},
-    {"id": "fatwa", "name": "SYED Fatwa", "pkg": "bd.shad.fatwa", "tag": "fatwa-build-", "about": "Search fatwas in Bangla."},
-    {"id": "health", "name": "SYED Health", "pkg": "bd.shad.health", "tag": "health-build-", "about": "Medicine reminders, medicine info, family health records, doctors and an eye test."},
-    {"id": "pdf", "name": "SYED PDF", "pkg": "bd.shad.pdf", "tag": "pdf-build-", "about": "Scan papers with the camera and make, edit and share PDFs."},
-    {"id": "browser", "name": "SYED Browser", "pkg": "bd.shad.browser", "tag": "browser-build-", "about": "Fast browser with built-in ad block, downloads and saved logins."},
-    {"id": "map", "name": "SYED Map", "pkg": "bd.shad.map", "tag": "map-build-", "about": "Offline maps for Dhaka, Domar, Nilphamari, Gournadi, Barishal and more."},
-    {"id": "live", "name": "SYED Live", "pkg": "bd.shad.live", "tag": "live-build-", "about": "Live TV channels and online radio."},
-    {"id": "sports", "name": "SYED Sports", "pkg": "bd.shad.sports", "tag": "sports-build-", "about": "Cricket and football scores, fixtures and your favourite team."},
-    {"id": "gold", "name": "SYED Gold", "pkg": "bd.shad.gold", "tag": "gold-build-", "about": "Today's gold and silver rate in Bangladesh, calculator and your jewellery."},
-    {"id": "loanbook", "name": "SYED Loan Book", "pkg": "bd.shad.loanbook", "tag": "loanbook-build-", "about": "Keep track of money you lent and borrowed."},
-    {"id": "tax", "name": "SYED Tax", "pkg": "bd.shad.tax", "tag": "tax-build-", "about": "Bangladesh income tax calculator."},
-    {"id": "kitchen", "name": "SYED Kitchen", "pkg": "bd.shad.kitchen", "tag": "kitchen-build-", "about": "Recipes and halal check."},
-    {"id": "launcher", "name": "SYED Launcher", "pkg": "bd.shad.launcher", "tag": "launcher-build-", "about": "Clean home screen with its own icon pack."},
-    {"id": "build", "name": "SYED Build", "pkg": "bd.shad.build", "tag": "build-build-", "about": "House building: paint, tiles, material, labour, costs and room design."},
-    {"id": "cam", "name": "SYED Cam", "pkg": "bd.shad.cam", "tag": "cam-build-", "about": "CCTV, baby monitor and dashcam."},
-    {"id": "floorplan", "name": "SYED Floor Plan", "pkg": "bd.shad.floorplan", "tag": "floorplan-build-", "about": "Draw floor plans to scale."},
-    {"id": "moving", "name": "SYED Moving", "pkg": "bd.shad.moving", "tag": "moving-build-", "about": "House moving checklist and planner."},
-    {"id": "seba", "name": "SYED Seba", "pkg": "bd.shad.seba", "tag": "seba-build-", "about": "Dhaka bus routes, metro and fares."},
-    {"id": "sleep", "name": "SYED Sleep", "pkg": "bd.shad.sleep", "tag": "sleep-build-", "about": "Sleep tracker with snore recording."},
-    {"id": "gallery", "name": "Syed Gallery", "pkg": "com.shad.photosearch", "tag": "photosearch-v1.0.", "group": "older", "about": "Gallery with text search inside photos."},
-    {"id": "hotspot", "name": "SYED Hotspot", "pkg": "bd.shad.hotspotrelay", "tag": "hotspot-relay-build-", "group": "older", "about": "Carry Wi-Fi to a far room by chaining phones.", "note": "Built with a test key, so an update may ask you to uninstall the old copy first."},
-    {"id": "netpulse", "name": "NetPulse", "pkg": "com.saad.netpulse", "tag": "v1.0.", "group": "older", "about": "Internet speed and data use meter."},
-    {"id": "nesco", "name": "NESCO Balance", "pkg": "bd.nesco.balance", "tag": "nesco-build-", "group": "older", "about": "Check your NESCO prepaid meter balance.", "note": "Built with a test key, so an update may ask you to uninstall the old copy first."},
-    {"id": "applock", "name": "SYED App Lock", "pkg": "bd.shad.applock", "tag": "applock-build-", "group": "older", "about": "Old App Lock. It is now part of SyedPlus.", "note": "App Lock now lives inside SyedPlus. You can uninstall this one after you set your PIN there."}
+    {
+      "id": "store",
+      "name": "SYED Store",
+      "pkg": "bd.shad.store",
+      "tag": "store-build-",
+      "about": "This app. Install and update all your SYED apps in one place."
+    },
+    {
+      "id": "madrasa",
+      "name": "SYED Madrasa",
+      "pkg": "bd.shad.madrasa",
+      "tag": "madrasa-build-",
+      "about": "Madrasa office: students, fees, receipts, attendance, salary, hifz, events, posters and more."
+    },
+    {
+      "id": "islam",
+      "name": "SYED Islam",
+      "pkg": "bd.shad.islam",
+      "tag": "islam-build-",
+      "about": "Learn wudu and namaz, 99 names, sirah, Islamic history and Arabic words."
+    },
+    {
+      "id": "fatwa",
+      "name": "SYED Fatwa",
+      "pkg": "bd.shad.fatwa",
+      "tag": "fatwa-build-",
+      "about": "Search fatwas in Bangla."
+    },
+    {
+      "id": "health",
+      "name": "SYED Health",
+      "pkg": "bd.shad.health",
+      "tag": "health-build-",
+      "about": "Medicine reminders, medicine info, family health records, doctors and an eye test."
+    },
+    {
+      "id": "pdf",
+      "name": "SYED PDF",
+      "pkg": "bd.shad.pdf",
+      "tag": "pdf-build-",
+      "about": "Scan papers with the camera and make, edit and share PDFs."
+    },
+    {
+      "id": "browser",
+      "name": "SYED Browser",
+      "pkg": "bd.shad.browser",
+      "tag": "browser-build-",
+      "about": "Fast browser with built-in ad block, downloads and saved logins."
+    },
+    {
+      "id": "map",
+      "name": "SYED Map",
+      "pkg": "bd.shad.map",
+      "tag": "map-build-",
+      "about": "Offline maps for Dhaka, Domar, Nilphamari, Gournadi, Barishal and more."
+    },
+    {
+      "id": "live",
+      "name": "SYED Live",
+      "pkg": "bd.shad.live",
+      "tag": "live-build-",
+      "about": "Live TV channels and online radio."
+    },
+    {
+      "id": "sports",
+      "name": "SYED Sports",
+      "pkg": "bd.shad.sports",
+      "tag": "sports-build-",
+      "about": "Cricket and football scores, fixtures and your favourite team."
+    },
+    {
+      "id": "gold",
+      "name": "SYED Gold",
+      "pkg": "bd.shad.gold",
+      "tag": "gold-build-",
+      "about": "Today's gold and silver rate in Bangladesh, calculator and your jewellery."
+    },
+    {
+      "id": "loanbook",
+      "name": "SYED Loan Book",
+      "pkg": "bd.shad.loanbook",
+      "tag": "loanbook-build-",
+      "about": "Keep track of money you lent and borrowed."
+    },
+    {
+      "id": "tax",
+      "name": "SYED Tax",
+      "pkg": "bd.shad.tax",
+      "tag": "tax-build-",
+      "about": "Bangladesh income tax calculator."
+    },
+    {
+      "id": "kitchen",
+      "name": "SYED Kitchen",
+      "pkg": "bd.shad.kitchen",
+      "tag": "kitchen-build-",
+      "about": "Recipes and halal check."
+    },
+    {
+      "id": "launcher",
+      "name": "SYED Launcher",
+      "pkg": "bd.shad.launcher",
+      "tag": "launcher-build-",
+      "about": "Clean home screen with its own icon pack."
+    },
+    {
+      "id": "build",
+      "name": "SYED Build",
+      "pkg": "bd.shad.build",
+      "tag": "build-build-",
+      "about": "House building: paint, tiles, material, labour, costs and room design."
+    },
+    {
+      "id": "cam",
+      "name": "SYED Cam",
+      "pkg": "bd.shad.cam",
+      "tag": "cam-build-",
+      "about": "CCTV, baby monitor and dashcam."
+    },
+    {
+      "id": "floorplan",
+      "name": "SYED Floor Plan",
+      "pkg": "bd.shad.floorplan",
+      "tag": "floorplan-build-",
+      "about": "Draw floor plans to scale."
+    },
+    {
+      "id": "moving",
+      "name": "SYED Moving",
+      "pkg": "bd.shad.moving",
+      "tag": "moving-build-",
+      "about": "House moving checklist and planner."
+    },
+    {
+      "id": "seba",
+      "name": "SYED Seba",
+      "pkg": "bd.shad.seba",
+      "tag": "seba-build-",
+      "about": "Dhaka bus routes, metro and fares."
+    },
+    {
+      "id": "sleep",
+      "name": "SYED Sleep",
+      "pkg": "bd.shad.sleep",
+      "tag": "sleep-build-",
+      "about": "Sleep tracker with snore recording."
+    },
+    {
+      "id": "pods",
+      "name": "SYED Pods",
+      "pkg": "bd.shad.pods",
+      "tag": "pods-build-",
+      "about": "AirPods Pro 2 battery, low-battery alerts and controls."
+    },
+    {
+      "id": "cloud",
+      "name": "SYED Cloud",
+      "pkg": "bd.shad.cloud",
+      "tag": "cloud-build-",
+      "about": "Encrypted Telegram storage and a pool of Google Drive accounts."
+    },
+    {
+      "id": "gallery",
+      "name": "Syed Gallery",
+      "pkg": "com.shad.photosearch",
+      "tag": "photosearch-v1.0.",
+      "group": "older",
+      "about": "Gallery with text search inside photos."
+    },
+    {
+      "id": "hotspot",
+      "name": "SYED Hotspot",
+      "pkg": "bd.shad.hotspotrelay",
+      "tag": "hotspot-relay-build-",
+      "group": "older",
+      "about": "Carry Wi-Fi to a far room by chaining phones.",
+      "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
+    },
+    {
+      "id": "netpulse",
+      "name": "NetPulse",
+      "pkg": "com.saad.netpulse",
+      "tag": "v1.0.",
+      "group": "older",
+      "about": "Internet speed and data use meter."
+    },
+    {
+      "id": "nesco",
+      "name": "NESCO Balance",
+      "pkg": "bd.nesco.balance",
+      "tag": "nesco-build-",
+      "group": "older",
+      "about": "Check your NESCO prepaid meter balance.",
+      "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
+    },
+    {
+      "id": "applock",
+      "name": "SYED App Lock",
+      "pkg": "bd.shad.applock",
+      "tag": "applock-build-",
+      "group": "older",
+      "about": "Old App Lock. It is now part of SyedPlus.",
+      "note": "App Lock now lives inside SyedPlus. You can uninstall this one after you set your PIN there."
+    }
   ]
 }
