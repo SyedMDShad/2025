@@ -764,7 +764,7 @@ private fun SplitSheet() {
                 val on = Win.split == n
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                     .background(if (on) AccentBrush else SolidColor(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)))
-                    .clickable { splitSheet = false; Win.setSplit(n) }.padding(vertical = 14.dp).semantics { contentDescription = "$n on screen" },
+                    .clickable { splitSheet = false; Win.changeSplit(n) }.padding(vertical = 14.dp).semantics { contentDescription = "$n on screen" },
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     SplitIcon(n, if (on) OnAccent else MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(8.dp))

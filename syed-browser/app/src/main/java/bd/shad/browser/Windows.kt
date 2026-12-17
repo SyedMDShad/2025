@@ -68,7 +68,7 @@ object Win {
         Browser.tabs.firstOrNull { !shows(it) && it.incognito == incognito }
             ?: Browser.newTab(incognito = incognito, select = false)
 
-    fun setSplit(n: Int) {
+    fun changeSplit(n: Int) {
         val want = n.coerceIn(1, 4)
         val incog = Browser.current?.incognito == true
         while (panes.size < want) {
@@ -269,7 +269,7 @@ private fun FloatingWindow(f: FloatWin, page: @Composable (Tab) -> Unit) {
 
 fun Win.addPane(t: Tab) {
     if (split >= 4) { Browser.toast("Up to 4 tabs on screen"); return }
-    setSplit(split + 1)
+    changeSplit(split + 1)
     val last = panes.lastIndex
     val extra = panes[last]
     panes[last] = t
