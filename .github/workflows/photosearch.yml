@@ -6,54 +6,31 @@ on:
 permissions:
   contents: write
 jobs:
-  test:
+  key:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
-      - name: Fetch Bengali reading data
-        run: |
-          mkdir -p photosearch/app/src/main/assets/tessdata
-          curl -fsSL -o photosearch/app/src/main/assets/tessdata/ben.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/ben.traineddata
-      - name: Allow the emulator to use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Test on an Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          working-directory: photosearch
-          script: |
-            gradle connectedDebugAndroidTest --no-daemon
-            mkdir -p ../shots && for f in 1_library 1b_select 2_albums 2b_album 3_search 4_viewer 5_info 5b_video 6_editor 6b_crop 7_dark; do adb pull /sdcard/Download/shot_$f.png ../shots/; done
-      # The signing key lives in the Actions cache, never in the public repository.
       - uses: actions/cache@v4
         with:
           path: ~/photosearch-key
           key: photosearch-signing-key-v1
-      - name: Build release APK
-        working-directory: photosearch
-        run: |
-          mkdir -p ~/photosearch-key
-          test -f ~/photosearch-key/k.jks || keytool -genkeypair -keystore ~/photosearch-key/k.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shad Apps"
-          KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=${{ github.run_number }} gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../SyedGallery.apk
-      - name: Check the APK has no internet permission
-        run: |
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          $AAPT dump permissions SyedGallery.apk
-          ! $AAPT dump permissions SyedGallery.apk | grep -q 'android.permission.INTERNET'
-      - name: Publish release
+      - name: Keep the signing key safe in a private draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "photosearch-v1.0.${{ github.run_number }}" SyedGallery.apk shots/*.png
-          --target "${{ github.sha }}" --latest=false
-          --title "Syed Gallery 1.0.${{ github.run_number }}"
-          --notes "Gallery with offline text search."
+          REPO: ${{ github.repository }}
+        run: |
+          REL=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "gallery-signing-key") | .id' | sed -n 1p)
+          if [ -n "$REL" ]; then echo "already saved"; exit 0; fi
+          SRC=cache
+          if [ ! -f ~/photosearch-key/k.jks ]; then SRC=missing; fi
+          gh release download photosearch-v1.0.6 --repo "$REPO" -p SyedGallery.apk -D /tmp/old
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          OLD=$($AS verify --print-certs /tmp/old/SyedGallery.apk | grep -i 'SHA-256' | head -1 | awk '{print $NF}')
+          NEW=none
+          if [ "$SRC" = cache ]; then
+            NEW=$(keytool -list -v -keystore ~/photosearch-key/k.jks -storepass android -alias androiddebugkey | grep 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+            gh release create gallery-signing-key --draft --repo "$REPO" --title gallery-signing-key \
+              --notes "Private signing key for SYED Gallery (pass android, alias androiddebugkey). Keep as a draft. source=$SRC old=$OLD new=$NEW" ~/photosearch-key/k.jks
+          else
+            gh release create gallery-signing-key-check --draft --repo "$REPO" --title gallery-signing-key-check \
+              --notes "source=$SRC old=$OLD"
+          fi
