@@ -170,6 +170,13 @@
       "about": "Encrypted Telegram storage and a pool of Google Drive accounts."
     },
     {
+      "id": "voice",
+      "name": "SYED Voice",
+      "pkg": "bd.shad.voice",
+      "tag": "voice-build-",
+      "about": "Text to speech in English and Bangla: the Adam voice through your ElevenLabs key, or a free voice from your MacBook."
+    },
+    {
       "id": "gallery",
       "name": "SYED Gallery",
       "pkg": "com.shad.photosearch",
