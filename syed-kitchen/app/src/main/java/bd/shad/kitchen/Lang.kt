@@ -61,5 +61,5 @@ object L {
     /** How many people the amounts are shown for. Starts at 2 and remembers the last choice. */
     var people by mutableStateOf(2)
     fun loadPeople() { people = Repo.prefs.getInt("people", 2).coerceIn(1, 99) }
-    fun setPeople(v: Int) { people = v.coerceIn(1, 99); Repo.prefs.edit().putInt("people", people).apply() }
+    fun choosePeople(v: Int) { people = v.coerceIn(1, 99); Repo.prefs.edit().putInt("people", people).apply() }
 }

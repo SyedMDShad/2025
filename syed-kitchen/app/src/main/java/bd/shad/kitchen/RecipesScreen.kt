@@ -239,7 +239,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit)
                         Text(L.t("Servings", "কতজনের"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                         SmallNote(if (people == r.servings) L.t("As written", "রেসিপিতে যেমন লেখা") else L.t("Recipe is for ${r.servings}; amounts set for $people", L.digits("মূল রেসিপি ${r.servings} জনের; পরিমাণ $people জনের জন্য")))
                     }
-                    Stepper(people, { L.setPeople(it) })
+                    Stepper(people, { L.choosePeople(it) })
                 }
                 Spacer(Modifier.height(8.dp))
                 SoftDivider()
