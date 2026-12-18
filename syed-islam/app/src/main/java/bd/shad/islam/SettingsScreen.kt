@@ -34,7 +34,7 @@ suspend fun findLocation(ctx: Context): Location? {
     val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
         .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) || it == LocationManager.PASSIVE_PROVIDER }
     val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-    if (last != null && System.currentTimeMillis() - last.time < 6 * 3600_000L) return last
+    if (last != null && System.currentTimeMillis() - last.time < 20 * 60_000L) return last
     if (Build.VERSION.SDK_INT >= 30) {
         val p = providers.firstOrNull { it != LocationManager.PASSIVE_PROVIDER }
         if (p != null) {
@@ -65,43 +65,55 @@ fun SettingsScreen() {
     LaunchedEffect(askLoc) {
         if (askLoc == 0) return@LaunchedEffect
         finding = true; locMsg = ""
-        val l = withContext(Dispatchers.IO) { runCatching { findLocation(ctx) }.getOrNull() }
+        s.autoLoc = true
+        Loc.refresh(ctx, s, force = true)
         finding = false
-        if (l == null) locMsg = "Could not find your location. Turn on location and try again."
-        else { s.myLat = l.latitude; s.myLon = l.longitude; s.placeId = "my"; locMsg = "" }
+        locMsg = Loc.msg
     }
 
     Page {
         item { PageHeader("Settings", "", app.nav::back) }
-
-        item { SectionLabel("Place for prayer times") }
-        items(Places.size) { i ->
-            val p = Places[i]
-            GroupRow(first = i == 0, last = false, onClick = { s.placeId = p.id }) {
-                Bubble(Icons.Filled.Place, size = 36.dp, filled = s.placeId == p.id)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, style = MaterialTheme.typography.titleMedium)
-                    SmallNote(p.area)
-                }
-                if (s.placeId == p.id) Icon(Icons.Filled.Check, "Selected", tint = MaterialTheme.colorScheme.primary)
+        item {
+            SectionLabel("Language")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassChip("English", s.lang == "en", { s.lang = "en"; Lang.bn = false }, Modifier.weight(1f))
+                GlassChip("বাংলা", s.lang == "bn", { s.lang = "bn"; Lang.bn = true }, Modifier.weight(1f))
             }
         }
+
+        item { SectionLabel("Place for prayer times") }
         item {
-            val on = s.place == null
-            GroupRow(first = false, last = true, onClick = {
+            val on = s.autoLoc
+            GroupRow(first = true, last = false, onClick = {
                 if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) askLoc++
                 else permLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             }) {
                 Bubble(Icons.Filled.MyLocation, size = 36.dp, filled = on)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Use my location", style = MaterialTheme.typography.titleMedium)
-                    SmallNote(if (finding) "Finding…" else if (on && !s.myLat.isNaN()) "%.3f, %.3f · tap to update".format(s.myLat, s.myLon) else "For anywhere in the world")
+                    Text(tr("Follow my phone's location"), style = MaterialTheme.typography.titleMedium)
+                    SmallNote(if (finding || Loc.busy) tr("Finding…") else if (on && !s.myLat.isNaN()) s.myName.ifBlank { "%.3f, %.3f".format(s.myLat, s.myLon) } + " · " + tr("updates by itself")
+                        else tr("Updates by itself wherever you are"))
                 }
-                if (on) Icon(Icons.Filled.Check, "Selected", tint = MaterialTheme.colorScheme.primary)
+                if (on) Icon(Icons.Filled.Check, tr("Selected"), tint = MaterialTheme.colorScheme.primary)
             }
-            if (locMsg.isNotBlank()) SmallNote(locMsg, Modifier.padding(start = 6.dp, top = 8.dp), MaterialTheme.colorScheme.error)
+        }
+        items(Places.size) { i ->
+            val p = Places[i]
+            val sel = !s.autoLoc && s.placeId == p.id
+            GroupRow(first = false, last = i == Places.lastIndex, onClick = { s.placeId = p.id; s.autoLoc = false }) {
+                Bubble(Icons.Filled.Place, size = 36.dp, filled = sel)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(tr(p.name), style = MaterialTheme.typography.titleMedium)
+                    SmallNote(tr(p.area))
+                }
+                if (sel) Icon(Icons.Filled.Check, "Selected", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        item {
+            if (locMsg.isNotBlank()) SmallNote(tr(locMsg), Modifier.padding(start = 6.dp, top = 8.dp), MaterialTheme.colorScheme.error)
+            else SmallNote(tr("Picking a place from the list stops the automatic location."), Modifier.padding(start = 6.dp, top = 8.dp))
         }
 
         item {
@@ -127,7 +139,8 @@ fun SettingsScreen() {
                 BodyText("আল্লাহর নামে · In the name of Allah", s.textSize)
             }
             Spacer(Modifier.height(12.dp))
-            SwitchRow("Quran in Bangla", "Muhiuddin Khan", s.showBangla, true, false) { s.showBangla = it }
+            SwitchRow("Bangla pronunciation", "Shown large under the Arabic (approximate)", s.showPron, true, false) { s.showPron = it }
+            SwitchRow("Quran in Bangla", "Muhiuddin Khan", s.showBangla, false, false) { s.showBangla = it }
             SwitchRow("Quran in English", "Saheeh International", s.showEnglish, false, false) { s.showEnglish = it }
             SwitchRow("Hadith in Arabic", "", s.hadithArabic, false, false) { s.hadithArabic = it }
             SwitchRow("Hadith in Bangla", "", s.hadithBangla, false, false) { s.hadithBangla = it }
@@ -171,7 +184,7 @@ fun SettingsScreen() {
                 Bubble(Icons.Filled.Info, size = 36.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Sources and credits", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Sources and credits"), style = MaterialTheme.typography.titleMedium)
                     SmallNote("Where the Quran, hadith and audio come from")
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -184,7 +197,7 @@ fun SettingsScreen() {
 @Composable
 fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(tr(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         GlassCircleButton(Icons.Filled.Remove, "Smaller $label", { onChange((value - step).coerceAtLeast(min)) }, size = 38.dp)
         Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(44.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         GlassCircleButton(Icons.Filled.Add, "Bigger $label", { onChange((value + step).coerceAtMost(max)) }, size = 38.dp)
@@ -195,7 +208,7 @@ fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int, onChange: 
 fun SwitchRow(title: String, sub: String, checked: Boolean, first: Boolean, last: Boolean, onChange: (Boolean) -> Unit) {
     GroupRow(first = first, last = last, onClick = { onChange(!checked) }) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(tr(title), style = MaterialTheme.typography.titleMedium)
             if (sub.isNotBlank()) SmallNote(sub)
         }
         AccentSwitch(checked, onChange, title)

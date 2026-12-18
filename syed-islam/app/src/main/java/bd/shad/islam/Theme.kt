@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +80,8 @@ fun IslamTheme(content: @Composable () -> Unit) {
             small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp),
             large = RoundedCornerShape(26.dp), extraLarge = RoundedCornerShape(30.dp)
         ),
-        content = content
-    )
+    ) {
+        // Every text that does not set its own colour follows the theme, so nothing is dark on dark at night.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content = content)
+    }
 }

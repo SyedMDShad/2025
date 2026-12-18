@@ -92,9 +92,9 @@ object PrayerCalc {
 fun fmtTime(min: Int, use24: Boolean = false): String {
     val m = ((min % 1440) + 1440) % 1440
     val h = m / 60; val mm = m % 60
-    if (use24) return "%02d:%02d".format(h, mm)
+    if (use24) return num("%02d:%02d".format(h, mm))
     val h12 = if (h % 12 == 0) 12 else h % 12
-    return "%d:%02d %s".format(h12, mm, if (h < 12) "AM" else "PM")
+    return num("%d:%02d %s".format(h12, mm, if (h < 12) "AM" else "PM"))
 }
 
 /** Which prayer is next right now, and how many minutes until it. Sunrise counts as the end of Fajr. */
@@ -114,7 +114,7 @@ val HijriMonths = listOf(
 )
 
 data class Hijri(val day: Int, val month: Int, val year: Int) {
-    val text get() = "$day ${HijriMonths[month - 1]} $year AH"
+    val text get() = if (Lang.bn) num("$day ${hijriMonth(month)} $year হিজরি") else "$day ${HijriMonths[month - 1]} $year AH"
 }
 
 /**

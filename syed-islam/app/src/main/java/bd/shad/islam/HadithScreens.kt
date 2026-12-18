@@ -69,20 +69,23 @@ fun HadithHome() {
                 }
             }
         }
-        item { SmallNote("Big books download once and then work without internet.", Modifier.padding(start = 6.dp, bottom = 12.dp)) }
+        item {
+            AskBar("Search all hadith", Icons.Filled.Search) { app.nav.go(Route.HadithSearch) }
+            SmallNote("Big books download once and then work without internet. Downloaded books are searched too.", Modifier.padding(start = 6.dp, top = 10.dp, bottom = 12.dp))
+        }
         items(HadithBooks, key = { it.id }) { b ->
             GroupRow(first = b == HadithBooks.first(), last = b == HadithBooks.last(), onClick = { app.nav.go(Route.Book(b.id)) }) {
                 Bubble(Icons.Filled.AutoStories, size = 40.dp, filled = ready[b.id] == true || b.bundled)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(b.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(b.bangla, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (Lang.bn) b.bangla else b.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (Lang.bn) b.name else b.bangla, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val st = HadithDownloads.status[b.id]
                     SmallNote(when {
                         st != null -> st
-                        b.bundled -> "${b.count} hadith · built in"
-                        ready[b.id] == true -> "${b.count} hadith · on this phone"
-                        else -> "${b.count} hadith · download about ${b.sizeMb} MB"
+                        b.bundled -> num(b.count) + " " + tr("hadith · built in")
+                        ready[b.id] == true -> num(b.count) + " " + tr("hadith · on this phone")
+                        else -> num(b.count) + " " + tr("hadith · download about") + " " + num(b.sizeMb) + " MB"
                     }, color = if (st != null || ready[b.id] == true || b.bundled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -128,7 +131,7 @@ fun HadithBookScreen(bookId: String) {
         if (!ready) {
             item {
                 GlassCard {
-                    Text("Download this book", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Download this book"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
                     SmallNote("${b.count} hadith in Arabic, Bangla and English. About ${b.sizeMb} MB to download once; after that it works offline.")
                     Spacer(Modifier.height(16.dp))
@@ -276,7 +279,7 @@ fun HadithSearchScreen() {
         item { PageHeader("Search hadith", "Bangla, English or Arabic", app.nav::back) }
         item {
             SearchBox(q, { q = it }, "Word to find")
-            SmallNote("Searching: " + readyBooks.joinToString(", ") { it.name }, Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp))
+            SmallNote(tr("Searching:") + " " + readyBooks.joinToString(", ") { if (Lang.bn) it.bangla else it.name }, Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp))
         }
         if (searching) item { LoadingNote() }
         val h = hits

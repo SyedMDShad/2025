@@ -42,6 +42,12 @@ class Settings(ctx: Context) {
     }
 
     var placeId by Str("place", "dhaka")
+    /** Follow the phone's location by itself. Picking a place by hand turns this off. */
+    var autoLoc by BoolP("autoLoc", true)
+    var locAsked by BoolP("locAsked", false)
+    var myName by Str("myName", "")
+    var lang by Str("lang", "en")
+    var showPron by BoolP("showPron", true)
     var myLat by DblP("myLat", Double.NaN)
     var myLon by DblP("myLon", Double.NaN)
     var hijriAdjust by IntP("hijriAdjust", -1)
@@ -71,8 +77,8 @@ class Settings(ctx: Context) {
     var zUnit by Str("zUnit", "vori")
     var zNisab by Str("zNisab", "auto")
 
-    val place: Place? get() = Places.firstOrNull { it.id == placeId }
-    fun placeName(): String = place?.name ?: "My location"
+    val place: Place? get() = if (autoLoc && !myLat.isNaN()) null else Places.firstOrNull { it.id == placeId }
+    fun placeName(): String = place?.let { tr(it.name) } ?: myName.ifBlank { tr("My location") }
     fun placeArea(): String = place?.area ?: if (myLat.isNaN()) "" else "%.3f, %.3f".format(myLat, myLon)
     fun coords(): Pair<Double, Double> {
         val p = place
@@ -80,9 +86,10 @@ class Settings(ctx: Context) {
         if (!myLat.isNaN()) return myLat to myLon
         return Places[0].lat to Places[0].lon
     }
+    fun inBangladesh(): Boolean = place == null && !myLat.isNaN() && myLat in 20.5..26.7 && myLon in 88.0..92.7
     /** Bangladesh places always use Bangladesh time. A spot found by location uses the phone's own time zone. */
     fun tzHours(date: LocalDate): Double {
-        if (place != null) return 6.0
+        if (place != null || inBangladesh()) return 6.0
         val off = java.time.ZoneId.systemDefault().rules.getOffset(date.atStartOfDay())
         return off.totalSeconds / 3600.0
     }

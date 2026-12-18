@@ -69,7 +69,7 @@ fun QuranHome() {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         SmallNote("Continue where you stopped")
-                        Text("${su.en}, ayah ${s.lastAyah.coerceAtLeast(1)}", style = MaterialTheme.typography.titleMedium)
+                        Text(surahName(su) + ", " + tr("ayah") + " " + num(s.lastAyah.coerceAtLeast(1)), style = MaterialTheme.typography.titleMedium)
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -88,7 +88,7 @@ fun QuranHome() {
                     StarNumber(su.n)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(su.en, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(surahName(su), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         SmallNote("${su.meaning} · ${su.type} · ${su.count} ayahs", Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(su.ar, fontFamily = ArabicFont, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
@@ -101,7 +101,7 @@ fun QuranHome() {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Juz ${j + 1}", style = MaterialTheme.typography.titleMedium)
-                        SmallNote("Starts at ${Quran.surah(js).en} $js:$ja")
+                        SmallNote(tr("Starts at") + " " + surahName(Quran.surah(js)) + " " + num("$js:$ja"))
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -114,7 +114,7 @@ fun QuranHome() {
                         Bubble(Icons.Filled.Bookmark, size = 38.dp)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("${Quran.surah(m.surah).en} ${m.surah}:${m.ayah}", style = MaterialTheme.typography.titleMedium)
+                            Text(surahName(Quran.surah(m.surah)) + " " + num("${m.surah}:${m.ayah}"), style = MaterialTheme.typography.titleMedium)
                             SmallNote(if (s.showBangla) Quran.bangla(m.surah, m.ayah) else Quran.english(m.surah, m.ayah),
                                 Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -151,16 +151,23 @@ fun QuranReader(surahN: Int, startAyah: Int) {
     }
     Box(Modifier.fillMaxSize()) {
         Page(state) {
-            item { PageHeader(su.en, "${su.meaning} · ${su.count} ayahs", app.nav::back) }
+            item { PageHeader(surahName(su), if (Lang.bn) num("${su.count} আয়াত") else "${su.meaning} · ${su.count} ayahs", app.nav::back) }
             item {
                 val shape = RoundedCornerShape(28.dp)
                 Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(shape).background(AccentBrush).padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(su.ar, fontFamily = ArabicFont, fontSize = 34.sp, color = Color.White)
-                    Text("${su.type} · Surah ${su.n} · Juz ${Quran.juzOf(su.n, 1)}", color = Champagne, style = MaterialTheme.typography.labelLarge)
+                    Text(tr(su.type) + " · " + tr("Surah") + " " + num(su.n) + " · " + tr("Juz") + " " + num(Quran.juzOf(su.n, 1)),
+                        color = Champagne, style = MaterialTheme.typography.labelLarge)
                     if (su.n != 1 && su.n != 9) {
                         Spacer(Modifier.height(14.dp))
                         Text(BISMILLAH, fontFamily = QuranFont, fontSize = 26.sp, color = Color.White, textAlign = TextAlign.Center)
+                        if (s.showPron) Text("বিসমিল্লাহির রাহমানির রাহীম", color = Color.White, fontSize = (s.textSize + 2).sp, fontWeight = FontWeight.Medium)
+                    }
+                    if (s.showPron) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(tr("Bangla pronunciation is approximate. Learn correct recitation from a teacher."),
+                            color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -208,6 +215,7 @@ private fun AyahCard(su: Surah, a: Int) {
         }
         Spacer(Modifier.height(10.dp))
         ArabicText(Quran.arabic(su.n, a), s.arabicSize, quran = true)
+        if (s.showPron) PronText(Quran.pron(su.n, a), s.textSize + 3)
         if (s.showBangla) { Spacer(Modifier.height(10.dp)); BodyText(Quran.bangla(su.n, a), s.textSize) }
         if (s.showEnglish) { Spacer(Modifier.height(8.dp)); BodyText(Quran.english(su.n, a), s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -243,7 +251,7 @@ fun MiniPlayer(modifier: Modifier = Modifier, inReader: Boolean = false) {
             else Icon(Icons.Filled.GraphicEq, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${Quran.surah(QuranPlayer.surah).en} · ayah ${QuranPlayer.ayah}", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(surahName(Quran.surah(QuranPlayer.surah)) + " · " + tr("ayah") + " " + num(QuranPlayer.ayah), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 SmallNote(Reciters.firstOrNull { it.id == app.settings.reciter }?.name ?: "")
             }
             if (!inReader) SmallIcon(Icons.AutoMirrored.Filled.OpenInNew, "Open surah") { app.nav.go(Route.Reader(QuranPlayer.surah, QuranPlayer.ayah)) }
@@ -277,7 +285,7 @@ fun QuranSearchScreen() {
             items(h, key = { "${it.surah}:${it.ayah}" }) { hit ->
                 val su = Quran.surah(hit.surah)
                 GlassCard(Modifier.padding(bottom = 10.dp), padding = 14.dp, onClick = { app.nav.go(Route.Reader(hit.surah, hit.ayah)) }) {
-                    Pill("${su.en} ${hit.surah}:${hit.ayah}")
+                    Pill(surahName(su) + " " + num("${hit.surah}:${hit.ayah}"))
                     Spacer(Modifier.height(8.dp))
                     ArabicText(Quran.arabic(hit.surah, hit.ayah), 20, quran = true)
                     val t = when (hit.lang) { "en" -> Quran.english(hit.surah, hit.ayah); "bn" -> Quran.bangla(hit.surah, hit.ayah)

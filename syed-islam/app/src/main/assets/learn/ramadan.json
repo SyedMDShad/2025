@@ -1,0 +1,297 @@
+{
+"topics": [
+{
+"en": "Fasting rules",
+"bn": "রোজার মাসআলা",
+"icon": "rules",
+"subEn": "Who fasts, what breaks it, what does not",
+"subBn": "কার উপর রোজা, কী ভাঙে, কী ভাঙে না",
+"items": [
+{
+"h": "Who must fast",
+"hbn": "কার উপর রোজা ফরজ",
+"en": "Fasting in Ramadan is fard on every Muslim who is adult, sane, healthy and at home. Women fast when they are free of menstrual and post-birth bleeding.",
+"bn": "প্রাপ্তবয়স্ক, সুস্থ মস্তিষ্ক, সুস্থ ও মুকিম (সফরে নয়) প্রত্যেক মুসলমানের উপর রমজানের রোজা ফরজ। নারীরা হায়েজ ও নেফাস থেকে পবিত্র থাকা অবস্থায় রোজা রাখবেন।",
+"ref": "Quran 2:183–185"
+},
+{
+"h": "Who may leave it and make it up later",
+"hbn": "যারা পরে কাজা করতে পারেন",
+"en": "A sick person whom fasting would harm, a traveller on a journey of about 77 km (48 miles) or more, and a pregnant or nursing woman who fears harm may leave the fast and make it up later. A woman in menses or post-birth bleeding must not fast; she makes the days up later.",
+"bn": "যার রোজা রাখলে ক্ষতি হবে এমন অসুস্থ ব্যক্তি, প্রায় ৭৭ কিমি (৪৮ মাইল) বা তার বেশি পথের মুসাফির, এবং ক্ষতির আশঙ্কা থাকলে গর্ভবতী বা দুগ্ধদানকারী মা রোজা ছেড়ে পরে কাজা করতে পারেন। হায়েজ ও নেফাসের সময় নারী রোজা রাখবেন না, পরে কাজা করবেন।",
+"ref": "Quran 2:184–185"
+},
+{
+"h": "Fidya",
+"hbn": "ফিদইয়া",
+"en": "Someone who can never fast, such as a very old person or a patient with no hope of recovery, gives fidya for each day: the same amount as sadaqatul fitr, to a poor person.",
+"bn": "যিনি কখনোই রোজা রাখতে পারবেন না, যেমন খুব বৃদ্ধ বা আরোগ্যের আশা নেই এমন রোগী, তিনি প্রতিটি রোজার বদলে একজন গরিবকে সদকাতুল ফিতরের পরিমাণ ফিদইয়া দেবেন।",
+"ref": "Quran 2:184"
+},
+{
+"h": "Breaks the fast: make up one day (qaza)",
+"hbn": "রোজা ভাঙে, শুধু কাজা লাগে",
+"en": "Water going down the throat while rinsing the mouth in wudu; deliberately vomiting a mouthful; eating after Fajr began believing it was still night, or before sunset believing the sun had set; swallowing something that is not food, such as a pebble.",
+"bn": "অজুর সময় কুলি করতে গিয়ে গলায় পানি চলে যাওয়া; ইচ্ছা করে মুখ ভরে বমি করা; সুবহে সাদিক হয়ে গেছে অথচ রাত মনে করে খাওয়া, বা সূর্য ডোবেনি অথচ ডুবে গেছে মনে করে ইফতার করা; খাদ্য নয় এমন জিনিস গিলে ফেলা, যেমন পাথর।"
+},
+{
+"h": "Breaks the fast: qaza and kaffara",
+"hbn": "রোজা ভাঙে, কাজা ও কাফফারা লাগে",
+"en": "Deliberately eating, drinking or having intercourse during a Ramadan fast without a valid reason. The kaffara is fasting sixty days in a row; only if that is truly impossible, feeding sixty poor people.",
+"bn": "কোনো শরয়ি কারণ ছাড়া রমজানের রোজা রেখে ইচ্ছা করে খাওয়া, পান করা বা স্ত্রী সহবাস করা। এর কাফফারা হলো একটানা ষাটটি রোজা রাখা; তা একেবারেই সম্ভব না হলে ষাটজন মিসকিনকে খাওয়ানো।",
+"ref": "Sahih al-Bukhari 1936"
+},
+{
+"h": "Does not break the fast",
+"hbn": "যাতে রোজা ভাঙে না",
+"en": "Eating or drinking by forgetting; vomiting without wanting to; miswak; bathing; eye drops; applying oil or perfume; a blood test; a wet dream in sleep. Most Hanafi scholars today say an injection into a muscle or vein that is not food does not break it either.",
+"bn": "ভুলে খাওয়া বা পান করা; অনিচ্ছায় বমি হওয়া; মিসওয়াক করা; গোসল করা; চোখে ড্রপ দেওয়া; তেল বা আতর লাগানো; রক্ত পরীক্ষা; ঘুমে স্বপ্নদোষ হওয়া। বর্তমান অধিকাংশ হানাফি আলেমের মতে খাদ্য নয় এমন ইনজেকশন মাংসে বা শিরায় দিলেও রোজা ভাঙে না।",
+"ref": "Sahih al-Bukhari 1933"
+},
+{
+"h": "Makes the fast weaker (makruh)",
+"hbn": "রোজা মাকরুহ হয়",
+"en": "Tasting or chewing something without need, gargling too much, and above all lying, backbiting, quarrelling and bad words. The Prophet ﷺ said: whoever does not give up false speech and acting on it, Allah has no need of his leaving food and drink.",
+"bn": "প্রয়োজন ছাড়া কিছু চেখে দেখা বা চিবানো, অতিরিক্ত গড়গড়া করা, আর সবচেয়ে বেশি মিথ্যা, গিবত, ঝগড়া ও খারাপ কথা। নবী ﷺ বলেছেন: যে মিথ্যা কথা ও সে অনুযায়ী কাজ ছাড়ে না, তার পানাহার ত্যাগে আল্লাহর কোনো প্রয়োজন নেই।",
+"ref": "Sahih al-Bukhari 1903"
+},
+{
+"h": "Sehri and iftar",
+"hbn": "সেহরি ও ইফতার",
+"en": "Eat sehri, even a little, for there is blessing in it, and take it late, near the end of night. Break the fast as soon as the sun has set; people stay on good as long as they hasten iftar.",
+"bn": "সেহরি খান, অল্প হলেও, কারণ এতে বরকত আছে; আর শেষ রাতে দেরি করে খান। সূর্য ডোবার সাথে সাথে ইফতার করুন; মানুষ ততদিন কল্যাণে থাকবে যতদিন তারা দ্রুত ইফতার করবে।",
+"ref": "Sahih al-Bukhari 1923, 1957"
+}
+]
+},
+{
+"en": "Niyyah and duas",
+"bn": "নিয়ত ও দোয়া",
+"icon": "dua",
+"subEn": "Intention, iftar dua, Laylatul Qadr dua",
+"subBn": "নিয়ত, ইফতারের দোয়া, শবে কদরের দোয়া",
+"items": [
+{
+"h": "Niyyah (intention)",
+"hbn": "রোজার নিয়ত",
+"en": "The intention is in the heart: knowing you will fast tomorrow for Allah is enough, and getting up for sehri is itself an intention. Saying it aloud is not required. For a Ramadan fast it can be made at night, or in the day before the midpoint between Fajr and sunset if nothing was eaten.",
+"bn": "নিয়ত হলো অন্তরের সংকল্প: আল্লাহর জন্য আগামীকাল রোজা রাখব, এটুকু জানাই যথেষ্ট; সেহরির জন্য ওঠাও নিয়ত। মুখে বলা জরুরি নয়। রমজানের রোজার নিয়ত রাতে করা যায়, অথবা কিছু না খেয়ে থাকলে দিনে সুবহে সাদিক ও সূর্যাস্তের মাঝামাঝি সময়ের আগ পর্যন্ত।"
+},
+{
+"h": "Niyyah as printed in Bangladesh",
+"hbn": "প্রচলিত নিয়ত",
+"en": "Many people in Bangladesh say this. It is not from a hadith; it is only the intention put into words. \"I intend to fast tomorrow in the blessed month of Ramadan, a fard for You, O Allah, so accept it from me. You are the All-Hearing, the All-Knowing.\"",
+"bn": "বাংলাদেশে অনেকে এটি পড়েন। এটি হাদিস থেকে নয়, শুধু অন্তরের নিয়তকে ভাষায় বলা। অর্থ: হে আল্লাহ, আমি আগামীকাল পবিত্র রমজান মাসের ফরজ রোজা রাখার নিয়ত করছি, তোমার জন্য। আমার পক্ষ থেকে কবুল করো, নিশ্চয়ই তুমি সর্বশ্রোতা, সর্বজ্ঞ।",
+"ar": "نَوَيْتُ أَنْ أَصُومَ غَدًا مِنْ شَهْرِ رَمَضَانَ الْمُبَارَكِ فَرْضًا لَكَ يَا اللّٰهُ فَتَقَبَّلْ مِنِّي إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ",
+"bnp": "নাওয়াইতু আন আসূমা গাদান মিন শাহরি রামাদানাল মুবারাকি ফারদান লাকা ইয়াল্লাহু ফাতাকাব্বাল মিন্নী ইন্নাকা আনতাস সামীউল আলীম"
+},
+{
+"h": "Break the fast with dates",
+"hbn": "খেজুর দিয়ে ইফতার",
+"en": "The Prophet ﷺ broke his fast with fresh dates before praying; if there were none, with dry dates; if none, with a few sips of water.",
+"bn": "নবী ﷺ নামাজের আগে তাজা খেজুর দিয়ে ইফতার করতেন; না থাকলে শুকনো খেজুর; তাও না থাকলে কয়েক চুমুক পানি দিয়ে।",
+"ref": "Sunan Abi Dawud 2356"
+},
+{
+"h": "Dua after iftar",
+"hbn": "ইফতারের পরের দোয়া",
+"en": "\"The thirst has gone, the veins are moistened, and the reward is certain, if Allah wills.\" The Prophet ﷺ said this when he broke his fast.",
+"bn": "\"পিপাসা দূর হলো, শিরাগুলো সিক্ত হলো, আর আল্লাহ চাহেন তো সওয়াব নিশ্চিত হলো।\" নবী ﷺ ইফতার করার সময় এটি বলতেন।",
+"ref": "Sunan Abi Dawud 2357 (hasan)",
+"ar": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+"bnp": "যাহাবায যামাউ ওয়াবতাল্লাতিল উরূকু ওয়াছাবাতাল আজরু ইন শাআল্লাহ"
+},
+{
+"h": "Well-known iftar dua",
+"hbn": "প্রচলিত ইফতারের দোয়া",
+"en": "\"O Allah, for You I fasted, and with Your provision I break my fast.\" Widely said; its chain is weak (mursal), so the dua above is stronger.",
+"bn": "\"হে আল্লাহ, তোমার জন্য রোজা রেখেছি এবং তোমার রিজিক দিয়ে ইফতার করছি।\" এটি বহুল প্রচলিত; তবে এর সনদ দুর্বল (মুরসাল), তাই উপরের দোয়াটি বেশি শক্তিশালী।",
+"ref": "Sunan Abi Dawud 2358",
+"ar": "اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ",
+"bnp": "আল্লাহুম্মা লাকা সুমতু ওয়াআলা রিযকিকা আফতারত"
+},
+{
+"h": "Dua for Laylatul Qadr",
+"hbn": "শবে কদরের দোয়া",
+"en": "Aisha asked what to say if she found Laylatul Qadr. He ﷺ said: \"O Allah, You are Pardoning and love to pardon, so pardon me.\"",
+"bn": "আয়েশা (রা.) জিজ্ঞেস করলেন, শবে কদর পেলে কী বলব? নবী ﷺ বললেন: \"হে আল্লাহ, তুমি ক্ষমাশীল, ক্ষমা করতে ভালোবাসো, তাই আমাকে ক্ষমা করো।\"",
+"ref": "Jami at-Tirmidhi 3513",
+"ar": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+"bnp": "আল্লাহুম্মা ইন্নাকা আফুওয়ুন তুহিব্বুল আফওয়া ফা'ফু আন্নী"
+}
+]
+},
+{
+"en": "Tarawih",
+"bn": "তারাবি",
+"icon": "mosque",
+"subEn": "20 rakat, Hanafi, and how to pray",
+"subBn": "২০ রাকাত, হানাফি, পড়ার নিয়ম",
+"items": [
+{
+"h": "Its virtue",
+"hbn": "ফজিলত",
+"en": "The Prophet ﷺ said: whoever stands in prayer in Ramadan with faith and hoping for reward, his past sins are forgiven.",
+"bn": "নবী ﷺ বলেছেন: যে ঈমানের সাথে ও সওয়াবের আশায় রমজানে কিয়াম (তারাবি) করে, তার আগের গুনাহ মাফ করা হয়।",
+"ref": "Sahih al-Bukhari 37"
+},
+{
+"h": "Ruling",
+"hbn": "হুকুম",
+"en": "Tarawih is sunnah muakkadah for men and women every night of Ramadan, after Isha and before Witr. In the Hanafi school it is 20 rakat, as prayed in congregation from the time of Umar (ra). Praying it in congregation in the mosque is sunnah for the community, and finishing the whole Quran once in it is sunnah.",
+"bn": "তারাবি রমজানের প্রতি রাতে নারী-পুরুষ সবার জন্য সুন্নতে মুয়াক্কাদা; ইশার পরে ও বিতরের আগে পড়তে হয়। হানাফি মাজহাবে তারাবি ২০ রাকাত, যেমনটা উমর (রা.)-এর সময় থেকে জামাতে পড়া হয়েছে। মসজিদে জামাতে পড়া সুন্নতে কিফায়া, আর তারাবিতে একবার কুরআন খতম করা সুন্নত।",
+"ref": "Sahih al-Bukhari 2010; as-Sunan al-Kubra of al-Bayhaqi"
+},
+{
+"h": "How to pray",
+"hbn": "পড়ার নিয়ম",
+"en": "After Isha and its sunnah, pray two rakat at a time with the intention of tarawih, like any two-rakat sunnah. After every four rakat sit a little for rest (tarwiha) with dhikr, durood or quiet. After twenty rakat pray Witr; in Ramadan Witr is prayed in congregation.",
+"bn": "ইশার ফরজ ও সুন্নতের পরে তারাবির নিয়তে দুই দুই রাকাত করে পড়ুন, যেকোনো দুই রাকাত সুন্নতের মতো। প্রতি চার রাকাত পর একটু বসে বিশ্রাম (তারবিহা) নিন, জিকির, দরুদ পড়ুন বা চুপ থাকুন। বিশ রাকাত শেষে বিতর পড়ুন; রমজানে বিতর জামাতে পড়া হয়।"
+},
+{
+"h": "If you missed the congregation",
+"hbn": "জামাত না পেলে",
+"en": "Pray the Isha fard alone first, then the tarawih. If you arrive while tarawih is going on, pray Isha first, join the tarawih, and make up the rakat you missed before Witr or after it.",
+"bn": "আগে একা ইশার ফরজ পড়ুন, তারপর তারাবি। তারাবি চলাকালে পৌঁছালে আগে ইশা পড়ে জামাতে শরিক হোন; ছুটে যাওয়া রাকাতগুলো বিতরের আগে বা পরে পড়ে নিন।"
+}
+]
+},
+{
+"en": "Laylatul Qadr",
+"bn": "শবে কদর",
+"icon": "star",
+"subEn": "Better than a thousand months",
+"subBn": "হাজার মাসের চেয়ে উত্তম",
+"items": [
+{
+"h": "The night",
+"hbn": "কদরের রাত",
+"en": "Allah says the Night of Decree is better than a thousand months; the angels and the Spirit come down in it, and it is peace until dawn.",
+"bn": "আল্লাহ বলেন, কদরের রাত হাজার মাসের চেয়ে উত্তম; এ রাতে ফেরেশতারা ও রুহ (জিবরাইল) অবতরণ করেন, আর ফজর পর্যন্ত শান্তি।",
+"ref": "Quran 97:1–5"
+},
+{
+"h": "When to look for it",
+"hbn": "কখন খুঁজবেন",
+"en": "Seek it in the odd nights of the last ten nights of Ramadan: the nights before the 21st, 23rd, 25th, 27th and 29th fasts. The 27th is hoped for by many, but it is not certain, so try all of them.",
+"bn": "রমজানের শেষ দশকের বেজোড় রাতে খুঁজুন: ২১, ২৩, ২৫, ২৭ ও ২৯তম রোজার আগের রাত। অনেকে ২৭তম রাতের আশা করেন, তবে তা নিশ্চিত নয়, তাই সবগুলো রাতে চেষ্টা করুন।",
+"ref": "Sahih al-Bukhari 2017"
+},
+{
+"h": "What to do",
+"hbn": "কী করবেন",
+"en": "Pray, recite the Quran, make dhikr and much dua, especially the dua for forgiveness. In the last ten nights the Prophet ﷺ strove more than at any other time, stayed awake and woke his family.",
+"bn": "নামাজ, কুরআন তিলাওয়াত, জিকির ও বেশি বেশি দোয়া করুন, বিশেষ করে ক্ষমার দোয়া। শেষ দশ রাতে নবী ﷺ অন্য যেকোনো সময়ের চেয়ে বেশি ইবাদত করতেন, রাত জাগতেন ও পরিবারকে জাগাতেন।",
+"ref": "Sahih al-Bukhari 2024; Sahih Muslim 1175"
+},
+{
+"h": "Its reward",
+"hbn": "পুরস্কার",
+"en": "Whoever stands in prayer on Laylatul Qadr with faith and hoping for reward, his past sins are forgiven.",
+"bn": "যে ঈমানের সাথে ও সওয়াবের আশায় শবে কদরে কিয়াম করে, তার আগের গুনাহ মাফ করা হয়।",
+"ref": "Sahih al-Bukhari 1901"
+}
+]
+},
+{
+"en": "Itikaf",
+"bn": "ইতিকাফ",
+"icon": "home",
+"subEn": "The last ten days in the mosque",
+"subBn": "শেষ দশ দিন মসজিদে",
+"items": [
+{
+"h": "Ruling",
+"hbn": "হুকুম",
+"en": "Itikaf in the last ten days of Ramadan is sunnah muakkadah kifaya for men: if some people in the area do it in the mosque, the rest are free of blame. The Prophet ﷺ did it every year until he passed away.",
+"bn": "রমজানের শেষ দশকে ইতিকাফ পুরুষদের জন্য সুন্নতে মুয়াক্কাদা কিফায়া: এলাকার কেউ মসজিদে করলে বাকিরা দায়মুক্ত। নবী ﷺ ইন্তেকাল পর্যন্ত প্রতি বছর ইতিকাফ করেছেন।",
+"ref": "Sahih al-Bukhari 2026"
+},
+{
+"h": "When it starts and ends",
+"hbn": "শুরু ও শেষ",
+"en": "Enter the mosque before sunset on the 20th of Ramadan and stay until the Shawwal moon is seen. A woman can do itikaf in the place she prays in her own home.",
+"bn": "২০ রমজান সূর্যাস্তের আগে মসজিদে প্রবেশ করুন এবং শাওয়ালের চাঁদ দেখা পর্যন্ত থাকুন। নারীরা নিজের ঘরের নামাজের স্থানে ইতিকাফ করতে পারেন।"
+},
+{
+"h": "Leaving the mosque",
+"hbn": "মসজিদ থেকে বের হওয়া",
+"en": "Go out only for real needs: the toilet, a required bath, food if no one can bring it, and Jumuah if it is not held in that mosque. Going out without need breaks the sunnah itikaf.",
+"bn": "শুধু জরুরি প্রয়োজনে বের হবেন: টয়লেট, ফরজ গোসল, কেউ খাবার আনতে না পারলে খাবার, আর সেই মসজিদে জুমা না হলে জুমা। প্রয়োজন ছাড়া বের হলে সুন্নত ইতিকাফ ভেঙে যায়।"
+}
+]
+},
+{
+"en": "Sadaqatul Fitr",
+"bn": "সদকাতুল ফিতর",
+"icon": "give",
+"subEn": "Fitra: who pays, how much, when",
+"subBn": "ফিতরা: কে দেবে, কত, কখন",
+"items": [
+{
+"h": "Who pays",
+"hbn": "কে দেবেন",
+"en": "It is wajib on every Muslim who owns wealth of the nisab amount, beyond basic needs, on the morning of Eid. He pays for himself and for his young children.",
+"bn": "ঈদের দিন সুবহে সাদিকের সময় যার কাছে মৌলিক প্রয়োজনের অতিরিক্ত নিসাব পরিমাণ সম্পদ থাকে, তার উপর সদকাতুল ফিতর ওয়াজিব। তিনি নিজের ও নাবালেগ সন্তানদের পক্ষ থেকে দেবেন।"
+},
+{
+"h": "Why",
+"hbn": "কেন",
+"en": "It cleans the fasting person of idle and bad talk, and gives food to the poor on the day of Eid.",
+"bn": "এটি রোজাদারকে অনর্থক ও অশ্লীল কথাবার্তা থেকে পবিত্র করে, আর ঈদের দিনে গরিবদের খাবারের ব্যবস্থা করে।",
+"ref": "Sunan Abi Dawud 1609"
+},
+{
+"h": "How much",
+"hbn": "পরিমাণ",
+"en": "Half a sa' (about 1.6 kg) of wheat, or one sa' (about 3.3 kg) of dates, barley, raisins or cheese, or the price of any of these. The Islamic Foundation Bangladesh announces the amount in taka each Ramadan; check that year's figure.",
+"bn": "আধা সা' (প্রায় ১.৬ কেজি) গম, অথবা এক সা' (প্রায় ৩.৩ কেজি) খেজুর, যব, কিসমিস বা পনির, কিংবা এগুলোর যেকোনোটির মূল্য। ইসলামিক ফাউন্ডেশন বাংলাদেশ প্রতি রমজানে টাকার পরিমাণ ঘোষণা করে; সেই বছরের পরিমাণ দেখে নিন।"
+},
+{
+"h": "When and to whom",
+"hbn": "কখন ও কাকে",
+"en": "Give it before the Eid prayer; it may also be given earlier in Ramadan. Give it to the poor and needy, the same people who can receive zakat.",
+"bn": "ঈদের নামাজের আগে দিন; রমজানের মধ্যে আগেও দেওয়া যায়। গরিব ও অভাবীদের দিন, অর্থাৎ যারা জাকাত নিতে পারেন।",
+"ref": "Sahih al-Bukhari 1503"
+}
+]
+},
+{
+"en": "Eid ul-Fitr",
+"bn": "ঈদুল ফিতর",
+"icon": "eid",
+"subEn": "Sunnahs, takbir and the Eid prayer",
+"subBn": "সুন্নত, তাকবির ও ঈদের নামাজ",
+"items": [
+{
+"h": "Sunnahs of the day",
+"hbn": "ঈদের দিনের সুন্নত",
+"en": "Take a bath, wear your best clothes and perfume, eat something sweet such as an odd number of dates before going out, pay the fitra before the prayer, and go by one road and come back by another.",
+"bn": "গোসল করা, সবচেয়ে ভালো পোশাক ও আতর ব্যবহার করা, বের হওয়ার আগে মিষ্টি কিছু, যেমন বেজোড় সংখ্যক খেজুর খাওয়া, নামাজের আগে ফিতরা দেওয়া, এক পথে যাওয়া ও অন্য পথে ফেরা।",
+"ref": "Sahih al-Bukhari 953, 986"
+},
+{
+"h": "Takbir",
+"hbn": "তাকবির",
+"en": "Say the takbir quietly on the way to the Eid prayer.",
+"bn": "ঈদগাহে যাওয়ার পথে আস্তে আস্তে তাকবির বলুন।",
+"ar": "اللّٰهُ أَكْبَرُ اللّٰهُ أَكْبَرُ لَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ اللّٰهُ أَكْبَرُ وَلِلّٰهِ الْحَمْدُ",
+"bnp": "আল্লাহু আকবারুল্লাহু আকবারু লা ইলাহা ইল্লাল্লাহু ওয়াল্লাহু আকবারুল্লাহু আকবারু ওয়ালিল্লাহিল হামদ"
+},
+{
+"h": "The Eid prayer (Hanafi)",
+"hbn": "ঈদের নামাজ (হানাফি)",
+"en": "Two rakat with six extra takbirs, wajib, with no adhan or iqamah. First rakat: after the opening takbir and thana, say three takbirs, raising the hands each time and letting them down, folding them after the third; then the imam recites. Second rakat: after the recitation, before ruku, say three takbirs with the hands let down, and go to ruku with the fourth. The khutbah comes after the prayer; listen to it.",
+"bn": "দুই রাকাত, অতিরিক্ত ছয় তাকবিরসহ, ওয়াজিব; আজান-ইকামত নেই। প্রথম রাকাত: তাকবিরে তাহরিমা ও সানার পর তিন তাকবির বলুন, প্রতিবার হাত কান পর্যন্ত তুলে ছেড়ে দিন, তৃতীয়বারের পর হাত বাঁধুন; তারপর ইমাম কিরাত পড়বেন। দ্বিতীয় রাকাত: কিরাতের পর রুকুর আগে তিন তাকবির, হাত ছেড়ে দিয়ে; চতুর্থ তাকবির বলে রুকুতে যান। নামাজের পরে খুতবা হয়; মনোযোগ দিয়ে শুনুন।"
+},
+{
+"h": "Six fasts of Shawwal",
+"hbn": "শাওয়ালের ছয় রোজা",
+"en": "Whoever fasts Ramadan and then six days of Shawwal, it is as if he fasted the whole year.",
+"bn": "যে রমজানের রোজা রাখে, তারপর শাওয়ালের ছয়টি রোজা রাখে, সে যেন সারা বছর রোজা রাখল।",
+"ref": "Sahih Muslim 1164"
+}
+]
+}
+]
+}

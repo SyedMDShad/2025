@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.text.Normalizer
 
 data class Surah(
-    val n: Int, val ar: String, val en: String, val meaning: String, val type: String, val count: Int, val sajda: List<Int>
+    val n: Int, val ar: String, val en: String, val meaning: String, val type: String, val count: Int, val sajda: List<Int>, val bn: String = ""
 )
 
 /** The whole Quran, offline: Tanzil Uthmani Arabic, Bangla by Muhiuddin Khan, English by Saheeh International. */
@@ -22,6 +22,7 @@ object Quran {
     private var ar: Array<String> = emptyArray()
     private var bn: Array<String> = emptyArray()
     private var en: Array<String> = emptyArray()
+    private var bnp: Array<String> = emptyArray()
     private var arPlain: Array<String> = emptyArray()
     private var start = IntArray(0)
     var ready by mutableStateOf(false); private set
@@ -35,7 +36,7 @@ object Quran {
             val o = sa.getJSONObject(i)
             val sj = o.getJSONArray("sajda")
             Surah(o.getInt("n"), o.getString("ar"), o.getString("en"), o.getString("tr"), o.getString("type"), o.getInt("count"),
-                (0 until sj.length()).map { sj.getInt(it) })
+                (0 until sj.length()).map { sj.getInt(it) }, o.optString("bn"))
         }
         val ja = meta.getJSONArray("juz")
         juzStarts = (0 until ja.length()).map { ja.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }
@@ -44,6 +45,7 @@ object Quran {
         surahs.forEachIndexed { i, s -> start[i] = c; c += s.count }
         fun read(name: String) = ctx.assets.open("quran/$name.txt").bufferedReader(Charsets.UTF_8).use { r -> r.readLines().filter { it.isNotEmpty() }.toTypedArray() }
         ar = read("ar"); bn = read("bn"); en = read("en")
+        bnp = runCatching { read("bnp") }.getOrDefault(emptyArray())
         check(ar.size == 6236 && bn.size == 6236 && en.size == 6236) { "Quran text incomplete" }
         arPlain = Array(ar.size) { plainArabic(ar[it]) }
         ready = true
@@ -54,6 +56,8 @@ object Quran {
     fun arabic(s: Int, a: Int) = ar[index(s, a)]
     fun bangla(s: Int, a: Int) = bn[index(s, a)]
     fun english(s: Int, a: Int) = en[index(s, a)]
+    /** Bangla pronunciation, made from the Arabic letters, so only approximate. */
+    fun pron(s: Int, a: Int) = bnp.getOrNull(index(s, a)) ?: ""
     fun surah(s: Int) = surahs[s - 1]
 
     fun juzOf(s: Int, a: Int): Int {
@@ -185,3 +189,5 @@ object QuranPlayer {
         surah = 0; ayah = 0; loading = false
     }
 }
+
+fun surahName(s: Surah): String = if (Lang.bn && s.bn.isNotBlank()) s.bn else s.en

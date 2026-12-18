@@ -28,16 +28,16 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String)
+data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String, val bnp: String = "")
 data class DuaCat(val name: String, val bn: String, val icon: String, val items: List<Dua>)
-data class AllahName(val n: Int, val ar: String, val tr: String, val en: String, val bn: String)
-data class GuideItem(val h: String, val en: String, val bn: String, val ar: String)
+data class AllahName(val n: Int, val ar: String, val tr: String, val en: String, val bn: String, val bnp: String = "")
+data class GuideItem(val h: String, val en: String, val bn: String, val ar: String, val bnp: String = "")
 data class GuideSection(val title: String, val items: List<GuideItem>)
 data class Guide(val title: String, val sub: String, val intro: String, val introBn: String, val sections: List<GuideSection>)
 data class TimeItem(val y: String, val t: String, val en: String, val bn: String)
 data class Timeline(val title: String, val sub: String, val intro: String, val items: List<TimeItem>)
 private data class Entry(val title: String, val sub: String, val icon: ImageVector, val go: Route)
-data class Word(val ar: String, val en: String, val bn: String, val cat: String)
+data class Word(val ar: String, val en: String, val bn: String, val cat: String, val bnp: String = "")
 
 /** Learning content shipped inside the app; read once and kept in memory. */
 object Learn {
@@ -48,20 +48,20 @@ object Learn {
     fun duas(ctx: Context): List<DuaCat> = duas ?: JSONObject(text(ctx, "duas.json")).getJSONArray("cats").objs().map { c ->
         DuaCat(c.getString("name"), c.optString("bn"), c.optString("icon"), c.getJSONArray("items").objs().map { d ->
             Dua(d.getString("title"), d.optString("ar"), d.optJSONArray("q")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
-                d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"))
+                d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"), d.optString("bnp"))
         })
     }.also { duas = it }
 
     private var names: List<AllahName>? = null
     fun names(ctx: Context): List<AllahName> = names ?: JSONArray(text(ctx, "names.json")).objs().map {
-        AllahName(it.getInt("n"), it.getString("ar"), it.getString("tr"), it.getString("en"), it.getString("bn"))
+        AllahName(it.getInt("n"), it.getString("ar"), it.getString("tr"), it.getString("en"), it.getString("bn"), it.optString("bnp"))
     }.also { names = it }
 
     private val guides = HashMap<String, Guide>()
     fun guide(ctx: Context, f: String): Guide = guides.getOrPut(f) {
         val o = JSONObject(text(ctx, "$f.json"))
         Guide(o.getString("title"), o.optString("sub"), o.optString("intro"), o.optString("introBn"), o.getJSONArray("sections").objs().map { s ->
-            GuideSection(s.getString("title"), s.getJSONArray("items").objs().map { GuideItem(it.optString("h"), it.optString("en"), it.optString("bn"), it.optString("ar")) })
+            GuideSection(s.getString("title"), s.getJSONArray("items").objs().map { GuideItem(it.optString("h"), it.optString("en"), it.optString("bn"), it.optString("ar"), it.optString("bnp")) })
         })
     }
 
@@ -75,7 +75,7 @@ object Learn {
 
     private var words: List<Word>? = null
     fun words(ctx: Context): List<Word> = words ?: JSONArray(text(ctx, "words.json")).objs().map {
-        Word(it.getString("ar"), it.getString("en"), it.getString("bn"), it.getString("cat"))
+        Word(it.getString("ar"), it.getString("en"), it.getString("bn"), it.getString("cat"), it.optString("bnp"))
     }.also { words = it }
 }
 
@@ -107,8 +107,8 @@ fun LearnHome() {
                     Bubble(e.icon, size = 46.dp, filled = true)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(e.title, style = MaterialTheme.typography.titleMedium)
-                        SmallNote(e.sub)
+                        Text(tr(e.title), style = MaterialTheme.typography.titleMedium)
+                        SmallNote(if (e.go is Route.Duas) (if (Lang.bn) num(duaCount) + "টি দৈনন্দিন দোয়া, বাংলা অর্থসহ" else e.sub) else tr(e.sub))
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -131,8 +131,8 @@ fun DuaCategories() {
                 Bubble(duaIcon(c.icon), size = 40.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(c.name, style = MaterialTheme.typography.titleMedium)
-                    SmallNote("${c.bn} · ${c.items.size} duas")
+                    Text(if (Lang.bn) c.bn else c.name, style = MaterialTheme.typography.titleMedium)
+                    SmallNote((if (Lang.bn) c.name else c.bn) + " · " + num(c.items.size) + " " + tr("duas"))
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -148,7 +148,7 @@ fun DuaList(cat: Int) {
     val s = app.settings
     val c = remember { Learn.duas(ctx)[cat] }
     Page {
-        item { PageHeader(c.name, c.bn, app.nav::back) }
+        item { PageHeader(if (Lang.bn) c.bn else c.name, if (Lang.bn) c.name else c.bn, app.nav::back) }
         items(c.items, key = { it.title }) { d ->
             val arabic = if (d.q.isNotEmpty() && Quran.ready) d.q.joinToString(" ") { r ->
                 val (su, a) = r.split(":").map { it.toInt() }; Quran.arabic(su, a)
@@ -161,6 +161,10 @@ fun DuaList(cat: Int) {
                     SmallIcon(Icons.Filled.Share, "Share ${d.title}") { shareText(ctx, all) }
                 }
                 if (arabic.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(arabic, s.arabicSize - 2, quran = d.q.isNotEmpty()) }
+                if (s.showPron) {
+                    val p = if (d.q.isNotEmpty() && Quran.ready) d.q.joinToString(" ") { r -> val (su, a) = r.split(":").map { it.toInt() }; Quran.pron(su, a) } else d.bnp
+                    PronText(p, s.textSize + 2)
+                }
                 Spacer(Modifier.height(8.dp))
                 BodyText(d.bn, s.textSize)
                 Spacer(Modifier.height(6.dp))
@@ -199,7 +203,7 @@ fun NamesScreen() {
                 StarNumber(n.n)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(n.tr, style = MaterialTheme.typography.titleMedium)
+                    Text(if (Lang.bn && n.bnp.isNotBlank()) n.bnp else n.tr, style = MaterialTheme.typography.titleMedium)
                     Text(n.en, style = MaterialTheme.typography.bodyMedium)
                     SmallNote(n.bn)
                 }
@@ -242,6 +246,7 @@ fun GuideScreen(file: String) {
                         }
                     }
                     if (it.ar.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(it.ar, s.arabicSize - 4) }
+                    if (s.showPron) PronText(it.bnp, s.textSize + 1)
                 }
             }
         }
@@ -286,6 +291,7 @@ fun WordsScreen() {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val all = remember { Learn.words(ctx) }
+    val s = app.settings
     val cats = remember { listOf("All") + all.map { it.cat }.distinct() }
     var cat by rememberSaveable { mutableStateOf("All") }
     var q by rememberSaveable { mutableStateOf("") }
@@ -300,6 +306,8 @@ fun WordsScreen() {
                 SmallNote("Practice")
                 Text(w.ar, fontFamily = ArabicFont, fontSize = 40.sp, color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                if (s.showPron && w.bnp.isNotBlank()) Text(w.bnp, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (shown) {
                     Text(w.en, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Text(w.bn, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
@@ -322,7 +330,7 @@ fun WordsScreen() {
             GroupRow(first = w == list.first(), last = w == list.last()) {
                 Column(Modifier.weight(1f)) {
                     Text(w.en, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    SmallNote(w.bn)
+                    SmallNote(if (s.showPron && w.bnp.isNotBlank()) w.bnp + " · " + w.bn else w.bn)
                 }
                 Text(w.ar, fontFamily = ArabicFont, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
             }

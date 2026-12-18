@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Icon
@@ -42,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Every page you can open on top of the five tabs. */
+/** Every page you can open on top of the six tabs. */
 sealed interface Route {
     val key: String
     data class Reader(val surah: Int, val ayah: Int = 1) : Route { override val key get() = "reader$surah-$ayah" }
@@ -61,6 +62,10 @@ sealed interface Route {
     data object Month : Route { override val key = "month" }
     data object SettingsPage : Route { override val key = "settings" }
     data object Sources : Route { override val key = "sources" }
+    data class Ask(val q: String = "", val cat: String = "") : Route { override val key get() = "ask$q|$cat" }
+    data class Answer(val url: String) : Route { override val key get() = "ans$url" }
+    data object AskSaved : Route { override val key = "asksaved" }
+    data class RamadanTopic(val index: Int) : Route { override val key get() = "rtopic$index" }
 }
 
 class Nav {
@@ -81,6 +86,17 @@ class App(ctx: android.content.Context) {
     val marks = Marks(ctx)
     val nav = Nav()
     val update = UpdateState()
+    var resumes by mutableIntStateOf(0)
+    /** The Ask page's search, kept while you open an answer and come back. */
+    val ask = SearchState()
+    val bg = kotlinx.coroutines.MainScope()
+    init {
+        Lang.bn = settings.lang == "bn"
+        val ac = ctx.applicationContext
+        WebGrab.appCtx = ac
+        runCatching { FatwaStore.init(ac) }
+        runCatching { MbIndex.init(ac) }
+    }
 }
 
 val LocalApp = staticCompositionLocalOf<App> { error("no app") }
@@ -102,6 +118,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        app?.let { it.resumes++ }
+    }
+
     override fun onDestroy() {
         if (isFinishing) QuranPlayer.stop()
         super.onDestroy()
@@ -114,6 +135,7 @@ private val Tabs = listOf(
     TabItem("Today", Icons.Filled.WbTwilight),
     TabItem("Quran", Icons.AutoMirrored.Filled.MenuBook),
     TabItem("Hadith", Icons.Filled.AutoStories),
+    TabItem("Ramadan", Icons.Filled.NightsStay),
     TabItem("Learn", Icons.Filled.School),
     TabItem("Tools", Icons.Filled.Calculate),
 )
@@ -127,6 +149,15 @@ fun Root(app: App) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
+    }
+    val s = app.settings
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) app.resumes++ else s.autoLoc = s.autoLoc }
+    LaunchedEffect(app.resumes) {
+        if (s.autoLoc && !Loc.allowed(ctx) && !s.locAsked) {
+            s.locAsked = true
+            permLauncher.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else Loc.refresh(ctx, s)
     }
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.back() }
     BackHandler(enabled = nav.stack.isEmpty() && nav.tab != 0) { nav.tab = 0 }
@@ -155,7 +186,8 @@ private fun TabContent(tab: Int) {
         0 -> TodayScreen()
         1 -> QuranHome()
         2 -> HadithHome()
-        3 -> LearnHome()
+        3 -> RamadanHome()
+        4 -> LearnHome()
         else -> ToolsHome()
     }
 }
@@ -179,6 +211,10 @@ private fun RouteContent(r: Route) {
         Route.Month -> MonthScreen()
         Route.SettingsPage -> SettingsScreen()
         Route.Sources -> SourcesScreen()
+        is Route.Ask -> AskScreen(r.q, r.cat)
+        is Route.Answer -> FatwaAnswerScreen(r.url)
+        Route.AskSaved -> AskSavedScreen()
+        is Route.RamadanTopic -> RamadanTopicScreen(r.index)
     }
 }
 
@@ -186,9 +222,9 @@ private fun RouteContent(r: Route) {
 private fun TabBar(selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     Row(
-        modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth().height(68.dp)
+        modifier.navigationBarsPadding().padding(horizontal = 10.dp, vertical = 10.dp).fillMaxWidth().height(66.dp)
             .shadow(if (isDark()) 0.dp else 18.dp, shape, ambientColor = Color(0x338C1D40), spotColor = Color(0x338C1D40))
-            .clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(horizontal = 6.dp),
+            .clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Tabs.forEachIndexed { i, t ->
@@ -196,12 +232,12 @@ private fun TabBar(selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
             Column(
                 Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp).clip(RoundedCornerShape(22.dp))
                     .background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable { onSelect(i) }.semantics { contentDescription = t.label },
+                    .clickable { onSelect(i) }.semantics { contentDescription = tr(t.label) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
             ) {
                 Icon(t.icon, null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(23.dp))
-                Text(t.label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Clip,
+                    modifier = Modifier.size(22.dp))
+                Text(tr(t.label), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Clip,
                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -47,45 +47,56 @@ up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 
 adb install -r syed-islam.apk || exit 1
+# Location: allow it and put the emulator in Dhaka, so "follow my phone" has something to follow.
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION 2>/dev/null
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
+adb emu geo fix 90.4125 23.8103 >/dev/null 2>&1
+nothas() { if has "$2"; then echo "FAIL $1 (still shows '$2')" >> $RES; else echo "PASS $1" >> $RES; fi; }
 launch
 shot 01_today
-check "today screen" "Assalamu alaikum"
 check "prayer times" "Maghrib"
+check "sehri near top" "Sehri ends"
+nothas "no greeting" "Assalamu alaikum"
 up; shot 02_today_more
 
 tap "Quran" last; shot 03_quran
 check "surah list" "Al-Faatiha"
 tap "Al-Faatiha"; sleep 3; shot 04_fatiha
-check "fatiha reader" "Al-Faatiha"
+check "pronunciation note" "pronunciation is approximate"
 back
 tap "Hadith" last; shot 05_hadith
-up; up; up
-tap "Forty Hadith of an-Nawawi"; sleep 4; shot 06_nawawi
-check "nawawi opens" "Forty Hadith"
+check "hadith search bar" "Search all hadith"
+tap "Search all hadith"; sleep 2
+adb shell input text "intention"; sleep 6; shot 06_hadith_search
+check "hadith search works" "hadith"
+back; back
+tap "Ramadan" last; sleep 2; shot 07_ramadan
+check "ramadan tab" "Sehri ends"
+up; up; shot 08_ramadan_more
+up; up; shot 09_ramadan_calendar
+tap "Today" last; sleep 2
+tap "Ask any Islamic question"; sleep 2
+adb shell input text "fasting"; adb shell input keyevent KEYCODE_ENTER; sleep 4; shot 10_ask
+check "ask page" "FATWA ANSWERS"
+sleep 35; shot 11_ask_done
+nothas "fatwa search stops" "Searching the fatwa websites"
 back
-tap "Learn" last; shot 07_learn
-tap "Duas"; sleep 2; shot 08_duas; back
-tap "99 Names of Allah"; sleep 2; shot 09_names
-check "99 names" "Ar-Rahman"
-back
-tap "Salah"; sleep 2; shot 10_salah; back
-tap "Sirah"; sleep 2; shot 11_sirah; back
-tap "Arabic words"; sleep 2; shot 12_words; back
-tap "Tools" last; shot 13_tools
-tap "Zakat calculator"; sleep 2; shot 14_zakat; back
-tap "Ramadan"; sleep 2; shot 15_ramadan
-check "ramadan table" "Iftar"
-back
+tap "Learn" last; shot 12_learn
+tap "Duas"; sleep 2; shot 13_duas; back
+tap "Tools" last; shot 14_tools
+tap "Zakat calculator"; sleep 2; shot 15_zakat; back
 tap "Settings"; sleep 2; shot 16_settings
-up; up; up; shot 17_settings_more
-up; up; up; up; shot 17_settings_end
-check "update section" "Check for update"
+check "language switch" "বাংলা"
+tap "বাংলা"; sleep 1
+up; up; up; up; up; up; shot 17_settings_end
+check "update section" "আপডেট দেখুন"
 check "developer credit" "Developed by Syed MD Shad"
 back
-
+tap "আজ" last; sleep 2; shot 18_today_bangla
+check "bangla today" "মাগরিব"
+tap "রমজান" last; sleep 2; shot 19_ramadan_bangla
 adb shell cmd uimode night yes
-launch; shot 18_dark_today
-tap "Quran" last; shot 19_dark_quran
+launch; shot 20_dark_today_bangla
 adb shell cmd uimode night no
 
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt

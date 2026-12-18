@@ -46,7 +46,6 @@ fun ToolsHome() {
     val rStart = HijriCal.start(ry, 9, s.hijriAdjust)
     val rows = listOf(
         Triple("Zakat calculator", "Gold, silver, cash and savings in taka", Icons.Filled.Calculate) to Route.Zakat,
-        Triple("Ramadan $ry", "Sehri and iftar times · starts about ${rStart.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))}", Icons.Filled.NightsStay) to Route.Ramadan,
         Triple("Prayer times by month", "Whole month with Hijri dates", Icons.Filled.CalendarMonth) to Route.Month,
         Triple("Settings", "Place, Hijri date, Quran, updates", Icons.Filled.Settings) to Route.SettingsPage,
     )
@@ -58,7 +57,7 @@ fun ToolsHome() {
                     Bubble(t.third, size = 46.dp, filled = true)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t.first, style = MaterialTheme.typography.titleMedium)
+                        Text(tr(t.first), style = MaterialTheme.typography.titleMedium)
                         SmallNote(t.second)
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -87,7 +86,7 @@ fun NumberField(label: String, value: String, onChange: (String) -> Unit, suffix
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(tr(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Box(Modifier.width(130.dp), contentAlignment = Alignment.CenterEnd) {
                 if (value.isEmpty()) Text("0", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
                 BasicTextField(value, { v -> onChange(v.filter { it.isDigit() || it == '.' || it == ',' }.take(14)) }, singleLine = true,
@@ -123,14 +122,14 @@ fun ZakatScreen() {
         item {
             val shape = RoundedCornerShape(28.dp)
             Column(Modifier.fillMaxWidth().clip(shape).background(AccentBrush).padding(22.dp)) {
-                Text("Zakat to give", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Zakat to give"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleSmall)
                 Text(taka(due), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 Text("Your zakatable wealth: ${taka(total.coerceAtLeast(0.0))}", color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 Text(if (priceMissing) "Enter today's ${if (useGold) "gold" else "silver"} price to see the nisab."
                     else "Nisab (${if (useGold) "gold, 7.5 vori" else "silver, 52.5 vori"}): ${taka(nisab)}",
                     color = Champagne, style = MaterialTheme.typography.bodyMedium)
-                if (!priceMissing && total in 0.0..nisab && total > 0) Text("Below the nisab, so no zakat is due.", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                if (!priceMissing && total in 0.0..nisab && total > 0) Text(tr("Below the nisab, so no zakat is due."), color = Color.White, style = MaterialTheme.typography.bodySmall)
             }
         }
         item {
@@ -176,10 +175,10 @@ fun ZakatScreen() {
 @Composable
 fun PlaceChips(selected: String, onSelect: (String) -> Unit) {
     val s = LocalApp.current.settings
-    val ids = (listOf(s.placeId) + listOf("dhaka", "domar", "gournadi")).distinct()
+    val ids = listOf("here", "dhaka", "domar", "gournadi").filter { it == "here" || it != s.place?.id }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ids.forEach { id ->
-            val name = Places.firstOrNull { it.id == id }?.name ?: "My location"
+            val name = if (id == "here") s.placeName() else tr(Places.first { it.id == id }.name)
             GlassChip(name, id == selected, { onSelect(id) })
         }
     }
@@ -193,19 +192,19 @@ fun timesFor(date: LocalDate, placeId: String, s: Settings): DayTimes {
 fun fmtShort(min: Int, use24: Boolean): String {
     val m = ((min % 1440) + 1440) % 1440
     val h = m / 60; val mm = m % 60
-    return if (use24) "%02d:%02d".format(h, mm) else "%d:%02d".format(if (h % 12 == 0) 12 else h % 12, mm)
+    return num(if (use24) "%02d:%02d".format(h, mm) else "%d:%02d".format(if (h % 12 == 0) 12 else h % 12, mm))
 }
 
 @Composable
 fun RamadanScreen() {
     val app = LocalApp.current
     val s = app.settings
-    var placeId by rememberSaveable { mutableStateOf(s.placeId) }
+    var placeId by rememberSaveable { mutableStateOf("here") }
     val today = placeNow(s).toLocalDate()
     val year = HijriCal.ramadanYear(today, s.hijriAdjust)
     val start = HijriCal.start(year, 9, s.hijriAdjust)
     val len = HijriCal.monthLength(year, 9)
-    val days = remember(placeId, year, s.hijriAdjust) { (0 until len).map { start.plusDays(it.toLong()) }.map { it to timesFor(it, placeId, s) } }
+    val days = remember(placeId, year, s.hijriAdjust, s.myLat, s.myLon, s.autoLoc, s.placeId) { (0 until len).map { start.plusDays(it.toLong()) }.map { it to timesFor(it, placeId, s) } }
     val todayIdx = days.indexOfFirst { it.first == today }
     val state = rememberLazyListState()
     LaunchedEffect(todayIdx) { if (todayIdx > 3) state.scrollToItem(todayIdx + 2) }
@@ -246,8 +245,8 @@ fun MonthScreen() {
     var ym by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<YearMonth, String>({ it.toString() }, { YearMonth.parse(it) })) {
         mutableStateOf(YearMonth.from(today))
     }
-    var placeId by rememberSaveable { mutableStateOf(s.placeId) }
-    val rows = remember(ym, placeId, s.hijriAdjust) { (1..ym.lengthOfMonth()).map { ym.atDay(it) }.map { it to timesFor(it, placeId, s) } }
+    var placeId by rememberSaveable { mutableStateOf("here") }
+    val rows = remember(ym, placeId, s.hijriAdjust, s.myLat, s.myLon, s.autoLoc, s.placeId) { (1..ym.lengthOfMonth()).map { ym.atDay(it) }.map { it to timesFor(it, placeId, s) } }
     val h1 = HijriCal.of(ym.atDay(1), s.hijriAdjust); val h2 = HijriCal.of(ym.atEndOfMonth(), s.hijriAdjust)
     val hText = if (h1.month == h2.month) "${HijriMonths[h1.month - 1]} ${h1.year}" else "${HijriMonths[h1.month - 1]} – ${HijriMonths[h2.month - 1]} ${h2.year}"
     Page {

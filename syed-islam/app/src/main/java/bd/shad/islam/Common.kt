@@ -117,8 +117,8 @@ fun SearchBox(value: String, onChange: (String) -> Unit, hint: String, modifier:
         Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            BasicTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
+            if (value.isEmpty()) Text(tr(hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            BasicTextField(value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().semantics { contentDescription = tr(hint) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -141,15 +141,15 @@ fun Page(state: LazyListState = rememberLazyListState(), modifier: Modifier = Mo
 @Composable
 fun EmptyNote(title: String, text: String) {
     GlassCard(Modifier.padding(top = 8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(tr(title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
-        SmallNote(text)
+        SmallNote(tr(text))
     }
 }
 
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    Text(text, modifier = modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp),
+    Text(tr(text), modifier = modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = color, maxLines = 1)
 }
 
@@ -175,4 +175,13 @@ fun withSalawat(text: String): AnnotatedString {
             append(part.value)
         }
     }
+}
+
+/** Bangla pronunciation under the Arabic: big and in the accent colour, so it is easy to read along. */
+@Composable
+fun PronText(text: String, size: Int, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    Text(text, modifier = modifier.fillMaxWidth().padding(top = 6.dp),
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, lineHeight = (size * 1.5f).sp, fontWeight = FontWeight.Medium),
+        color = MaterialTheme.colorScheme.primary)
 }
