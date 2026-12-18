@@ -1,6 +1,4 @@
-SyedPlus 9.8
+SyedPlus 9.9
 
-- Peak line shows Mbps after every number.
-- A widget left alone in the last row keeps its normal size.
-- Developer credit shows at the bottom of the last Home page.
+- Developer credit shows at the bottom of every Home page.
 - All your data is kept.
