@@ -6,7 +6,9 @@
     "crypto-v",
     "map-data",
     "cloud-tdlib",
-    "fatwa-build-"
+    "fatwa-build-",
+    "hotspot-relay-build-",
+    "v1.0."
   ],
   "apps": [
     {
@@ -16,7 +18,13 @@
       "tag": "store-build-",
       "about": "This app. Install and update all your SYED apps in one place."
     },
-    { "id": "syedplus", "name": "SyedPlus", "pkg": "com.shad.macpulse", "tag": "syedplus-build-", "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools." },
+    {
+      "id": "syedplus",
+      "name": "SyedPlus",
+      "pkg": "com.shad.macpulse",
+      "tag": "syedplus-build-",
+      "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools."
+    },
     {
       "id": "madrasa",
       "name": "SYED Madrasa",
@@ -180,20 +188,19 @@
     },
     {
       "id": "hotspot",
-      "name": "SYED Hotspot",
-      "pkg": "bd.shad.hotspotrelay",
-      "tag": "hotspot-relay-build-",
+      "name": "Removed",
+      "pkg": "removed.hotspot",
+      "tag": "removed-hotspot-",
       "group": "older",
-      "about": "Carry Wi-Fi to a far room by chaining phones.",
-      "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
+      "about": "Taken off the store."
     },
     {
       "id": "netpulse",
-      "name": "NetPulse",
-      "pkg": "com.saad.netpulse",
-      "tag": "v1.0.",
+      "name": "Removed",
+      "pkg": "removed.netpulse",
+      "tag": "removed-netpulse-",
       "group": "older",
-      "about": "Internet speed and data use meter."
+      "about": "Taken off the store."
     },
     {
       "id": "nesco",
