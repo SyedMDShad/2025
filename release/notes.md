@@ -1,4 +1,4 @@
-SyedPlus 9.4
+SyedPlus 9.5
 
-- Notification: the network part of the top line is smaller so it fits on one line. On SIM data it shows only the name and 4G/5G (e.g. TT 4G 66%), on Wi-Fi only the Wi-Fi icon and signal.
+- Internet widget: the today line says SIM and Wi-Fi in words, and a new line shows the peak download speed today, this month and all time
 - All your saved data is kept
