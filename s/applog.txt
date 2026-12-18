@@ -1,0 +1,6 @@
+12-18 06:15:46.555  3028  3184 I SyedIslam: quran loaded 6236 ayahs
+12-18 06:17:42.479  3028  6155 I SyedIslam: index: 750 masail, next page 41
+12-18 06:17:58.158  3028  3184 I SyedIslam: index: 1510 masail, next page 81
+12-18 06:18:12.883  3028  6151 I SyedIslam: index: 2270 masail, next page 121
+12-18 06:18:28.164  3028  3185 I SyedIslam: index: 3030 masail, next page 161
+12-18 06:19:51.582  6786  6823 I SyedIslam: quran loaded 6236 ayahs

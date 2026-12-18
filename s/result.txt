@@ -1,0 +1,14 @@
+PASS prayer times
+PASS sehri near top
+PASS no greeting
+PASS surah list
+PASS pronunciation note
+PASS hadith search bar
+PASS hadith search works
+PASS ramadan tab
+FAIL ask page (no 'FATWA ANSWERS')
+PASS fatwa search stops
+FAIL language switch (no 'বাংলা')
+FAIL update section (no 'আপডেট দেখুন')
+FAIL developer credit (no 'Developed by Syed MD Shad')
+FAIL bangla today (no 'মাগরিব')
