@@ -181,7 +181,6 @@
       "name": "SYED Gallery",
       "pkg": "com.shad.photosearch",
       "tag": "photosearch-v1.0.",
-      "group": "older",
       "about": "Gallery with text search inside photos, plus tools: enhance, background removal, collage, QR scanner, video and audio editor, compressor and cleaner."
     },
     {
@@ -206,7 +205,6 @@
       "name": "NESCO Balance",
       "pkg": "bd.nesco.balance",
       "tag": "nesco-build-",
-      "group": "older",
       "about": "Check your NESCO prepaid meter balance.",
       "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
     },
@@ -215,9 +213,7 @@
       "name": "SYED App Lock",
       "pkg": "bd.shad.applock",
       "tag": "applock-build-",
-      "group": "older",
-      "about": "Old App Lock. It is now part of SyedPlus.",
-      "note": "App Lock now lives inside SyedPlus. You can uninstall this one after you set your PIN there."
+      "about": "Lock any app with a PIN. The same App Lock is also inside SyedPlus."
     }
   ]
 }
