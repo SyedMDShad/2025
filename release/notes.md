@@ -1,4 +1,7 @@
-SyedPlus 9.5
+SyedPlus 9.6
 
-- Internet widget: the today line says SIM and Wi-Fi in words, and a new line shows the peak download speed today, this month and all time
-- All your saved data is kept
+- Home widgets are now only as tall as what they show, with no empty space inside.
+- Internet numbers show in full; the peak line is shorter and fits.
+- Steps chart is shorter.
+- More widgets fit on each Home page.
+- All your data is kept.
