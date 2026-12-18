@@ -1,0 +1,22 @@
+name: islam probe
+on:
+  push:
+    branches: [islam-probe]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sL https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions.json -o ed.json
+          python3 -c "
+          import json; d=json.load(open('ed.json'))
+          for k,v in d.items():
+            if 'ben' in k or 'bengali' in str(v).lower() or 'translit' in k: print(k, v.get('author'), v.get('language'), v.get('direction'), v.get('source'), v.get('comments'))
+          "
+          echo ---- alquran
+          curl -sL "https://api.alquran.cloud/v1/edition?language=bn" | head -c 3000; echo
+          curl -sL "https://api.alquran.cloud/v1/edition?format=text&type=transliteration" | head -c 3000; echo
+          echo ---- quranenc
+          curl -sL "https://quranenc.com/api/v1/translations/list/bn" | head -c 3000; echo
+          echo ---- sample
+          for e in ben-transliteration ben-banglatransliter ; do curl -sL "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/$e/1/1.json" | head -c 400; echo; done
