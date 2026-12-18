@@ -74,13 +74,14 @@ tap "Ramadan" last; sleep 2; shot 07_ramadan
 check "ramadan tab" "Sehri ends"
 up; up; shot 08_ramadan_more
 up; up; shot 09_ramadan_calendar
-tap "Today" last; sleep 2
-tap "Ask any Islamic question"; sleep 2
+launch
+tap "Ask any Islamic question"; sleep 3
 adb shell input text "fasting"; adb shell input keyevent KEYCODE_ENTER; sleep 4; shot 10_ask
 check "ask page" "FATWA ANSWERS"
 sleep 35; shot 11_ask_done
 nothas "fatwa search stops" "Searching the fatwa websites"
-back
+up; up; shot 11b_ask_more
+launch
 tap "Learn" last; shot 12_learn
 tap "Duas"; sleep 2; shot 13_duas; back
 tap "Tools" last; shot 14_tools
