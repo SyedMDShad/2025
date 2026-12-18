@@ -5,7 +5,8 @@
     "tools-v",
     "crypto-v",
     "map-data",
-    "cloud-tdlib"
+    "cloud-tdlib",
+    "fatwa-build-"
   ],
   "apps": [
     {
@@ -27,14 +28,7 @@
       "name": "SYED Islam",
       "pkg": "bd.shad.islam",
       "tag": "islam-build-",
-      "about": "Learn wudu and namaz, 99 names, sirah, Islamic history and Arabic words."
-    },
-    {
-      "id": "fatwa",
-      "name": "SYED Fatwa",
-      "pkg": "bd.shad.fatwa",
-      "tag": "fatwa-build-",
-      "about": "Search fatwas in Bangla."
+      "about": "Prayer times, Ramadan, Quran with Bangla pronunciation, hadith, duas and fatwa answers, in Bangla or English."
     },
     {
       "id": "health",
