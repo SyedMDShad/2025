@@ -1,7 +1,7 @@
-SyedPlus 9.6
+SyedPlus 9.7
 
-- Home widgets are now only as tall as what they show, with no empty space inside.
-- Internet numbers show in full; the peak line is shorter and fits.
-- Steps chart is shorter.
+- Steps: today's steps and km now sit on the right of the Steps heading.
+- Weather: place and current weather sit on the right of the Weather heading; the 7-day row is tighter.
+- Developer credit is now only at the bottom of the last Home page and in Settings.
 - More widgets fit on each Home page.
 - All your data is kept.
