@@ -74,7 +74,7 @@ const val GRAMS_PER_VORI = 11.664
 const val GOLD_NISAB_G = 87.48     // 7.5 tola / vori
 const val SILVER_NISAB_G = 612.36  // 52.5 tola / vori
 
-fun num(t: String): Double = t.replace(",", "").trim().toDoubleOrNull() ?: 0.0
+fun amount(t: String): Double = t.replace(",", "").trim().toDoubleOrNull() ?: 0.0
 fun taka(v: Double): String = "৳ " + NumberFormat.getNumberInstance(Locale("en", "IN")).apply { maximumFractionDigits = 0 }.format(v)
 
 @Composable
@@ -107,14 +107,14 @@ fun ZakatScreen() {
     val s = app.settings
     val unitG = if (s.zUnit == "gram") 1.0 else GRAMS_PER_VORI
     val unitName = if (s.zUnit == "gram") "gram" else "vori"
-    val gold = num(s.zGold) * num(s.zGoldPrice)
-    val silver = num(s.zSilver) * num(s.zSilverPrice)
-    val others = num(s.zCash) + num(s.zBank) + num(s.zBusiness) + num(s.zLent) + num(s.zOther)
-    val total = gold + silver + others - num(s.zDebts)
-    val onlyGold = num(s.zGold) > 0 && num(s.zSilver) == 0.0 && others == 0.0
+    val gold = amount(s.zGold) * amount(s.zGoldPrice)
+    val silver = amount(s.zSilver) * amount(s.zSilverPrice)
+    val others = amount(s.zCash) + amount(s.zBank) + amount(s.zBusiness) + amount(s.zLent) + amount(s.zOther)
+    val total = gold + silver + others - amount(s.zDebts)
+    val onlyGold = amount(s.zGold) > 0 && amount(s.zSilver) == 0.0 && others == 0.0
     val useGold = s.zNisab == "gold" || (s.zNisab == "auto" && onlyGold)
-    val nisab = if (useGold) GOLD_NISAB_G / unitG * num(s.zGoldPrice) else SILVER_NISAB_G / unitG * num(s.zSilverPrice)
-    val priceMissing = (useGold && num(s.zGoldPrice) == 0.0) || (!useGold && num(s.zSilverPrice) == 0.0)
+    val nisab = if (useGold) GOLD_NISAB_G / unitG * amount(s.zGoldPrice) else SILVER_NISAB_G / unitG * amount(s.zSilverPrice)
+    val priceMissing = (useGold && amount(s.zGoldPrice) == 0.0) || (!useGold && amount(s.zSilverPrice) == 0.0)
     val due = if (!priceMissing && total >= nisab && total > 0) total * 0.025 else 0.0
 
     Page {
