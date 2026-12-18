@@ -16,6 +16,7 @@
       "tag": "store-build-",
       "about": "This app. Install and update all your SYED apps in one place."
     },
+    { "id": "syedplus", "name": "SyedPlus", "pkg": "com.shad.macpulse", "tag": "syedplus-build-", "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools." },
     {
       "id": "madrasa",
       "name": "SYED Madrasa",
