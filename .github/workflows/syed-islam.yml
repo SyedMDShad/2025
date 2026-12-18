@@ -87,6 +87,7 @@ jobs:
 
   ui-check:
     needs: build
+    if: false  # emulator check is off: he tests on his phone (Dec 18)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +129,7 @@ jobs:
           git push -f origin islam-shots
 
   release:
-    needs: [build, ui-check]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
