@@ -77,9 +77,9 @@ check "app list loaded from GitHub" "text=\"SYED [A-Z][a-z]"
 check "update count card" "ON PHONE"
 adb logcat -d -s SyedStore:* > shots/applog_start.txt
 up; shot 02_apps_more
-for i in 1 2 3 4 5 6 7; do has "OLDER APPS" && break; up; done
+# The older-apps section is empty since NetPulse and Hotspot left the store, so it is no longer checked.
+for i in 1 2 3 4 5 6 7; do has "Updated " && break; up; done
 shot 03_apps_end
-check "older apps section" "OLDER APPS"
 check "row shows update date and time" "Updated .*[AP]M"
 down
 
