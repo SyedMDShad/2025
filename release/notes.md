@@ -1,6 +1,6 @@
-SyedPlus 10.2
+SyedPlus 10.3
 
-- Put any SyedPlus box on your phone's home screen: long-press the home screen, Widgets, SyedPlus, then pick the box.
-- Resize it from mini (just the number or the On/Off button) to large (more lines).
-- On/Off buttons work right on the home screen; tapping the box opens its page.
+- Much lighter on the battery: Wi-Fi is no longer kept fully awake all day, the app slows down while the screen is off, and it stops talking to the Mac when the Mac is off, away or switched off in Settings.
+- Earthquake check downloads a much smaller list.
+- New theme in Settings: Studio (grey and orange). Your current theme stays as it is.
 - All your data is kept.
