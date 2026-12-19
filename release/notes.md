@@ -1,5 +1,5 @@
-SyedPlus 10.0
+SyedPlus 10.1
 
-- A deleted alarm no longer rings. Leftover alarms are cleared when the app updates.
-- Every Home page except the last fills the screen down to the credit.
+- New Auto dial (last widget on Home): save codes like *111*19#, pick the SIM, set times and mark the dates on a calendar. It dials only on marked dates and shows the operator's reply.
+- Dial now button for any saved code (for example MB or minute balance).
 - All your data is kept.
