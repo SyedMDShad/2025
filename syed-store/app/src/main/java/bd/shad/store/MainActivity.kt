@@ -109,6 +109,7 @@ fun App(startTab: MutableIntState, onTheme: (Int) -> Unit) {
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
+                Installer.onResumed()
                 Repo.scanInstalled()
                 if (!Repo.refreshing && System.currentTimeMillis() - Repo.checkedAt > 10 * 60_000L) refresh()
             }

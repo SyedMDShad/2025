@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import androidx.core.content.FileProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -19,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -45,6 +47,11 @@ object Installer {
     private var worker: Job? = null
     private val waits = HashMap<Int, CompletableDeferred<Pair<Int, String>>>()
     private val quiet = HashSet<Int>()
+    /** Sessions where the phone's confirm box was handed out, so an abort there can be a real cancel. */
+    private val asked = HashSet<Int>()
+    /** Done when the store comes back on screen after the phone's own installer was opened. */
+    private var backHere: CompletableDeferred<Unit>? = null
+    private var installerOpened = false
     private lateinit var app: Context
 
     fun init(ctx: Context) { app = ctx.applicationContext }
@@ -87,7 +94,18 @@ object Installer {
                 jobs[id] = JobState.Downloading(0f)
                 val file = withContext(Dispatchers.IO) { download(rel, id) { p -> scope.launch { if (jobs[id] is JobState.Downloading) jobs[id] = JobState.Downloading(p) } } }
                 jobs[id] = JobState.Installing
-                val (status, msg) = install(file, item.app)
+                var (status, msg, wasAsked) = install(file, item.app)
+                val realCancel = status == PackageInstaller.STATUS_FAILURE_ABORTED && wasAsked && msg.contains("rejected", true)
+                if (!realCancel && status in FALLBACK) {
+                    // Some phones (Xiaomi HyperOS China ROM and others) stop the store's own install. Hand the file
+                    // to the phone's normal installer instead, so you only tap Install there.
+                    Log.w(LOG, "session install ${item.app.id} stopped: $status $msg, opening the phone's installer")
+                    val first = "${statusName(status)}, code $status" + (if (msg.isNotBlank()) ": $msg" else "")
+                    jobs[id] = JobState.WaitingYou
+                    val ok = systemInstall(file, item.app.pkg, rel.build)
+                    if (ok) { status = PackageInstaller.STATUS_SUCCESS; msg = VIA_PHONE }
+                    else { status = -200; msg = first }
+                }
                 file.delete()
                 status to msg
             }
@@ -95,7 +113,7 @@ object Installer {
             Repo.scanInstalled()
             val ver = "1.0.${rel.build}"
             when (status) {
-                PackageInstaller.STATUS_SUCCESS -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, true, "Installed")) }
+                PackageInstaller.STATUS_SUCCESS -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, true, if (msg == VIA_PHONE) VIA_PHONE else "Installed")) }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, "You cancelled it")) }
                 else -> {
                     val conflict = status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ||
@@ -105,7 +123,8 @@ object Installer {
                         status == PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough free space on the phone."
                         status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "The phone blocked this install."
                         status == -100 -> "Download failed. Check the internet and try again."
-                        else -> "Install did not finish. Try again."
+                        status == -200 -> "The phone stopped the store's install ($msg). The phone's own installer was opened instead, but the app was not installed. Press Retry to try again."
+                        else -> "Install failed (${statusName(status)}, code $status" + (if (msg.isNotBlank()) ": $msg" else "") + "). Try again."
                     }
                     jobs[id] = JobState.Failed(text, conflict)
                     History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, text))
@@ -172,7 +191,7 @@ object Installer {
                 val file = withContext(Dispatchers.IO) { download(rel, item.app.id) { } }
                 val res = install(file, item.app, background = true)
                 file.delete(); res
-            }.getOrElse { -100 to (it.message ?: "") }
+            }.getOrElse { Triple(-100, it.message ?: "", false) }
             if (r.first == PackageInstaller.STATUS_SUCCESS)
                 History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, "1.0.${rel.build}", true, "Updated by itself"))
             else { left += item; Log.i(LOG, "quiet update ${item.app.id}: ${r.first} ${r.second}") }
@@ -180,7 +199,8 @@ object Installer {
         return left
     }
 
-    private suspend fun install(file: File, a: CatalogApp, background: Boolean = false): Pair<Int, String> {
+    /** Returns the status, the phone's message, and whether the phone's confirm box was handed out. */
+    private suspend fun install(file: File, a: CatalogApp, background: Boolean = false): Triple<Int, String, Boolean> {
         val pi = app.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(a.pkg)
@@ -203,8 +223,44 @@ object Installer {
         withContext(Dispatchers.IO) { pi.openSession(sid).use { it.commit(sender) } }
         val res = wait.await()
         if (quiet.remove(sid) && res.first == PackageInstaller.STATUS_PENDING_USER_ACTION) runCatching { pi.abandonSession(sid) }
-        return res
+        val wasAsked = asked.remove(sid)
+        return Triple(res.first, res.second, wasAsked)
     }
+
+    /** Opens the phone's normal installer with the downloaded file and waits until the new build is on the phone,
+     *  or until you come back to the store without it. */
+    private suspend fun systemInstall(file: File, pkg: String, build: Int): Boolean {
+        val i = runCatching {
+            val uri = FileProvider.getUriForFile(app, app.packageName + ".files", file)
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }.getOrElse { Log.w(LOG, "no file link for installer", it); return false }
+        var back = CompletableDeferred<Unit>()
+        backHere = back
+        pendingConfirm = i
+        installerOpened = runCatching { app.startActivity(i) }.onFailure { Log.w(LOG, "phone installer not opened now", it) }.isSuccess
+        val end = System.currentTimeMillis() + 20 * 60_000L
+        try {
+            while (System.currentTimeMillis() < end) {
+                if (installedCode(pkg) >= build) return true
+                if (back.isCompleted) {
+                    // Back in the store. If the installer was never shown (store was in the background), keep waiting
+                    // for a tap on Confirm; otherwise give the phone a moment to finish, then decide.
+                    if (!installerOpened) { back = CompletableDeferred(); backHere = back }
+                    else { delay(3000); return installedCode(pkg) >= build }
+                }
+                delay(1000)
+            }
+            return installedCode(pkg) >= build
+        } finally { backHere = null; if (pendingConfirm === i) pendingConfirm = null }
+    }
+
+    private fun installedCode(pkg: String): Long = runCatching {
+        app.packageManager.getPackageInfo(pkg, 0).longVersionCode
+    }.getOrDefault(-1L)
+
+    /** Called when the store's screen comes back. */
+    fun onResumed() { backHere?.complete(Unit) }
 
     fun onResult(ctx: Context, intent: Intent) {
         val sid = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, intent.getIntExtra("sid", -1))
@@ -219,6 +275,7 @@ object Installer {
             val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            asked += sid
             pendingConfirm = confirm
             jobs.entries.firstOrNull { it.value is JobState.Installing }?.let { jobs[it.key] = JobState.WaitingYou }
             runCatching { ctx.startActivity(confirm) }.onFailure { Log.w(LOG, "confirm box not shown now", it) }
@@ -228,7 +285,7 @@ object Installer {
     }
 
     /** Shows the phone's confirm box again, for when it was closed or never came up. */
-    fun showConfirm(ctx: Context) { pendingConfirm?.let { runCatching { ctx.startActivity(it) } } }
+    fun showConfirm(ctx: Context) { pendingConfirm?.let { runCatching { ctx.startActivity(it) }.onSuccess { if (backHere != null) installerOpened = true } } }
 
     fun open(ctx: Context, pkg: String) {
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -247,6 +304,22 @@ object Installer {
         if (!busy) dir.listFiles()?.forEach { it.delete() }
         return size
     }
+}
+
+/** Session results that mean the phone stopped the store's own install; the phone's normal installer is tried next. */
+private val FALLBACK = setOf(PackageInstaller.STATUS_FAILURE_ABORTED, PackageInstaller.STATUS_FAILURE_BLOCKED, PackageInstaller.STATUS_FAILURE)
+private const val VIA_PHONE = "Installed with the phone's installer"
+
+private fun statusName(s: Int) = when (s) {
+    PackageInstaller.STATUS_FAILURE -> "FAILURE"
+    PackageInstaller.STATUS_FAILURE_ABORTED -> "ABORTED"
+    PackageInstaller.STATUS_FAILURE_BLOCKED -> "BLOCKED"
+    PackageInstaller.STATUS_FAILURE_CONFLICT -> "CONFLICT"
+    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "INCOMPATIBLE"
+    PackageInstaller.STATUS_FAILURE_INVALID -> "INVALID"
+    PackageInstaller.STATUS_FAILURE_STORAGE -> "STORAGE"
+    PackageInstaller.STATUS_PENDING_USER_ACTION -> "PENDING_USER_ACTION"
+    else -> "STATUS"
 }
 
 class InstallReceiver : BroadcastReceiver() {
