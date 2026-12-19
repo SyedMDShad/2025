@@ -78,7 +78,7 @@ check "update count card" "ON PHONE"
 adb logcat -d -s SyedStore:* > shots/applog_start.txt
 up; shot 02_apps_more
 # The older-apps section is empty since NetPulse and Hotspot left the store, so it is no longer checked.
-for i in 1 2 3 4 5 6 7; do has "Updated " && break; up; done
+for i in 1 2 3 4 5 6 7; do up; done
 shot 03_apps_end
 check "row shows update date and time" "Updated .*[AP]M"
 down
