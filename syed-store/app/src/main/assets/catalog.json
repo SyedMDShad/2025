@@ -8,7 +8,8 @@
     "cloud-tdlib",
     "fatwa-build-",
     "hotspot-relay-build-",
-    "v1.0."
+    "v1.0.",
+    "applock-build-"
   ],
   "apps": [
     {
@@ -209,13 +210,6 @@
       "tag": "nesco-build-",
       "about": "Check your NESCO prepaid meter balance.",
       "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
-    },
-    {
-      "id": "applock",
-      "name": "SYED App Lock",
-      "pkg": "bd.shad.applock",
-      "tag": "applock-build-",
-      "about": "Lock any app with a PIN. The same App Lock is also inside SyedPlus."
     }
   ]
 }
