@@ -1,5 +1,6 @@
-SyedPlus 10.1
+SyedPlus 10.2
 
-- New Auto dial (last widget on Home): save codes like *111*19#, pick the SIM, set times and mark the dates on a calendar. It dials only on marked dates and shows the operator's reply.
-- Dial now button for any saved code (for example MB or minute balance).
+- Put any SyedPlus box on your phone's home screen: long-press the home screen, Widgets, SyedPlus, then pick the box.
+- Resize it from mini (just the number or the On/Off button) to large (more lines).
+- On/Off buttons work right on the home screen; tapping the box opens its page.
 - All your data is kept.
