@@ -36,9 +36,10 @@ class CatalogTest {
         ).joinToString(",") + "]"
         val out = CatalogParser.group(catalog, listOf(page)).associateBy { it.app.id }
         assertEquals(2, out["build"]!!.latest!!.build)
-        assertEquals(5, out["netpulse"]!!.latest!!.build)
         assertEquals(6, out["gallery"]!!.latest!!.build)
-        assertEquals(6, out["hotspot"]!!.latest!!.build)
+        // NetPulse and Hotspot were taken off the store: their tags are ignored now.
+        assertNull(out["netpulse"]!!.latest)
+        assertNull(out["hotspot"]!!.latest)
         assertFalse(out.keys.contains("apps"))
         assertFalse(out.values.any { it.app.discovered })
     }
