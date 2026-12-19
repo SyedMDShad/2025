@@ -1,6 +1,5 @@
-SyedPlus 10.3
+SyedPlus 10.4
 
-- Much lighter on the battery: Wi-Fi is no longer kept fully awake all day, the app slows down while the screen is off, and it stops talking to the Mac when the Mac is off, away or switched off in Settings.
-- Earthquake check downloads a much smaller list.
-- New theme in Settings: Studio (grey and orange). Your current theme stays as it is.
+- Earthquake removed; Compass takes its place.
+- New MacBook button in the top bar, beside Update and Settings: tap it for On or Off. Off only hides Mac things and stops Mac traffic; On brings all Mac data back.
 - All your data is kept.
