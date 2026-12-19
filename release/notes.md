@@ -1,4 +1,5 @@
-SyedPlus 9.9
+SyedPlus 10.0
 
-- Developer credit shows at the bottom of every Home page.
+- A deleted alarm no longer rings. Leftover alarms are cleared when the app updates.
+- Every Home page except the last fills the screen down to the credit.
 - All your data is kept.
