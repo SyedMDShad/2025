@@ -1,0 +1,56 @@
+name: Keep last two APK releases per app
+
+# Every hour (and by hand): each app keeps only its newest two APK releases, the older ones
+# are deleted, and the kept ones are named "<App> <version> · <date>". Drafts (signing keys,
+# secrets) and pre-releases (map data) are never touched. Then the SYED Store release index is rebuilt.
+# Releases made by other workflows don't start this one (GitHub rule), so it runs on a timer.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-trim
+  cancel-in-progress: false
+
+jobs:
+  trim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Trim and rename releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 .github/scripts/release_trim.py
+      - name: Remove App Lock branches (App Lock now lives inside SyedPlus)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for b in applock applock-shots; do
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null 2>&1 && echo "deleted branch $b" || echo "branch $b already gone"
+          done
+      - name: Rebuild SYED Store release index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$REPO/contents/syed-store/tools/make-index.py?ref=store" --jq .content | base64 -d > /tmp/make-index.py
+          python3 /tmp/make-index.py /tmp/index.json
+          OLD=$(gh api "repos/$REPO/contents/index.json?ref=store-index" --jq .content | base64 -d | sha256sum | cut -c1-64 || true)
+          NEW=$(sha256sum /tmp/index.json | cut -c1-64)
+          if [ "$OLD" = "$NEW" ]; then echo "index unchanged"; exit 0; fi
+          mkdir /tmp/idx && cd /tmp/idx
+          git init -q && git checkout -q -b store-index
+          cp /tmp/index.json .
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add index.json && git commit -qm "SYED Store release index"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store-index
