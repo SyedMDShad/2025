@@ -1,0 +1,3 @@
+--------- beginning of main
+12-19 16:39:13.644  5864  5935 I SyedStore: releases ok: 1 page(s)
+12-19 16:42:42.114  7572  7645 I SyedStore: releases ok: 1 page(s)
