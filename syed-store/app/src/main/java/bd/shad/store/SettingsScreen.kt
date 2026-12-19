@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.InstallMobile
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -25,7 +24,6 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onHistory: () -> Unit, onOpen: (Strin
     var theme by remember { mutableIntStateOf(Prefs.theme) }
     var auto by remember { mutableStateOf(Prefs.autoCheck) }
     var autoUp by remember { mutableStateOf(Prefs.autoUpdate) }
-    var older by remember { mutableStateOf(Prefs.showOlder) }
     var note by remember { mutableStateOf("") }
     val canInstall = Installer.canInstall(ctx)
     val self = Repo.apps.firstOrNull { it.app.id == SELF_ID }
@@ -53,10 +51,6 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onHistory: () -> Unit, onOpen: (Strin
                 SettingRow(Icons.Filled.InstallMobile, "Allowed to install apps",
                     if (canInstall) "Yes" else "Not yet. Tap to allow it in phone settings.",
                     onClick = if (canInstall) null else ({ Installer.askPermission(ctx) }))
-                SoftDivider()
-                SettingRow(Icons.Filled.Inventory2, "Show older apps", "Gallery, Hotspot, NetPulse and other early apps") {
-                    StoreSwitch(older) { older = it; Prefs.showOlder = it }
-                }
             }
 
             SectionLabel("Storage")

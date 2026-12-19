@@ -112,7 +112,7 @@ fun AppsScreen(onOpen: (String) -> Unit, onRefresh: () -> Unit, onUpdates: () ->
                     }
                 }
             }
-            if (older.isNotEmpty() && (Prefs.showOlder || q.isNotEmpty())) {
+            if (older.isNotEmpty()) {
                 item { SectionLabel("Older apps · ${older.size}") }
                 item {
                     GlassCard(padding = 14.dp) {
