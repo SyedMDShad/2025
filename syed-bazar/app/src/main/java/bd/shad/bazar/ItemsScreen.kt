@@ -193,7 +193,7 @@ fun ItemRow(item: Item, areaId: String, onOpen: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(Fmt.range(range.lo, range.hi) + " / " + Units.name(item.unit), fontWeight = FontWeight.Bold, color = cs.primary, fontSize = 14.sp)
                         Spacer(Modifier.width(6.dp))
-                        Tag(Prices.fromLabel(range.from), if (range.from == RangeFrom.ONLINE) C.Sky else C.Mango)
+                        Tag(Prices.fromLabel(range.from), when (range.from) { RangeFrom.ONLINE -> C.Sky; RangeFrom.NATIONAL -> C.Plum; else -> C.Mango })
                     }
                 } else Muted(t("দাম এখনো নেই", "No price yet") + " · " + Units.name(item.unit))
             }

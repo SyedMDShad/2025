@@ -20,7 +20,7 @@ data class AreaPrice(val lo: Double, val hi: Double, val date: String)
 
 data class SourceInfo(val key: String, val name: String, val ok: Boolean, val count: Int, val time: Long)
 
-enum class RangeFrom { MINE, OFFICIAL, AREA, ONLINE }
+enum class RangeFrom { MINE, OFFICIAL, AREA, ONLINE, NATIONAL }
 data class PriceRange(val lo: Double, val hi: Double, val from: RangeFrom)
 
 val SHOP_NAMES = mapOf("shwapno" to "Shwapno · স্বপ্ন", "agora" to "Agora · আগোরা", "daraz" to "Daraz · দারাজ", "dam" to "DAM · কৃষি বিপণন অধিদপ্তর",
@@ -39,6 +39,7 @@ object Prices {
     var sources by mutableStateOf<List<SourceInfo>>(emptyList()); private set
     private var shop: Map<String, List<ShopPrice>> = emptyMap()
     private var areas: Map<String, Map<String, AreaPrice>> = emptyMap()
+    private var national: Map<String, AreaPrice> = emptyMap()
     var version by mutableLongStateOf(0L); private set
 
     fun init(ctx: Context) {
@@ -95,11 +96,15 @@ object Prices {
             am[area] = x.keys().asSequence().associateWith { id -> x.getJSONObject(id).let { AreaPrice(it.optDouble("lo"), it.optDouble("hi"), it.optString("d")) } }
         }
         areas = am
+        val no = o.optJSONObject("national")
+        national = no?.keys()?.asSequence()?.associateWith { id -> no.getJSONObject(id).let { AreaPrice(it.optDouble("lo"), it.optDouble("hi"), "") } } ?: emptyMap()
         version++
     }
 
     fun shops(itemId: String): List<ShopPrice> = shop[itemId] ?: emptyList()
     fun official(itemId: String, areaId: String): AreaPrice? = areas[areaId]?.get(itemId)
+    /** Department of Agricultural Marketing's national average retail price. */
+    fun nationalAvg(itemId: String): AreaPrice? = national[itemId]
 
     /** Online prices per unit (cheapest few per shop), outliers dropped. */
     fun onlineUnitPrices(itemId: String): List<Double> {
@@ -126,6 +131,8 @@ object Prices {
         if (off != null) return PriceRange(off.lo, off.hi, RangeFrom.OFFICIAL)
         val on = onlineUnitPrices(itemId)
         if (on.isNotEmpty()) return PriceRange(on.min(), on.max(), RangeFrom.ONLINE)
+        val nat = nationalAvg(itemId)
+        if (nat != null) return PriceRange(nat.lo, nat.hi, RangeFrom.NATIONAL)
         return null
     }
 
@@ -143,6 +150,7 @@ object Prices {
         RangeFrom.OFFICIAL -> t("সরকারি বাজারদর", "Official rate")
         RangeFrom.AREA -> t("এলাকার দাম", "Area price")
         RangeFrom.ONLINE -> t("অনলাইন", "Online")
+        RangeFrom.NATIONAL -> t("সরকারি জাতীয় গড়", "Official national average")
     }
 
     fun lastDate(): LocalDate? = if (updated == 0L) null else Instant.ofEpochMilli(updated).atZone(Clock.ZONE).toLocalDate()

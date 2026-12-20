@@ -83,6 +83,11 @@ fun ItemScreen(nav: Nav, id: String) {
                 BigButton(t("আমার এলাকার দাম লিখুন", "Enter my area's price"), { adding = true }, color = C.Mango)
             }
             item {
+                val nat = Prices.nationalAvg(id)
+                if (nat != null) {
+                    SectionTitle(t("সরকারি জাতীয় গড় (কৃষি বিপণন অধিদপ্তর)", "Official national average (DAM)"))
+                    Card { KeyValue(t("সারা দেশের খুচরা দাম", "Retail price across the country") + " / " + unit, Fmt.range(nat.lo, nat.hi), strong = true, color = C.Mango) }
+                }
                 SectionTitle(t("অনলাইন দোকানে (শহরের দাম)", "Online shops (city prices)"))
                 if (online.isNotEmpty()) Card {
                     KeyValue(t("অনলাইন গড় সীমা", "Online range") + " / " + unit, Fmt.range(online.min(), online.max()), strong = true, color = C.Sky)
