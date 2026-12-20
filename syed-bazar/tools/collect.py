@@ -9,6 +9,7 @@ from make_items import load
 UA = "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
 BD = datetime.timezone(datetime.timedelta(hours=6))
 NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+T0 = 0.0
 STAMP = NOW.isoformat().replace("+00:00", "Z")
 LOG = []
 def log(*a):
@@ -148,22 +149,26 @@ def shwapno(items):
     return out
 
 AGORA_CATS = ["baby-care", "baking-needs", "beauty-hygiene", "condiments", "dairy", "fish-meat", "grocery-essentials", "house-cleaning",
-              "living", "pharmacy", "poultry", "snacks", "stationary", "veg-fruits", "milk_bread", "essential-itms", "all_products"]
+              "living", "pharmacy", "poultry", "snacks", "stationary", "veg-fruits"]
 def agora(items):
     prods = {}
     for c in AGORA_CATS:
-        url = "https://agorasuperstores.com/" + (c if c in ("milk_bread", "essential-itms", "all_products") else "category/" + c)
-        for page in range(1, 30):
-            try: t = get(url + ("?page=%d" % page if page > 1 else ""), timeout=90)
-            except Exception as e:
-                log("agora", c, page, "ERR", repr(e)[:100]); break
-            found = 0
-            for m in re.finditer(r'prod_id=(\d+)".*?<h5 class="veg-title">(.*?)</h5>\s*(?:<p class="veg-subtext">(.*?)</p>)?.*?data-price="([\d.]+)"', t, re.S):
-                pid, brand, sub, price = m.group(1), m.group(2).strip(), (m.group(3) or "").strip(), float(m.group(4))
-                if pid not in prods: found += 1
-                prods[pid] = (html.unescape(sub or brand), price)
-            if found == 0: break
-            time.sleep(0.5)
+        try: t = get("https://agorasuperstores.com/category/" + c, timeout=120)
+        except Exception as e:
+            log("agora", c, "ERR", repr(e)[:100]); continue
+        n0 = len(prods)
+        for m in re.finditer(r'product-details/[^"]*\?prod_id=(\d+)"', t):
+            seg = t[m.end():m.end() + 1500]
+            title = re.search(r'<h5 class="[a-z-]*title">(.*?)</h5>', seg, re.S)
+            sub = re.search(r'<p class="[a-z-]*subtext">(.*?)</p>', seg, re.S)
+            price = re.search(r'data-price="([\d.]+)"', seg)
+            if not price: continue
+            name = html.unescape(((sub.group(1) if sub else "") or (title.group(1) if title else "")).strip())
+            brand = html.unescape(title.group(1).strip()) if title else ""
+            if brand and brand.lower() not in name.lower(): name = brand + " " + name
+            prods[m.group(1)] = (name, float(price.group(1)))
+        log("agora", c, "products", len(prods) - n0)
+        time.sleep(1)
     log("agora products", len(prods))
     out = {}
     for it in items:
@@ -207,9 +212,15 @@ def dam_rows(table_html):
         cells = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
         if cells: rows.append(cells)
     return rows
+NATIONAL = {}
 def dam():
+    global T0
+    T0 = time.time()
     base = "https://market.dam.gov.bd/"
     page = get(base + "market_daily_price_report?L=E")
+    for name, lo, hi in re.findall(r'<a href="#[^"]*">([^<]+)</a>:&nbsp;\s*([\d.,]+)\s*-\s*([\d.,]+)', page):
+        NATIONAL[html.unescape(name).strip()] = (float(lo.replace(",", "")), float(hi.replace(",", "")))
+    log("dam national", len(NATIONAL), list(NATIONAL)[:30])
     tok = re.search(r'name="csrf_webspice_tkn" value="([^"]+)"', page).group(1)
     divs = opts(get(base + "get_division_list_eng", {"csrf_webspice_tkn": tok}))
     result, debug = {}, {}
@@ -227,17 +238,19 @@ def dam():
         mv = [v for v, t in ml]
         if not mv: continue
         got = None
-        for days_back in range(0, 6):
+        for days_back in range(0, 10):
+            if time.time() - T0 > 40 * 60: log("dam time budget used up"); break
             d = (NOW.astimezone(BD) - datetime.timedelta(days=days_back)).date()
-            for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y"):
-                form = {"csrf_webspice_tkn": tok, "Division_id[]": dv, "district_id[]": dd, "sub_district_id[]": sv,
-                        "market_id[]": mv, "PriceType_id[]": ["4"], "date": d.strftime(fmt), "filter": "Generate Report"}
-                t = get(base + "market_daily_price_report?L=E", form, timeout=90)
-                i = t.find('id="printArea"'); area_html = t[i:i + 400000] if i >= 0 else ""
-                rows = [r for r in dam_rows(area_html) if len(r) >= 3]
-                if len(rows) > 3:
-                    got = (d.isoformat(), rows); break
-            if got: break
+            form = {"csrf_webspice_tkn": tok, "Division_id[]": dv, "district_id[]": dd, "sub_district_id[]": sv,
+                    "market_id[]": mv, "PriceType_id[]": ["4"], "date": d.strftime("%Y-%m-%d"), "filter": "Generate Report"}
+            try: t = get(base + "market_daily_price_report?L=E", form, timeout=120)
+            except Exception as e:
+                log("dam", area, d, "ERR", repr(e)[:100]); continue
+            i = t.find('id="printArea"'); area_html = t[i:i + 400000] if i >= 0 else ""
+            rows = [r for r in dam_rows(area_html) if len(r) >= 3 and any(re.search(r"\d", c) for c in r[2:])]
+            log("dam", area, d, "rows", len(rows))
+            if len(rows) >= 3:
+                got = (d.isoformat(), rows); break
         if not got:
             log("dam", area, "no report rows"); continue
         debug[area] = got[1][:60]
@@ -247,21 +260,43 @@ def dam():
 
 # Turn DAM table rows into {item_id: {lo, hi, unit, date}} using an explicit name map.
 DAM_MAP = json.load(open(os.path.join(os.path.dirname(__file__), "dam_map.json"), encoding="utf-8")) if os.path.exists(os.path.join(os.path.dirname(__file__), "dam_map.json")) else {}
-def dam_prices(rep):
+def dam_item_ids(name, items):
+    key = DAM_MAP.get(name.strip())
+    if key: return key if isinstance(key, list) else [key]
+    ids = [it["id"] for it in items if it["c"] in ("veg", "leafy", "fruit", "fish", "meat", "egg", "rice", "dal", "oil", "spice", "sugar") and matches(it, name)]
+    return ids if len(ids) == 1 else []
+
+def dam_prices(rep, items):
     out = {}
     for area, r in rep.items():
         vals = {}
         for cells in r["rows"]:
-            name = cells[0] if not cells[0].isdigit() else (cells[1] if len(cells) > 1 else "")
-            nums = [float(x.replace(",", "")) for x in cells if re.fullmatch(r"[\d,]+(?:\.\d+)?", x.replace(",", "")) and x not in (name,)]
-            key = DAM_MAP.get(name.strip())
-            if not key or len(nums) < 2: continue
-            iid, factor = key if isinstance(key, list) else (key, 1)
-            lo, hi = nums[-2] * factor, nums[-1] * factor
-            if lo <= 0 or hi <= 0: continue
-            if iid in vals: lo, hi = min(lo, vals[iid]["lo"]), max(hi, vals[iid]["hi"])
-            vals[iid] = {"lo": round(lo, 1), "hi": round(hi, 1), "d": r["date"]}
+            names = [c for c in cells if re.search(r"[A-Za-z]", c) and not re.fullmatch(r"(?i)kg|hali|litre|liter|ltr|piece|pcs|dozen|\d+.*", c)]
+            ids, name = [], ""
+            for c in reversed(names):
+                ids = dam_item_ids(c, items)
+                if ids: name = c; break
+            rng = None
+            for c in cells:
+                m = re.fullmatch(r"([\d,]+(?:\.\d+)?)\s*[-–]\s*([\d,]+(?:\.\d+)?)", c.strip())
+                if m: rng = (float(m.group(1).replace(",", "")), float(m.group(2).replace(",", "")))
+            if not rng:
+                nums = [float(c.replace(",", "")) for c in cells[1:] if re.fullmatch(r"[\d,]+(?:\.\d+)?", c.strip())]
+                if len(nums) >= 2: rng = (nums[-2], nums[-1])
+            if not ids or not rng or rng[0] <= 0: continue
+            for iid in ids:
+                lo, hi = rng
+                if iid in vals: lo, hi = min(lo, vals[iid]["lo"]), max(hi, vals[iid]["hi"])
+                vals[iid] = {"lo": round(lo, 1), "hi": round(hi, 1), "d": r["date"]}
         out[area] = vals
+        log("dam", area, "mapped", len(vals))
+    return out
+
+def national_prices(items):
+    out = {}
+    for name, (lo, hi) in NATIONAL.items():
+        for iid in dam_item_ids(name, items):
+            out[iid] = {"lo": lo, "hi": hi}
     return out
 
 def main():
@@ -312,14 +347,17 @@ def main():
         try:
             rep, debug = dam()
             json.dump(debug, open(out_path + ".dam-debug.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-            feed["areas"] = dam_prices(rep)
+            feed["areas"] = dam_prices(rep, items)
+            feed["national"] = national_prices(items)
             feed["sources"]["dam"] = {"name": "DAM", "ok": bool(rep), "count": sum(len(v) for v in feed["areas"].values()), "t": STAMP}
         except Exception as e:
             log("dam FAILED", repr(e)[:200]); traceback.print_exc()
             feed["areas"] = old.get("areas", {})
+            feed["national"] = old.get("national", {})
             feed["sources"]["dam"] = {"name": "DAM", "ok": False, "count": 0, "t": old.get("sources", {}).get("dam", {}).get("t")}
     if only and "dam" not in only:
         feed["areas"] = old.get("areas", {})
+        feed["national"] = old.get("national", {})
     json.dump(feed, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     open(out_path + ".log.txt", "w").write("\n".join(LOG))
     log("done:", len(feed["items"]), "items with shop prices")

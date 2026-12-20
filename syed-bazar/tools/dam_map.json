@@ -1,0 +1,11 @@
+{
+  "Aman-Fine": ["rice-miniket", "rice-nazirshail"], "Boro-Fine": ["rice-miniket", "rice-nazirshail"],
+  "Aman-Medium": ["rice-br-28", "rice-paijam"], "Boro-Medium": ["rice-br-28", "rice-paijam"],
+  "Aman-Coarse": "rice-coarse-swarna", "Boro-Coarse": "rice-coarse-swarna",
+  "Ata (packet)": "atta-packet", "Ata (loose)": "atta-loose", "Ata (Loose)": "atta-loose",
+  "Farm-raised Hen": "chicken-broiler", "Beef": "beef", "Mutton": "mutton",
+  "Egg Farm-Red": "chicken-egg-farm-brown", "Sugar (Local)": "sugar-loose", "Iodized Salt (Packed)": "salt-iodized",
+  "Mung": "mung-dal", "Gram-Whole": "chickpea-chola", "Soybean": "soybean-oil-loose",
+  "Onion-local": "onion-deshi", "Onion-Imported": "onion-indian", "Garlic-local": "garlic-deshi", "Garlic-Imported": "garlic-china",
+  "Green Chili": "green-chili", "Ginger-local": "ginger-deshi", "Ginger-Imported": "ginger-china"
+}
