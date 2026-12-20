@@ -1,1 +1,1 @@
-New app: Phone info, RAM and battery use. Settings are shared with SyedPlus.
+New app: Data use, live speed, signal and network tools. Settings are shared with SyedPlus.
