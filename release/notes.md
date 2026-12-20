@@ -1,1 +1,1 @@
-New app: Clean voice recordings. Settings are shared with SyedPlus.
+New app: How fast is your internet. Settings are shared with SyedPlus.
