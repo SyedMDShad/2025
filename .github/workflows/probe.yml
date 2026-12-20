@@ -9,17 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch
-        run: |
-          set +e
-          mkdir out
-          while read name url; do
-            [ -z "$name" ] && continue
-            curl -sL -m 40 -A "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36" \
-              -H "Accept-Language: en-US,en;q=0.9,bn;q=0.8" -o "out/$name.body" -w "$name %{http_code} %{size_download} %{url_effective}\n" "$url" >> out/_status.txt || echo "$name FAIL" >> out/_status.txt
-            [ -f "out/$name.body" ] && head -c 400000 "out/$name.body" > "out/$name.txt"; rm -f "out/$name.body"
-          done < urls.txt
-          cat out/_status.txt
+      - name: Probe
+        run: python3 probe.py || true
       - name: Save
         run: |
           cp -r out /tmp/out
