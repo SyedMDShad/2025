@@ -37,7 +37,12 @@ object Fmt {
         return digits(s)
     }
     fun money(v: Double): String = "৳" + num(v)
-    fun range(lo: Double, hi: Double): String = if (abs(hi - lo) < 0.5) money(lo) else "৳" + num(lo) + "–" + num(hi)
+    /** Price ranges: whole taka once prices pass 20 (৳666.67 reads as ৳667). */
+    fun range(lo: Double, hi: Double): String {
+        val r = lo >= 20
+        val a = if (r) Math.round(lo).toDouble() else lo; val b = if (r) Math.round(hi).toDouble() else hi
+        return if (abs(b - a) < 0.5) money(a) else "৳" + num(a) + "–" + num(b)
+    }
     fun qty(v: Double): String = num(v)
 
     private val BN_MONTHS = listOf("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")

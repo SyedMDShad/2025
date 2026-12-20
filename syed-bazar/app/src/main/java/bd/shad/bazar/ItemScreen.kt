@@ -51,7 +51,7 @@ fun ItemScreen(nav: Nav, id: String) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(t("আপনার লিস্টে", "In your list"), color = cs.onSurfaceVariant, fontSize = 13.sp)
-                            Text(qtyText(Repo.cartQty(id), item.unit), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(if (Repo.cartQty(id) > 0) qtyText(Repo.cartQty(id), item.unit) else t("নেই", "Not added"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         val q = Repo.cartQty(id)
                         if (q > 0) Stepper(q, { Repo.setCartQty(id, it) }, stepFor(item.unit), item.unit) { pick = true }
@@ -71,13 +71,17 @@ fun ItemScreen(nav: Nav, id: String) {
                             Text("📍 " + a.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Muted(a.kindName + if (a.note.isNotBlank()) " · " + a.note else "", size = 12)
                         }
-                        if (r != null) Text(Fmt.range(r.lo, r.hi), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = cs.primary)
+                        if (r != null) Column(horizontalAlignment = Alignment.End) {
+                            Text(Fmt.range(r.lo, r.hi), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = cs.primary)
+                            Tag(Prices.fromLabel(r.from), when (r.from) { RangeFrom.ONLINE -> C.Sky; RangeFrom.NATIONAL -> C.Plum; else -> C.Mango })
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                     if (mine.isNotEmpty()) KeyValue(t("আপনার শেষ দাম", "Your last price") + " (" + Fmt.friendly(mine.first().date) + ")", Fmt.money(mine.first().price), color = C.Mango)
                     if (mine.size > 1) KeyValue(t("আপনার গড় (শেষ ${digits(minOf(mine.size, 10).toString())} বার)", "Your average (last ${minOf(mine.size, 10)})"), Fmt.money(mine.take(10).map { it.price }.average()))
                     if (off != null) KeyValue(t("সরকারি বাজারদর", "Official market rate") + " (" + runCatching { Fmt.dateShort(java.time.LocalDate.parse(off.date)) }.getOrDefault(off.date) + ")", Fmt.range(off.lo, off.hi))
-                    if (mine.isEmpty() && off == null) Muted(t("এই এলাকার দাম এখনো নেই। আপনি দাম লিখলে এখানে থাকবে।", "No price for this area yet. Prices you enter will show here."))
+                    if (mine.isEmpty() && off == null && r == null) Muted(t("এই এলাকার দাম এখনো নেই। আপনি দাম লিখলে বা বাজারে কেনার সময় দাম দিলে এখানে থাকবে।", "No price for this area yet. Prices you enter or pay at the market will show here."))
+                    else if (mine.isEmpty() && off == null) Muted(t("এই এলাকার নিজের দাম এখনো নেই, তাই পাশে ", "No price of this area's own yet, so it shows the ") + (r?.let { Prices.fromLabel(it.from) } ?: "") + t(" দাম দেখাচ্ছে। আপনি দাম লিখলে বা বাজারে কেনার সময় দাম দিলে এখানে এলাকার দাম জমবে।", " price. Prices you enter or pay at the market build this area's own price here."))
                 }
             }
             item {

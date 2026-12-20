@@ -154,8 +154,8 @@ object Prices {
         RangeFrom.MINE -> t("আপনার দাম", "Your price")
         RangeFrom.OFFICIAL -> t("সরকারি বাজারদর", "Official rate")
         RangeFrom.AREA -> t("এলাকার দাম", "Area price")
-        RangeFrom.ONLINE -> t("ঢাকার অনলাইন দোকান", "Dhaka online shops")
-        RangeFrom.NATIONAL -> t("সরকারি জাতীয় গড়", "Official national average")
+        RangeFrom.ONLINE -> t("ঢাকা অনলাইন", "Dhaka online")
+        RangeFrom.NATIONAL -> t("সরকারি গড়", "Govt. average")
     }
 
     fun lastDate(): LocalDate? = if (updated == 0L) null else Instant.ofEpochMilli(updated).atZone(Clock.ZONE).toLocalDate()

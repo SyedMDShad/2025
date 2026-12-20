@@ -52,6 +52,8 @@ cube stock burger kebab kabab marinated snack snacks ready flakes curry soup sti
 tin canned cutlet kofta seasoning crunch crunchy coated breaded smoked salami pepperoni ham sandwich pizza pie chutney leaf leaves pata
 seed seeds oil sharpener lid cover toy shaped dried dry instant flavoured flavored drink extract""".split())
 FRESH = {"veg", "leafy", "fruit", "fish", "meat", "egg"}
+# Highest believable price per unit for everyday groups (Tk per kg, litre or hali); anything above is a wrong match.
+CAPS = {"veg": 450, "leafy": 150, "rice": 260, "dal": 350, "egg": 150, "sugar": 1200}
 
 def norm(s):
     s = html.unescape(s).lower().replace("±", " ")
@@ -124,7 +126,7 @@ def keep_reasonable(rows):
         med = statistics.median(vals)
         rows = [r for r in rows if not r.get("up") or 0.35 * med <= r["up"] <= 2.8 * med]
     rows.sort(key=lambda r: (r.get("up") is None, r.get("up") or r["p"]))
-    return rows[:5]
+    return rows[:12]
 
 # ---------- sources ----------
 def shwapno(items):
@@ -322,7 +324,8 @@ def main():
     if os.path.exists(old_path):
         try: old = json.load(open(old_path, encoding="utf-8"))
         except Exception: old = {}
-    shops = {"shwapno": ("Shwapno", shwapno), "agora": ("Agora", agora), "daraz": ("Daraz", daraz)}
+    # He asked (Dec 20) for Shwapno only plus government rates: Agora and Daraz stay in the code but are not used.
+    shops = {"shwapno": ("Shwapno", shwapno)}
     feed = {"version": 1, "updated": STAMP, "sources": {}, "items": {}, "areas": {}}
     per_source = {}
     for key, (label, fn) in shops.items():
@@ -350,20 +353,13 @@ def main():
                 rr = {"s": key, **r}
                 if t and not r.get("old"): rr["t"] = t
                 feed["items"].setdefault(iid, []).append(rr)
-    # one picture per item from the matched products
-    feed["img"] = {}
-    order = {"shwapno": 0, "agora": 1, "daraz": 2}
-    for iid, rows in feed["items"].items():
-        cand = sorted([r for r in rows if r.get("img")], key=lambda r: (order.get(r["s"], 9), r.get("up") or r["p"]))
-        if cand: feed["img"][iid] = cand[0]["img"]
-    if not feed["img"]: feed["img"] = old.get("img", {})
     # a run limited to some sources keeps the other sources' last results as they were
     if only:
         for key, meta in old.get("sources", {}).items():
-            if key not in only: feed["sources"][key] = meta
+            if key not in only and (key in shops or key == "dam"): feed["sources"][key] = meta
         for iid, rows in old.get("items", {}).items():
             for r in rows:
-                if r.get("s") not in only: feed["items"].setdefault(iid, []).append(r)
+                if r.get("s") not in only and r.get("s") in shops: feed["items"].setdefault(iid, []).append(r)
     # official area prices
     if not only or "dam" in only:
         try:
@@ -380,6 +376,29 @@ def main():
     if only and "dam" not in only:
         feed["areas"] = old.get("areas", {})
         feed["national"] = old.get("national", {})
+    # Sanity check: a shop price far from the government's national average is dropped; weighed items need a per-unit price.
+    nat = feed.get("national", {})
+    dropped = 0
+    for iid in list(feed["items"].keys()):
+        it = next((x for x in items if x["id"] == iid), None)
+        rows = feed["items"][iid]; keep = []
+        for r in rows:
+            if it and it["u"] in ("kg", "L", "hali", "dozen") and not r.get("up"): dropped += 1; continue
+            cap = CAPS.get(it["c"]) if it else None
+            if cap and r.get("up") and r["up"] > cap: dropped += 1; continue
+            g = nat.get(iid)
+            if g and r.get("up") and not (0.6 * g["lo"] <= r["up"] <= 1.8 * g["hi"]): dropped += 1; continue
+            keep.append(r)
+        if keep: feed["items"][iid] = keep[:5]
+        else: del feed["items"][iid]
+    log("sanity check dropped", dropped, "rows; items left", len(feed["items"]))
+    # one picture per item from the matched products
+    feed["img"] = {}
+    order = {"shwapno": 0, "agora": 1, "daraz": 2}
+    for iid, rows in feed["items"].items():
+        cand = sorted([r for r in rows if r.get("img")], key=lambda r: (order.get(r["s"], 9), r.get("up") or r["p"]))
+        if cand: feed["img"][iid] = cand[0]["img"]
+    if not feed["img"]: feed["img"] = old.get("img", {})
     json.dump(feed, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     open(out_path + ".log.txt", "w").write("\n".join(LOG))
     log("done:", len(feed["items"]), "items with shop prices")
