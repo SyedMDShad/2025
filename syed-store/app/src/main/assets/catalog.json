@@ -210,6 +210,13 @@
       "tag": "nesco-build-",
       "about": "Check your NESCO prepaid meter balance.",
       "note": "Built with a test key, so an update may ask you to uninstall the old copy first."
+    },
+    {
+      "id": "bazar",
+      "name": "SYED Bazar",
+      "pkg": "bd.shad.bazar",
+      "tag": "bazar-build-",
+      "about": "Bazar lists with market prices by area (Chilahati, Barishal, Dhaka), Bangla and English voice search, and lifetime spending for home, madrasa and more."
     }
   ]
 }
