@@ -1,7 +1,8 @@
 # Format: Bangla | English | unit | extra search words (Banglish, other names, group words)
 @veg | শাকসবজি | Vegetables
-আলু (দেশি) | Potato (Deshi) | kg | alu aloo deshi alu q=potato x=sweet
-আলু (সাদা/ডায়মন্ড) | Potato (Diamond) | kg | alu aloo diamond q=potato x=sweet
+আলু (দেশি) | Potato (Deshi) | kg | alu aloo deshi alu q=potato x=sweet+new+red
+আলু (সাদা/ডায়মন্ড) | Potato (Diamond) | kg | alu aloo diamond q=potato x=sweet+new+red
+নতুন আলু | New Potato | kg | notun alu new potato q=new+potato x=sweet
 পেঁয়াজ (দেশি) | Onion (Deshi) | kg | peyaj piyaj peyaz deshi
 পেঁয়াজ (ইন্ডিয়ান) | Onion (Indian) | kg | peyaj piyaj imported
 রসুন (দেশি) | Garlic (Deshi) | kg | roshun rasun

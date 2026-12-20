@@ -144,9 +144,18 @@ def shwapno(items):
     for it in items:
         if it["c"] in ("electric", "stationery", "health"): continue
         q = " ".join(base_terms(it))
-        try: res = search(q)
-        except Exception as e:
-            log("shwapno", q, "ERR", repr(e)[:120]); continue
+        queries = [q]
+        # Shwapno names everyday items in Banglish ("Alu (Potato)", "Piyaj (Onion)"); an English search alone brings chips first.
+        bangl = next((w for w in it["k"].split() if "=" not in w and re.fullmatch(r"[a-z]+", w)), None)
+        if it["c"] in FRESH | {"rice", "dal", "spice", "oil", "sugar"} and bangl and bangl not in q.split(): queries.append(bangl)
+        res, seen = [], set()
+        for qq in queries:
+            try:
+                for r in search(qq):
+                    if r[0] not in seen: seen.add(r[0]); res.append(r)
+            except Exception as e:
+                log("shwapno", qq, "ERR", repr(e)[:120])
+            time.sleep(0.6)
         rows = []
         for name, price, img in res:
             if price <= 0 or not matches(it, name): continue
@@ -187,6 +196,7 @@ def agora(items):
         for name, price, img in prods.values():
             if price <= 0 or not matches(it, name): continue
             loose = ("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None
+            if it["u"] in ("hali", "dozen") and re.search(r"(?i)loose|/\s*pc\b|per\s*/?\s*pc", name) and not parse_size(name): loose = ("pc", 1)
             rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
