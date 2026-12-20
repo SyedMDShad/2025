@@ -217,6 +217,41 @@
       "pkg": "bd.shad.bazar",
       "tag": "bazar-build-",
       "about": "Bazar lists with market prices by area (Chilahati, Barishal, Dhaka), Bangla and English voice search, and lifetime spending for home, madrasa and more."
+    },
+    {
+      "id": "wallpaper",
+      "name": "SYED Wallpaper",
+      "pkg": "bd.shad.wallpaper",
+      "tag": "wallpaper-build-",
+      "about": "A new picture from your folder on the home and lock screen by itself. Settings shared with SyedPlus."
+    },
+    {
+      "id": "silent",
+      "name": "SYED Silent",
+      "pkg": "bd.shad.silent",
+      "tag": "silent-build-",
+      "about": "Phone goes silent for the 5 namaz and Jumu'ah by real prayer times, plus your own quiet times. Shared with SyedPlus."
+    },
+    {
+      "id": "notes",
+      "name": "SYED Notes",
+      "pkg": "bd.shad.notes",
+      "tag": "notes-build-",
+      "about": "A small personal helper."
+    },
+    {
+      "id": "alarm",
+      "name": "SYED Alarm",
+      "pkg": "bd.shad.alarm",
+      "tag": "alarm-build-",
+      "about": "Alarms on chosen days with a maths question to stop them. Alarms shared with SyedPlus."
+    },
+    {
+      "id": "drop",
+      "name": "SYED Drop",
+      "pkg": "bd.shad.drop",
+      "tag": "drop-build-",
+      "about": "Send files to nearby phones on the same Wi-Fi, or to a phone with no app by QR code."
     }
   ]
 }
