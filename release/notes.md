@@ -1,1 +1,1 @@
-New app: Data use, live speed, signal and network tools. Settings are shared with SyedPlus.
+New app: Lock apps, Kids mode and intruder photos. Settings are shared with SyedPlus.
