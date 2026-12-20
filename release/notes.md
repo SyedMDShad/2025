@@ -1,1 +1,1 @@
-Shares settings with all the new SYED apps made from its tools. When one of those apps is installed, it does that job (alarms, auto dial, App Lock, missed calls, privacy, weather and SIM alerts), so nothing runs twice.
+New app: Every step, kept for life. Settings are shared with SyedPlus.
