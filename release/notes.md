@@ -1,1 +1,1 @@
-New app: Compass and Qibla. Settings are shared with SyedPlus.
+New app: How loud is it here. Settings are shared with SyedPlus.
