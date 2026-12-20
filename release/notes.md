@@ -1,1 +1,1 @@
-New app: Print PDFs and pictures. Settings are shared with SyedPlus.
+New app: Look for hidden cameras in a room. Settings are shared with SyedPlus.
