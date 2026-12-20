@@ -225,8 +225,8 @@
 সরিষার তেল | Mustard Oil | L | tel oil sorisha shorisha mustard x=hair
 রাইস ব্রান তেল | Rice Bran Oil | L | tel oil rice bran
 সূর্যমুখী তেল | Sunflower Oil | L | tel oil sunflower
-অলিভ অয়েল | Olive Oil | L | tel oil olive oliboil olive oil jolpai x=pomace+hair
-অলিভ অয়েল (রান্নার পোমেস) | Olive Oil (Pomace) | L | tel oil olive pomace q=pomace+olive+oil
+অলিভ অয়েল | Olive Oil | L | tel oil olive oliboil olive oil jolpai তেল জলপাই x=pomace+hair
+অলিভ অয়েল (রান্নার পোমেস) | Olive Oil (Pomace) | L | tel oil olive pomace তেল জলপাই q=pomace+olive+oil
 নারকেল তেল | Coconut Oil | L | tel oil narkel coconut parachute x=hair+parachute
 তিলের তেল | Sesame Oil | L | tel oil til sesame
 ক্যানোলা তেল | Canola Oil | L | tel oil canola
