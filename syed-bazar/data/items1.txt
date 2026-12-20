@@ -73,9 +73,9 @@
 পাট শাক | Jute Leaves | bundle | pat shak
 কুমড়া শাক | Pumpkin Leaves | bundle | kumra shak
 @fruit | ফল | Fruits
-কলা (সাগর) | Banana (Sagor) | dozen | kola banana sagor
-কলা (সবরি) | Banana (Sobri) | dozen | kola banana sobri
-কলা (চাঁপা) | Banana (Chapa) | dozen | kola banana champa
+কলা (সাগর) | Banana (Sagor) | dozen | kola banana sagor shagor q=shagor+kola
+কলা (সবরি) | Banana (Sobri) | dozen | kola banana sobri q=sobri+kola
+কলা (চাঁপা) | Banana (Chapa) | dozen | kola banana champa chompa q=chompa
 আপেল (লাল) | Apple (Red) | kg | apel apple
 আপেল (সবুজ) | Apple (Green) | kg | apel apple green
 কমলা | Orange | kg | komla orange

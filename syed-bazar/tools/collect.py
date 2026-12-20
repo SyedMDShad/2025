@@ -50,7 +50,8 @@ medium fine farm litre l plastic wooden kath steel glass""".split())
 CONFLICT |= set("""tuna sardine chunk chunks fillet fry fried crispy cracker crackers nugget nuggets pallet pellet patty momo meatball meatballs
 cube stock burger kebab kabab marinated snack snacks ready flakes curry soup sticks stick puff roll rolls dumpling samosa singara toffee wafer
 tin canned cutlet kofta seasoning crunch crunchy coated breaded smoked salami pepperoni ham sandwich pizza pie chutney leaf leaves pata
-seed seeds oil sharpener lid cover toy shaped dried dry instant flavoured flavored drink extract""".split())
+seed seeds oil sharpener lid cover toy shaped dried dry instant flavoured flavored drink extract
+combo cerelac ring rings puri pasta noodle baby kidney cocktail chewy gummy popcorn tango""".split())
 FRESH = {"veg", "leafy", "fruit", "fish", "meat", "egg"}
 # Highest believable price per unit for everyday groups (Tk per kg, litre or hali); anything above is a wrong match.
 CAPS = {"veg": 450, "leafy": 150, "rice": 260, "dal": 350, "egg": 150, "sugar": 1200}
@@ -73,19 +74,26 @@ def base_terms(item):
     en = item["en"]
     main = re.sub(r"\(.*?\)", " ", en)
     paren = " ".join(re.findall(r"\((.*?)\)", en))
-    terms = [w for w in norm(main).split() if w not in STOP and not w.isdigit()]
+    terms = [w for w in norm(main).split() if w not in STOP and not w.isdigit() and not (item["c"] == "fish" and w == "fish")]
     terms += [w for w in norm(paren).split() if w not in STOP and w not in SOFT and not w.isdigit()]
     return terms or norm(main).split()
 
 def item_words(item):
     return set(norm(item["en"] + " " + item["k"]).split())
 
-def matches(item, pname):
+# Shwapno gives each product its selling unit ("Kg" for loose produce sold by weight, "Piece" for packs and single pieces).
+PIECE_UNITS = {"piece", "pcs", "pc", "dozen", "hali", "bundle", "atti"}
+def matches(item, pname, shop_unit=None):
     words = set(norm(pname).split())
     terms = base_terms(item)
     if not all(t in words or (t + "s") in words for t in terms):
         return False
-    if item["c"] in FRESH and not re.search(r"(?i)\b(kg|kgs|gm|g|loose|pcs|pc|piece|pieces|per|hali|dozen|each|bundle|ati)\b|\d", html.unescape(pname)):
+    su = (shop_unit or "").lower()
+    if item["c"] in FRESH and su and item["u"] in ("kg", "pc", "hali", "dozen", "bundle"):
+        # Fresh food sold by weight must be a by-weight product, and a piece item a piece product; packs of chips never pass.
+        if item["u"] == "kg" and su != "kg": return False
+        if item["u"] != "kg" and su not in PIECE_UNITS: return False
+    elif item["c"] in FRESH and not re.search(r"(?i)\b(kg|kgs|gm|g|loose|pcs|pc|piece|pieces|per|hali|dozen|each|bundle|ati)\b|\d", html.unescape(pname)):
         return False
     own = item_words(item)
     _, excl = overrides(item)
@@ -107,8 +115,13 @@ def parse_size(name):
     if u == "dozen": return ("pc", v * 12)
     return ("pc", v)
 
-def unit_price(item, name, price, loose_unit=None):
+def unit_price(item, name, price, loose_unit=None, shop_unit=None):
     u = item["u"]; size = parse_size(name)
+    su = (shop_unit or "").lower()
+    if su == "kg" and u == "kg": return round(price, 2)  # Shwapno's by-weight price is per kg; "(1-1.499 kg)" is the fish size
+    if su in PIECE_UNITS and size is None:
+        if u in ("hali", "dozen"): return round(price * (4 if u == "hali" else 12), 2)
+        if u in ("pc", "bundle"): return round(price, 2)
     if size is None and u == "kg" and re.search(r"(?i)\bkg\b|\bloose\b|per kg", name): size = ("kg", 1)
     if size is None and loose_unit: size = loose_unit
     if u in ("kg", "L"):
@@ -136,10 +149,11 @@ def shwapno(items):
         raw = "".join(json.loads('"' + m + '"') for m in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', t))
         res = []
         for m in re.finditer(r'\{"product":\{"name":"((?:[^"\\]|\\.)*)","sku":"(\d+)"', raw):
-            seg = raw[m.end():m.end() + 1500]
+            seg = raw[m.end():m.end() + 4000].split('{"product":')[0]
             pv = re.search(r'"priceValue":([\d.]+)', seg)
             im = re.search(r'"(https://[^"\s]+?\.(?:jpg|jpeg|png|webp))', seg)
-            if pv: res.append((json.loads('"' + m.group(1) + '"'), float(pv.group(1)), im.group(1) if im else None))
+            un = re.search(r'"unit":"([^"]*)"', seg)
+            if pv: res.append((json.loads('"' + m.group(1) + '"'), float(pv.group(1)), im.group(1) if im else None, un.group(1) if un else None))
         return res
     for it in items:
         if it["c"] in ("electric", "stationery", "health"): continue
@@ -157,11 +171,11 @@ def shwapno(items):
                 log("shwapno", qq, "ERR", repr(e)[:120])
             time.sleep(0.6)
         rows = []
-        for name, price, img in res:
-            if price <= 0 or not matches(it, name): continue
+        for name, price, img, unit in res:
+            if price <= 0 or not matches(it, name, unit): continue
             loose = ("pc", 1) if " loose" in name.lower() and it["u"] in ("hali", "dozen") else None
             loose = loose or (("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None)
-            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose), "img": img})
+            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose, unit), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
         time.sleep(0.6)
@@ -197,7 +211,7 @@ def agora(items):
             if price <= 0 or not matches(it, name): continue
             loose = ("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None
             if it["u"] in ("hali", "dozen") and re.search(r"(?i)loose|/\s*pc\b|per\s*/?\s*pc", name) and not parse_size(name): loose = ("pc", 1)
-            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose), "img": img})
+            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose, unit), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
     return out
