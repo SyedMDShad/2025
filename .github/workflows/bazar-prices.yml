@@ -1,0 +1,54 @@
+name: SYED Bazar prices
+
+# Collects market prices for the SYED Bazar app twice a day: 1 AM and 1 PM Bangladesh time (UTC+6).
+# The app code and collector live on the "bazar" branch; the result goes to the "bazar-data" branch
+# (prices.json), which the app downloads. Scheduled workflows only run from the default branch,
+# which is why this one file lives here.
+on:
+  schedule:
+    - cron: '0 19 * * *'
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Only these sources, comma separated (shwapno,agora,daraz,dam). Empty = all.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bazar-prices
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bazar
+          path: app
+      - name: Last prices
+        run: |
+          curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/bazar-data/prices.json" -o old.json || echo '{}' > old.json
+      - name: Collect prices
+        env:
+          ONLY: ${{ inputs.only }}
+        run: python3 app/syed-bazar/tools/collect.py app/syed-bazar/data old.json prices.json $ONLY
+      - name: Publish to bazar-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 -c "import json; json.load(open('prices.json'))"
+          mkdir pub && cd pub
+          git init -q && git checkout -q -b bazar-data
+          cp ../prices.json .
+          cp ../prices.json.log.txt log.txt
+          [ -f ../prices.json.dam-debug.json ] && cp ../prices.json.dam-debug.json dam-debug.json || true
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "SYED Bazar prices $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" bazar-data
