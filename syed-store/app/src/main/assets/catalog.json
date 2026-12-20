@@ -252,6 +252,139 @@
       "pkg": "bd.shad.drop",
       "tag": "drop-build-",
       "about": "Send files to nearby phones on the same Wi-Fi, or to a phone with no app by QR code."
+    },
+    {
+      "id": "steps",
+      "name": "SYED Steps",
+      "pkg": "bd.shad.steps",
+      "tag": "steps-build-",
+      "about": "Every step, kept for life. Shared with SyedPlus."
+    },
+    {
+      "id": "weather",
+      "name": "SYED Weather",
+      "pkg": "bd.shad.weather",
+      "tag": "weather-build-",
+      "about": "Weather and storm alerts. Shared with SyedPlus."
+    },
+    {
+      "id": "compass",
+      "name": "SYED Compass",
+      "pkg": "bd.shad.compass",
+      "tag": "compass-build-",
+      "about": "Compass and Qibla. Shared with SyedPlus."
+    },
+    {
+      "id": "noise",
+      "name": "SYED Noise Meter",
+      "pkg": "bd.shad.noise",
+      "tag": "noise-build-",
+      "about": "How loud is it here. Shared with SyedPlus."
+    },
+    {
+      "id": "noiseclean",
+      "name": "SYED Noise Clean",
+      "pkg": "bd.shad.noiseclean",
+      "tag": "noiseclean-build-",
+      "about": "Clean voice recordings. Shared with SyedPlus."
+    },
+    {
+      "id": "speedtest",
+      "name": "SYED Speed Test",
+      "pkg": "bd.shad.speedtest",
+      "tag": "speedtest-build-",
+      "about": "How fast is your internet. Shared with SyedPlus."
+    },
+    {
+      "id": "speedmeter",
+      "name": "SYED Speedometer",
+      "pkg": "bd.shad.speedmeter",
+      "tag": "speedmeter-build-",
+      "about": "Speed on the bus, train, bike or walk. Shared with SyedPlus."
+    },
+    {
+      "id": "downloader",
+      "name": "SYED Downloader",
+      "pkg": "bd.shad.downloader",
+      "tag": "downloader-build-",
+      "about": "Save files from links. Shared with SyedPlus."
+    },
+    {
+      "id": "print",
+      "name": "SYED Print",
+      "pkg": "bd.shad.print",
+      "tag": "print-build-",
+      "about": "Print PDFs and pictures. Shared with SyedPlus."
+    },
+    {
+      "id": "camfinder",
+      "name": "SYED Cam Finder",
+      "pkg": "bd.shad.camfinder",
+      "tag": "camfinder-build-",
+      "about": "Look for hidden cameras in a room. Shared with SyedPlus."
+    },
+    {
+      "id": "missedcall",
+      "name": "SYED Missed Call",
+      "pkg": "bd.shad.missedcall",
+      "tag": "missedcall-build-",
+      "about": "Reminds you of missed calls until you look. Shared with SyedPlus."
+    },
+    {
+      "id": "privacy",
+      "name": "SYED Privacy",
+      "pkg": "bd.shad.privacy",
+      "tag": "privacy-build-",
+      "about": "Which app used the camera, mic or files. Shared with SyedPlus."
+    },
+    {
+      "id": "notiflog",
+      "name": "SYED Notification Log",
+      "pkg": "bd.shad.notiflog",
+      "tag": "notiflog-build-",
+      "about": "Every notification, kept for life. Shared with SyedPlus."
+    },
+    {
+      "id": "autodial",
+      "name": "SYED Auto Dial",
+      "pkg": "bd.shad.autodial",
+      "tag": "autodial-build-",
+      "about": "Dial codes like *121# by themselves. Shared with SyedPlus."
+    },
+    {
+      "id": "recorder",
+      "name": "SYED Recorder",
+      "pkg": "bd.shad.recorder",
+      "tag": "recorder-build-",
+      "about": "Records video with the screen off. Shared with SyedPlus."
+    },
+    {
+      "id": "antitheft",
+      "name": "SYED Anti-Theft",
+      "pkg": "bd.shad.antitheft",
+      "tag": "antitheft-build-",
+      "about": "An alarm if someone moves, unplugs or takes your phone. Shared with SyedPlus."
+    },
+    {
+      "id": "phonecare",
+      "name": "SYED Phone Care",
+      "pkg": "bd.shad.phonecare",
+      "tag": "phonecare-build-",
+      "about": "Phone info, RAM and battery use. Shared with SyedPlus."
+    },
+    {
+      "id": "internet",
+      "name": "SYED Internet",
+      "pkg": "bd.shad.internet",
+      "tag": "internet-build-",
+      "about": "Data use, live speed, signal and network tools. Shared with SyedPlus."
+    },
+    {
+      "id": "lock",
+      "name": "SYED App Lock",
+      "pkg": "bd.shad.lock",
+      "tag": "lock-build-",
+      "about": "Lock apps, Kids mode and intruder photos. Shared with SyedPlus."
     }
   ]
 }
