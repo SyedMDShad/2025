@@ -1,44 +1,59 @@
-import re, urllib.request, urllib.parse, os, gzip, http.cookiejar, time, html
+import re, json, urllib.request, urllib.parse, os, gzip, time, html
 UA = "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
 os.makedirs("out", exist_ok=True)
 rep = open("out/report.txt", "w")
 def log(*a):
     s = " ".join(str(x) for x in a); print(s, flush=True); rep.write(s + "\n"); rep.flush()
-cj = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-def get(url, form=None, timeout=150):
-    h = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9", "Accept-Encoding": "gzip"}
-    data = urllib.parse.urlencode(form, doseq=True).encode() if form is not None else None
-    t0 = time.time()
-    with op.open(urllib.request.Request(url, data=data, headers=h), timeout=timeout) as r:
+def get(url, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9", "Accept-Encoding": "gzip"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         b = r.read()
         if r.headers.get("Content-Encoding") == "gzip": b = gzip.decompress(b)
-        log("  GET", url[:90], r.status, len(b), "%.1fs" % (time.time() - t0))
-        return b.decode("utf-8", "ignore")
-def strip(t): return re.sub(r"\s+", " ", html.unescape(re.sub(r"<script.*?</script>|<[^>]+>", " ", t, flags=re.S)))
-base = "https://market.dam.gov.bd/"
-page = get(base + "larger_district_retail_price_report")
-tok = re.search(r'name="csrf_webspice_tkn" value="([^"]+)"', page).group(1)
-i = page.find('name="Commodity_id[]"'); seg = page[i:i+60000]
-coms = re.findall(r'<option value="([^"]+)"', seg[:seg.find("</select>")])
-log("commodities", len(coms), coms[:8])
-for dv, ds in [("8|Rangpur", "37|Nilphamari"), ("4|Barisal", "45|Barisal"), ("1|Dhaka", None)]:
-    if ds is None:
-        dl = get(base + "get_district_list_eng", {"data_id[]": [dv], "csrf_webspice_tkn": tok})
-        ds = next((v for v, t in re.findall(r'value="([^"]+)"[^>]*>([^<]+)', dl) if t.strip() == "Dhaka"), None)
-    for d in ["2026-12-18", "2026-12-17", "2026-12-14"]:
-        form = {"csrf_webspice_tkn": tok, "Division_id[]": [dv], "District_id[]": [ds], "Commodity_id[]": coms, "date": d, "filter": "Generate Report"}
-        try:
-            r = get(base + "larger_district_retail_price_report", form)
-            k = r.find('id="printArea"'); txt = strip(r[k:k+40000]) if k >= 0 else strip(r)[-3000:]
-            log("LARGER", ds, d, txt[:1500])
-            open("out/larger_%s_%s.html" % (ds.split("|")[1], d), "w").write(r)
-            if len(re.findall(r"\d+\.\d\d", txt)) > 5: break
-        except Exception as e: log("ERR", ds, d, repr(e))
-# subdistrict report Nilphamari Sadar
-page2 = get(base + "subdistrict_retail_price_report"); tok2 = re.search(r'name="csrf_webspice_tkn" value="([^"]+)"', page2).group(1)
-for d in ["2026-12-18", "2026-12-15"]:
+        return r.status, b.decode("utf-8", "ignore")
+WANT = {"potato": r"potato|alu\b", "onion": r"onion|piyaj|peyaj", "egg": r"\begg", "miniket": r"miniket", "soybean": r"soya?bean oil"}
+def show(site, prods):
+    for k, pat in WANT.items():
+        hits = [(n, p) for n, p in prods if re.search(pat, n, re.I)]
+        log(site, k, len(hits), hits[:12])
+# Shwapno: category pages and search
+def shw(url):
+    s, t = get(url)
+    raw = "".join(json.loads('"' + m + '"') for m in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', t))
+    out = []
+    for m in re.finditer(r'\{"product":\{"name":"((?:[^"\\]|\\.)*)","sku":"(\d+)"', raw):
+        pv = re.search(r'"priceValue":([\d.]+)', raw[m.end():m.end()+1500])
+        if pv: out.append((json.loads('"' + m.group(1) + '"'), float(pv.group(1))))
+    log("shwapno", url, s, len(out)); return out
+sp = []
+for u in ["https://www.shwapno.com/fresh-vegetables", "https://www.shwapno.com/eggs", "https://www.shwapno.com/rice", "https://www.shwapno.com/edible-oil",
+          "https://www.shwapno.com/search?q=alu", "https://www.shwapno.com/search?q=potato%20loose", "https://www.shwapno.com/search?q=miniket", "https://www.shwapno.com/search?q=soyabean%20oil%201ltr"]:
+    try: sp += shw(u)
+    except Exception as e: log("shwapno ERR", u, repr(e)[:100])
+show("SHWAPNO", sp)
+# Agora
+ap = []
+for c in ["veg-fruits", "grocery-essentials", "poultry"]:
     try:
-        r = get(base + "subdistrict_retail_price_report", {"csrf_webspice_tkn": tok2, "Division_id[]": ["8|Rangpur"], "District_id[]": ["37|Nilphamari"],
-                "Subdistrict_id[]": ["272|Nilpamari Sadar"], "PriceType_id": "4", "date": d, "filter": "Generate Report"})
-        k = r.find('id="printArea"'); log("SUBDIST", d, strip(r[k:k+20000])[:1200] if k >= 0 else strip(r)[-1500:])
-    except Exception as e: log("ERR sub", repr(e))
+        s, t = get("https://agorasuperstores.com/category/" + c, 120)
+        for m in re.finditer(r'product-details/[^"]*\?prod_id=(\d+)"', t):
+            seg = t[m.end():m.end()+1500]
+            ti = re.search(r'<h5 class="[a-z-]*title">(.*?)</h5>', seg, re.S); sb = re.search(r'<p class="[a-z-]*subtext">(.*?)</p>', seg, re.S); pr = re.search(r'data-price="([\d.]+)"', seg)
+            if pr: ap.append((html.unescape(((sb.group(1) if sb else "") or (ti.group(1) if ti else "")).strip()), float(pr.group(1))))
+    except Exception as e: log("agora ERR", c, repr(e)[:100])
+show("AGORA", ap)
+# Chaldal public pages: look for product data in the page itself
+for u in ["https://chaldal.com/fresh-vegetable", "https://chaldal.com/eggs", "https://chaldal.com/rice"]:
+    try:
+        s, t = get(u)
+        i = t.find("__reactAsyncStatePacket"); pk = t[i:i+3000000] if i >= 0 else ""
+        names = re.findall(r'"(?:Name|NameWithoutSubText)"\s*:\s*"([^"]{3,80})"', pk)
+        prices = re.findall(r'"(?:Price|MRP|Mrp|DiscountedPrice)"\s*:\s*([\d.]+)', pk)
+        log("CHALDAL", u, s, len(t), "names", len(names), names[:15], "prices", prices[:10])
+        for k in ["Potato", "Onion", "Egg", "Miniket"]:
+            j = t.find(k)
+            if j >= 0: log("  ctx", k, repr(t[max(0, j-200):j+200]))
+    except Exception as e: log("chaldal ERR", u, repr(e)[:150])
+for site, u in [("MEENA", "https://meenabazaronline.com/category/vegetables"), ("FOODPANDA", "https://www.foodpanda.com.bd/darkstore/w2lx/pandamart-gulshan-w2lx")]:
+    try:
+        s, t = get(u); log(site, u, s, len(t), "has price text:", bool(re.search(r"৳\s*\d|Tk\s*\d", t)))
+    except Exception as e: log(site, u, "ERR", repr(e)[:150])
