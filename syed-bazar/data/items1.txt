@@ -1,0 +1,233 @@
+# Format: Bangla | English | unit | extra search words (Banglish, other names, group words)
+@veg | শাকসবজি | Vegetables
+আলু (দেশি) | Potato (Deshi) | kg | alu aloo deshi alu q=potato x=sweet
+আলু (সাদা/ডায়মন্ড) | Potato (Diamond) | kg | alu aloo diamond q=potato x=sweet
+পেঁয়াজ (দেশি) | Onion (Deshi) | kg | peyaj piyaj peyaz deshi
+পেঁয়াজ (ইন্ডিয়ান) | Onion (Indian) | kg | peyaj piyaj imported
+রসুন (দেশি) | Garlic (Deshi) | kg | roshun rasun
+রসুন (চায়না) | Garlic (China) | kg | roshun imported
+আদা (দেশি) | Ginger (Deshi) | kg | ada
+আদা (চায়না) | Ginger (China) | kg | ada imported
+কাঁচা মরিচ | Green Chili | kg | morich kacha morich chilli
+টমেটো | Tomato | kg | tometo
+বেগুন (লম্বা) | Brinjal (Long) | kg | begun eggplant
+বেগুন (গোল) | Brinjal (Round) | kg | begun eggplant
+ফুলকপি | Cauliflower | pc | phulkopi fulkopi kopi
+বাঁধাকপি | Cabbage | pc | badhakopi bandhakopi kopi
+ব্রকলি | Broccoli | pc | brokoli
+শিম | Flat Bean (Shim) | kg | shim sheem bean
+বরবটি | Yard Long Bean | kg | borboti bean
+ঢেঁড়স | Okra (Lady's Finger) | kg | dheros vendi
+পটল | Pointed Gourd | kg | potol
+করলা | Bitter Gourd | kg | korola
+উচ্ছে | Bitter Gourd (Small) | kg | ucche
+লাউ | Bottle Gourd | pc | lau kodu
+মিষ্টি কুমড়া | Sweet Pumpkin | kg | misti kumra pumpkin
+চালকুমড়া | Ash Gourd | pc | chalkumra
+ঝিঙ্গা | Ridge Gourd | kg | jhinga
+ধুন্দুল | Sponge Gourd | kg | dhundul
+চিচিঙ্গা | Snake Gourd | kg | chichinga
+শসা | Cucumber | kg | shosha sosa
+খিরা | Cucumber (Khira) | kg | khira q=khira
+গাজর | Carrot | kg | gajor
+মুলা | Radish | kg | mula
+শালগম | Turnip | kg | shalgom
+বিট | Beetroot | kg | beet
+কাঁচা পেঁপে | Green Papaya | kg | kacha pepe papaya
+কাঁচা কলা | Green Banana (Plantain) | hali | kacha kola plantain
+মিষ্টি আলু | Sweet Potato | kg | misti alu
+কচু | Taro (Kochu) | kg | kochu
+কচুর লতি | Taro Stolon (Kochur Loti) | kg | loti
+মুখী কচু | Taro Root (Mukhi) | kg | mukhi kochu
+ওল কচু | Elephant Foot Yam | kg | ol kochu
+সজনে ডাঁটা | Drumstick | kg | sojne sajna data
+ক্যাপসিকাম | Capsicum | kg | capsicum bell pepper
+মটরশুঁটি | Green Peas | kg | motorshuti peas
+কাঁকরোল | Teasel Gourd | kg | kakrol
+ধনেপাতা | Coriander Leaves | bundle | dhonepata dhone pata coriander
+পুদিনা পাতা | Mint Leaves | bundle | pudina mint
+লেবু (কাগজি) | Lemon (Kagoji) | hali | lebu lemon
+লেবু (এলাচি) | Lemon (Elachi) | hali | lebu lemon
+লেটুস | Lettuce | pc | letus salad
+মাশরুম | Mushroom | pack | mushroom
+বেবি কর্ন | Baby Corn | pack | baby corn
+পেঁয়াজ পাতা | Spring Onion | bundle | peyaj pata piyaj kolli spring onion
+রসুন পাতা | Garlic Leaves | bundle | roshun pata
+কাঁচা আম | Green Mango | kg | kacha aam
+শাপলা | Water Lily Stem | bundle | shapla
+থোড় | Banana Stem | pc | thor
+মোচা | Banana Flower | pc | mocha
+@leafy | শাক | Leafy Greens
+লাল শাক | Red Amaranth | bundle | lal shak shaak
+পালং শাক | Spinach | bundle | palong shak spinach
+পুঁই শাক | Malabar Spinach | bundle | pui shak
+ডাঁটা শাক | Amaranth Stem | bundle | data shak
+কলমি শাক | Water Spinach | bundle | kolmi shak
+লাউ শাক | Bottle Gourd Leaves | bundle | lau shak
+মুলা শাক | Radish Leaves | bundle | mula shak
+সরিষা শাক | Mustard Greens | bundle | sorisha shak
+কচু শাক | Taro Leaves | bundle | kochu shak
+মেথি শাক | Fenugreek Leaves | bundle | methi shak
+হেলেঞ্চা শাক | Helencha Greens | bundle | helencha shak
+পাট শাক | Jute Leaves | bundle | pat shak
+কুমড়া শাক | Pumpkin Leaves | bundle | kumra shak
+@fruit | ফল | Fruits
+কলা (সাগর) | Banana (Sagor) | dozen | kola banana sagor
+কলা (সবরি) | Banana (Sobri) | dozen | kola banana sobri
+কলা (চাঁপা) | Banana (Chapa) | dozen | kola banana champa
+আপেল (লাল) | Apple (Red) | kg | apel apple
+আপেল (সবুজ) | Apple (Green) | kg | apel apple green
+কমলা | Orange | kg | komla orange
+মাল্টা | Malta | kg | malta orange
+আঙ্গুর (সবুজ) | Grapes (Green) | kg | angur grapes
+আঙ্গুর (কালো) | Grapes (Black) | kg | angur grapes
+নাশপাতি | Pear | kg | nashpati pear
+বেদানা | Pomegranate | kg | bedana anar dalim
+আনারস | Pineapple | pc | anaros pineapple
+পেঁপে (পাকা) | Ripe Papaya | kg | pepe papaya paka
+পেয়ারা | Guava | kg | peyara guava
+তরমুজ | Watermelon | kg | tormuj watermelon
+বাঙ্গি | Muskmelon | pc | bangi melon
+আম | Mango | kg | aam mango
+কাঁঠাল | Jackfruit | pc | kathal jackfruit
+লিচু | Litchi | pc | lichu litchi lychee
+জাম | Black Plum (Jam) | kg | jam
+বরই | Jujube (Boroi) | kg | boroi kul
+আমড়া | Hog Plum (Amra) | kg | amra
+ডাব | Green Coconut | pc | dab daab coconut
+নারকেল | Coconut | pc | narkel narikel coconut
+খেজুর | Dates | kg | khejur dates
+খেজুর (আজওয়া) | Ajwa Dates | kg | khejur ajwa dates
+খেজুর (মরিয়ম) | Mariam Dates | kg | khejur mariam dates
+সফেদা | Sapodilla | kg | sofeda
+কিউই | Kiwi | pc | kiwi
+ড্রাগন ফল | Dragon Fruit | kg | dragon fruit
+স্ট্রবেরি | Strawberry | pack | strawberry
+জাম্বুরা | Pomelo | pc | jambura batabi lebu
+কদবেল | Wood Apple | pc | kodbel
+আমলকী | Amla | kg | amloki amla
+তেঁতুল | Tamarind | kg | tetul tamarind
+@fish | মাছ | Fish
+রুই মাছ | Rui Fish | kg | rui rohu mach maach fish
+কাতলা মাছ | Katla Fish | kg | katla mach fish
+মৃগেল মাছ | Mrigel Fish | kg | mrigel mach fish
+ইলিশ মাছ | Hilsa Fish | kg | ilish hilsa mach fish q=hilsa
+পাঙ্গাস মাছ | Pangas Fish | kg | pangas pangash mach fish
+তেলাপিয়া মাছ | Tilapia Fish | kg | telapia tilapia mach fish
+কৈ মাছ | Koi Fish | kg | koi mach fish
+শিং মাছ | Shing Fish | kg | shing singi mach fish
+মাগুর মাছ | Magur Fish | kg | magur mach fish
+পাবদা মাছ | Pabda Fish | kg | pabda mach fish
+টেংরা মাছ | Tengra Fish | kg | tengra mach fish
+বোয়াল মাছ | Boal Fish | kg | boal mach fish
+আইড় মাছ | Air Fish | kg | air ayre mach fish
+চিংড়ি মাছ (গলদা) | Prawn (Golda) | kg | chingri golda prawn shrimp mach q=golda
+চিংড়ি মাছ (বাগদা) | Shrimp (Bagda) | kg | chingri bagda shrimp prawn mach q=bagda
+চিংড়ি মাছ (ছোট) | Small Shrimp | kg | chingri choto shrimp mach
+কাচকি মাছ | Kachki Fish | kg | kachki mach fish
+মলা মাছ | Mola Fish | kg | mola mach fish
+পুঁটি মাছ | Puti Fish | kg | puti mach fish
+শোল মাছ | Shol Fish | kg | shol mach fish
+বাইম মাছ | Baim Fish | kg | baim eel mach fish
+চাপিলা মাছ | Chapila Fish | kg | chapila mach fish
+কাঁচকি/চাপিলা শুঁটকি | Dried Fish (Shutki) | kg | shutki dry fish q=shutki
+লইট্টা শুঁটকি | Loitta Shutki | kg | shutki loitta dry fish
+রূপচাঁদা মাছ | Pomfret (Rupchanda) | kg | rupchanda pomfret mach fish q=rupchanda
+কোরাল মাছ | Coral (Sea Bass) | kg | koral bhetki mach fish
+সিলভার কার্প | Silver Carp | kg | silver carp mach fish
+গ্রাস কার্প | Grass Carp | kg | grass carp mach fish
+কালিবাউশ মাছ | Kalibaush Fish | kg | kalibaush mach fish
+টুনা (ক্যান) | Tuna (Can) | pack | tuna can fish
+@meat | মাংস | Meat
+মুরগি (ব্রয়লার) | Chicken (Broiler) | kg | murgi broiler chicken mangsho meat q=broiler+chicken
+মুরগি (সোনালি) | Chicken (Sonali) | kg | murgi sonali chicken mangsho meat q=sonali+chicken
+মুরগি (দেশি) | Chicken (Deshi) | kg | murgi deshi chicken mangsho meat q=deshi+chicken
+মুরগি (লেয়ার) | Chicken (Layer) | kg | murgi layer chicken meat q=layer+chicken
+মুরগির ড্রামস্টিক | Chicken Drumstick | kg | murgi drumstick leg chicken meat
+মুরগির ব্রেস্ট | Chicken Breast | kg | murgi breast boneless chicken meat
+মুরগির কলিজা | Chicken Liver | kg | murgi kolija liver chicken
+গরুর মাংস | Beef | kg | gorur mangsho gosht gosto beef meat q=beef x=boneless+liver+bone+keema+masala
+গরুর মাংস (হাড় ছাড়া) | Beef (Boneless) | kg | gorur mangsho boneless beef meat q=beef+boneless
+গরুর কলিজা | Beef Liver | kg | gorur kolija liver beef
+খাসির মাংস | Mutton | kg | khashi khasi mangsho mutton goat meat q=mutton x=masala
+ছাগলের মাংস | Goat Meat | kg | chagol mangsho goat meat
+ভেড়ার মাংস | Lamb | kg | vera bhera mangsho lamb meat
+হাঁসের মাংস | Duck Meat | kg | haas has mangsho duck meat
+কবুতর | Pigeon | pc | kobutor pigeon meat
+টার্কি | Turkey | kg | turkey meat
+মুরগির সসেজ | Chicken Sausage | pack | sausage chicken
+চিকেন নাগেটস | Chicken Nuggets | pack | nuggets chicken frozen
+@egg | ডিম ও দুধ | Eggs & Dairy
+ডিম (ফার্মের মুরগি, লাল) | Chicken Egg (Farm, Brown) | hali | dim deem anda egg murgir dim lal dim q=egg x=duck+quail+deshi+white+omega
+ডিম (ফার্মের মুরগি, সাদা) | Chicken Egg (Farm, White) | hali | dim deem anda egg murgir dim sada dim q=egg+white x=duck+quail
+ডিম (দেশি মুরগি) | Chicken Egg (Deshi) | hali | dim deem anda egg deshi dim q=egg+deshi x=duck+quail
+হাঁসের ডিম | Duck Egg | hali | dim deem anda egg haser dim q=duck+egg
+কোয়েলের ডিম | Quail Egg | dozen | dim deem anda egg koyel q=quail+egg
+তরল দুধ (গাভীর) | Fresh Cow Milk | L | dudh doodh milk gorur dudh q=liquid+milk x=powder+condensed
+তরল দুধ (প্যাকেট) | Pasteurized Milk | L | dudh doodh milk packet milk vita arong milk q=pasteurized+milk x=powder
+গুঁড়া দুধ (ফুল ক্রিম) | Milk Powder (Full Cream) | kg | gura dudh gura doodh milk powder dano diploma marks q=milk+powder x=baby+formula
+গুঁড়া দুধ (ডিপ্লোমা) | Milk Powder (Diploma) | kg | gura dudh milk powder diploma
+গুঁড়া দুধ (মার্কস) | Milk Powder (Marks) | kg | gura dudh milk powder marks
+গুঁড়া দুধ (ড্যানো) | Milk Powder (Dano) | kg | gura dudh milk powder dano
+কনডেন্সড মিল্ক | Condensed Milk | pack | condensed milk dudh
+দই (মিষ্টি) | Sweet Yogurt (Doi) | pc | doi dahi yogurt q=sweet+yogurt
+দই (টক) | Sour Yogurt | pc | tok doi yogurt q=sour+yogurt
+মাখন | Butter | pack | makhon butter
+পনির | Cheese | pack | ponir cheese
+ঘি | Ghee | kg | ghee ghi
+লাবাং | Laban (Lassi) | pack | labang lassi
+@rice | চাল | Rice
+চাল (মিনিকেট) | Rice (Miniket) | kg | chal chaul rice miniket
+চাল (নাজিরশাইল) | Rice (Nazirshail) | kg | chal chaul rice nazirshail
+চাল (আটাশ) | Rice (BR-28) | kg | chal chaul rice atash br28 q=rice+28
+চাল (মোটা/স্বর্ণা) | Rice (Coarse, Swarna) | kg | chal chaul rice mota swarna q=rice+coarse
+চাল (পাইজাম) | Rice (Paijam) | kg | chal chaul rice paijam
+চাল (কাটারিভোগ) | Rice (Kataribhog) | kg | chal chaul rice kataribhog
+চাল (চিনিগুঁড়া, পোলাও) | Polao Rice (Chinigura) | kg | chal chaul polao chal chinigura rice aromatic q=chinigura+rice
+চাল (কালিজিরা, পোলাও) | Polao Rice (Kalijira) | kg | chal chaul polao chal kalijira rice aromatic q=kalijira+rice
+বাসমতি চাল | Basmati Rice | kg | chal chaul basmati rice
+আতপ চাল | Atop Rice | kg | atop chal rice
+চিড়া | Flattened Rice (Chira) | kg | chira chura poha q=chira
+মুড়ি | Puffed Rice (Muri) | kg | muri puffed rice q=muri
+খই | Popped Rice (Khoi) | kg | khoi q=khoi
+@dal | ডাল ও আটা | Lentils & Flour
+মসুর ডাল (মোটা) | Red Lentil (Coarse) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
+মসুর ডাল (মাঝারি) | Red Lentil (Medium) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
+মসুর ডাল (চিকন) | Red Lentil (Fine) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
+মুগ ডাল | Mung Dal | kg | dal daal mug moong lentil q=mung+lentil
+মাসকলাই ডাল | Black Gram (Mashkalai) | kg | dal daal mashkalai lentil q=mashkalai
+ছোলা | Chickpea (Chola) | kg | chola chana chickpea q=chickpea
+ছোলার ডাল | Chana Dal | kg | dal daal choler dal chana q=chola+lentil
+খেসারি ডাল | Kheshari Dal | kg | dal daal kheshari lentil q=kheshari
+অ্যাংকর ডাল | Anchor Dal | kg | dal daal anchor lentil q=anchor+lentil
+মটর ডাল | Pea Dal | kg | dal daal motor lentil q=pea+lentil
+বুটের ডাল | Split Gram (Buter Dal) | kg | dal daal buter dal q=buter
+আটা (খোলা) | Atta (Loose) | kg | ata atta flour khola q=atta x=maida
+আটা (প্যাকেট) | Atta (Packet) | kg | ata atta flour packet q=atta x=maida
+ময়দা (খোলা) | Maida (Loose) | kg | moyda maida flour q=maida
+ময়দা (প্যাকেট) | Maida (Packet) | kg | moyda maida flour packet q=maida
+সুজি | Semolina (Suji) | kg | suji sooji semolina q=suji
+বেসন | Gram Flour (Besan) | kg | beson besan flour q=besan
+চালের গুঁড়া | Rice Flour | kg | chaler gura rice flour
+কর্নফ্লাওয়ার | Corn Flour | pack | corn flour cornflour
+ওটস | Oats | kg | oats
+সাগু দানা | Sago | kg | sagu sabudana
+সেমাই (লাচ্ছা) | Lachcha Semai | pack | semai shemai lachcha vermicelli q=lachcha+semai
+সেমাই (চিকন) | Vermicelli (Semai) | pack | semai shemai vermicelli q=vermicelli
+নুডলস | Noodles | pack | noodles maggi mama
+পাস্তা | Pasta | pack | pasta macaroni
+@oil | তেল ও ঘি | Oil & Ghee
+সয়াবিন তেল (বোতল) | Soybean Oil (Bottle) | L | tel oil soybean soyabean botol teer rupchanda fresh x=5l+tuna
+সয়াবিন তেল (খোলা) | Soybean Oil (Loose) | L | tel oil soybean khola
+সয়াবিন তেল (৫ লিটার) | Soybean Oil (5 Litre) | L | tel oil soybean 5 litre q=soybean+oil+5
+পাম তেল | Palm Oil | L | tel oil palm
+সুপার পাম তেল | Super Palm Oil | L | tel oil palm super q=super+palm+oil
+সরিষার তেল | Mustard Oil | L | tel oil sorisha shorisha mustard x=hair
+রাইস ব্রান তেল | Rice Bran Oil | L | tel oil rice bran
+সূর্যমুখী তেল | Sunflower Oil | L | tel oil sunflower
+অলিভ অয়েল | Olive Oil | L | tel oil olive oliboil olive oil jolpai x=pomace+hair
+অলিভ অয়েল (রান্নার পোমেস) | Olive Oil (Pomace) | L | tel oil olive pomace q=pomace+olive+oil
+নারকেল তেল | Coconut Oil | L | tel oil narkel coconut parachute x=hair+parachute
+তিলের তেল | Sesame Oil | L | tel oil til sesame
+ক্যানোলা তেল | Canola Oil | L | tel oil canola
+ডালডা/বনস্পতি | Dalda (Vanaspati) | kg | dalda vanaspati ghee q=dalda
