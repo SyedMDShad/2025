@@ -120,7 +120,6 @@ fun HistoryScreen(nav: Nav) {
             item { SectionTitle(t("বাজারগুলো", "Bazars")) }
             if (listsIn.isEmpty()) item { Card { Muted(t("এই সময়ে কোনো খরচ লেখা নেই। লিস্টে জিনিস কেনার সময় কত দিলেন লিখলে এখানে আসবে।", "Nothing spent in this time. What you pay when ticking items on a list shows here.")) } }
             items(listsIn, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
-            item { Credit() }
         }
     }
 }

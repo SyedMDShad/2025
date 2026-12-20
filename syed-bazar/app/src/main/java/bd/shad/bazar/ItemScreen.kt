@@ -36,6 +36,7 @@ fun ItemScreen(nav: Nav, id: String) {
     val item = Catalog.item(id) ?: run { nav.back(); return }
     val v = Prices.version; val n = Repo.prices.size
     var adding by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf(false) }
     val unit = Units.name(item.unit)
     val shops = remember(id, v) { Prices.shops(id) }
     val online = remember(id, v) { Prices.onlineUnitPrices(id) }
@@ -46,15 +47,15 @@ fun ItemScreen(nav: Nav, id: String) {
             item {
                 Card {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBubble(Catalog.category(item.cat)?.icon ?: "🛒", 52)
+                        ItemPicture(item, 64)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(t("আপনার লিস্টে", "In your list"), color = cs.onSurfaceVariant, fontSize = 13.sp)
-                            Text(Fmt.qty(Repo.cartQty(id)) + " " + unit, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(qtyText(Repo.cartQty(id), item.unit), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         }
                         val q = Repo.cartQty(id)
-                        if (q > 0) Stepper(q, { Repo.setCartQty(id, it) }, stepFor(item.unit))
-                        else SmallButton(t("+ লিস্টে যোগ", "+ Add to list"), { Repo.addToCart(item) }, filled = true)
+                        if (q > 0) Stepper(q, { Repo.setCartQty(id, it) }, stepFor(item.unit), item.unit) { pick = true }
+                        else SmallButton(t("+ লিস্টে যোগ", "+ Add to list"), { pick = true }, filled = true)
                     }
                 }
             }
@@ -137,6 +138,8 @@ fun ItemScreen(nav: Nav, id: String) {
         }
     }
     if (adding) AddPriceDialog(item) { adding = false }
+    if (pick) QtyDialog(item.name, item.unit, Repo.cartQty(id), onPick = { Repo.putCart(item, it) },
+        onRemove = if (Repo.cartQty(id) > 0) ({ Repo.setCartQty(id, 0.0) }) else null) { pick = false }
 }
 
 @Composable

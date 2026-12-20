@@ -40,6 +40,7 @@ object Prices {
     private var shop: Map<String, List<ShopPrice>> = emptyMap()
     private var areas: Map<String, Map<String, AreaPrice>> = emptyMap()
     private var national: Map<String, AreaPrice> = emptyMap()
+    private var pictures: Map<String, String> = emptyMap()
     var version by mutableLongStateOf(0L); private set
 
     fun init(ctx: Context) {
@@ -98,9 +99,12 @@ object Prices {
         areas = am
         val no = o.optJSONObject("national")
         national = no?.keys()?.asSequence()?.associateWith { id -> no.getJSONObject(id).let { AreaPrice(it.optDouble("lo"), it.optDouble("hi"), "") } } ?: emptyMap()
+        val po = o.optJSONObject("img")
+        pictures = po?.keys()?.asSequence()?.associateWith { po.getString(it) }?.filterValues { it.startsWith("https://") } ?: emptyMap()
         version++
     }
 
+    fun picture(itemId: String): String? = pictures[itemId]
     fun shops(itemId: String): List<ShopPrice> = shop[itemId] ?: emptyList()
     fun official(itemId: String, areaId: String): AreaPrice? = areas[areaId]?.get(itemId)
     /** Department of Agricultural Marketing's national average retail price. */
@@ -130,10 +134,11 @@ object Prices {
         if (mine.isNotEmpty()) return PriceRange(mine.min(), mine.max(), RangeFrom.MINE)
         if (off != null) return PriceRange(off.lo, off.hi, RangeFrom.OFFICIAL)
         val on = onlineUnitPrices(itemId)
-        if (on.isNotEmpty()) return PriceRange(on.min(), on.max(), RangeFrom.ONLINE)
         val nat = nationalAvg(itemId)
-        if (nat != null) return PriceRange(nat.lo, nat.hi, RangeFrom.NATIONAL)
-        return null
+        val online = if (on.isNotEmpty()) PriceRange(on.min(), on.max(), RangeFrom.ONLINE) else null
+        val national = nat?.let { PriceRange(it.lo, it.hi, RangeFrom.NATIONAL) }
+        // The online shops sell in Dhaka, so a city area shows them first; elsewhere the government's national average comes first.
+        return if (Repo.area(areaId)?.kind == "city") online ?: national else national ?: online
     }
 
     /** A middle price for planning a list's total. */
@@ -149,7 +154,7 @@ object Prices {
         RangeFrom.MINE -> t("আপনার দাম", "Your price")
         RangeFrom.OFFICIAL -> t("সরকারি বাজারদর", "Official rate")
         RangeFrom.AREA -> t("এলাকার দাম", "Area price")
-        RangeFrom.ONLINE -> t("অনলাইন", "Online")
+        RangeFrom.ONLINE -> t("ঢাকার অনলাইন দোকান", "Dhaka online shops")
         RangeFrom.NATIONAL -> t("সরকারি জাতীয় গড়", "Official national average")
     }
 

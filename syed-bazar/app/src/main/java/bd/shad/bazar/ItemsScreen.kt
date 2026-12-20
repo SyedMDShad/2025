@@ -172,7 +172,6 @@ fun ItemsScreen(nav: Nav) {
                 lastCat = it.cat
                 item(key = it.id) { ItemRow(it, area.id, onOpen = { nav.open(Screen.ItemDetail(it.id)) }) }
             }
-            item { Credit() }
         }
     }
 }
@@ -182,9 +181,10 @@ fun ItemRow(item: Item, areaId: String, onOpen: () -> Unit) {
     val v = Prices.version; val n = Repo.prices.size
     val range = remember(item.id, areaId, v, n) { Prices.range(item.id, areaId) }
     val inCart = Repo.cartQty(item.id)
+    var pick by remember { mutableStateOf(false) }
     Card(onClick = onOpen, pad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(Catalog.category(item.cat)?.icon ?: "🛒")
+            ItemPicture(item, 48)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = cs.onSurface)
@@ -199,21 +199,24 @@ fun ItemRow(item: Item, areaId: String, onOpen: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             if (inCart <= 0) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(cs.primary).clickable { Repo.addToCart(item) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(cs.primary).clickable { pick = true }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Add, t("লিস্টে যোগ", "Add to list"), tint = cs.onPrimary)
                 }
-            } else Stepper(inCart, onChange = { Repo.setCartQty(item.id, it) }, step = stepFor(item.unit))
+            } else Stepper(inCart, onChange = { Repo.setCartQty(item.id, it) }, step = stepFor(item.unit), unit = item.unit, onTap = { pick = true })
         }
     }
+    if (pick) QtyDialog(item.name, item.unit, inCart, onPick = { Repo.putCart(item, it) },
+        onRemove = if (inCart > 0) ({ Repo.setCartQty(item.id, 0.0) }) else null) { pick = false }
 }
 
 fun stepFor(unit: String): Double = if (unit == "kg" || unit == "L") 0.5 else 1.0
 
 @Composable
-fun Stepper(value: Double, onChange: (Double) -> Unit, step: Double = 1.0) {
+fun Stepper(value: Double, onChange: (Double) -> Unit, step: Double = 1.0, unit: String = "pc", onTap: (() -> Unit)? = null) {
     Row(Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.12f)), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Remove, t("কমান", "Less"), tint = cs.primary, modifier = Modifier.clip(CircleShape).clickable { onChange((value - step).coerceAtLeast(0.0)) }.padding(8.dp))
-        Text(Fmt.qty(value), fontWeight = FontWeight.Bold, color = cs.primary, modifier = Modifier.padding(horizontal = 2.dp))
+        Text(qtyText(value, unit).let { if (unit == "kg" || unit == "L" || value >= 100) it else Fmt.qty(value) }, fontWeight = FontWeight.Bold, color = cs.primary, fontSize = 13.sp,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier).padding(horizontal = 2.dp, vertical = 4.dp))
         Icon(Icons.Filled.Add, t("বাড়ান", "More"), tint = cs.primary, modifier = Modifier.clip(CircleShape).clickable { onChange(value + step) }.padding(8.dp))
     }
 }

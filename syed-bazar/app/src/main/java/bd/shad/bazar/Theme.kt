@@ -60,7 +60,11 @@ private val Dark = darkColorScheme(
 
 @Composable
 fun BazarTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    val scheme = if (isSystemInDarkTheme()) Dark else Light
+    // Every text without its own colour takes the theme's readable colour (light text on dark, dark on light).
+    MaterialTheme(colorScheme = scheme) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)
+    }
 }
 
 val cs: ColorScheme @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme

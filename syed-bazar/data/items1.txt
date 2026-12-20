@@ -146,7 +146,7 @@
 মুরগির ড্রামস্টিক | Chicken Drumstick | kg | murgi drumstick leg chicken meat
 মুরগির ব্রেস্ট | Chicken Breast | kg | murgi breast boneless chicken meat
 মুরগির কলিজা | Chicken Liver | kg | murgi kolija liver chicken
-গরুর মাংস | Beef | kg | gorur mangsho gosht gosto beef meat q=beef x=boneless+liver+bone+keema+masala
+গরুর মাংস | Beef | kg | gorur mangsho gosht gosto beef meat q=beef x=boneless+liver+keema+masala+burger
 গরুর মাংস (হাড় ছাড়া) | Beef (Boneless) | kg | gorur mangsho boneless beef meat q=beef+boneless
 গরুর কলিজা | Beef Liver | kg | gorur kolija liver beef
 খাসির মাংস | Mutton | kg | khashi khasi mangsho mutton goat meat q=mutton x=masala

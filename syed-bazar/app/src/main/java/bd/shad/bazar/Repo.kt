@@ -139,6 +139,11 @@ object Repo {
         upsertList(c.copy(items = items))
     }
 
+    /** Sets how much of an item is in the cart, adding it if it isn't there yet. */
+    fun putCart(item: Item, qty: Double) {
+        if (cart.items.any { it.itemId == item.id }) setCartQty(item.id, qty) else if (qty > 0) addToCart(item, qty)
+    }
+
     fun setCartQty(itemId: String, qty: Double) {
         val c = cart
         val items = if (qty <= 0) c.items.filterNot { it.itemId == itemId } else c.items.map { if (it.itemId == itemId) it.copy(qty = qty) else it }

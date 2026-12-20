@@ -17,7 +17,8 @@ def load(data_dir):
             parts = [p.strip() for p in line.split("|")]
             if line.startswith("@"):
                 cur = parts[0][1:].strip()
-                cats.append({"id": cur, "bn": parts[1], "en": parts[2]})
+                if not any(c["id"] == cur for c in cats):  # a later file may add more items to an existing category
+                    cats.append({"id": cur, "bn": parts[1], "en": parts[2]})
                 continue
             if len(parts) != 4:
                 sys.exit("%s:%d needs 4 parts: %s" % (path, n, line))

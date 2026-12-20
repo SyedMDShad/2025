@@ -66,6 +66,7 @@ fun ListsScreen(nav: Nav) {
     var title by remember { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
     var adder by remember { mutableStateOf(false) }
+    var exportCart by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
@@ -74,7 +75,12 @@ fun ListsScreen(nav: Nav) {
             Text(t("লিস্ট বানান, তারিখ দিন, বাজারে গিয়ে টিক দিন", "Make a list, pick a date, tick at the market"), color = C.Mint, fontSize = 13.sp)
         }
         LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            item { SectionTitle(t("নতুন লিস্ট", "New list"), right = { SmallButton(t("+ জিনিস", "+ Item"), { adder = true }) }) }
+            item {
+                SectionTitle(t("নতুন লিস্ট", "New list"), right = {
+                    if (cart != null && cart.items.isNotEmpty()) { SmallButton("🖼️", { exportCart = true }, color = C.Plum); Spacer(Modifier.width(6.dp)) }
+                    SmallButton(t("+ জিনিস", "+ Item"), { adder = true })
+                })
+            }
             if (cart == null || cart.items.isEmpty()) {
                 item {
                     Card {
@@ -131,10 +137,10 @@ fun ListsScreen(nav: Nav) {
                 item { SectionTitle(t("শেষ হওয়া বাজার", "Finished bazars"), right = { SmallButton(t("সব হিসাব", "All spending"), { nav.toTab(2) }) }) }
                 items(done, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
             }
-            item { Credit() }
         }
     }
     if (pickDate) DateDialog(date, { date = it }) { pickDate = false }
+    if (exportCart && cart != null) ExportDialog(cart.copy(profileId = profileId, areaId = areaId, date = date, title = title)) { exportCart = false }
     if (adder) AddLineDialog(onAdd = { it2 ->
         val c = Repo.cart
         val ex = it2.itemId?.let { id -> c.items.firstOrNull { x -> x.itemId == id } }
@@ -144,21 +150,26 @@ fun ListsScreen(nav: Nav) {
 
 @Composable
 private fun CartLine(cart: ShopList, l: ListItem, areaId: String) {
+    var pick by remember { mutableStateOf(false) }
     Card(pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(Catalog.category(l.cat)?.icon ?: "📝", 36)
+            LinePicture(l, 40)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(l.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val est = lineEstimate(l, areaId)
-                Muted(Fmt.qty(l.qty) + " " + Units.name(l.unit) + (if (est != null) " · ≈ " + Fmt.money(est) else ""), size = 12)
+                Muted(qtyText(l.qty, l.unit) + (if (est != null) " · ≈ " + Fmt.money(est) else ""), size = 12)
             }
-            Stepper(l.qty, { q ->
-                val items = if (q <= 0) cart.items.filterNot { it.id == l.id } else cart.items.map { if (it.id == l.id) it.copy(qty = q) else it }
-                Repo.upsertList(cart.copy(items = items))
-            }, stepFor(l.unit))
+            Stepper(l.qty, { q -> setLineQty(cart.id, l.id, q) }, stepFor(l.unit), l.unit) { pick = true }
         }
     }
+    if (pick) QtyDialog(l.name, l.unit, l.qty, onPick = { setLineQty(cart.id, l.id, it) }, onRemove = { setLineQty(cart.id, l.id, 0.0) }) { pick = false }
+}
+
+fun setLineQty(listId: String, lineId: String, q: Double) {
+    val cur = Repo.list(listId) ?: return
+    val items = if (q <= 0) cur.items.filterNot { it.id == lineId } else cur.items.map { if (it.id == lineId) it.copy(qty = q) else it }
+    Repo.upsertList(cur.copy(items = items))
 }
 
 @Composable
@@ -221,8 +232,9 @@ fun AddLineDialog(onAdd: (ListItem) -> Unit, onDone: () -> Unit) {
                 } else {
                     val p = picked!!
                     Text(p.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    NumField(qty, { qty = it }, t("পরিমাণ", "Quantity"), Modifier.fillMaxWidth())
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(Units.ALL) { u -> Pill(Units.name(u), u == unit, { unit = u }) } }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(qtyChoices(unit)) { c -> Pill(qtyText(c, unit), parseNum(qty) == c, { qty = c.toString() }) } }
+                    NumField(qty, { qty = it }, t("পরিমাণ (", "Quantity (") + Units.name(unit) + ")", Modifier.fillMaxWidth())
                 }
             }
         },
@@ -246,6 +258,7 @@ fun ListDetailScreen(nav: Nav, id: String) {
     var adder by remember { mutableStateOf(false) }
     var edit by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var export by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val bought = s.items.count { it.bought }
     val sorted = s.items.sortedWith(compareBy<ListItem> { it.bought }.thenBy { Catalog.categories.indexOfFirst { c -> c.id == it.cat } })
@@ -275,7 +288,12 @@ fun ListDetailScreen(nav: Nav, id: String) {
                 }
             }
             items(sorted, key = { it.id }) { l -> ShopLine(l, s.areaId) { line = l } }
-            item { SmallButton(t("+ আরও জিনিস", "+ More items"), { adder = true }) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton(t("+ আরও জিনিস", "+ More items"), { adder = true })
+                    SmallButton(t("🖼️ ছবি / PDF", "🖼️ Picture / PDF"), { export = true }, color = C.Plum)
+                }
+            }
             item {
                 Spacer(Modifier.height(8.dp))
                 if (s.status != "done") BigButton(t("বাজার শেষ ✓", "Finish bazar ✓"), { Repo.finish(s.id); android.widget.Toast.makeText(ctx, t("হিসাবে উঠেছে", "Saved to spending"), android.widget.Toast.LENGTH_SHORT).show() })
@@ -283,10 +301,10 @@ fun ListDetailScreen(nav: Nav, id: String) {
                 Spacer(Modifier.height(8.dp))
                 BigButton(t("এই লিস্ট আবার নতুন লিস্টে নিন", "Copy into a new list"), { Repo.copyToCart(s.id); nav.toTab(1) }, color = C.Sky)
             }
-            item { Credit() }
         }
     }
     line?.let { l -> BoughtDialog(s, l) { line = null } }
+    if (export) ExportDialog(s) { export = false }
     if (adder) AddLineDialog(onAdd = { nl ->
         val cur = Repo.list(id) ?: return@AddLineDialog
         Repo.upsertList(cur.copy(items = cur.items + nl))
@@ -310,12 +328,14 @@ private fun ShopLine(l: ListItem, areaId: String, onClick: () -> Unit) {
                     .border(2.dp, if (l.bought) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f), CircleShape),
                 contentAlignment = Alignment.Center
             ) { if (l.bought) Icon(Icons.Filled.Check, null, tint = cs.onPrimary, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
+            LinePicture(l, 40)
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(l.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, textDecoration = if (l.bought) TextDecoration.LineThrough else null,
                     color = if (l.bought) cs.onSurfaceVariant else cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val est = lineEstimate(l, areaId)
-                Muted(Fmt.qty(l.qty) + " " + Units.name(l.unit) + if (!l.bought && est != null) " · ≈ " + Fmt.money(est) else "", size = 12)
+                Muted(qtyText(l.qty, l.unit) + if (!l.bought && est != null) " · ≈ " + Fmt.money(est) else "", size = 12)
             }
             if (l.paid != null) Text(Fmt.money(l.paid), fontWeight = FontWeight.Bold, color = cs.primary)
         }

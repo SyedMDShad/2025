@@ -1,0 +1,180 @@
+# More items (Dec 20 2026)
+@veg | শাকসবজি | Vegetables
+আলু (লাল) | Potato (Red) | kg | alu aloo lal alu red potato q=red+potato
+পেঁয়াজ (চায়না/বড়) | Onion (China) | kg | peyaj piyaj boro q=onion
+কুমড়া ফুল | Pumpkin Flower | bundle | kumra phul
+লাউয়ের ডগা | Bottle Gourd Shoots | bundle | lau doga
+কাঁচা টমেটো | Green Tomato | kg | kacha tometo
+চেরি টমেটো | Cherry Tomato | pack | cherry tomato
+বাটন মাশরুম | Button Mushroom | pack | button mushroom
+জুকিনি | Zucchini | kg | zucchini
+শিমের বিচি | Bean Seeds (Shimer Bichi) | kg | shimer bichi
+কাঁঠালের বিচি | Jackfruit Seeds | kg | kathaler bichi
+সবুজ ক্যাপসিকাম | Green Capsicum | kg | capsicum green
+লাল ক্যাপসিকাম | Red Capsicum | kg | capsicum red
+লেমন গ্রাস | Lemon Grass | bundle | lemon grass
+আমড়া (কাঁচা) | Green Hog Plum | kg | kacha amra
+@leafy | শাক | Leafy Greens
+ঢেঁকি শাক | Fiddlehead Fern (Dheki Shak) | bundle | dheki shak
+গিমা শাক | Gima Greens | bundle | gima shak
+বথুয়া শাক | Bathua Greens | bundle | bothua shak
+পাট শাক (শুকনা) | Dry Jute Leaves | pack | shukna pat shak
+@fruit | ফল | Fruits
+কলা (বিচি কলা) | Banana (Bichi) | dozen | kola banana bichi
+আপেল (ফুজি) | Apple (Fuji) | kg | apel apple fuji
+আনার (লাল) | Pomegranate (Red) | kg | anar dalim
+নাশপাতি (চায়না) | Pear (China) | kg | nashpati
+অ্যাভোকাডো | Avocado | pc | avocado
+লংগান | Longan | kg | longan
+আলুবোখারা | Dried Plum (Alubokhara) | kg | alubokhara
+তাল | Palmyra Fruit (Tal) | pc | tal
+আতা/শরিফা | Custard Apple | kg | ata sharifa
+চালতা | Elephant Apple (Chalta) | pc | chalta
+কামরাঙা | Star Fruit | kg | kamranga
+@fish | মাছ | Fish
+বাটা মাছ | Bata Fish | kg | bata mach fish
+পোয়া মাছ | Poa Fish | kg | poa mach fish
+ফলি মাছ | Foli Fish | kg | foli mach fish
+চিতল মাছ | Chitol Fish | kg | chitol mach fish
+বেলে মাছ | Bele Fish | kg | bele mach fish
+গুলশা মাছ | Gulsha Fish | kg | gulsha mach fish
+বাতাসি মাছ | Batashi Fish | kg | batashi mach fish
+ইলিশ (ছোট, জাটকা) | Hilsa (Small) | kg | ilish choto jatka q=hilsa
+ইলিশ (বড়, ১ কেজির উপর) | Hilsa (Large) | kg | ilish boro q=hilsa
+স্কুইড | Squid | kg | squid
+কাঁকড়া | Crab | kg | kakra crab
+লাক্ষা মাছ | Indian Salmon (Lakkha) | kg | lakkha salmon
+টুনা মাছ (তাজা) | Tuna (Fresh) | kg | tuna fresh
+শুঁটকি (চিংড়ি) | Dried Shrimp | kg | shutki chingri q=dried+shrimp
+শুঁটকি (ছুরি) | Dried Ribbon Fish (Churi) | kg | shutki churi
+@meat | মাংস | Meat
+মুরগির কিমা | Chicken Mince | kg | murgi kima keema chicken q=chicken+mince
+গরুর কিমা | Beef Mince | kg | gorur kima keema beef q=beef+mince
+গরুর পায়া | Beef Trotters (Paya) | kg | paya gorur
+খাসির পায়া | Mutton Trotters (Paya) | pc | paya khashir
+গরুর ভুঁড়ি | Beef Tripe (Bhuri) | kg | bhuri gorur
+হাঁস (আস্ত) | Whole Duck | pc | haas whole duck
+মুরগির গিলা-কলিজা | Chicken Gizzard | kg | gila kolija gizzard
+@egg | ডিম ও দুধ | Eggs & Dairy
+তরল দুধ (আড়ং) | Aarong Milk | L | dudh aarong milk q=aarong+milk
+তরল দুধ (মিল্ক ভিটা) | Milk Vita Milk | L | dudh milk vita q=milk+vita
+চকলেট মিল্ক | Chocolate Milk | pc | chocolate milk
+মিষ্টি দই (বগুড়ার) | Bogura Doi | kg | bogurar doi
+ক্রিম | Fresh Cream | pack | cream
+ছানা | Chhana (Cottage Cheese) | kg | chana chhana
+@rice | চাল | Rice
+চাল (বালাম) | Rice (Balam) | kg | chal balam rice
+চাল (জিরাশাইল) | Rice (Jirashail) | kg | chal jirashail rice
+চাল (লাল/ঢেঁকিছাঁটা) | Red Rice | kg | lal chal red rice
+সিদ্ধ চাল (মোটা) | Parboiled Rice (Coarse) | kg | siddho chal rice parboiled
+খিচুড়ির চাল | Khichuri Rice | kg | khichuri chal
+@dal | ডাল ও আটা | Lentils & Flour
+লাল আটা | Brown Atta | kg | lal ata brown atta whole wheat
+মটরশুঁটি (শুকনা) | Dried Peas | kg | shukna motor dry peas
+রাজমা | Kidney Beans | kg | rajma kidney beans
+সয়াবিন বড়ি | Soya Chunks | pack | soya bori chunks
+ডালের বড়ি | Lentil Bori | pack | dal bori
+@oil | তেল ও ঘি | Oil & Ghee
+সয়াবিন তেল (২ লিটার) | Soybean Oil (2 Litre) | L | tel oil soybean 2 litre q=soybean+oil+2
+সরিষার তেল (ঘানি ভাঙা) | Mustard Oil (Ghani) | L | tel oil sorisha ghani q=mustard+oil+ghani
+গাওয়া ঘি | Cow Ghee | kg | gawa ghee ghi
+@spice | মসলা | Spices
+আদা গুঁড়া | Ginger Powder | pack | ada gura ginger powder
+রসুন গুঁড়া | Garlic Powder | pack | roshun gura garlic powder
+কাশ্মীরি মরিচ গুঁড়া | Kashmiri Chili Powder | pack | kashmiri morich
+চাট মসলা | Chaat Masala | pack | chat moshla chaat masala
+রোস্ট মসলা | Roast Masala | pack | roast moshla
+তেহারি মসলা | Tehari Masala | pack | tehari moshla
+বোরহানি মসলা | Borhani Masala | pack | borhani moshla
+নুডুলস মসলা | Noodles Masala | pack | noodles moshla
+চিয়া সিড | Chia Seeds | pack | chia seed
+তিসি | Flax Seeds | kg | tishi flax
+খোরমা | Khurma (Dry Dates) | kg | khorma
+নারকেল গুঁড়া | Desiccated Coconut | pack | narkel gura coconut powder
+@sugar | চিনি, লবণ ও গুড় | Sugar, Salt & Molasses
+ঝোলা গুড় | Liquid Molasses (Jhola Gur) | kg | jhola gur
+পাটালি গুড় | Patali Gur | kg | patali gur
+সুগার ফ্রি | Sugar Free Sweetener | pack | sugar free sweetener
+পিংক সল্ট | Pink Salt | pack | pink salt
+@drink | চা, কফি ও পানীয় | Tea, Coffee & Drinks
+দুধ চা (প্রিমিক্স) | Tea Premix | pack | tea premix milk tea
+ইনস্ট্যান্ট কফি (৩ ইন ১) | Coffee 3 in 1 | pack | coffee 3in1
+লাচ্ছি (বোতল) | Lassi Bottle | pc | lassi
+ডাবের পানি (বোতল) | Coconut Water | pc | dab pani coconut water
+সোডা ওয়াটার | Soda Water | pc | soda water
+@snack | বিস্কুট ও নাস্তা | Biscuits & Snacks
+মুড়ির মোয়া | Muri Moa | pack | moa muri
+চিড়ার মোয়া | Chira Moa | pack | chira moa
+বাদাম ভাজা | Roasted Peanuts | pack | badam vaja roasted peanut
+ডালভাজা | Fried Lentils (Dalbhaja) | pack | dal vaja
+রুটি (তন্দুর) | Tandoor Roti | pc | ruti
+পরোটা (দোকানের) | Paratha | pc | porota
+শুকনা টোস্ট | Rusk | pack | rusk toast
+জিলাপি | Jilapi | kg | jilapi
+খেজুরের গুড়ের সন্দেশ | Gur Sandesh | kg | gur sondesh
+@ready | রেডি ও ফ্রোজেন খাবার | Ready & Frozen Food
+চিকেন সমুচা (ফ্রোজেন) | Frozen Chicken Samosa | pack | chicken samucha
+চিকেন রোল (ফ্রোজেন) | Frozen Chicken Roll | pack | chicken roll
+স্প্রিং রোল (ফ্রোজেন) | Frozen Spring Roll | pack | spring roll
+রুটি (ফ্রোজেন) | Frozen Roti | pack | ruti frozen
+@baby | শিশুর জিনিস | Baby Care
+বেবি পাউডার | Baby Powder | pc | baby powder
+বেবি টুথপেস্ট | Baby Toothpaste | pc | baby toothpaste
+@clean | পরিষ্কার সামগ্রী | Cleaning
+কাঁচের বাসন ধোয়ার পাউডার (ভিম) | Dish Powder | pack | vim powder dish powder
+হারপিক (বড়) | Harpic (Large) | pc | harpic
+ফিনাইল | Phenyl | pc | phenyl finail
+ডিটারজেন্ট (বড় প্যাকেট) | Detergent (Large Pack) | kg | detergent boro q=detergent+2kg
+ফ্যাব্রিক সফটনার | Fabric Softener | pc | softener comfort
+ঝাড়ন/ডাস্টার | Duster Cloth | pc | jharon duster
+টয়লেট ব্রাশ | Toilet Brush | pc | toilet brush
+@personal | ব্যক্তিগত যত্ন | Personal Care
+নারকেল তেল (মাথার) | Coconut Hair Oil | pc | narkel tel parachute hair q=parachute
+গ্লিসারিন | Glycerin | pc | glycerin
+সানস্ক্রিন | Sunscreen | pc | sunscreen
+মেহেদি | Henna (Mehedi) | pack | mehedi henna
+টুপি | Prayer Cap (Tupi) | pc | tupi cap
+তসবিহ | Tasbih | pc | tasbih
+@health | ওষুধ ও স্বাস্থ্য | Medicine & Health
+জ্বরের সিরাপ (শিশু) | Paracetamol Syrup (Child) | pc | napa syrup jor
+কাশির সিরাপ | Cough Syrup | pc | kashir syrup
+মলম (ব্যথার) | Pain Balm | pc | molom balm
+ডেটল (তুলা সহ ফার্স্ট এইড) | First Aid Kit | pc | first aid
+@kitchen | রান্নাঘরের জিনিস | Kitchenware
+জগ (প্লাস্টিক) | Plastic Jug | pc | jog plastic jug
+জগ (কাচের) | Glass Jug | pc | jog kacher glass jug
+পানির গ্লাস (স্টিল) | Steel Glass | pc | still glash steel glass
+ডেকচি | Dekchi (Cooking Pot) | pc | dekchi
+তাওয়া | Tawa (Flat Pan) | pc | tawa
+চালুনি (আটার) | Flour Sieve | pc | chaluni
+সবজি কাটার চাকু | Vegetable Knife | pc | sobji katar churi
+পিলার | Peeler | pc | peeler
+গ্রেটার | Grater | pc | grater kuruni
+নারকেল কুরানি | Coconut Grater (Kuruni) | pc | narkel kuruni
+ট্রে | Tray | pc | tray
+থালা (স্টিল) | Steel Plate (Thala) | pc | thala still
+হাঁড়ি (মাটির) | Clay Pot | pc | matir hari
+@home | ঘরের জিনিস | Household
+ঝুড়ি (বাঁশের) | Bamboo Basket | pc | basher jhuri
+কুলা | Winnowing Tray (Kula) | pc | kula
+পাটি | Mat (Pati) | pc | pati mat
+দড়ি (নাইলন) | Nylon Rope | pc | nylon dori
+কাপড় শুকানোর দড়ি | Clothesline | pc | kapor shukanor dori
+মশারির স্ট্যান্ড | Mosquito Net Stand | set | moshari stand
+ছাতা | Umbrella | pc | chata umbrella
+প্লাস্টিক ড্রাম | Plastic Drum | pc | drum
+আয়না | Mirror | pc | ayna mirror
+দেয়াল ঘড়ি | Wall Clock | pc | ghori clock
+শপিং ব্যাগ | Shopping Bag | pc | bag shopping
+@electric | ইলেকট্রিক | Electrical
+এলইডি বাল্ব (১২ ওয়াট) | LED Bulb 12W | pc | bulb 12w q=led+bulb+12
+এলইডি বাল্ব (২০ ওয়াট) | LED Bulb 20W | pc | bulb 20w q=led+bulb+20
+ইলেকট্রিক তার | Electric Wire | pc | tar wire
+হোল্ডার | Bulb Holder | pc | holder
+মোবাইল চার্জার | Mobile Charger | pc | charger
+@stationery | খাতা ও কলম | Stationery
+রেজিস্টার খাতা | Register Book | pc | register khata
+জ্যামিতি বক্স | Geometry Box | pc | geometry box
+স্কেল | Ruler | pc | scale ruler
+ক্যালকুলেটর | Calculator | pc | calculator
+স্টেপলার | Stapler | pc | stapler

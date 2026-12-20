@@ -47,7 +47,11 @@ tablet tablets syrup capsule vinegar essence wash mask shampoo bottle jar case c
 STOP = set("the of and a an with for in fresh loose packet pack big small large".split())
 SOFT = set("""bottle loose packet pack deshi local china indian imported long round big small white brown red green black coarse
 medium fine farm litre l plastic wooden kath steel glass""".split())
-CONFLICT |= set("tuna sardine chunk chunks fillet".split())
+CONFLICT |= set("""tuna sardine chunk chunks fillet fry fried crispy cracker crackers nugget nuggets pallet pellet patty momo meatball meatballs
+cube stock burger kebab kabab marinated snack snacks ready flakes curry soup sticks stick puff roll rolls dumpling samosa singara toffee wafer
+tin canned cutlet kofta seasoning crunch crunchy coated breaded smoked salami pepperoni ham sandwich pizza pie chutney leaf leaves pata
+seed seeds oil sharpener lid cover toy shaped dried dry instant flavoured flavored drink extract""".split())
+FRESH = {"veg", "leafy", "fruit", "fish", "meat", "egg"}
 
 def norm(s):
     s = html.unescape(s).lower().replace("±", " ")
@@ -79,6 +83,8 @@ def matches(item, pname):
     terms = base_terms(item)
     if not all(t in words or (t + "s") in words for t in terms):
         return False
+    if item["c"] in FRESH and not re.search(r"(?i)\b(kg|kgs|gm|g|loose|pcs|pc|piece|pieces|per|hali|dozen|each|bundle|ati)\b|\d", html.unescape(pname)):
+        return False
     own = item_words(item)
     _, excl = overrides(item)
     if any(w in words for w in excl): return False
@@ -101,6 +107,7 @@ def parse_size(name):
 
 def unit_price(item, name, price, loose_unit=None):
     u = item["u"]; size = parse_size(name)
+    if size is None and u == "kg" and re.search(r"(?i)\bkg\b|\bloose\b|per kg", name): size = ("kg", 1)
     if size is None and loose_unit: size = loose_unit
     if u in ("kg", "L"):
         if size and size[0] == u and size[1] > 0: return round(price / size[1], 2)
@@ -129,7 +136,8 @@ def shwapno(items):
         for m in re.finditer(r'\{"product":\{"name":"((?:[^"\\]|\\.)*)","sku":"(\d+)"', raw):
             seg = raw[m.end():m.end() + 1500]
             pv = re.search(r'"priceValue":([\d.]+)', seg)
-            if pv: res.append((json.loads('"' + m.group(1) + '"'), float(pv.group(1))))
+            im = re.search(r'"(https://[^"\s]+?\.(?:jpg|jpeg|png|webp))', seg)
+            if pv: res.append((json.loads('"' + m.group(1) + '"'), float(pv.group(1)), im.group(1) if im else None))
         return res
     for it in items:
         if it["c"] in ("electric", "stationery", "health"): continue
@@ -138,11 +146,11 @@ def shwapno(items):
         except Exception as e:
             log("shwapno", q, "ERR", repr(e)[:120]); continue
         rows = []
-        for name, price in res:
+        for name, price, img in res:
             if price <= 0 or not matches(it, name): continue
             loose = ("pc", 1) if " loose" in name.lower() and it["u"] in ("hali", "dozen") else None
             loose = loose or (("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None)
-            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose)})
+            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
         time.sleep(0.6)
@@ -166,40 +174,45 @@ def agora(items):
             name = html.unescape(((sub.group(1) if sub else "") or (title.group(1) if title else "")).strip())
             brand = html.unescape(title.group(1).strip()) if title else ""
             if brand and brand.lower() not in name.lower(): name = brand + " " + name
-            prods[m.group(1)] = (name, float(price.group(1)))
+            img = re.search(r'<img src="(https://[^"]+)"', seg)
+            prods[m.group(1)] = (name, float(price.group(1)), img.group(1) if img else None)
         log("agora", c, "products", len(prods) - n0)
         time.sleep(1)
     log("agora products", len(prods))
     out = {}
     for it in items:
         rows = []
-        for name, price in prods.values():
+        for name, price, img in prods.values():
             if price <= 0 or not matches(it, name): continue
             loose = ("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None
-            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose)})
+            rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
     return out
 
-DARAZ_CATS = {"kitchen", "home", "electric", "stationery", "personal", "clean", "baby"}
+DARAZ_CATS = {"kitchen", "home", "electric", "stationery"}
 def daraz(items):
-    out = {}
+    out = {}; fails = 0
     for it in items:
         if it["c"] not in DARAZ_CATS: continue
+        if fails >= 3:
+            log("daraz stopped: the site stopped answering normally"); break
         q = " ".join(base_terms(it))
-        try: j = json.loads(get("https://www.daraz.com.bd/catalog/?ajax=true&q=" + urllib.parse.quote(q) + "&page=1"))
+        try:
+            j = json.loads(get("https://www.daraz.com.bd/catalog/?ajax=true&q=" + urllib.parse.quote(q) + "&page=1")); fails = 0
         except Exception as e:
-            log("daraz", q, "ERR", repr(e)[:120]); time.sleep(3); continue
+            fails += 1; log("daraz", q, "ERR", repr(e)[:120]); time.sleep(10); continue
         rows = []
         for p in (j.get("mods", {}).get("listItems") or [])[:40]:
             try: price = float(p.get("price") or 0)
             except ValueError: continue
             name = p.get("name", "")
             if price <= 0 or not matches(it, name): continue
-            rows.append({"n": name[:90], "p": price, "up": unit_price(it, name, price)})
+            img = p.get("image") if str(p.get("image", "")).startswith("https://") else None
+            rows.append({"n": name[:90], "p": price, "up": unit_price(it, name, price), "img": img})
         rows = keep_reasonable(rows)
         if rows: out[it["id"]] = rows
-        time.sleep(1.2)
+        time.sleep(2.5)
     return out
 
 # DAM (Department of Agricultural Marketing) daily retail market report, by district.
@@ -221,6 +234,8 @@ def dam():
     for name, lo, hi in re.findall(r'<a href="#[^"]*">([^<]+)</a>:&nbsp;\s*([\d.,]+)\s*-\s*([\d.,]+)', page):
         NATIONAL[html.unescape(name).strip()] = (float(lo.replace(",", "")), float(hi.replace(",", "")))
     log("dam national", len(NATIONAL), list(NATIONAL)[:30])
+    if os.environ.get("DAM_DISTRICTS") != "1":
+        return {}, {}  # district reports for Nilphamari and Barishal were empty for 10 days running (Dec 2026)
     tok = re.search(r'name="csrf_webspice_tkn" value="([^"]+)"', page).group(1)
     divs = opts(get(base + "get_division_list_eng", {"csrf_webspice_tkn": tok}))
     result, debug = {}, {}
@@ -335,6 +350,13 @@ def main():
                 rr = {"s": key, **r}
                 if t and not r.get("old"): rr["t"] = t
                 feed["items"].setdefault(iid, []).append(rr)
+    # one picture per item from the matched products
+    feed["img"] = {}
+    order = {"shwapno": 0, "agora": 1, "daraz": 2}
+    for iid, rows in feed["items"].items():
+        cand = sorted([r for r in rows if r.get("img")], key=lambda r: (order.get(r["s"], 9), r.get("up") or r["p"]))
+        if cand: feed["img"][iid] = cand[0]["img"]
+    if not feed["img"]: feed["img"] = old.get("img", {})
     # a run limited to some sources keeps the other sources' last results as they were
     if only:
         for key, meta in old.get("sources", {}).items():
@@ -349,7 +371,7 @@ def main():
             json.dump(debug, open(out_path + ".dam-debug.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             feed["areas"] = dam_prices(rep, items)
             feed["national"] = national_prices(items)
-            feed["sources"]["dam"] = {"name": "DAM", "ok": bool(rep), "count": sum(len(v) for v in feed["areas"].values()), "t": STAMP}
+            feed["sources"]["dam"] = {"name": "DAM", "ok": bool(NATIONAL), "count": len(feed["national"]) + sum(len(v) for v in feed["areas"].values()), "t": STAMP}
         except Exception as e:
             log("dam FAILED", repr(e)[:200]); traceback.print_exc()
             feed["areas"] = old.get("areas", {})

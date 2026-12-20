@@ -257,7 +257,6 @@ fun SourcesScreen(nav: Nav) {
             }
             item { SectionTitle(t("যেগুলো থেকে দাম আনা যাচ্ছে না", "Shops that can't be read now")) }
             items(notRead) { (k, why) -> Card { Text(SHOP_NAMES[k] ?: k, fontWeight = FontWeight.SemiBold); Muted(why, size = 12) } }
-            item { Credit() }
         }
     }
 }
