@@ -1,1 +1,1 @@
-New app: Look for hidden cameras in a room. Settings are shared with SyedPlus.
+New app: Reminds you of missed calls until you look. Settings are shared with SyedPlus.
