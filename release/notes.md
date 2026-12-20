@@ -1,1 +1,1 @@
-New app: Reminds you of missed calls until you look. Settings are shared with SyedPlus.
+New app: Which app used the camera, mic or files. Settings are shared with SyedPlus.
