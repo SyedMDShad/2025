@@ -118,9 +118,10 @@ fun ItemsScreen(nav: Nav) {
                 Column(Modifier.weight(1f)) {
                     Text("SYED Bazar", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (Prices.busy) t("দাম আনছে…", "Getting prices…") else t("দাম আপডেট: ", "Prices: ") + Fmt.whenAgo(Prices.updated),
+                        if (Prices.busy) t("দাম আনছে…", "Getting prices…") else t("দাম তোলা হয়েছে: ", "Prices collected: ") + Fmt.whenAgo(Prices.updated),
                         color = C.Mint, fontSize = 12.sp
                     )
+                    if (!Prices.busy && Prices.checked > 0) Text(t("শেষ মিলিয়ে দেখা: ", "Last checked: ") + Fmt.whenAgo(Prices.checked), color = C.Mint.copy(alpha = 0.8f), fontSize = 11.sp)
                 }
                 Text(t("↻ দাম", "↻ Prices"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.16f)).clickable(enabled = !Prices.busy) {
@@ -128,7 +129,7 @@ fun ItemsScreen(nav: Nav) {
                             Prices.busy = true
                             val err = withContext(Dispatchers.IO) { Prices.refresh(ctx) }
                             Prices.busy = false
-                            android.widget.Toast.makeText(ctx, err ?: t("দাম আপডেট হয়েছে", "Prices updated"), android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(ctx, err ?: Prices.lastResult, android.widget.Toast.LENGTH_LONG).show()
                         }
                     }.padding(horizontal = 12.dp, vertical = 7.dp))
             }

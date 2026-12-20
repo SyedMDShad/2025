@@ -84,7 +84,7 @@ fun SettingsScreen(nav: Nav, updates: UpdateState) {
             item {
                 Card(onClick = { nav.open(Screen.Sources) }) {
                     Text("🕐 " + t("দাম আপডেট হয় প্রতিদিন রাত ১টা আর দুপুর ১টায়", "Prices update daily at 1 AM and 1 PM"), fontWeight = FontWeight.SemiBold)
-                    Muted(t("শেষ আপডেট: ", "Last update: ") + Fmt.whenAgo(Prices.updated))
+                    Muted(t("দাম তোলা হয়েছে: ", "Prices collected: ") + Fmt.whenAgo(Prices.updated))
                     Muted(t("কোন দোকান থেকে দাম আসে দেখুন ›", "See which shops prices come from ›"))
                 }
             }
@@ -234,15 +234,8 @@ fun ProfilesScreen(nav: Nav) {
 /** Where prices come from, and which shops could not be read. */
 @Composable
 fun SourcesScreen(nav: Nav) {
-    val notRead = listOf(
-        "chaldal" to t("দাম ওদের অ্যাপের ভেতরে লোড হয়, খোলা পাতায় থাকে না", "prices load inside their app, not on open pages"),
-        "meena" to t("দাম ওদের অ্যাপের ভেতরে লোড হয়, খোলা পাতায় থাকে না", "prices load inside their app, not on open pages"),
-        "arogga" to t("দাম ওদের অ্যাপের ভেতরে লোড হয়, খোলা পাতায় থাকে না", "prices load inside their app, not on open pages"),
-        "aarong" to t("খোলা পাতায় দাম দেখায় না", "no prices on open pages"),
-        "foodpanda" to t("স্বয়ংক্রিয় দেখা আটকে দেয়", "blocks automatic reading"),
-    )
     Column(Modifier.fillMaxSize()) {
-        TopBar(t("দামের উৎস", "Price sources"), t("শেষ আপডেট: ", "Last update: ") + Fmt.whenAgo(Prices.updated), onBack = { nav.back() })
+        TopBar(t("দামের উৎস", "Price sources"), t("দাম তোলা হয়েছে: ", "Prices collected: ") + Fmt.whenAgo(Prices.updated), onBack = { nav.back() })
         LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             item { Muted(t("প্রতিদিন রাত ১টা আর দুপুর ১টায় (বাংলাদেশ সময়) দোকানগুলোর খোলা পাতা থেকে দাম তোলা হয়। কোনো দোকান সেদিন না খুললে তার আগের আসল দাম থাকে, “পুরনো দাম” লেখা থাকে। আন্দাজে কোনো দাম বসানো হয় না।",
                 "Every day at 1 AM and 1 PM (Bangladesh time) prices are read from the shops' open pages. If a shop can't be read that time, its last real prices stay, marked “old”. No price is guessed.")) }
@@ -255,8 +248,8 @@ fun SourcesScreen(nav: Nav) {
                     Muted(digits("${s.count}") + t("টা জিনিসের দাম", " items with prices") + " · " + Fmt.whenAgo(s.time), size = 12)
                 }
             }
-            item { SectionTitle(t("যেগুলো থেকে দাম আনা যাচ্ছে না", "Shops that can't be read now")) }
-            items(notRead) { (k, why) -> Card { Text(SHOP_NAMES[k] ?: k, fontWeight = FontWeight.SemiBold); Muted(why, size = 12) } }
+            item { Muted(t("আপনার কথামতো শুধু স্বপ্নের দাম আর সরকারি (কৃষি বিপণন অধিদপ্তর) দাম নেওয়া হয়। এলাকার আসল দাম আসে আপনার নিজের লেখা দাম থেকে। সরকারি দামের চেয়ে অনেক বেশি বা কম কোনো দোকানের দাম বাদ দেওয়া হয়।",
+                "As you asked, only Shwapno and government (DAM) prices are used. Your area's real price comes from prices you enter. Shop prices far from the government price are left out.")) }
         }
     }
 }

@@ -57,7 +57,7 @@
 শাপলা | Water Lily Stem | bundle | shapla
 থোড় | Banana Stem | pc | thor
 মোচা | Banana Flower | pc | mocha
-@leafy | শাক | Leafy Greens
+@veg | শাকসবজি | Vegetables
 লাল শাক | Red Amaranth | bundle | lal shak shaak
 পালং শাক | Spinach | bundle | palong shak spinach
 পুঁই শাক | Malabar Spinach | bundle | pui shak

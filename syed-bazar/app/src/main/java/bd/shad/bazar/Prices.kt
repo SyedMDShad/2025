@@ -36,6 +36,8 @@ object Prices {
     var updated by mutableLongStateOf(0L); private set
     var checked by mutableLongStateOf(0L); private set
     var busy by mutableStateOf(false)
+    /** What the last manual refresh found, shown to him after he taps refresh. */
+    var lastResult = ""
     var sources by mutableStateOf<List<SourceInfo>>(emptyList()); private set
     private var shop: Map<String, List<ShopPrice>> = emptyMap()
     private var areas: Map<String, Map<String, AreaPrice>> = emptyMap()
@@ -60,10 +62,13 @@ object Prices {
                 if (c.responseCode != 200) error("server ${c.responseCode}")
                 c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } finally { c.disconnect() }
+            val before = updated
             parse(text)
             val tmp = File(file.path + ".tmp"); tmp.writeText(text); if (!tmp.renameTo(file)) file.writeText(text)
             checked = System.currentTimeMillis()
             ctx.getSharedPreferences("prices", 0).edit().putLong("checked", checked).apply()
+            lastResult = if (updated > before) t("নতুন দাম এসেছে", "New prices arrived") + " (" + t("তোলা হয়েছে ", "collected ") + Fmt.whenAgo(updated) + ")"
+                         else t("এর চেয়ে নতুন দাম এখনো তোলা হয়নি। পরের বার তোলা হবে রাত ১টা বা দুপুর ১টায়।", "No newer prices yet. The next collection is at 1 AM or 1 PM.")
             null
         } catch (e: Exception) {
             t("দাম আনা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।", "Could not get prices. Check the internet and try again.")

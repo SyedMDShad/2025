@@ -14,7 +14,7 @@
 লাল ক্যাপসিকাম | Red Capsicum | kg | capsicum red
 লেমন গ্রাস | Lemon Grass | bundle | lemon grass
 আমড়া (কাঁচা) | Green Hog Plum | kg | kacha amra
-@leafy | শাক | Leafy Greens
+@veg | শাকসবজি | Vegetables
 ঢেঁকি শাক | Fiddlehead Fern (Dheki Shak) | bundle | dheki shak
 গিমা শাক | Gima Greens | bundle | gima shak
 বথুয়া শাক | Bathua Greens | bundle | bothua shak
