@@ -1,1 +1,1 @@
-New app: How fast is your internet. Settings are shared with SyedPlus.
+New app: Speed on the bus, train, bike or walk. Settings are shared with SyedPlus.
