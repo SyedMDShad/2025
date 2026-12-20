@@ -1,1 +1,1 @@
-New app: send files to nearby phones with SYED Drop or SyedPlus on the same Wi-Fi, each checked as an exact copy, or share with a phone that has no app by QR code.
+Shares settings with all the new SYED apps made from its tools. When one of those apps is installed, it does that job (alarms, auto dial, App Lock, missed calls, privacy, weather and SIM alerts), so nothing runs twice.
