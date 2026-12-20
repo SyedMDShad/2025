@@ -1,6 +1,6 @@
-name: Publish SyedPlus to SYED Store
+name: Publish SyedPlus and its apps to SYED Store
 
-# Only this branch. It holds just the finished APK and its notes, so no other app's build runs.
+# Only this branch. It holds just one finished APK (SyedPlus, or one of the apps made from it) and its notes, so no other app's build runs.
 on:
   push:
     branches: [syedplus-publish]
@@ -19,4 +19,4 @@ jobs:
         run: |
           TAG=$(cat release/tag.txt)
           if gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1; then echo "$TAG already published"; exit 0; fi
-          gh release create "$TAG" --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "$(cat release/title.txt)" --notes-file release/notes.md release/syedplus.apk
+          gh release create "$TAG" --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "$(cat release/title.txt)" --notes-file release/notes.md release/*.apk
