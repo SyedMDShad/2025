@@ -1,1 +1,1 @@
-New app: Every notification, kept for life. Settings are shared with SyedPlus.
+New app: Dial codes like *121# by themselves. Settings are shared with SyedPlus.
