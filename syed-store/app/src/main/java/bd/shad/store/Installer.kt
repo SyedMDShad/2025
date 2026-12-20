@@ -56,6 +56,11 @@ object Installer {
 
     fun init(ctx: Context) { app = ctx.applicationContext }
 
+    /** MIUI / HyperOS phones block the store's own install, so builds are handed to the phone's installer there. */
+    private val phoneInstallerOnly: Boolean by lazy {
+        listOf(Build.MANUFACTURER, Build.BRAND).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+    }
+
     fun canInstall(ctx: Context) = ctx.packageManager.canRequestPackageInstalls()
 
     fun askPermission(ctx: Context) {
@@ -94,6 +99,14 @@ object Installer {
                 jobs[id] = JobState.Downloading(0f)
                 val file = withContext(Dispatchers.IO) { download(rel, id) { p -> scope.launch { if (jobs[id] is JobState.Downloading) jobs[id] = JobState.Downloading(p) } } }
                 jobs[id] = JobState.Installing
+                if (phoneInstallerOnly) {
+                    // Xiaomi, Redmi and POCO phones (MIUI / HyperOS) stop the store's own install and report it as a
+                    // cancel, so on these phones the build goes straight to the phone's normal installer.
+                    jobs[id] = JobState.WaitingYou
+                    val ok = systemInstall(file, item.app.pkg, rel.build)
+                    file.delete()
+                    return@runCatching if (ok) PackageInstaller.STATUS_SUCCESS to VIA_PHONE else -201 to ""
+                }
                 var (status, msg, wasAsked) = install(file, item.app)
                 val realCancel = status == PackageInstaller.STATUS_FAILURE_ABORTED && wasAsked && msg.contains("rejected", true)
                 if (!realCancel && status in FALLBACK) {
@@ -114,7 +127,7 @@ object Installer {
             val ver = "1.0.${rel.build}"
             when (status) {
                 PackageInstaller.STATUS_SUCCESS -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, true, if (msg == VIA_PHONE) VIA_PHONE else "Installed")) }
-                PackageInstaller.STATUS_FAILURE_ABORTED -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, "You cancelled it")) }
+                PackageInstaller.STATUS_FAILURE_ABORTED -> { jobs.remove(id); History.add(app, HistoryItem(System.currentTimeMillis(), item.app.name, ver, false, "You cancelled it" + (if (msg.isNotBlank()) " ($msg)" else ""))) }
                 else -> {
                     val conflict = status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ||
                         msg.contains("signatures", true) || msg.contains("UPDATE_INCOMPATIBLE", true)
@@ -123,6 +136,7 @@ object Installer {
                         status == PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough free space on the phone."
                         status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "The phone blocked this install."
                         status == -100 -> "Download failed. Check the internet and try again."
+                        status == -201 -> "The phone's installer was opened, but the app was not installed. If the phone showed a warning or a scan, allow it, then press Retry."
                         status == -200 -> "The phone stopped the store's install ($msg). The phone's own installer was opened instead, but the app was not installed. Press Retry to try again."
                         else -> "Install failed (${statusName(status)}, code $status" + (if (msg.isNotBlank()) ": $msg" else "") + "). Try again."
                     }
