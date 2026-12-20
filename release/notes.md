@@ -1,1 +1,1 @@
-New app: alarms on chosen days with a maths question to stop them. Alarms stay the same as in SyedPlus.
+New app: send files to nearby phones with SYED Drop or SyedPlus on the same Wi-Fi, each checked as an exact copy, or share with a phone that has no app by QR code.
