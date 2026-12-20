@@ -10,8 +10,8 @@
 আদা (চায়না) | Ginger (China) | kg | ada imported
 কাঁচা মরিচ | Green Chili | kg | morich kacha morich chilli
 টমেটো | Tomato | kg | tometo
-বেগুন (লম্বা) | Brinjal (Long) | kg | begun eggplant
-বেগুন (গোল) | Brinjal (Round) | kg | begun eggplant
+বেগুন (লম্বা) | Brinjal (Long) | kg | begun
+বেগুন (গোল) | Brinjal (Round) | kg | begun
 ফুলকপি | Cauliflower | pc | phulkopi fulkopi kopi
 বাঁধাকপি | Cabbage | pc | badhakopi bandhakopi kopi
 ব্রকলি | Broccoli | pc | brokoli

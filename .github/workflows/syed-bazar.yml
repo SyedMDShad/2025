@@ -1,0 +1,142 @@
+name: Build SYED Bazar APK
+
+on:
+  push:
+    branches: [bazar]
+    paths:
+      - 'syed-bazar/app/**'
+      - 'syed-bazar/data/**'
+      - 'syed-bazar/*.kts'
+      - '.github/workflows/syed-bazar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syed-bazar
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # One fixed signing key for every build, so each new APK installs over the old one and keeps all data.
+      # It is kept in a private draft release (drafts are never public and never expire).
+      - name: Get signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          IDS=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "bazar-signing-key") | .id')
+          REL=$(echo "$IDS" | sed -n 1p)
+          if [ -z "$REL" ]; then
+            echo "No key yet: making one"
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore app/bazar-release.jks -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
+              -alias bazar -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SYED Bazar"
+            printf '%s' "$PASS" > /tmp/pass.txt
+            cp app/bazar-release.jks /tmp/bazar-release.jks
+            gh release create bazar-signing-key --draft --repo "$REPO" --title bazar-signing-key \
+              --notes "Private signing key for SYED Bazar. Keep as a draft. Never publish or delete." \
+              /tmp/bazar-release.jks /tmp/pass.txt
+          else
+            for f in bazar-release.jks pass.txt; do
+              AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+            done
+            cp /tmp/bazar-release.jks app/bazar-release.jks
+            PASS=$(cat /tmp/pass.txt)
+            echo "::add-mask::$PASS"
+          fi
+          echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Item list for the app
+        run: python3 tools/make_items.py data app/src/main/assets/items.json
+
+      - name: Unit tests (search, spending periods, prices)
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+
+      - name: Check signature
+        run: |
+          APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "Using $APKSIGNER"
+          $APKSIGNER verify --print-certs app/build/outputs/apk/release/app-release.apk > certs.txt 2>&1 || true
+          cat certs.txt
+          grep -q "CN=SYED Bazar" certs.txt
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk syed-bazar.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syed-bazar-apk
+          path: |
+            syed-bazar/syed-bazar.apk
+
+  ui-check:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-bazar-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7_pro
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
+          script: bash ./syed-bazar/ui-check.sh
+      - name: Publish screenshots to bazar-shots branch
+        if: always()
+        run: |
+          [ -d shots ] || exit 0
+          cp -r shots /tmp/shots
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git checkout --orphan bazar-shots
+          git rm -rf . -q
+          mkdir s && cp /tmp/shots/* s/
+          git add s
+          git commit -q -m "SYED Bazar screenshots for run ${{ github.run_number }}"
+          git push -f origin bazar-shots
+
+  release:
+    needs: [build, ui-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-bazar-apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bazar-build-${{ github.run_number }}
+          name: SYED Bazar 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: syed-bazar.apk
