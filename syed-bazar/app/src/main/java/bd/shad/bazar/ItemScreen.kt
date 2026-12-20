@@ -93,12 +93,12 @@ fun ItemScreen(nav: Nav, id: String) {
                     SectionTitle(t("সরকারি জাতীয় গড় (কৃষি বিপণন অধিদপ্তর)", "Official national average (DAM)"))
                     Card { KeyValue(t("সারা দেশের খুচরা দাম", "Retail price across the country") + " / " + unit, Fmt.range(nat.lo, nat.hi), strong = true, color = C.Mango) }
                 }
-                SectionTitle(t("অনলাইন দোকানে (শহরের দাম)", "Online shops (city prices)"))
+                SectionTitle(t("স্বপ্নের দাম", "Shwapno prices"))
                 if (online.isNotEmpty()) Card {
-                    KeyValue(t("অনলাইন গড় সীমা", "Online range") + " / " + unit, Fmt.range(online.min(), online.max()), strong = true, color = C.Sky)
+                    KeyValue(t("স্বপ্নে দামের সীমা", "Shwapno range") + " / " + unit, Fmt.range(online.min(), online.max()), strong = true, color = C.Sky)
                 }
             }
-            if (shops.isEmpty()) item { Card { Muted(t("কোনো অনলাইন দোকানে এই জিনিসটার দাম পাওয়া যায়নি।", "No online shop had a price for this item.")) } }
+            if (shops.isEmpty()) item { Card { Muted(t("স্বপ্নে এই জিনিসটার ঠিক দাম পাওয়া যায়নি।", "Shwapno had no checked price for this item.")) } }
             val byShop = shops.groupBy { it.shop }
             byShop.forEach { (shop, rows) ->
                 item(key = "shop-$shop") {
