@@ -1,1 +1,1 @@
-New app: Dial codes like *121# by themselves. Settings are shared with SyedPlus.
+New app: Records video with the screen off. Settings are shared with SyedPlus.
