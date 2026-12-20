@@ -1,7 +1,8 @@
-SyedPlus 10.5
+SyedPlus 10.6
 
-- New RAM manager: live RAM per app (your SYED apps too), Kill, Hibernate, Keep off, Block internet, and one-tap Clean RAM.
-- New Battery use: % of battery per app, time in use and in the background, screen share.
-- Full detail and controls work with Shizuku running; without it you get the basics.
-- Both are on Home and can go on your phone's home screen; the RAM box has a Clean button.
+- RAM manager and Battery use redesigned: each app has its own colored bar, highest use first.
+- Tick boxes and Select all: Kill, Hibernate, Off or Block net the marked apps together.
+- The list no longer reloads while you use it; only the numbers update.
+- Android's own apps (Google Play services and the like) are protected.
+- This phone, RAM and Battery are now one box on Home and on the home-screen widget, with a Clean RAM button.
 - All your data is kept.
