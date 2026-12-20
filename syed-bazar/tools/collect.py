@@ -51,10 +51,16 @@ CONFLICT |= set("""tuna sardine chunk chunks fillet fry fried crispy cracker cra
 cube stock burger kebab kabab marinated snack snacks ready flakes curry soup sticks stick puff roll rolls dumpling samosa singara toffee wafer
 tin canned cutlet kofta seasoning crunch crunchy coated breaded smoked salami pepperoni ham sandwich pizza pie chutney leaf leaves pata
 seed seeds oil sharpener lid cover toy shaped dried dry instant flavoured flavored drink extract
-combo cerelac ring rings puri pasta noodle baby kidney cocktail chewy gummy popcorn tango""".split())
+combo cerelac ring rings puri pasta noodle baby kidney cocktail chewy gummy popcorn tango
+better bitter beater eggy cat kitten""".split())
 FRESH = {"veg", "leafy", "fruit", "fish", "meat", "egg"}
 # Highest believable price per unit for everyday groups (Tk per kg, litre or hali); anything above is a wrong match.
 CAPS = {"veg": 450, "leafy": 150, "rice": 260, "dal": 350, "egg": 150, "sugar": 1200}
+
+def cap_for(it):
+    if it["c"] == "egg":  # the egg group also holds milk powder and ghee; only eggs by the hali get the egg cap
+        return CAPS["egg"] if "egg" in it["id"] and it["u"] == "hali" else None
+    return CAPS.get(it["c"])
 
 def norm(s):
     s = html.unescape(s).lower().replace("±", " ")
@@ -82,7 +88,7 @@ def item_words(item):
     return set(norm(item["en"] + " " + item["k"]).split())
 
 # Shwapno gives each product its selling unit ("Kg" for loose produce sold by weight, "Piece" for packs and single pieces).
-PIECE_UNITS = {"piece", "pcs", "pc", "dozen", "hali", "bundle", "atti"}
+PIECE_UNITS = {"piece", "pcs", "pc", "dozen", "hali", "bundle", "atti", "pack"}
 def matches(item, pname, shop_unit=None):
     words = set(norm(pname).split())
     terms = base_terms(item)
@@ -179,7 +185,8 @@ def shwapno(items):
             loose = ("pc", 1) if " loose" in name.lower() and it["u"] in ("hali", "dozen") else None
             loose = loose or (("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None)
             rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose, unit), "img": img})
-        rows = keep_reasonable(rows)
+        cap = cap_for(it)
+        rows = keep_reasonable([r for r in rows if not (cap and r.get("up") and r["up"] > cap)])
         if rows: out[it["id"]] = rows
         time.sleep(0.6)
     return out
@@ -215,7 +222,8 @@ def agora(items):
             loose = ("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None
             if it["u"] in ("hali", "dozen") and re.search(r"(?i)loose|/\s*pc\b|per\s*/?\s*pc", name) and not parse_size(name): loose = ("pc", 1)
             rows.append({"n": name, "p": price, "up": unit_price(it, name, price, loose, unit), "img": img})
-        rows = keep_reasonable(rows)
+        cap = cap_for(it)
+        rows = keep_reasonable([r for r in rows if not (cap and r.get("up") and r["up"] > cap)])
         if rows: out[it["id"]] = rows
     return out
 
@@ -239,7 +247,8 @@ def daraz(items):
             if price <= 0 or not matches(it, name): continue
             img = p.get("image") if str(p.get("image", "")).startswith("https://") else None
             rows.append({"n": name[:90], "p": price, "up": unit_price(it, name, price), "img": img})
-        rows = keep_reasonable(rows)
+        cap = cap_for(it)
+        rows = keep_reasonable([r for r in rows if not (cap and r.get("up") and r["up"] > cap)])
         if rows: out[it["id"]] = rows
         time.sleep(2.5)
     return out
@@ -411,7 +420,7 @@ def main():
         rows = feed["items"][iid]; keep = []
         for r in rows:
             if it and it["u"] in ("kg", "L", "hali", "dozen") and not r.get("up"): dropped += 1; continue
-            cap = CAPS.get(it["c"]) if it else None
+            cap = cap_for(it) if it else None
             if cap and r.get("up") and r["up"] > cap: dropped += 1; continue
             g = nat.get(iid)
             if g and r.get("up") and not (0.6 * g["lo"] <= r["up"] <= 1.5 * g["hi"]): dropped += 1; continue
