@@ -1,1 +1,1 @@
-New app: Every step, kept for life. Settings are shared with SyedPlus.
+New app: Weather and storm alerts. Settings are shared with SyedPlus.
