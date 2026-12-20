@@ -89,7 +89,8 @@ def matches(item, pname, shop_unit=None):
     if not all(t in words or (t + "s") in words for t in terms):
         return False
     su = (shop_unit or "").lower()
-    if item["c"] in FRESH and su and item["u"] in ("kg", "pc", "hali", "dozen", "bundle"):
+    strict = item["c"] in FRESH - {"egg"} or (item["c"] == "egg" and "egg" in item["id"])
+    if strict and su and item["u"] in ("kg", "pc", "hali", "dozen", "bundle"):
         # Fresh food sold by weight must be a by-weight product, and a piece item a piece product; packs of chips never pass.
         if item["u"] == "kg" and su != "kg": return False
         if item["u"] != "kg" and su not in PIECE_UNITS: return False
@@ -118,6 +119,8 @@ def parse_size(name):
 def unit_price(item, name, price, loose_unit=None, shop_unit=None):
     u = item["u"]; size = parse_size(name)
     su = (shop_unit or "").lower()
+    # Whole fish or birds sold by size band ("(5-6.99 kg)", "5kg+") have no clear per-kg price, so they get none.
+    if re.search(r"(?i)\d\s*-\s*\d+(?:\.\d+)?\s*kg|kg\s*\+", name): return None
     if su == "kg" and u == "kg": return round(price, 2)  # Shwapno's by-weight price is per kg; "(1-1.499 kg)" is the fish size
     if su in PIECE_UNITS and size is None:
         if u in ("hali", "dozen"): return round(price * (4 if u == "hali" else 12), 2)
@@ -411,7 +414,7 @@ def main():
             cap = CAPS.get(it["c"]) if it else None
             if cap and r.get("up") and r["up"] > cap: dropped += 1; continue
             g = nat.get(iid)
-            if g and r.get("up") and not (0.6 * g["lo"] <= r["up"] <= 1.8 * g["hi"]): dropped += 1; continue
+            if g and r.get("up") and not (0.6 * g["lo"] <= r["up"] <= 1.5 * g["hi"]): dropped += 1; continue
             keep.append(r)
         if keep: feed["items"][iid] = keep[:5]
         else: del feed["items"][iid]
