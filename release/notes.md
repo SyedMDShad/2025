@@ -1,1 +1,1 @@
-Shares Smart alarm, Auto silent, Auto wallpaper, Fake call and phone sharing settings with the new SYED apps. When one of those apps is installed, it does that job, so nothing rings or runs twice.
+New app: a new picture from your folder on the home and lock screen by itself, every 1 hour to 1 day. Settings stay the same as in SyedPlus.
