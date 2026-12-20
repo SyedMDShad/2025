@@ -1,1 +1,1 @@
-New app: How loud is it here. Settings are shared with SyedPlus.
+New app: Clean voice recordings. Settings are shared with SyedPlus.
