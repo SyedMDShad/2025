@@ -1,1 +1,1 @@
-New app: Save files from links. Settings are shared with SyedPlus.
+New app: Print PDFs and pictures. Settings are shared with SyedPlus.
