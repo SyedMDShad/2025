@@ -1,1 +1,1 @@
-New app: Which app used the camera, mic or files. Settings are shared with SyedPlus.
+New app: Every notification, kept for life. Settings are shared with SyedPlus.
