@@ -1,1 +1,1 @@
-New app: An alarm if someone moves, unplugs or takes your phone. Settings are shared with SyedPlus.
+New app: Phone info, RAM and battery use. Settings are shared with SyedPlus.
