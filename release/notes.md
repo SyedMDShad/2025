@@ -1,1 +1,1 @@
-New app: Weather and storm alerts. Settings are shared with SyedPlus.
+New app: Compass and Qibla. Settings are shared with SyedPlus.
