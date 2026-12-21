@@ -16,9 +16,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("release.jks")
-            storePassword = System.getenv("KEY_PASS")
+            storePassword = "systools"
             keyAlias = "tools"
-            keyPassword = System.getenv("KEY_PASS")
+            keyPassword = "systools"
         }
     }
     buildTypes { release { signingConfig = signingConfigs.getByName("release") } }
@@ -28,3 +28,5 @@ android {
     }
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
+
+dependencies { implementation("androidx.core:core:1.13.1") }

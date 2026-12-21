@@ -14,12 +14,26 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      # One fixed signing key for every build, kept in the repo's private Actions cache (never
+      # committed), so each new APK installs over the previous one from inside the app.
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: app/release.jks
+          key: systools-signing-key-v1
+
+      - name: Create signing key (first time only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: >
+          keytool -genkeypair -keystore app/release.jks -storetype JKS
+          -storepass systools -keypass systools -alias tools -keyalg RSA -keysize 2048
+          -validity 36500 -dname "CN=Syed MD Shad"
+
       - name: Build
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
-          export KEY_PASS=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore app/release.jks -storepass "$KEY_PASS" -keypass "$KEY_PASS" -alias tools -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Syed MD Shad"
           gradle :app:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk SystemTools.apk
       - name: Release
