@@ -2,6 +2,8 @@ name: bangla-tts
 on:
   push:
     branches: [bangla-tts]
+permissions:
+  contents: write
 jobs:
   gen:
     runs-on: ubuntu-latest
@@ -37,3 +39,11 @@ jobs:
           name: bangla-voice
           path: out/
           retention-days: 14
+      - name: Save output to branch bangla-tts-out
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          cd out
+          git init -q -b bangla-tts-out
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Bangla voice output ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" bangla-tts-out
