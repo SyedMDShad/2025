@@ -6,7 +6,7 @@ android {
     namespace = "com.saad.systools"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.saad.systools"
+        applicationId = "com.saad.systoolsapp"
         minSdk = 26
         targetSdk = 35
         versionCode = vc

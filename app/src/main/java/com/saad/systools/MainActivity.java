@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
             return;
         }
-        Uri uri = FileProvider.getUriForFile(this, "com.saad.systools.files", apk);
+        Uri uri = FileProvider.getUriForFile(this, "com.saad.systoolsapp.files", apk);
         Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         status("Tap Install on the next screen.");
