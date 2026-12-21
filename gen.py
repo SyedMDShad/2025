@@ -11,13 +11,20 @@ SENTENCES = [
     "সাথে আছে বিশাল হাতি।",
     "আরবরা জীবনে এমন জিনিস কখনো দেখেনি।",
     "তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।",
-    "মক্কার মানুষ বুঝে গেল, লড়াই করে লাভ নেই।",
-    "তারা শহর ছেড়ে পাহাড়ে চলে গেল।",
 ]
-VOICES = {
-    "v1_arjun": "Arjun speaks in a deep, calm voice at a slow pace, like a serious storyteller, with a very close recording, very clear audio and no background noise.",
-    "v2_tapan": "Tapan speaks in a deep, low-pitched male voice, slow and expressive, narrating a story, with a very close recording, very clear audio and no background noise.",
+STYLES = {
+    "storyteller": "speaks in a deep, calm voice at a slow pace, like a wise storyteller",
+    "documentary": "speaks in a low-pitched, serious and steady voice at a moderate pace, like a documentary narrator",
+    "dramatic": "speaks in a deep, expressive and dramatic voice with strong emotion, slightly slow",
+    "warm": "speaks in a warm, gentle and soft voice at a slow, relaxed pace",
 }
+TAIL = ", with a very close recording, very clear audio and no background noise."
+VOICES = {}
+n = 0
+for spk in ["Arjun", "Tapan", "Arnav"]:
+    for st, d in STYLES.items():
+        n += 1
+        VOICES[f"{n:02d}_{spk}_{st}"] = f"{spk} {d}{TAIL}"
 t0 = time.time()
 model = ParlerTTSForConditionalGeneration.from_pretrained(MODEL).to("cpu").eval()
 ptok = AutoTokenizer.from_pretrained(MODEL)
