@@ -1,0 +1,37 @@
+name: bangla-tts
+on:
+  push:
+    branches: [bangla-tts]
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check token
+        id: chk
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::notice::HF_TOKEN secret not added yet, nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.chk.outputs.skip != '1'
+      - uses: actions/setup-python@v5
+        if: steps.chk.outputs.skip != '1'
+        with:
+          python-version: "3.11"
+      - name: Install
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install git+https://github.com/huggingface/parler-tts.git soundfile
+      - name: Generate
+        if: steps.chk.outputs.skip != '1'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python gen.py
+      - uses: actions/upload-artifact@v4
+        if: steps.chk.outputs.skip != '1'
+        with:
+          name: bangla-voice
+          path: out/
+          retention-days: 14
