@@ -41,12 +41,12 @@
   button.primary{background:var(--accent);color:#fff} button.danger{color:var(--down)}
   .top{display:flex;justify-content:space-between;align-items:center}
   .top button{flex:none;padding:6px 12px;font-size:12px}
+  .top .btns{display:flex;gap:6px}
   .row{cursor:pointer}
   .pnlLine{font-size:13px;margin-top:3px}
   .name.now{font-size:19px;font-weight:700}
   .gain{font-weight:600}
   .small{font-size:11px;color:var(--dim);margin-top:2px}
-  #detail{position:fixed;inset:0;z-index:2;overflow-y:auto;background:var(--bg);padding:12px 12px 24px;display:none}
   #detail.on{display:block}
   .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .head button{flex:none;padding:8px 14px;font-size:18px}
@@ -59,13 +59,34 @@
   #intervals button.on{background:var(--sep);color:var(--text)}
   #chart{height:360px;position:relative}
   #chartMsg{font-size:12px;color:var(--down)}
-  .ma{font-size:11px;margin-bottom:4px}
+  .warn{color:#c77d00}
+  @media (prefers-color-scheme:dark){.warn{color:#ffb020}}
+  .pill{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:9px;font-size:11px;font-weight:600;background:var(--sep)}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0}
+  .kv+.kv{border-top:1px solid var(--sep)}
+  .kv b{font-weight:600;text-align:right}
+  .sessRight{text-align:right} .sessRight b{display:block} .kv>span{white-space:nowrap}
+  .cardTitle{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:4px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--dim)}
+  .dot.on{background:var(--up)}
+  #detail,#settings{position:fixed;inset:0;z-index:2;overflow-y:auto;background:var(--bg);padding:12px 12px 24px;display:none}
+  #settings.on{display:block}
+  .three>[hidden]{display:none}
+  .feat{display:flex;align-items:center;gap:12px;padding:10px 0}
+  .feat+.feat{border-top:1px solid var(--sep)}
+  .feat div{flex:1}
+  input.sw{flex:none;width:48px;height:29px;padding:0;margin:0;appearance:none;-webkit-appearance:none;border-radius:15px;background:var(--sep);position:relative;border:0}
+  input.sw::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .15s}
+  input.sw:checked{background:var(--up)}
+  input.sw:checked::after{left:22px}
+  #updBanner{padding:12px 14px;margin:10px 0 0;font-weight:600;cursor:pointer}
+  #updBanner[hidden],#moodBox[hidden],#sessBox[hidden],#sigCard[hidden]{display:none}
   #sheet{z-index:3}
 </style>
 </head>
 <body>
 <header class="glass">
-  <div class="top"><span class="dim">Est. total value</span><button id="eye">Hide</button></div>
+  <div class="top"><span class="dim">Est. total value</span><div class="btns"><button id="eye">Hide</button><button id="gear">Settings</button></div></div>
   <div class="total"><span id="total">--</span> <small>USD</small></div>
   <div id="pnl" class="pnlLine dim"></div>
   <div class="stats">
@@ -76,6 +97,9 @@
   <div class="bar" id="bar"></div>
 </header>
 <div id="status"></div>
+<div id="updBanner" class="glass" hidden></div>
+<div id="moodBox" class="card glass" style="margin-top:10px"></div>
+<div id="sessBox" class="card glass"></div>
 <h2>Balance</h2><div id="assetList" class="glass"></div>
 <h2>Market <span class="dim">24h</span></h2><div id="marketList" class="glass"></div>
 <div id="orderBox"><h2>Limit orders</h2><div id="orderList" class="glass"></div></div>
@@ -96,9 +120,19 @@
     <div><span class="dim">Today now</span><b id="dNow">--</b></div>
     <div><span class="dim">Difference</span><b id="dDiff">--</b></div>
   </div>
+  <div class="card glass" id="sigCard">
+    <div class="top"><span class="cardTitle">Signal (RSI + trend)</span><span class="name" id="sigLabel">--</span></div>
+    <div class="three" style="margin-top:6px">
+      <div id="c1h"><span class="dim">RSI 1h</span><b id="r1h">--</b></div>
+      <div><span class="dim">RSI 4h</span><b id="r4h">--</b></div>
+      <div id="c1d"><span class="dim">RSI 1 day</span><b id="r1d">--</b></div>
+    </div>
+    <div class="small" id="sigText" style="margin-top:8px;font-size:13px;color:var(--text)"></div>
+    <div id="sigFacts" style="margin-top:6px"></div>
+    <div class="small" style="margin-top:6px">RSI under 30 = oversold (cheap), over 70 = overbought (expensive). Indicator-based guide, not financial advice.</div>
+  </div>
   <div class="card glass">
     <div id="intervals"></div>
-    <div class="ma"><span style="color:#e2a400">MA7</span> &nbsp;<span style="color:#e0409a">MA25</span> &nbsp;<span style="color:#8b6cf0">MA99</span></div>
     <div class="small" id="buyNote"></div>
     <div id="chartMsg"></div>
     <div id="chart"></div>
@@ -113,6 +147,17 @@
     <div class="buttons"><button id="dEdit">Edit holding</button></div>
   </div>
   <footer>Times are your phone's local time. A new day starts at 06:00 Bangladesh time.<br>Charts: TradingView Lightweight Charts&trade; &copy; TradingView, Inc. (tradingview.com)</footer>
+</div>
+<div id="settings">
+  <div class="head"><button id="sBack" aria-label="Back">&#8592;</button><div class="name">Settings</div></div>
+  <div class="card glass" id="featureList"></div>
+  <div class="card glass">
+    <div class="cardTitle">App update</div>
+    <div class="small" id="verLine" style="font-size:13px;color:var(--text)"></div>
+    <div class="small" id="updMsg"></div>
+    <div class="buttons"><button id="updCheck">Check for update</button><button class="primary" id="updInstall" hidden>Install</button></div>
+  </div>
+  <footer>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
 </div>
 <div id="sheet">
   <form id="form" class="glass">
@@ -129,12 +174,12 @@
 <script src="portfolio-data.js?v=5"></script>
 <script src="chart-lib.js"></script>
 <script>
-const MARKETS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
+const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#26a17b'};
-const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','USDT'];
+const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
-const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS'};
-const APP_VERSION = 5; // raise this (and ?v= below) after any change to this page or the data
+const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
+const APP_VERSION = 6; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -284,6 +329,7 @@ function render() {
       const pct = prices[r.coin] ? prices[r.coin].pct : NaN;
       if (!isNaN(pct)) info.append(el('div', 'line ' + tone(pct), `${sign(pct)}% 24h`));
       info.append(text(`Avg ${fmt(r.cost)}`));
+      const bd = badge(r.coin); if (bd) info.append(bd);
       item = row(r.coin, r.coin, info, fmt(price(r.coin)), `Bought ${money('$' + r.spent.toFixed(2))}`);
       const end = item.querySelector('.right');
       end.firstChild.classList.add('now');
@@ -295,9 +341,11 @@ function render() {
   });
 
   $('marketList').textContent = '';
-  MARKETS.filter(c => !rows.some(r => r.coin === c)).forEach(c => {
+  MARKETS.filter(c => !rows.some(r => r.coin === c) && (c !== 'PAXG' || SETTINGS.gold)).forEach(c => {
     const pct = prices[c] ? prices[c].pct : NaN;
-    const item = row(c, c, text(NAMES[c] || c), fmt(price(c)), isNaN(pct) ? '--' : sign(pct) + '%', tone(pct));
+    const sub = el('div'); sub.append(text(NAMES[c] || c));
+    const bd = badge(c); if (bd) sub.append(bd);
+    const item = row(c, c === 'PAXG' ? 'Gold' : c, sub, fmt(price(c)), isNaN(pct) ? '--' : sign(pct) + '%', tone(pct));
     item.onclick = () => openDetail(c);
     $('marketList').append(item);
   });
@@ -309,8 +357,229 @@ function render() {
     $('orderList').append(row(o.coin, `Buy ${o.coin} @ ${o.price}`, text(`${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`),
       s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
+  renderMood(); renderSessions();
   renderDetail();
 }
+
+
+// ---- Settings ----
+const native = window.Android || null; // present only inside the Android app
+const FEATURES = [
+  ['signals', 'Buy / sell signals', 'RSI level with a plain Buy, Wait or Avoid label on every coin'],
+  ['mood', 'Market mood', 'Bull or bear trend, Fear & Greed, risk of a sharp drop'],
+  ['sessions', 'Market hours', 'Japan, China, India, Europe and USA open or closed, in your time'],
+  ['gold', 'Gold in market list', 'Gold (PAXG) price, signal and chart'],
+  ['mtf', 'RSI on 1h, 4h and 1 day', 'Show all three timeframes on the coin page']
+];
+const SETTINGS = Object.assign({ signals: true, mood: true, sessions: true, gold: true, mtf: true }, read('appSettingsV1') || {});
+FEATURES.forEach(([key, title, desc]) => {
+  const row = el('label', 'feat'), box = el('div'), input = el('input', 'sw');
+  input.type = 'checkbox'; input.checked = SETTINGS[key];
+  input.onchange = () => { SETTINGS[key] = input.checked; write('appSettingsV1', SETTINGS); render(); if (input.checked) refreshAnalysis(); };
+  box.append(el('div', 'name', title), el('div', 'small', desc));
+  row.append(box, input);
+  $('featureList').append(row);
+});
+function openSettings() {
+  history.pushState({ settings: true }, '');
+  $('settings').classList.add('on'); $('settings').scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('verLine').textContent = native ? 'Installed version: 1.0.' + native.version() : 'Updates work inside the Android app only.';
+  $('updCheck').hidden = !native;
+}
+function closeSettings() { $('settings').classList.remove('on'); if (!current) document.body.style.overflow = ''; }
+
+// ---- Indicators and signals ----
+function rsi(closes, n = 14) {
+  if (closes.length <= n) return NaN;
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= n; i++) { const d = closes[i] - closes[i - 1]; if (d >= 0) gain += d; else loss -= d; }
+  gain /= n; loss /= n;
+  for (let i = n + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    gain = (gain * (n - 1) + Math.max(d, 0)) / n; loss = (loss * (n - 1) + Math.max(-d, 0)) / n;
+  }
+  return loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+}
+function ema(closes, n) {
+  if (closes.length < n) return NaN;
+  let e = closes.slice(0, n).reduce((a, b) => a + b) / n; const k = 2 / (n + 1);
+  for (let i = n; i < closes.length; i++) e = closes[i] * k + e * (1 - k);
+  return e;
+}
+const analysis = {}, failedAt = {};
+async function analyze(coin) {
+  const old = analysis[coin];
+  if (old && Date.now() - old.at < 300000) return old;
+  if (Date.now() - (failedAt[coin] || 0) < 60000) return old;
+  try {
+    const get = (i, n) => binance(`/api/v3/klines?symbol=${coin}USDT&interval=${i}&limit=${n}`).then(l => l.map(k => +k[4]));
+    const [c1h, c4h, c1d] = await Promise.all([get('1h', 120), get('4h', 120), get('1d', 250)]);
+    const last = c1d[c1d.length - 1], daily = c1d.slice(1).map((c, i) => c / c1d[i] - 1).slice(-14);
+    const mean = daily.reduce((a, b) => a + b, 0) / daily.length;
+    const e50 = ema(c1d, 50), e200 = ema(c1d, 200);
+    const a = { at: Date.now(), rsi1h: rsi(c1h), rsi4h: rsi(c4h), rsi1d: rsi(c1d), e50, e200, last,
+      ret30: c1d.length > 30 ? last / c1d[c1d.length - 31] - 1 : NaN,
+      vol14: Math.sqrt(daily.reduce((x, y) => x + (y - mean) ** 2, 0) / daily.length) * 100,
+      dd90: 1 - last / Math.max(...c1d.slice(-90)), stretch: last / e50 - 1 };
+    a.trend = isNaN(e50) ? 'unknown' : last < e50 ? 'down' : (isNaN(e200) || e50 > e200) ? 'up' : 'flat';
+    analysis[coin] = a;
+    return a;
+  } catch (e) { failedAt[coin] = Date.now(); return old; }
+}
+let analysisBusy = false;
+async function refreshAnalysis() {
+  if (analysisBusy || !(SETTINGS.signals || SETTINGS.mood || SETTINGS.gold)) return;
+  analysisBusy = true;
+  try {
+    const coins = [...new Set(['BTC', 'PAXG', ...holdings().map(r => r.coin), ...MARKETS])].filter(c => c !== 'USDT');
+    let next = 0;
+    await Promise.all([0, 1, 2, 3].map(async () => { while (next < coins.length) { await analyze(coins[next++]); } }));
+    loadFng();
+  } finally { analysisBusy = false; }
+  render();
+}
+const rsiClass = r => isNaN(r) ? 'dim' : r < 30 ? 'up' : r > 70 ? 'down' : '';
+function signal(a) {
+  if (!a || isNaN(a.rsi4h)) return null;
+  const r = a.rsi4h, up = a.trend === 'up';
+  if (r < 30) return up ? { label: 'Buy zone', cls: 'up', why: 'Oversold inside an uptrend. Usually a good entry area.' }
+                        : { label: 'Oversold', cls: 'warn', why: 'Price is very low, so a bounce is possible, but the trend is down. Buy small or wait for it to turn up.' };
+  if (r < 45) return up ? { label: 'Lean buy', cls: 'up', why: 'A dip inside an uptrend. Reasonable to add a little.' }
+                        : { label: 'Wait', cls: 'dim', why: 'Trend is down or unclear and there is no real bottom yet. Better to wait.' };
+  if (r < 60) return { label: 'Neutral', cls: 'dim', why: 'No strong signal. Nothing special about this price.' };
+  if (r < 70) return { label: 'Caution', cls: 'warn', why: 'Price has risen fast. Not a cheap entry.' };
+  return { label: 'Overbought', cls: 'down', why: 'Too hot. Buying here is risky, a pullback is common.' };
+}
+function badge(coin) {
+  if (!SETTINGS.signals) return null;
+  const a = analysis[coin], sg = signal(a);
+  if (!sg) return null;
+  return el('div', 'pill ' + sg.cls, `RSI ${a.rsi4h.toFixed(0)} · ${sg.label}`);
+}
+const trendText = { up: 'Uptrend (above the 50-day average)', down: 'Downtrend (below the 50-day average)', flat: 'Recovering (above 50-day, still under 200-day)', unknown: 'Not enough history' };
+
+// ---- Market mood (BTC) ----
+let fng = null, fngAt = 0;
+async function loadFng() {
+  if (Date.now() - fngAt < 3600000) return;
+  fngAt = Date.now();
+  try { const d = (await getJson('https://api.alternative.me/fng/?limit=1')).data[0]; fng = { v: +d.value, c: d.value_classification }; }
+  catch (e) { fngAt = Date.now() - 3300000; }
+}
+function mood() {
+  const b = analysis.BTC;
+  if (!b || isNaN(b.rsi1d)) return null;
+  let score = 0;
+  if (!isNaN(b.e200)) score += b.last > b.e200 ? 1 : -1;
+  if (!isNaN(b.e200)) score += b.e50 > b.e200 ? 1 : -1;
+  if (!isNaN(b.ret30)) score += b.ret30 > 0 ? 1 : -1;
+  score += b.rsi1d > 50 ? 1 : -1;
+  const trend = score >= 3 ? ['Bull market', 'up'] : score >= 1 ? ['Leaning bull', 'up'] : score === 0 ? ['Mixed', 'warn'] : score >= -2 ? ['Leaning bear', 'warn'] : ['Bear market', 'down'];
+  let risk = 0;
+  if (b.rsi1d > 75) risk += 2; else if (b.rsi1d > 70) risk += 1;
+  if (b.vol14 > 4) risk += 2; else if (b.vol14 > 2.5) risk += 1;
+  if (b.stretch > 0.2) risk += 1;
+  if (fng && fng.v >= 75) risk += 1;
+  if (b.trend === 'down' && b.vol14 > 3) risk += 1;
+  return { trend, risk: risk <= 1 ? ['Low', 'up'] : risk <= 3 ? ['Medium', 'warn'] : ['High', 'down'], b };
+}
+function kv(label, value, cls) { const r = el('div', 'kv'); r.append(el('span', 'dim', label), el('b', cls || '', value)); return r; }
+function renderMood() {
+  const box = $('moodBox'); box.hidden = !SETTINGS.mood; if (!SETTINGS.mood) return;
+  box.textContent = '';
+  box.append(el('div', 'cardTitle', 'Market mood'));
+  const m = mood();
+  if (!m) { box.append(el('div', 'small', 'Loading...')); return; }
+  box.append(kv('Trend (Bitcoin)', m.trend[0], m.trend[1]));
+  if (fng) box.append(kv('Fear & Greed', `${fng.v} ${fng.c}`, fng.v < 25 ? 'down' : fng.v > 75 ? 'warn' : ''));
+  box.append(kv('Risk of a sharp drop', m.risk[0], m.risk[1]));
+  box.append(kv('Bitcoin vs 90-day high', '-' + (m.b.dd90 * 100).toFixed(1) + '%'));
+  const g = prices.PAXG, btc = prices.BTC;
+  if (g && !isNaN(g.pct)) {
+    box.append(kv('Gold (24h)', sign(g.pct) + '%', tone(g.pct)));
+    if (btc && g.pct > 0.5 && btc.pct < -1) box.append(el('div', 'small', 'Gold up while crypto falls: money may be moving to safety.'));
+    else if (btc && g.pct < -0.5 && btc.pct > 1) box.append(el('div', 'small', 'Crypto up while gold falls: investors are taking more risk.'));
+  }
+  box.append(el('div', 'small', 'Based on price trend and volatility. It is a guide, not a forecast or financial advice.'));
+}
+
+// ---- Market hours (shown in Bangladesh time) ----
+const SESSIONS = [
+  { name: 'Japan (Tokyo)', tz: 'Asia/Tokyo', open: 9 * 60, close: 15 * 60 + 30 },
+  { name: 'China (Shanghai)', tz: 'Asia/Shanghai', open: 9 * 60 + 30, close: 15 * 60, breakFrom: 11 * 60 + 30, breakTo: 13 * 60 },
+  { name: 'India (NSE)', tz: 'Asia/Kolkata', open: 9 * 60 + 15, close: 15 * 60 + 30 },
+  { name: 'Europe (London)', tz: 'Europe/London', open: 8 * 60, close: 16 * 60 + 30 },
+  { name: 'USA (NYSE)', tz: 'America/New_York', open: 9 * 60 + 30, close: 16 * 60 }
+];
+const zoneFormat = {};
+function isOpen(sess, ms) {
+  const f = zoneFormat[sess.tz] || (zoneFormat[sess.tz] = new Intl.DateTimeFormat('en-US', { timeZone: sess.tz, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }));
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const mins = +p.hour * 60 + +p.minute;
+  if (p.weekday === 'Sat' || p.weekday === 'Sun') return false;
+  if (sess.breakFrom && mins >= sess.breakFrom && mins < sess.breakTo) return false;
+  return mins >= sess.open && mins < sess.close;
+}
+function nextChange(sess, now) {
+  const state = isOpen(sess, now);
+  for (let t = now + 60000; t < now + 8 * 86400000; t += 300000) if (isOpen(sess, t) !== state) return t;
+  return null;
+}
+const dhakaTime = ms => { const d = new Date(ms), day = d.toLocaleDateString('en-US', { timeZone: 'Asia/Dhaka', weekday: 'short' });
+  const t = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Dhaka', weekday: 'short' }) === day ? t : `${day} ${t}`; };
+const wait = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+function renderSessions() {
+  const box = $('sessBox'); box.hidden = !SETTINGS.sessions; if (!SETTINGS.sessions) return;
+  const now = Date.now();
+  box.textContent = '';
+  box.append(el('div', 'cardTitle', 'Market hours (your time)'));
+  SESSIONS.forEach(s => {
+    if (!s.next || now >= s.next) { s.open_ = isOpen(s, now); s.next = nextChange(s, now); }
+    const r = el('div', 'kv'), name = el('span'), dot = el('span', 'dot' + (s.open_ ? ' on' : ''));
+    name.append(dot, document.createTextNode(s.name));
+    const info = s.next ? `${s.open_ ? 'Closes' : 'Opens'} ${dhakaTime(s.next)} (in ${wait(s.next - now)})` : '--';
+    const right = el('div', 'sessRight'); right.append(el('b', s.open_ ? 'up' : 'dim', s.open_ ? 'Open' : 'Closed'), el('div', 'small', info));
+    r.append(name, right);
+    box.append(r);
+  });
+  box.append(el('div', 'small', 'When USA and Europe are open, crypto and gold usually move more. Public holidays are not included.'));
+}
+
+// ---- In-app update (Android app only) ----
+let updateInfo = null;
+async function checkUpdate(manual) {
+  if (!native) return;
+  $('updMsg').textContent = manual ? 'Checking...' : '';
+  try {
+    const list = await getJson('https://api.github.com/repos/SyedMDShad/2025/releases?per_page=30');
+    const rel = list.find(r => /^tools-v/.test(r.tag_name) && !r.draft);
+    const asset = rel && rel.assets.find(a => a.name === 'SystemTools.apk');
+    const latest = rel ? Number(rel.tag_name.split('.').pop()) : 0, mine = Number(native.version());
+    if (asset && latest > mine) {
+      updateInfo = { url: asset.browser_download_url, version: '1.0.' + latest };
+      $('updMsg').textContent = `New version ${updateInfo.version} is ready.`;
+      $('updInstall').hidden = false; $('updInstall').textContent = 'Install ' + updateInfo.version;
+      $('updBanner').hidden = false; $('updBanner').textContent = `Update available: ${updateInfo.version}. Tap to install.`;
+    } else {
+      $('updBanner').hidden = true; $('updInstall').hidden = true;
+      if (manual) $('updMsg').textContent = 'You have the latest version.';
+    }
+  } catch (e) { if (manual) $('updMsg').textContent = 'Could not check. Check internet.'; }
+}
+window.onUpdateStatus = msg => { $('updMsg').textContent = msg; };
+$('updCheck').onclick = () => checkUpdate(true);
+$('updInstall').onclick = () => { if (updateInfo) { $('updMsg').textContent = 'Downloading...'; native.install(updateInfo.url); } };
+$('updBanner').onclick = openSettings;
+$('gear').onclick = openSettings;
+$('sBack').onclick = () => history.back();
+
+// Back gesture from the Android app: close the top screen, otherwise let the app close
+window.appBack = () => {
+  if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); return true; }
+  if ($('detail').classList.contains('on') || $('settings').classList.contains('on')) { history.back(); return true; }
+  return false;
+};
 
 // Yesterday's closing price (previous daily candle), refreshed every few minutes
 async function loadPrevClose() {
@@ -328,7 +597,6 @@ async function loadPrevClose() {
 let current = null, interval = read('chartInterval') || '15m', chart = null, series = null, candles = [], request = 0, loadedKey = '';
 const compact = n => isNaN(n) ? '--' : Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
 const point = k => ({ time: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] });
-const average = (list, i, n) => list.slice(i - n + 1, i + 1).reduce((s, c) => s + c.close, 0) / n;
 const volumeBar = c => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(14,203,129,.45)' : 'rgba(246,70,93,.45)' });
 
 function openDetail(coin) {
@@ -337,7 +605,7 @@ function openDetail(coin) {
   $('detail').classList.add('on'); $('detail').scrollTop = 0;
   document.body.style.overflow = 'hidden';
   setIcon($('dIcon'), coin);
-  $('dName').textContent = `${coin} / USDT`;
+  $('dName').textContent = `${coin === 'PAXG' ? 'Gold (PAXG)' : coin} / USDT`;
   renderDetail();
   loadChart();
 }
@@ -357,6 +625,16 @@ function renderDetail() {
   $('dYesterday').textContent = fmt(y ?? NaN); $('dNow').textContent = fmt(now);
   $('dDiff').textContent = isNaN(d) ? '--' : `${sign(d / y * 100)}%`;
   $('dDiff').className = tone(d);
+  const a = analysis[current], sg = signal(a);
+  $('sigCard').hidden = !(SETTINGS.signals || SETTINGS.mtf) || !sg;
+  if (sg) {
+    $('sigLabel').textContent = sg.label; $('sigLabel').className = 'name ' + sg.cls;
+    [['r1h', a.rsi1h], ['r4h', a.rsi4h], ['r1d', a.rsi1d]].forEach(([id, v]) => { $(id).textContent = isNaN(v) ? '--' : v.toFixed(0); $(id).className = rsiClass(v); });
+    $('c1h').hidden = $('c1d').hidden = !SETTINGS.mtf;
+    $('sigText').textContent = sg.why + (current === 'PAXG' ? ' PAXG tracks the price of gold and trades 24/7.' : '');
+    $('sigFacts').textContent = '';
+    $('sigFacts').append(kv('Trend', trendText[a.trend]), kv('Change in 30 days', isNaN(a.ret30) ? '--' : sign(a.ret30 * 100) + '%', tone(a.ret30)), kv('Daily swing (14 days)', a.vol14.toFixed(1) + '%'));
+  }
   const h = holdings().find(r => r.coin === current);
   $('dHoldingCard').hidden = !h;
   if (!h) return;
@@ -398,12 +676,7 @@ function buildChart() {
   const volume = chart.addHistogramSeries({ priceScaleId: '', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
   volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   volume.setData(candles.map(volumeBar));
-  const lines = [[7, '#e2a400'], [25, '#e0409a'], [99, '#8b6cf0']].map(([n, color]) => {
-    const line = chart.addLineSeries({ color, lineWidth: 1, priceFormat, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-    line.setData(candles.map((c, i) => i < n - 1 ? null : { time: c.time, value: average(candles, i, n) }).filter(Boolean));
-    return { n, line };
-  });
-  series = { main, volume, lines };
+  series = { main, volume };
   chart.timeScale().setVisibleLogicalRange({ from: candles.length - 60, to: candles.length + 2 });
 }
 async function loadChart() {
@@ -434,7 +707,6 @@ async function updateChart() {
       if (c.time < end.time) return;
       if (c.time === end.time) candles[candles.length - 1] = c; else candles.push(c);
       series.main.update(c); series.volume.update(volumeBar(c));
-      series.lines.forEach(({ n, line }) => { if (candles.length >= n) line.update({ time: c.time, value: average(candles, candles.length - 1, n) }); });
     });
   } catch (e) { console.warn(e); }
 }
@@ -444,7 +716,7 @@ INTERVALS.forEach(i => {
   $('intervals').append(b);
 });
 $('back').onclick = () => history.back();
-addEventListener('popstate', closeDetail);
+addEventListener('popstate', () => { closeDetail(); closeSettings(); });
 $('dEdit').onclick = () => edit(current);
 $('eye').onclick = () => { hidden = !hidden; write('hideAmounts', hidden); render(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (series) buildChart(); });
@@ -497,6 +769,7 @@ async function refresh() {
     await loadPrevClose();
     await checkOrders();
     await updateChart();
+    refreshAnalysis();
     $('status').textContent = ok ? '' : 'Cannot get live prices. Check internet.';
     if (ok) $('time').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
     render();
@@ -506,6 +779,7 @@ async function refresh() {
 document.addEventListener('visibilitychange', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
 checkVersion();
+if (native) checkUpdate(false);
 loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
 </script>
 </body>
