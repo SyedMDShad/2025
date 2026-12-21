@@ -51,6 +51,11 @@
   .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .head button{flex:none;padding:8px 14px;font-size:18px}
   .big{font-size:30px;font-weight:700}
+  .split{display:flex;gap:14px}
+  .split .left{flex:1.15;min-width:0}
+  .split .right{flex:1;min-width:0;font-size:12px}
+  .split .kv{padding:3px 0;border:0!important}
+  .mine{margin-top:8px;font-size:13px;line-height:1.5}
   .card{padding:14px;margin-bottom:10px}
   .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .three b{display:block;margin-top:2px;font-size:14px}
@@ -100,8 +105,8 @@
 <div id="status"></div>
 <div id="updBanner" class="glass" hidden></div>
 <div class="card glass" id="mktCard" style="margin-top:10px">
-  <div class="top"><span class="cardTitle">Crypto market</span><span class="name" id="mktChange">--</span></div>
-  <div class="small" style="margin:0 0 6px">Average move of the 13 coins I track (start = 100)</div>
+  <div class="top"><span class="cardTitle">Bitcoin (BTC / USDT)</span><span class="name" id="mktChange">--</span></div>
+  <div class="small" style="margin:0 0 6px" id="mktPrice"></div>
   <div id="mIntervals" class="intervals"></div>
   <div id="mMsg" class="small"></div>
   <div id="mChart"></div>
@@ -115,19 +120,25 @@
 <div id="detail">
   <div class="head"><button id="back" aria-label="Back">&#8592;</button><div class="icon" id="dIcon"></div><div class="name" id="dName"></div></div>
   <div class="card glass">
+    <div class="split">
+      <div class="left">
+        <div class="big" id="dPrice">--</div>
+        <div id="dChange" class="dim"></div>
+        <div id="dMine" class="mine"></div>
+      </div>
+      <div class="right">
+        <div class="kv"><span class="dim">24h high</span><b id="dHigh">--</b></div>
+        <div class="kv"><span class="dim">24h low</span><b id="dLow">--</b></div>
+        <div class="kv"><span class="dim" id="dVolCoinL">24h vol</span><b id="dVolCoin">--</b></div>
+        <div class="kv"><span class="dim">24h vol (USDT)</span><b id="dVol">--</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="card glass">
     <div id="intervals" class="intervals"></div>
     <div class="small" id="buyNote"></div>
     <div id="chartMsg"></div>
     <div id="chart"></div>
-  </div>
-  <div class="card glass">
-    <div class="big" id="dPrice">--</div>
-    <div id="dChange" class="dim"></div>
-    <div class="three" style="margin-top:12px">
-      <div><span class="dim">24h high</span><b id="dHigh">--</b></div>
-      <div><span class="dim">24h low</span><b id="dLow">--</b></div>
-      <div><span class="dim">24h volume</span><b id="dVol">--</b></div>
-    </div>
   </div>
   <div class="card glass three">
     <div><span class="dim">Yesterday close</span><b id="dYesterday">--</b></div>
@@ -161,6 +172,11 @@
 </div>
 <div id="settings">
   <div class="head"><button id="sBack" aria-label="Back">&#8592;</button><div class="name">Settings</div></div>
+  <div class="card glass">
+    <div class="cardTitle">Coin order</div>
+    <div class="intervals" id="orderTabs"></div>
+    <div class="small" id="orderHelp"></div>
+  </div>
   <div class="card glass" id="featureList"></div>
   <div class="card glass">
     <div class="cardTitle">App update</div>
@@ -190,7 +206,7 @@ const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#2
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 7; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 8; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -316,7 +332,8 @@ async function loadIcons() {
 
 function render() {
   const rows = holdings().map(r => ({ ...r, value: r.qty * price(r.coin), spent: r.qty * r.cost }));
-  rows.sort((a, b) => (b.value || 0) - (a.value || 0));
+  rows.sort((a, b) => (a.coin === 'USDT') - (b.coin === 'USDT') ||
+    (SETTINGS.order === 'mine' ? (b.spent || 0) - (a.spent || 0) : byRank(a.coin, b.coin)));
   const complete = rows.every(r => !isNaN(r.value));
   const value = rows.reduce((s, r) => s + r.value, 0), spent = rows.reduce((s, r) => s + r.spent, 0), diff = value - spent;
   $('eye').textContent = hidden ? 'Show' : 'Hide';
@@ -352,7 +369,7 @@ function render() {
   });
 
   $('marketList').textContent = '';
-  MARKETS.filter(c => !rows.some(r => r.coin === c) && (c !== 'PAXG' || SETTINGS.gold)).forEach(c => {
+  MARKETS.filter(c => !rows.some(r => r.coin === c) && (c !== 'PAXG' || SETTINGS.gold)).sort(byRank).forEach(c => {
     const pct = prices[c] ? prices[c].pct : NaN;
     const sub = el('div'); sub.append(text(NAMES[c] || c));
     const bd = badge(c); if (bd) sub.append(bd);
@@ -368,6 +385,7 @@ function render() {
     $('orderList').append(row(o.coin, `Buy ${o.coin} @ ${o.price}`, text(`${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`),
       s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
+  $('mktPrice').textContent = isNaN(price('BTC')) ? '' : fmt(price('BTC'));
   renderMood(); renderSessions();
   renderDetail();
 }
@@ -380,9 +398,10 @@ const FEATURES = [
   ['mood', 'Market mood', 'Bull or bear trend, Fear & Greed, risk of a sharp drop'],
   ['sessions', 'Market hours', 'Japan, China, India, Europe and USA open or closed, in your time'],
   ['gold', 'Gold in market list', 'Gold (PAXG) price, signal and chart'],
-  ['mtf', 'RSI on 1h, 4h and 1 day', 'Show all three timeframes on the coin page']
+  ['mtf', 'RSI on 1h, 4h and 1 day', 'Show all three timeframes on the coin page'],
+  ['autoUpdate', 'Auto update', 'Download new versions by itself when the app opens (Android asks you to tap Install)']
 ];
-const SETTINGS = Object.assign({ signals: true, mood: true, sessions: true, gold: true, mtf: true }, read('appSettingsV1') || {});
+const SETTINGS = Object.assign({ signals: true, mood: true, sessions: true, gold: true, mtf: true, autoUpdate: true, order: 'mine' }, read('appSettingsV1') || {});
 FEATURES.forEach(([key, title, desc]) => {
   const row = el('label', 'feat'), box = el('div'), input = el('input', 'sw');
   input.type = 'checkbox'; input.checked = SETTINGS[key];
@@ -391,6 +410,25 @@ FEATURES.forEach(([key, title, desc]) => {
   row.append(box, input);
   $('featureList').append(row);
 });
+const ORDERS = [['mine', 'My invested first'], ['rank', 'Market rank']];
+function drawOrderTabs() {
+  $('orderTabs').textContent = '';
+  ORDERS.forEach(([key, label]) => { const b = el('button', SETTINGS.order === key ? 'on' : '', label); b.onclick = () => { SETTINGS.order = key; write('appSettingsV1', SETTINGS); drawOrderTabs(); render(); }; $('orderTabs').append(b); });
+  $('orderHelp').textContent = SETTINGS.order === 'mine' ? 'Balance list: the coin where I put the most money comes first. Other coins follow market rank.' : 'Balance and market lists: biggest coins by market cap come first.';
+}
+drawOrderTabs();
+// Market-cap rank: static order first, live rank from CoinGecko when it answers
+const RANK_ORDER = ['BTC', 'ETH', 'XRP', 'BNB', 'SOL', 'DOGE', 'ADA', 'LINK', 'LTC', 'DOT', 'SUI', 'PEPE', 'ARB', 'WIF', 'PAXG'];
+const rankOf = Object.fromEntries(RANK_ORDER.map((c, i) => [c, i + 1]));
+const GECKO = { bitcoin: 'BTC', ethereum: 'ETH', ripple: 'XRP', binancecoin: 'BNB', solana: 'SOL', dogecoin: 'DOGE', cardano: 'ADA', chainlink: 'LINK', litecoin: 'LTC', polkadot: 'DOT', sui: 'SUI', pepe: 'PEPE', arbitrum: 'ARB', dogwifcoin: 'WIF', 'pax-gold': 'PAXG' };
+async function loadRanks() {
+  try {
+    const list = await getJson('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=250&page=1&ids=' + Object.keys(GECKO).join(','));
+    list.forEach(c => { if (GECKO[c.id] && c.market_cap_rank) rankOf[GECKO[c.id]] = c.market_cap_rank; });
+    render();
+  } catch (e) { /* keep the built-in order */ }
+}
+const byRank = (a, b) => (rankOf[a] || 999) - (rankOf[b] || 999);
 function openSettings() {
   history.pushState({ settings: true }, '');
   $('settings').classList.add('on'); $('settings').scrollTop = 0; document.body.style.overflow = 'hidden';
@@ -572,6 +610,10 @@ async function checkUpdate(manual) {
       $('updMsg').textContent = `New version ${updateInfo.version} is ready.`;
       $('updInstall').hidden = false; $('updInstall').textContent = 'Install ' + updateInfo.version;
       $('updBanner').hidden = false; $('updBanner').textContent = `Update available: ${updateInfo.version}. Tap to install.`;
+      if (!manual && SETTINGS.autoUpdate && sessionStorage.getItem('autoTried') !== updateInfo.version) {
+        sessionStorage.setItem('autoTried', updateInfo.version);
+        $('updMsg').textContent = 'Downloading...'; native.install(updateInfo.url);
+      }
     } else {
       $('updBanner').hidden = true; $('updInstall').hidden = true;
       if (manual) $('updMsg').textContent = 'You have the latest version.';
@@ -634,6 +676,7 @@ function renderDetail() {
   $('dPrice').textContent = fmt(now);
   $('dChange').textContent = isNaN(p.pct) || p.pct === undefined ? '' : `${sign(p.pct)}% in 24h`;
   $('dChange').className = p.pct === undefined ? 'dim' : tone(p.pct);
+  $('dVolCoinL').textContent = `24h vol (${current})`; $('dVolCoin').textContent = compact(p.baseVolume ?? NaN);
   $('dHigh').textContent = fmt(p.high ?? NaN); $('dLow').textContent = fmt(p.low ?? NaN); $('dVol').textContent = compact(p.volume ?? NaN);
   $('dYesterday').textContent = fmt(y ?? NaN); $('dNow').textContent = fmt(now);
   $('dDiff').textContent = isNaN(d) ? '--' : `${sign(d / y * 100)}%`;
@@ -650,8 +693,13 @@ function renderDetail() {
   }
   const h = holdings().find(r => r.coin === current);
   $('dHoldingCard').hidden = !h;
+  $('dMine').textContent = '';
   if (!h) return;
   const value = h.qty * now, gain = value - h.qty * h.cost;
+  if (!isNaN(gain)) {
+    $('dMine').append(el('div', tone(gain) + ' gain', `My ${gain < 0 ? 'loss' : 'profit'} ${money(sign(gain))} (${sign(gain / (h.qty * h.cost) * 100)}%)`),
+      el('div', 'dim', `Avg buy ${fmt(h.cost)} · ${money('$' + value.toFixed(2))}`));
+  }
   $('dQty').textContent = money(String(Number(h.qty.toFixed(8)))); $('dAvg').textContent = fmt(h.cost);
   $('dValue').textContent = money(isNaN(value) ? '--' : '$' + value.toFixed(2));
   $('dPnl').textContent = isNaN(gain) ? '' : `PNL ${money(sign(gain))} (${sign(gain / (h.qty * h.cost) * 100)}%)`;
@@ -742,42 +790,35 @@ async function loadRsiTf() {
 }
 INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { rsiTf = i; loadRsiTf(); }; $('rsiTabs').append(b); });
 
-// ---- Home: whole crypto market chart (equal-weight index of tracked coins) ----
-const INDEX_COINS = MARKETS.filter(c => c !== 'PAXG');
+// ---- Home: Bitcoin chart (the market leader) ----
 let mInterval = read('marketInterval') || '1h', mChart = null, mSeries = null, mRequest = 0, mAt = 0, mKey = '';
-function buildMarketChart(data) {
+function buildMarketChart(list) {
   if (mChart) mChart.remove();
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   mChart = LightweightCharts.createChart($('mChart'), {
     autoSize: true,
     layout: { background: { color: 'transparent' }, textColor: css('--dim'), attributionLogo: false },
-    grid: { vertLines: { visible: false }, horzLines: { color: css('--sep') } },
+    grid: { vertLines: { color: css('--sep') }, horzLines: { color: css('--sep') } },
     rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: mInterval !== '1d', secondsVisible: false },
     handleScroll: { vertTouchDrag: false }
   });
-  const up = data[data.length - 1].value >= data[0].value, col = up ? '#0ecb81' : '#f6465d';
-  mSeries = mChart.addAreaSeries({ lineColor: col, topColor: up ? 'rgba(14,203,129,.28)' : 'rgba(246,70,93,.28)', bottomColor: 'rgba(0,0,0,0)', lineWidth: 2, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
-  mSeries.setData(data); mChart.timeScale().fitContent();
-  const ch = data[data.length - 1].value - 100;
+  mSeries = mChart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
+  const data = list.map(point); mSeries.setData(data);
+  mChart.timeScale().setVisibleLogicalRange({ from: data.length - 80, to: data.length + 2 });
+  const ch = data[data.length - 1].close / data[Math.max(0, data.length - 80)].open * 100 - 100;
   $('mktChange').textContent = sign(ch) + '%'; $('mktChange').className = 'name ' + tone(ch);
 }
 async function loadMarketChart(force) {
   const key = mInterval;
   document.querySelectorAll('#mIntervals button').forEach(b => b.classList.toggle('on', b.textContent === mInterval));
-  if (!force && key === mKey && Date.now() - mAt < 60000) return;
+  if (!force && key === mKey && Date.now() - mAt < 15000) return;
   const id = ++mRequest;
   try {
-    const lists = await Promise.all(INDEX_COINS.map(c => binance(`/api/v3/klines?symbol=${c}USDT&interval=${mInterval}&limit=200`).catch(() => null)));
+    const list = await binance(`/api/v3/klines?symbol=BTCUSDT&interval=${mInterval}&limit=300`);
     if (id !== mRequest) return;
-    const ok = lists.filter(Boolean);
-    if (ok.length < 5) throw new Error('few coins');
-    const maps = ok.map(l => new Map(l.map(k => [k[0], +k[4]])));
-    const times = ok[0].map(k => k[0]).filter(t => maps.every(m => m.has(t)));
-    if (times.length < 5) throw new Error('no overlap');
-    const data = times.map(t => ({ time: t / 1000 - new Date(t).getTimezoneOffset() * 60, value: maps.reduce((a, m, i) => a + m.get(t) / maps[i].get(times[0]) * 100, 0) / maps.length }));
     mKey = key; mAt = Date.now(); $('mMsg').textContent = '';
-    buildMarketChart(data);
-  } catch (e) { if (id === mRequest) $('mMsg').textContent = 'Market chart not available. Check internet.'; }
+    buildMarketChart(list);
+  } catch (e) { if (id === mRequest) $('mMsg').textContent = 'Bitcoin chart not available. Check internet.'; }
 }
 INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { mInterval = i; write('marketInterval', i); loadMarketChart(true); }; $('mIntervals').append(b); });
 INTERVALS.forEach(i => {
@@ -819,12 +860,12 @@ async function loadPrices() {
   const coins = [...new Set([...MARKETS, ...holdings().map(r => r.coin)])].filter(c => c !== 'USDT');
   try {
     const list = await binance('/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(coins.map(c => c + 'USDT'))));
-    list.forEach(t => prices[t.symbol.slice(0, -4)] = { last: +t.lastPrice, pct: +t.priceChangePercent, high: +t.highPrice, low: +t.lowPrice, volume: +t.quoteVolume });
+    list.forEach(t => prices[t.symbol.slice(0, -4)] = { last: +t.lastPrice, pct: +t.priceChangePercent, high: +t.highPrice, low: +t.lowPrice, volume: +t.quoteVolume, baseVolume: +t.volume });
     return true;
   } catch (e) {
     // backup source
     const done = await Promise.all(coins.map(async c => {
-      try { const t = (await getJson(`https://www.okx.com/api/v5/market/ticker?instId=${c}-USDT`)).data[0]; prices[c] = { last: +t.last, pct: (t.last - t.open24h) / t.open24h * 100, high: +t.high24h, low: +t.low24h, volume: +t.volCcy24h }; return true; }
+      try { const t = (await getJson(`https://www.okx.com/api/v5/market/ticker?instId=${c}-USDT`)).data[0]; prices[c] = { last: +t.last, pct: (t.last - t.open24h) / t.open24h * 100, high: +t.high24h, low: +t.low24h, volume: +t.volCcy24h, baseVolume: +t.vol24h }; return true; }
       catch (err) { return false; }
     }));
     return done.every(Boolean);
@@ -852,7 +893,7 @@ document.addEventListener('visibilitychange', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
 checkVersion();
 if (native) checkUpdate(false);
-loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
+loadRanks(); loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
 </script>
 </body>
 </html>
