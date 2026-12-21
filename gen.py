@@ -23,7 +23,10 @@ model = ParlerTTSForConditionalGeneration.from_pretrained(MODEL).to("cpu").eval(
 ptok = AutoTokenizer.from_pretrained(MODEL)
 dtok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
 sr = model.config.sampling_rate
-report = [f"model load: {time.time()-t0:.0f}s, cpus: {os.cpu_count()}"]
+report = []
+def log(x):
+    report.append(x); print(x, flush=True)
+log(f"model load: {time.time()-t0:.0f}s, cpus: {os.cpu_count()}")
 os.makedirs("out", exist_ok=True)
 for name, desc in VOICES.items():
     torch.manual_seed(7)
@@ -36,7 +39,7 @@ for name, desc in VOICES.items():
             a = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
                                prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask)
         a = a.cpu().numpy().squeeze().astype(np.float32)
-        report.append(f"{name}: {len(a)/sr:.1f}s audio in {time.time()-ts:.0f}s :: {s}")
+        log(f"{name}: {len(a)/sr:.1f}s audio in {time.time()-ts:.0f}s :: {s}")
         parts.append(a)
         parts.append(np.zeros(int(sr * (0.7 if s.endswith("...") else 0.4)), np.float32))
     audio = np.concatenate(parts)
@@ -46,6 +49,5 @@ for name, desc in VOICES.items():
     sf.write(wav, audio, sr)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", f"out/{name}.mp3"], check=True)
     os.remove(wav)
-    report.append(f"{name} TOTAL: {len(audio)/sr:.1f}s audio, generated in {time.time()-tv:.0f}s")
+    log(f"{name} TOTAL: {len(audio)/sr:.1f}s audio, generated in {time.time()-tv:.0f}s")
 open("out/report.txt", "w").write("\n".join(report) + "\n")
-print("\n".join(report))
