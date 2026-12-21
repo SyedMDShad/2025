@@ -54,10 +54,11 @@
   .card{padding:14px;margin-bottom:10px}
   .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .three b{display:block;margin-top:2px;font-size:14px}
-  #intervals{display:flex;gap:2px;margin-bottom:8px}
-  #intervals button{padding:7px 0;font-size:12px;background:none;color:var(--dim);border-radius:9px}
-  #intervals button.on{background:var(--sep);color:var(--text)}
-  #chart{height:360px;position:relative}
+  .intervals{display:flex;gap:2px;margin-bottom:8px}
+  .intervals button{padding:7px 0;font-size:12px;background:none;color:var(--dim);border-radius:9px}
+  .intervals button.on{background:var(--sep);color:var(--text)}
+  #mChart{height:220px;position:relative}
+  #chart{height:340px;position:relative}
   #chartMsg{font-size:12px;color:var(--down)}
   .warn{color:#c77d00}
   @media (prefers-color-scheme:dark){.warn{color:#ffb020}}
@@ -98,14 +99,27 @@
 </header>
 <div id="status"></div>
 <div id="updBanner" class="glass" hidden></div>
+<div class="card glass" id="mktCard" style="margin-top:10px">
+  <div class="top"><span class="cardTitle">Crypto market</span><span class="name" id="mktChange">--</span></div>
+  <div class="small" style="margin:0 0 6px">Average move of the 13 coins I track (start = 100)</div>
+  <div id="mIntervals" class="intervals"></div>
+  <div id="mMsg" class="small"></div>
+  <div id="mChart"></div>
+</div>
+<h2>Balance</h2><div id="assetList" class="glass"></div>
 <div id="moodBox" class="card glass" style="margin-top:10px"></div>
 <div id="sessBox" class="card glass"></div>
-<h2>Balance</h2><div id="assetList" class="glass"></div>
 <h2>Market <span class="dim">24h</span></h2><div id="marketList" class="glass"></div>
 <div id="orderBox"><h2>Limit orders</h2><div id="orderList" class="glass"></div></div>
 <footer>Estimates only. Tap a coin for its chart.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
 <div id="detail">
   <div class="head"><button id="back" aria-label="Back">&#8592;</button><div class="icon" id="dIcon"></div><div class="name" id="dName"></div></div>
+  <div class="card glass">
+    <div id="intervals" class="intervals"></div>
+    <div class="small" id="buyNote"></div>
+    <div id="chartMsg"></div>
+    <div id="chart"></div>
+  </div>
   <div class="card glass">
     <div class="big" id="dPrice">--</div>
     <div id="dChange" class="dim"></div>
@@ -127,15 +141,12 @@
       <div><span class="dim">RSI 4h</span><b id="r4h">--</b></div>
       <div id="c1d"><span class="dim">RSI 1 day</span><b id="r1d">--</b></div>
     </div>
+    <div class="intervals" id="rsiTabs" style="margin-top:10px"></div>
+    <div class="top"><span class="dim" id="rsiTfLabel">RSI</span><b id="rsiTfVal">--</b></div>
+    <div class="small" id="rsiTfText"></div>
     <div class="small" id="sigText" style="margin-top:8px;font-size:13px;color:var(--text)"></div>
     <div id="sigFacts" style="margin-top:6px"></div>
     <div class="small" style="margin-top:6px">RSI under 30 = oversold (cheap), over 70 = overbought (expensive). Indicator-based guide, not financial advice.</div>
-  </div>
-  <div class="card glass">
-    <div id="intervals"></div>
-    <div class="small" id="buyNote"></div>
-    <div id="chartMsg"></div>
-    <div id="chart"></div>
   </div>
   <div class="card glass" id="dHoldingCard">
     <div class="three">
@@ -179,7 +190,7 @@ const COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#14c8a8',XRP:'#3b82f6',USDT:'#2
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 6; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 7; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -606,8 +617,10 @@ function openDetail(coin) {
   document.body.style.overflow = 'hidden';
   setIcon($('dIcon'), coin);
   $('dName').textContent = `${coin === 'PAXG' ? 'Gold (PAXG)' : coin} / USDT`;
+  rsiTf = null;
   renderDetail();
   loadChart();
+  loadRsiTf();
 }
 function closeDetail() {
   current = null; request++;
@@ -710,16 +723,73 @@ async function updateChart() {
     });
   } catch (e) { console.warn(e); }
 }
+
+// ---- RSI for any timeframe (follows the chart interval, or pick another) ----
+let rsiTf = null; const rsiCache = {};
+async function loadRsiTf() {
+  const coin = current, tf = rsiTf || interval, key = coin + tf;
+  document.querySelectorAll('#rsiTabs button').forEach(b => b.classList.toggle('on', b.textContent === tf));
+  $('rsiTfLabel').textContent = `RSI (${tf})`;
+  let c = rsiCache[key];
+  if (!c || Date.now() - c.at > 20000) {
+    try { const l = await binance(`/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=200`); c = rsiCache[key] = { at: Date.now(), v: rsi(l.map(k => +k[4])) }; }
+    catch (e) { c = rsiCache[key]; }
+  }
+  if (coin !== current || tf !== (rsiTf || interval)) return;
+  const v = c ? c.v : NaN;
+  $('rsiTfVal').textContent = isNaN(v) ? '--' : v.toFixed(1); $('rsiTfVal').className = rsiClass(v);
+  $('rsiTfText').textContent = isNaN(v) ? '' : v < 30 ? 'Oversold on this timeframe: cheap, a bounce is possible.' : v < 45 ? 'Weak, leaning low.' : v < 60 ? 'Neutral.' : v < 70 ? 'Rising fast, getting expensive.' : 'Overbought on this timeframe: risky to buy now.';
+}
+INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { rsiTf = i; loadRsiTf(); }; $('rsiTabs').append(b); });
+
+// ---- Home: whole crypto market chart (equal-weight index of tracked coins) ----
+const INDEX_COINS = MARKETS.filter(c => c !== 'PAXG');
+let mInterval = read('marketInterval') || '1h', mChart = null, mSeries = null, mRequest = 0, mAt = 0, mKey = '';
+function buildMarketChart(data) {
+  if (mChart) mChart.remove();
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  mChart = LightweightCharts.createChart($('mChart'), {
+    autoSize: true,
+    layout: { background: { color: 'transparent' }, textColor: css('--dim'), attributionLogo: false },
+    grid: { vertLines: { visible: false }, horzLines: { color: css('--sep') } },
+    rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: mInterval !== '1d', secondsVisible: false },
+    handleScroll: { vertTouchDrag: false }
+  });
+  const up = data[data.length - 1].value >= data[0].value, col = up ? '#0ecb81' : '#f6465d';
+  mSeries = mChart.addAreaSeries({ lineColor: col, topColor: up ? 'rgba(14,203,129,.28)' : 'rgba(246,70,93,.28)', bottomColor: 'rgba(0,0,0,0)', lineWidth: 2, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
+  mSeries.setData(data); mChart.timeScale().fitContent();
+  const ch = data[data.length - 1].value - 100;
+  $('mktChange').textContent = sign(ch) + '%'; $('mktChange').className = 'name ' + tone(ch);
+}
+async function loadMarketChart(force) {
+  const key = mInterval;
+  document.querySelectorAll('#mIntervals button').forEach(b => b.classList.toggle('on', b.textContent === mInterval));
+  if (!force && key === mKey && Date.now() - mAt < 60000) return;
+  const id = ++mRequest;
+  try {
+    const lists = await Promise.all(INDEX_COINS.map(c => binance(`/api/v3/klines?symbol=${c}USDT&interval=${mInterval}&limit=200`).catch(() => null)));
+    if (id !== mRequest) return;
+    const ok = lists.filter(Boolean);
+    if (ok.length < 5) throw new Error('few coins');
+    const maps = ok.map(l => new Map(l.map(k => [k[0], +k[4]])));
+    const times = ok[0].map(k => k[0]).filter(t => maps.every(m => m.has(t)));
+    if (times.length < 5) throw new Error('no overlap');
+    const data = times.map(t => ({ time: t / 1000 - new Date(t).getTimezoneOffset() * 60, value: maps.reduce((a, m, i) => a + m.get(t) / maps[i].get(times[0]) * 100, 0) / maps.length }));
+    mKey = key; mAt = Date.now(); $('mMsg').textContent = '';
+    buildMarketChart(data);
+  } catch (e) { if (id === mRequest) $('mMsg').textContent = 'Market chart not available. Check internet.'; }
+}
+INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { mInterval = i; write('marketInterval', i); loadMarketChart(true); }; $('mIntervals').append(b); });
 INTERVALS.forEach(i => {
   const b = el('button', '', i);
-  b.onclick = () => { interval = i; write('chartInterval', i); loadChart(); };
+  b.onclick = () => { interval = i; write('chartInterval', i); rsiTf = null; loadChart(); loadRsiTf(); };
   $('intervals').append(b);
 });
 $('back').onclick = () => history.back();
 addEventListener('popstate', () => { closeDetail(); closeSettings(); });
 $('dEdit').onclick = () => edit(current);
 $('eye').onclick = () => { hidden = !hidden; write('hideAmounts', hidden); render(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (series) buildChart(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (series) buildChart(); mKey = ''; loadMarketChart(true); });
 
 // Has the price reached the limit at any time since the order was placed?
 async function fillTime(o) {
@@ -770,6 +840,8 @@ async function refresh() {
     await checkOrders();
     await updateChart();
     refreshAnalysis();
+    loadMarketChart();
+    if (current) loadRsiTf();
     $('status').textContent = ok ? '' : 'Cannot get live prices. Check internet.';
     if (ok) $('time').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
     render();
