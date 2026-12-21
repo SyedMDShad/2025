@@ -69,7 +69,9 @@ public class MainActivity extends Activity {
 
     private void handleBack() {
         web.evaluateJavascript("(window.appBack ? window.appBack() : false)", value -> {
-            if (!"true".equals(value)) finish();
+            if ("true".equals(value)) return;          // the page closed its top screen
+            if (web.canGoBack()) web.goBack();          // older page without appBack: use history
+            else finish();
         });
     }
 
