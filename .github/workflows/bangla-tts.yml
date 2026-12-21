@@ -22,7 +22,7 @@ jobs:
       - name: Install
         if: steps.chk.outputs.skip != '1'
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
           pip install git+https://github.com/huggingface/parler-tts.git soundfile
       - name: Generate
         if: steps.chk.outputs.skip != '1'
