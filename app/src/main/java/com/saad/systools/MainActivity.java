@@ -1,10 +1,14 @@
 package com.saad.systools;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -60,6 +64,7 @@ public class MainActivity extends Activity {
         root.addView(web);
         setContentView(root);
         web.loadUrl(URL);
+        if (Alerts.allowed(this)) AlertJob.schedule(this);
 
         // Back gesture: the page closes its top screen first; only then does the app close
         if (Build.VERSION.SDK_INT >= 33) {
@@ -86,7 +91,44 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (Alerts.allowed(this)) AlertJob.schedule(this);
+        alertsChanged();
         if (pendingApk != null && getPackageManager().canRequestPackageInstalls()) { File f = pendingApk; pendingApk = null; launchInstall(f); }
+    }
+
+    // Ask for notifications first, then ask Android not to put the background check to sleep
+    private void enableAlerts() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !getPreferences(MODE_PRIVATE).getBoolean("asked", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            return;
+        }
+        if (!Alerts.allowed(this)) { // refused before: only the settings screen can change it
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            return;
+        }
+        alertsReady();
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    private void alertsReady() {
+        AlertJob.schedule(this);
+        Alerts.show(this, "Alerts are on", "You will get buy and sell messages here.", "ready");
+        PowerManager power = getSystemService(PowerManager.class);
+        if (!power.isIgnoringBatteryOptimizations(getPackageName())) {
+            try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { /* some phones do not have this screen */ }
+        }
+        alertsChanged();
+    }
+
+    private void alertsChanged() { web.evaluateJavascript("window.onAlertsChanged && window.onAlertsChanged()", null); }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code == 1 && Alerts.allowed(this)) alertsReady(); else alertsChanged();
     }
 
     private void status(String message) {
@@ -112,6 +154,20 @@ public class MainActivity extends Activity {
         public String version() {
             try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); }
             catch (Exception e) { return "0"; }
+        }
+
+        @JavascriptInterface
+        public String alertsState() { return Alerts.allowed(MainActivity.this) ? "on" : "off"; }
+
+        @JavascriptInterface
+        public void enableAlerts() { runOnUiThread(MainActivity.this::enableAlerts); }
+
+        @JavascriptInterface
+        public void notifyUser(String title, String body, String key) { Alerts.show(MainActivity.this, title, body, key); }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Backup", text)));
         }
 
         @JavascriptInterface
