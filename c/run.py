@@ -45,7 +45,7 @@ def grant(on=True):
 def tap(t,exact=True,w=1.2,scroll=6):
     for i in range(scroll+1):
         ns=[a for a in nodes() if a[4]==PKG or not exact]
-        for a in ns:
+        for a in reversed(ns):
             if (t in (a[0],a[1])) if exact else (t.lower() in (a[0]+'|'+a[1]).lower()):
                 x=(a[2][0]+a[2][2])//2; y=(a[2][1]+a[2][3])//2
                 if 150<y<2150 or i==scroll: d.click(x,y); time.sleep(w); return True
