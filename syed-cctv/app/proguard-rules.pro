@@ -1,0 +1,5 @@
+-keep class bd.shad.cctv.ShareService { *; }
+-keep class bd.shad.cctv.DownloadService { *; }
+-keep class bd.shad.cctv.BootReceiver { *; }
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**

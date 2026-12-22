@@ -1,0 +1,48 @@
+package bd.shad.cctv
+
+import android.content.Context
+import android.net.Uri
+import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
+
+/** Finds the best way to a recorder: straight over this Wi-Fi first, then through the encrypted link. */
+object Conn {
+    private val okLocal = ConcurrentHashMap<String, Long>()
+
+    private fun reach(ip: String, port: Int, ms: Int = 1500): Boolean = runCatching {
+        Net.wifiFactory().createSocket().use { it.connect(InetSocketAddress(ip, port), ms) }; true
+    }.getOrDefault(false)
+
+    fun local(site: Site) = Endpoint(site.ip, site.http, site.rtsp, Net.wifiFactory(), false)
+
+    /** Blocking. Returns null when the recorder can't be reached right now. */
+    fun resolve(ctx: Context, serial: String, allowRemote: Boolean = true): Endpoint? {
+        val site = Store.site(serial) ?: return null
+        if (Net.onWifi()) {
+            val fresh = (okLocal[serial] ?: 0) > System.currentTimeMillis() - 20_000
+            if (fresh || reach(site.ip, site.http)) { okLocal[serial] = System.currentTimeMillis(); return local(site) }
+            // The recorder may have a new address on this Wi-Fi.
+            val f = Sadp.probe(ctx, 2200).firstOrNull { it.serial == serial }
+            if (f != null) {
+                Store.updateSite(serial) { it.copy(ip = f.ip, http = f.http) }
+                okLocal[serial] = System.currentTimeMillis()
+                return Endpoint(f.ip, f.http, site.rtsp, Net.wifiFactory(), false)
+            }
+        }
+        okLocal.remove(serial)
+        if (!allowRemote || Store.links.isEmpty()) return null
+        return Remote.endpoint(ctx, serial)
+    }
+
+    fun forget(serial: String) { okLocal.remove(serial); Remote.drop(serial) }
+
+    fun dvr(site: Site, ep: Endpoint) = Dvr(ep, Auth(site.user, site.pass))
+
+    private fun ui(s: String) = Uri.encode(s)
+
+    fun liveUrl(site: Site, ep: Endpoint, ch: Int, main: Boolean): String =
+        "rtsp://${ui(site.user)}:${ui(site.pass)}@${ep.host}:${ep.rtsp}/Streaming/Channels/${ch}0${if (main) 1 else 2}"
+
+    fun playbackUrl(site: Site, ep: Endpoint, ch: Int, from: java.time.LocalDateTime, to: java.time.LocalDateTime): String =
+        "rtsp://${ui(site.user)}:${ui(site.pass)}@${ep.host}:${ep.rtsp}/Streaming/tracks/${ch}01/?starttime=${Dvr.compactZ(from)}&endtime=${Dvr.compactZ(to)}"
+}

@@ -1,0 +1,339 @@
+package bd.shad.cctv
+
+import android.content.res.Configuration
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+private val HM = DateTimeFormatter.ofPattern("h:mm a")
+private val HMS = DateTimeFormatter.ofPattern("h:mm:ss a")
+private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+
+/** Gets the way to a recorder for a page, waiting if needed. */
+@Composable
+fun rememberEndpoint(serial: String): Pair<Endpoint?, Boolean> {
+    val ctx = LocalContext.current
+    var ep by remember { mutableStateOf(Nav.reach[serial]?.ep) }
+    var busy by remember { mutableStateOf(ep == null) }
+    LaunchedEffect(serial) {
+        if (ep == null) {
+            busy = true
+            ep = withContext(Dispatchers.IO) { runCatching { Conn.resolve(ctx, serial) }.getOrNull() }
+            busy = false
+            Nav.reach[serial] = Reach(ep, false)
+        }
+    }
+    return ep to busy
+}
+
+@Composable
+fun KeepScreenOn() {
+    val v = LocalView.current
+    DisposableEffect(Unit) { v.keepScreenOn = true; onDispose { v.keepScreenOn = false } }
+}
+
+@Composable
+fun LiveScreen(serial: String, ch: Int) {
+    val site = Store.site(serial) ?: run { Nav.back(); return }
+    KeepScreenOn()
+    val (ep, busy) = rememberEndpoint(serial)
+    var hd by remember { mutableStateOf(false) }
+    val url = ep?.let { Conn.liveUrl(site, it, ch, hd) }
+    val p = rememberRtsp(url, ep?.factory)
+    val land = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        VideoView(p, Modifier.fillMaxSize(), zoom = true)
+        when {
+            busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+            ep == null -> Text("Can't reach ${site.name} right now", color = InkSoft, modifier = Modifier.align(Alignment.Center))
+            p?.error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(p.error ?: "", color = InkSoft); Gap(10)
+                GhostButton("Try again", icon = Icons.Rounded.Refresh) { p.retry() }
+            }
+            p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+        }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { Nav.back() })
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(site.camName(ch), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(site.name + if (ep?.remote == true) " · remote" else "", color = InkSoft, fontSize = 12.sp, maxLines = 1)
+            }
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x66000000)).padding(3.dp)) {
+                for ((label, v) in listOf("SD" to false, "HD" to true)) {
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (hd == v) Lime else Color.Transparent)
+                        .clickable { hd = v }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(label, color = if (hd == v) Night else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        if (!land) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                InfoLine("Pinch to zoom, double-tap to reset.", InkDim)
+                Gap(10)
+                SignalButton("Playback and download", Modifier.fillMaxWidth(), icon = Icons.Rounded.History) { Nav.go(Page.Playback(serial, ch)) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaybackScreen(serial: String, ch: Int) {
+    val site = Store.site(serial) ?: run { Nav.back(); return }
+    KeepScreenOn()
+    val (ep, busy) = rememberEndpoint(serial)
+    var day by remember { mutableStateOf(LocalDate.now()) }
+    var segs by remember { mutableStateOf<List<Seg>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var searchErr by remember { mutableStateOf<String?>(null) }
+    var at by remember { mutableStateOf(LocalDateTime.now().minusMinutes(30).withSecond(0).withNano(0)) }
+    var playFrom by remember { mutableStateOf<LocalDateTime?>(null) }
+    var pickDay by remember { mutableStateOf(false) }
+    var dl by remember { mutableStateOf(false) }
+
+    LaunchedEffect(ep, day) {
+        val e = ep ?: return@LaunchedEffect
+        loading = true; searchErr = null
+        val r = withContext(Dispatchers.IO) { runCatching { Conn.dvr(site, e).search(ch, day.atStartOfDay(), day.atTime(23, 59, 59)) } }
+        loading = false
+        segs = r.getOrDefault(emptyList())
+        searchErr = r.exceptionOrNull()?.let { if (it is Dvr.LoginError) "The recorder refused the saved password" else "Couldn't read recordings" }
+        if (at.toLocalDate() != day) {
+            at = segs.lastOrNull()?.start?.withSecond(0) ?: day.atTime(12, 0)
+        }
+    }
+
+    val url = if (ep != null && playFrom != null) Conn.playbackUrl(site, ep, ch, playFrom!!, playFrom!!.toLocalDate().atTime(23, 59, 59)) else null
+    val p = rememberRtsp(url, ep?.factory, lowLatency = false)
+    var nowShown by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(p) { while (true) { nowShown = p?.exo?.currentPosition ?: 0L; delay(500) } }
+
+    fun play(t: LocalDateTime) { at = t; playFrom = t }
+
+    PageColumn {
+        TopBar(site.camName(ch), sub = "${site.name} · playback", onBack = { Nav.back() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {
+                VideoView(p, Modifier.fillMaxSize(), zoom = true)
+                when {
+                    busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+                    ep == null -> Text("Can't reach ${site.name} right now", color = InkSoft, modifier = Modifier.align(Alignment.Center))
+                    playFrom == null -> Text("Pick a time below", color = InkSoft, modifier = Modifier.align(Alignment.Center))
+                    p?.error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No video at this time", color = InkSoft); Gap(8)
+                        GhostButton("Try again", icon = Icons.Rounded.Refresh) { p.retry() }
+                    }
+                    p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+                }
+                val pf = playFrom
+                if (pf != null && p?.playing == true) {
+                    Text(HMS.format(pf.plusNanos(nowShown * 1_000_000)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50))
+                            .background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
+                }
+            }
+            Gap(14)
+            Glass(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RoundIcon(Icons.Rounded.ChevronLeft, "Previous day", { day = day.minusDays(1) }, size = 38)
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { pickDay = true }.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CalendarMonth, null, tint = Lime, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(DAY.format(day), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    }
+                    RoundIcon(Icons.Rounded.ChevronRight, "Next day", { if (day.isBefore(LocalDate.now())) day = day.plusDays(1) }, size = 38)
+                }
+                Gap(12)
+                Timeline(day, segs, at) { t -> play(t) }
+                Gap(6)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    for (h in listOf("12 AM", "6 AM", "12 PM", "6 PM", "12 AM")) Text(h, color = InkDim, fontSize = 10.sp)
+                }
+                Gap(10)
+                InfoLine(when {
+                    loading -> "Reading recordings…"
+                    searchErr != null -> searchErr!!
+                    segs.isEmpty() -> "No recordings found on this day."
+                    else -> "Green shows recorded time. Tap the bar to play from there."
+                }, if (searchErr != null) Amber else InkSoft)
+            }
+            Gap(12)
+            Glass(Modifier.fillMaxWidth()) {
+                Text("Play from ${HM.format(at)}", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Gap(10)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((lbl, d) in listOf("−10m" to -10L, "−1m" to -1L, "+1m" to 1L, "+10m" to 10L)) {
+                        GhostButton(lbl, Modifier.weight(1f)) { play(at.plusMinutes(d)) }
+                    }
+                }
+                Gap(10)
+                SignalButton("Play", Modifier.fillMaxWidth(), enabled = ep != null) { play(at) }
+            }
+            Gap(12)
+            SignalButton("Download a clip", Modifier.fillMaxWidth(), enabled = ep != null, icon = Icons.Rounded.CloudDownload) { dl = true }
+            Gap(30)
+        }
+    }
+
+    if (pickDay) {
+        val st = rememberDatePickerState(initialSelectedDateMillis = day.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        DatePickerDialog(onDismissRequest = { pickDay = false },
+            confirmButton = { TextButton(onClick = {
+                st.selectedDateMillis?.let { day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                pickDay = false
+            }) { Text("OK", color = Lime) } },
+            dismissButton = { TextButton(onClick = { pickDay = false }) { Text("Cancel", color = InkSoft) } }) {
+            DatePicker(st)
+        }
+    }
+    if (dl) DownloadDialog(site, ch, day, at) { dl = false }
+}
+
+@Composable
+private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onPick: (LocalDateTime) -> Unit) {
+    val start = day.atStartOfDay()
+    fun frac(t: LocalDateTime) = (java.time.Duration.between(start, t).seconds / 86400f).coerceIn(0f, 1f)
+    Canvas(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x22FFFFFF))
+        .pointerInput(day) {
+            detectTapGestures { o ->
+                val f = (o.x / size.width).coerceIn(0f, 1f)
+                onPick(start.plusSeconds((f * 86399).toLong()).withSecond(0))
+            }
+        }) {
+        for (h in 1 until 24) {
+            val x = size.width * h / 24f
+            drawLine(Color(0x22FFFFFF), Offset(x, if (h % 6 == 0) 0f else size.height * 0.6f), Offset(x, size.height), 1f)
+        }
+        for (s in segs) {
+            val a = frac(s.start) * size.width; val b = frac(s.end) * size.width
+            drawRoundRect(Lime.copy(alpha = 0.85f), Offset(a, size.height * 0.25f), Size((b - a).coerceAtLeast(2f), size.height * 0.5f), CornerRadius(4f, 4f))
+        }
+        if (at.toLocalDate() == day) {
+            val x = frac(at) * size.width
+            drawRect(Cyan, Offset(x - 1.5f, 0f), Size(3f, size.height))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val base = if (at.toLocalDate() == day) at.toLocalTime() else LocalTime.of(12, 0)
+    val fromSt = rememberTimePickerState(base.hour, (base.minute / 5) * 5, is24Hour = false)
+    val end0 = base.plusHours(1)
+    val toSt = rememberTimePickerState(end0.hour, (end0.minute / 5) * 5, is24Hour = false)
+    var piece by remember { mutableStateOf(30) }
+    var step by remember { mutableStateOf(0) }
+    val from = day.atTime(fromSt.hour, fromSt.minute)
+    var to = day.atTime(toSt.hour, toSt.minute)
+    if (!to.isAfter(from)) to = to.plusDays(1)
+    val mins = java.time.Duration.between(from, to).toMinutes()
+    AlertDialog(onDismissRequest = onClose, containerColor = NightHi,
+        title = { Text("Download a clip", color = Ink) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(site.camName(ch) + " · " + DAY.format(day), color = InkSoft, fontSize = 13.sp)
+                Gap(10)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((i, l) in listOf("From", "To").withIndex()) {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (step == i) Lime.copy(alpha = 0.18f) else GlassFill)
+                            .clickable { step = i }.padding(10.dp), contentAlignment = Alignment.Center) {
+                            Text("$l  ${HM.format(if (i == 0) from else to)}", color = if (step == i) Lime else Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
+                }
+                Gap(10)
+                if (step == 0) TimeInput(fromSt) else TimeInput(toSt)
+                Text("Pieces", color = InkSoft, fontSize = 13.sp)
+                Gap(6)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((l, v) in listOf("30 min" to 30, "1 hour" to 60)) {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (piece == v) Lime else GlassFill2)
+                            .clickable { piece = v }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Text(l, color = if (piece == v) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                    }
+                }
+                Gap(10)
+                val n = ((mins + piece - 1) / piece).coerceAtLeast(1)
+                InfoLine("${mins / 60}h ${mins % 60}m in $n piece${if (n > 1) "s" else ""}. Each piece is saved as an MP4 in Movies/SYED CCTV.")
+            }
+        },
+        confirmButton = { TextButton(enabled = mins in 1..(24 * 60), onClick = {
+            Downloads.add(ctx, site, ch, from, to, piece); onClose(); Nav.go(Page.Downloads)
+        }) { Text("Download", color = Lime) } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = InkSoft) } })
+}
