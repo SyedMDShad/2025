@@ -46,7 +46,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tapText "=হিসাব"; shot 06_history
 tapText "=সেটিংস"; shot 07_settings
 tapText "=বাজার"; sleep 1
-tapText "ডিম, তেল"; sleep 1; adb shell input text "egg"; sleep 2; shot 08_search; adb shell input keyevent KEYCODE_BACK; sleep 1
+tapText "=বাজার"; adb shell input tap 300 351; sleep 2; adb shell input text "egg"; sleep 2; shot 08_search; adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes
 start
 shot 09_dark_market
