@@ -1,0 +1,14 @@
+PASS install
+note traffic: 
+PASS Dashboard home: every tile opens its page | []
+PASS Dashboard privacy: every tile opens its page | []
+PASS Dashboard more: every tile opens its page | []
+PASS Bento home: every tile opens its page | []
+PASS Bento privacy: every tile opens its page | []
+PASS Bento more: every tile opens its page | []
+PASS Bento: every tool button works | []
+PASS Pastel home: every tile opens its page | []
+PASS Pastel privacy: every tile opens its page | []
+PASS Pastel more: every tile opens its page | []
+PASS Pastel: every tool button works | []
+DONE last
