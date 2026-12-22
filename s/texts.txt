@@ -1,0 +1,627 @@
+== Classic home
+SYED Internet &amp; Privacy
+Settings
+Data use
+Privacy
+More
+Live speed
+● Live
+↓ Download
+1.2 MB/s
+↑ Upload
+317 KB/s
+Using data now
+Just now
+Torch Pro
+In background
+↓ 1.2 MB/s
+↑ 317 KB/s
+Download and upload
+Downloaded
+115.6 MB
+Uploaded
+9.8 MB
+Chart. 10p: ↓ 117.5 MB  ↑ 10.3 MB
+Touch a bar to see its numbers. The colour is download, the light part is upload.
+Today
+Yesterday
+7 days
+30 days
+All
+Wi-Fi
+Mobile
+Top speed
+↓ Best today, Mbps
+10.6
+↑ Best today, Mbps
+2.6
+Chart. 22: ↓ 10.6  ↑ 2.6 Mbps
+11.4
+2.8
+Chart. 22: ↓ 11.4  ↑ 2.8 Mbps
+This month
+↓ 11.4   ↑ 2.8
+All time
+Sudden heavy use
+Used in sudden bursts, last 14 days
+0 KB
+No sudden heavy use yet.
+Background upload
+Sent while not on screen, last 14 days
+No background upload yet.
+Android tells how much was sent, not which file. About 3 MB is often one photo.
+Data use by apps
+Sorted by total ⇅
+Change the order
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+↓ 36.6 MB   ↑ 8.8 MB
+45.4 MB
+Google Services Framework (+1 more)
+↓ 12.1 MB   ↑ 441 KB
+12.5 MB
+Gboard
+↓ 11.3 MB   ↑ 150 KB
+11.5 MB
+Google
+↓ 8.0 MB   ↑ 122 KB
+8.1 MB
+System service (1020)
+↓ 62 KB   ↑ 25 KB
+86 KB
+Android System WebView
+↓ 48 KB   ↑ 2 KB
+50 KB
+YouTube Music
+↓ 34 KB   ↑ 5 KB
+38 KB
+Show all 17
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Classic privacy
+SYED Internet &amp; Privacy
+Settings
+Data use
+Privacy
+More
+Camera, mic and files
+All
+Camera
+Mic
+Files
+Permissions
+New app checked: Torch Pro. From outside the app stores. Score 30. It may ask for: camera, microphone, contacts, SMS.
+10:13 PM
+Joined a Wi-Fi without a password: This Wi-Fi
+10:12 PM
+Everyday apps are only written here, without a notification. Android does not tell which app uses the camera or mic, so this names the app that was on the screen at that moment.
+Apps and permissions
+Outside stores
+Phone's own
+1 app has a medium risk
+1 installed app checked, 1 from outside the app stores. New apps are checked automatically.
+Permission: any ▾
+Torch Pro
+Nothing private allowed
+Medium risk
+Trackers inside apps
+Looks inside each app for 97 known trackers. Everything is read on this phone and nothing is sent.
+Check all apps
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Classic more
+SYED Internet &amp; Privacy
+Settings
+Data use
+Privacy
+More
+Mobile data
+39 KB
+today&#10;39 KB this month
+Wi-Fi
+311 MB
+today&#10;311 MB this month
+Hotspot
+Other devices on this phone's internet. Already counted above.
+0 KB today
+0 KB this month
+Same 4 days, from Saturday
+This week
+Last week
+0 KB
+Same 22 days
+This month
+Last month
+Mobile
+Total
+Today
+7 days
+30 days
+All time
+Daily
+Weekly
+Monthly
+Yearly
+‹
+December 2026
+›
+■ Mobile     
+■ Wi-Fi     
+Touch a bar to see its numbers.
+Counting since
+22 Dec 2026
+Show full list
+Month calendar
+December 2026. Used this month: 111.8 MB
+Most used this month
+Torch Pro
+↓ 126.8 MB   ↑ 34.7 MB
+161.5 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Google
+↓ 41.4 MB   ↑ 305 KB
+41.7 MB
+Gboard
+↓ 34.7 MB   ↑ 243 KB
+34.9 MB
+Google Services Framework (+1 more)
+↓ 12.9 MB   ↑ 641 KB
+13.6 MB
+Tools
+Widgets
+Put any part of this app on the home screen
+Speed test
+Test this phone's download and upload speed
+App file check
+Check an APK file before you install it
+Password check
+See if a password has leaked
+Clean photos
+Remove the place from photos before sharing
+DNS changer
+Pick a faster or ad-blocking DNS
+Band lock
+See the 4G/5G band and open the phone's band menu
+Monthly report
+The whole month on one page, as a picture in the gallery or as a PDF.
+Open the report
+Screen off and night
+When the phone got hot
+Network
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Compact home
+SYED Internet &amp; Privacy
+Settings
+Live speed
+● Live
+↓ Download
+1.0 MB/s
+↑ Upload
+125 KB/s
+Using data now
+Just now
+Torch Pro
+In background
+↓ 1.2 MB/s
+↑ 182 KB/s
+Google Services Framework (+1 more)
+↓ 2 KB/s
+↑ 16 KB/s
+Google
+↓ 4 KB/s
+↑ 3 KB/s
+Messages
+↓ 1 KB/s
+↑ 1 KB/s
+Top speed
+In Mbps
+Today
+29.0
+2.8
+This month
+All time
+Show each day
+Sudden heavy use
+Google  ↓ 23.9 MB  ↑ 133 KB
+Background
+Data use
+Privacy
+More
+10:14 PM · 0m 16s · up to 1.8 MB/s
+Gboard  ↓ 19.5 MB  ↑ 67 KB
+10:13 PM · 0m 20s · up to 1.6 MB/s
+Background upload
+Torch Pro uploaded 37.7 MB
+10:15 PM · in 2 min
+Android tells how much was sent, not which file. About 3 MB is often one photo.
+Download and upload
+Downloaded
+417.9 MB
+Uploaded
+53.7 MB
+Chart. 10p: ↓ 417.9 MB  ↑ 53.7 MB
+Touch a bar to see its numbers. The colour is download, the light part is upload.
+Yesterday
+7 days
+30 days
+All
+Wi-Fi
+Mobile
+Data use by apps
+Sorted by total ⇅
+Change the order
+253.3 MB
+↓ 202.2 MB   ↑ 51.1 MB
+↓ 78.9 MB   ↑ 504 KB
+79.4 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Gboard
+↓ 34.7 MB   ↑ 243 KB
+34.9 MB
+↓ 32.4 MB   ↑ 571 KB
+32.9 MB
+↓ 13.0 MB   ↑ 735 KB
+13.7 MB
+ConfigUpdater
+↓ 9.0 MB   ↑ 81 KB
+9.1 MB
+YouTube Music
+↓ 103 KB   ↑ 36 KB
+139 KB
+Show all 19
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Compact privacy
+SYED Internet &amp; Privacy
+Settings
+Camera, mic and files
+All
+Camera
+Mic
+Files
+Permissions
+New app checked: Torch Pro. From outside the app stores. Score 30. It may ask for: camera, microphone, contacts, SMS.
+10:13 PM
+Joined a Wi-Fi without a password: This Wi-Fi
+10:12 PM
+Everyday apps are only written here, without a notification. Android does not tell which app uses the camera or mic, so this names the app that was on the screen at that moment.
+Apps and permissions
+Outside stores
+Phone's own
+1 app has a medium risk
+1 installed app checked, 1 from outside the app stores. New apps are checked automatically.
+Permission: any ▾
+Torch Pro
+Nothing private allowed
+Medium risk
+Trackers inside apps
+Looks inside each app for 97 known trackers. Everything is read on this phone and nothing is sent.
+Data use
+Privacy
+More
+Check all apps
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Compact more
+SYED Internet &amp; Privacy
+Settings
+Data use
+Mobile data
+42 KB
+today&#10;42 KB this month
+Wi-Fi
+575 MB
+today&#10;575 MB this month
+Hotspot
+Other devices on this phone's internet. Already counted above.
+0 KB today
+0 KB this month
+Same 4 days, from Saturday
+This week
+Last week
+0 KB
+Same 22 days
+This month
+Last month
+Mobile
+Total
+Today
+7 days
+30 days
+All time
+Daily
+Weekly
+Monthly
+Yearly
+‹
+December 2026
+›
+Privacy
+More
+■ Mobile     
+■ Wi-Fi     
+Touch a bar to see its numbers.
+Counting since
+22 Dec 2026
+Show full list
+Month calendar
+December 2026. Used this month: 471.6 MB
+Most used this month
+Torch Pro
+↓ 287.7 MB   ↑ 69.2 MB
+357.0 MB
+Google
+↓ 78.9 MB   ↑ 516 KB
+79.4 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Gboard
+↓ 34.7 MB   ↑ 243 KB
+34.9 MB
+Messages
+↓ 32.4 MB   ↑ 575 KB
+32.9 MB
+Tools
+Widgets
+Put any part of this app on the home screen
+Speed test
+Test this phone's download and upload speed
+App file check
+Check an APK file before you install it
+Password check
+See if a password has leaked
+Clean photos
+Remove the place from photos before sharing
+DNS changer
+Pick a faster or ad-blocking DNS
+Band lock
+See the 4G/5G band and open the phone's band menu
+Monthly report
+The whole month on one page, as a picture in the gallery or as a PDF.
+Open the report
+Screen off and night
+When the phone got hot
+Network
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Dashboard home
+SYED Internet &amp; Privacy
+Settings
+Live speed, ↓ Download 1.3 MB/s, ↑ Upload 303 KB/s, Torch Pro ↓ 1.3 MB/s   ↑ 297 KB/s, Google Play services (+1 more) ↓ 1 KB/s   ↑ 3 KB/s, Google ↓ 251 B/s   ↑ 496 B/s
+Top speed, Mbps, Today ↓ 29.0  ↑ 3.0, Month ↓ 29.0  ↑ 3.0, Best ↓ 29.0  ↑ 3.0
+Data today, Total 660.0 MB, Mobile 42 KB, Wi-Fi 660.0 MB
+Today, hour by hour, Total 679.9 MB
+Sudden heavy use, Google 24.0 MB, Gboard 19.6 MB
+Background upload, Torch Pro 70.8 MB
+Data use
+Privacy
+More
+This month, Total 660.0 MB, Last month 0 KB, Mobile 42 KB, Wi-Fi 660.0 MB
+App check, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Top apps today, Torch Pro 461.5 MB, Google 79.4 MB, Private Compute Services 47.5 MB, Gboard 34.9 MB
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Dashboard privacy
+SYED Internet &amp; Privacy
+Settings
+Camera, mic and files, New app checked: Torch Pro. From outside the app stores. Score 30. It may ask for: camera, microphone, contacts, SMS. 10:13 PM, Joined a Wi-Fi without a password: This Wi-Fi 10:12 PM
+App check, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Trackers
+Apps that may use
+Apps to look at, Torch Pro Medium
+Data use
+Privacy
+More
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Dashboard more
+SYED Internet &amp; Privacy
+Settings
+Data today, Total 660.0 MB, Mobile 42 KB, Wi-Fi 660.0 MB
+This month, Total 660.0 MB, Last month 0 KB, Mobile 42 KB, Wi-Fi 660.0 MB
+Month calendar
+December 2026. Used this month: 660.0 MB
+Most used this month
+Data use
+Privacy
+More
+Torch Pro
+↓ 439.3 MB   ↑ 101.8 MB
+541.0 MB
+Google
+↓ 78.9 MB   ↑ 518 KB
+79.4 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Gboard
+↓ 34.7 MB   ↑ 244 KB
+34.9 MB
+Messages
+↓ 32.4 MB   ↑ 576 KB
+32.9 MB
+Last 7 days, Total 660.0 MB, Each day 94.3 MB
+Last 30 days, Total 660.0 MB, Each day 22.0 MB
+Hotspot data, Today 0 KB, This month 0 KB
+Phone heat, Battery now 25.0 °C, Last hot Never
+Screen-off data, Today 0 KB
+Night data, Last night 0 KB
+Network, In use Wi-Fi, VPN Off
+Wi-Fi safety, Wi-Fi No password, VPN Off
+Tools
+Widgets
+Put any part of this app on the home screen
+›
+Speed test
+Test this phone's download and upload speed
+App file check
+Check an APK file before you install it
+Password check
+See if a password has leaked
+Clean photos
+Remove the place from photos before sharing
+DNS changer
+Pick a faster or ad-blocking DNS
+Band lock
+See the 4G/5G band and open the phone's band menu
+Monthly report
+The whole month on one page, as a picture in the gallery or as a PDF.
+Open the report
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Bento home
+SYED Internet &amp; Privacy
+Settings
+Live speed, ↓ Download 10 KB/s, ↑ Upload 313 KB/s, Torch Pro ↓ 9 KB/s   ↑ 322 KB/s
+Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1
+Data today, Total 1.15 GB, Mobile 42 KB, Wi-Fi 1.15 GB
+Today, hour by hour, Total 1.15 GB
+Sudden heavy use, Torch Pro 340.6 MB, Google 24.0 MB, Gboard 19.6 MB
+Background upload, Torch Pro 265.3 MB
+Data use
+Privacy
+More
+This month, Total 1.15 GB, Last month 0 KB, Mobile 42 KB, Wi-Fi 1.15 GB
+App check, app to look at 1, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Top apps today, Torch Pro 933.4 MB, Google 79.4 MB, Private Compute Services 47.5 MB, Gboard 34.9 MB
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Bento privacy
+SYED Internet &amp; Privacy
+Settings
+Camera, mic and files, New app checked: Torch Pro. From outside the app stores. Score 30. It may ask for: camera, microphone, contacts, SMS. 10:13 PM, Joined a Wi-Fi without a password: This Wi-Fi 10:12 PM
+App check, app to look at 1, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Trackers
+Apps that may use
+Apps to look at, Torch Pro Medium
+Data use
+Privacy
+More
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Bento more
+SYED Internet &amp; Privacy
+Settings
+Data today, Total 1.15 GB, Mobile 42 KB, Wi-Fi 1.15 GB
+This month, Total 1.15 GB, Last month 0 KB, Mobile 42 KB, Wi-Fi 1.15 GB
+Month calendar
+December 2026. Used this month: 1.15 GB
+Most used this month
+Data use
+Privacy
+More
+Torch Pro
+↓ 626.8 MB   ↑ 322.6 MB
+949.4 MB
+Google
+↓ 78.9 MB   ↑ 551 KB
+79.4 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Gboard
+↓ 34.7 MB   ↑ 245 KB
+34.9 MB
+Messages
+↓ 32.4 MB   ↑ 594 KB
+33.0 MB
+Last 7 days, Total 1.15 GB, Each day 164.1 MB
+Last 30 days, Total 1.15 GB, Each day 38.3 MB
+Hotspot data, Today 0 KB, This month 0 KB
+Phone heat, °C now 25.0, Battery now 25.0 °C, Last hot Never
+Screen-off data, Today 0 KB
+Night data, Last night 0 KB
+Network, In use Wi-Fi, VPN Off
+Wi-Fi safety, Wi-Fi No password, VPN Off
+Tools
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Pastel home
+SYED Internet &amp; Privacy
+Settings
+Live speed, ↓ Download 1.4 MB/s, ↑ Upload 145 KB/s, Torch Pro ↓ 1.3 MB/s   ↑ 128 KB/s
+Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1
+Data today, Total 1.18 GB, Mobile 42 KB, Wi-Fi 1.18 GB
+Today, hour by hour, Total 1.19 GB
+Sudden heavy use, Torch Pro 340.6 MB, Google 24.0 MB, Gboard 19.6 MB
+Background upload, Torch Pro 283.9 MB
+Data use
+Privacy
+More
+This month, Total 1.18 GB, Last month 0 KB, Mobile 42 KB, Wi-Fi 1.18 GB
+App check, app to look at 1, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Top apps today, Torch Pro 972.4 MB, Google 79.4 MB, Private Compute Services 47.5 MB, Gboard 34.9 MB
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Pastel privacy
+SYED Internet &amp; Privacy
+Settings
+Camera, mic and files, New app checked: Torch Pro. From outside the app stores. Score 30. It may ask for: camera, microphone, contacts, SMS. 10:13 PM, Joined a Wi-Fi without a password: This Wi-Fi 10:12 PM
+App check, app to look at 1, High risk 0, Medium risk 1, Outside stores 1, Apps checked 1
+Trackers
+Apps that may use
+Apps to look at, Torch Pro Medium
+Data use
+Privacy
+More
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429
+== Pastel more
+SYED Internet &amp; Privacy
+Settings
+Data today, Total 1.18 GB, Mobile 42 KB, Wi-Fi 1.18 GB
+This month, Total 1.18 GB, Last month 0 KB, Mobile 42 KB, Wi-Fi 1.18 GB
+Month calendar
+December 2026. Used this month: 1.18 GB
+Most used this month
+Data use
+Privacy
+More
+Torch Pro
+↓ 648.3 MB   ↑ 353.3 MB
+1.00 GB
+Google
+↓ 78.9 MB   ↑ 554 KB
+79.4 MB
+Private Compute Services
+↓ 47.3 MB   ↑ 214 KB
+47.5 MB
+Gboard
+↓ 34.7 MB   ↑ 245 KB
+34.9 MB
+Messages
+↓ 32.4 MB   ↑ 594 KB
+33.0 MB
+Last 7 days, Total 1.18 GB, Each day 168.8 MB
+Last 30 days, Total 1.18 GB, Each day 39.4 MB
+Hotspot data, Today 0 KB, This month 0 KB
+Phone heat, °C now 25.0, Battery now 25.0 °C, Last hot Never
+Screen-off data, Today 0 KB
+Night data, Last night 0 KB
+Network, In use Wi-Fi, VPN Off
+Wi-Fi safety, Wi-Fi No password, VPN Off
+Tools
+Developed by Syed MD Shad
+Shad.Linux@Gmail.Com
++8801756684429

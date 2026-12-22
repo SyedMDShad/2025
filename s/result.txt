@@ -1,0 +1,54 @@
+PASS install
+note first open 1932 ms
+note first texts: SYED Internet &amp; Privacy | Settings | Data use | Privacy | More | One permission is needed | Allow Usage access for this app, so it can see how much data each app uses. The numbers appear right after that. | Allow | Live speed | Live speed | ● Live | ↓ Download | 854 KB/s | ↑ Upload | 18 KB/s | U
+note traffic: 
+note Classic opens in 1536 ms
+PASS no MacBook text: Classic home
+PASS Classic: live speed shows a number | ['1.2 MB/s', '317 KB/s', '↓ 1.2 MB/s']
+PASS no MacBook text: Classic privacy
+PASS no MacBook text: Classic more
+note Compact opens in 1592 ms
+PASS no MacBook text: Compact home
+PASS Compact: live speed shows a number | ['1.0 MB/s', '125 KB/s', '↓ 1.2 MB/s']
+PASS no MacBook text: Compact privacy
+PASS no MacBook text: Compact more
+note Dashboard opens in 1437 ms
+PASS no MacBook text: Dashboard home
+PASS Dashboard: live speed shows a number | ['Live speed, ↓ Download 1.3 MB/s, ↑ Upload 303 KB/s, Torch Pro ↓ 1.3 MB/s   ↑ 297 KB/s, Google Play services (+1 more) ↓ 1 KB/s   ↑ 3 KB/s, Google ↓ 251 B/s   ↑ 496 B/s', 'Top speed, Mbps, Today ↓ 29.0  ↑ 3.0, Month ↓ 29.0  ↑ 3.0, Best ↓ 29.0  ↑ 3.0', 'Top speed, Mbps, Today ↓ 29.0  ↑ 3.0, Month ↓ 
+PASS no MacBook text: Dashboard privacy
+PASS no MacBook text: Dashboard more
+PASS tile home/Live speed opens a page | Back | Live speed | Live speed | Live speed | ● Live | ↓ Download | 1.5 MB/s | ↑ Upload | 
+PASS tile home/Top speed opens a page | Back | Top speed | Top speed | Top speed | ↓ Best today, Mbps | 29.0 | ↑ Best today, Mbps 
+PASS tile home/Data today opens a page | Back | Data use | Data use | Data use | Mobile data | 42 KB | today&#10;42 KB this month |
+PASS tile home/Today opens a page | Back | Download and upload | Download and upload | Download and upload | Downloaded | 776.
+PASS tile home/Sudden heavy use opens a page | Back | Sudden heavy use | Sudden heavy use | Sudden heavy use | Used in sudden bursts, las
+PASS tile home/Background upload opens a page | Back | Background upload | Background upload | Background upload | Sent while not on scree
+PASS tile home/This month opens a page | Back | Data use | Data use | Data use | Mobile data | 42 KB | today&#10;42 KB this month |
+PASS tile home/App check opens a page | Back | Apps and permissions | Apps and permissions | Apps and permissions | All | Outside 
+PASS tile home/Top apps today opens a page | Back | Data use by apps | Data use by apps | Data use by apps | Today | Yesterday | 7 days
+PASS tile privacy/Camera opens a page | Back | Camera, mic and files | Camera, mic and files | Camera, mic and files | All | Camer
+PASS tile privacy/App check opens a page | Back | Apps and permissions | Apps and permissions | Apps and permissions | All | Outside 
+PASS tile privacy/Trackers opens a page | Back | Trackers inside apps | Trackers inside apps | Trackers inside apps | Looks inside e
+PASS tile privacy/Apps that may use opens a page | Back | Apps and permissions | Apps and permissions | Apps and permissions | All | Outside 
+PASS tile privacy/Apps to look at opens a page | Back | Apps and permissions | Apps and permissions | Apps and permissions | All | Outside 
+PASS tile more/Last 7 days opens a page | Back | Data use | Data use | Data use | Mobile data | 42 KB | today&#10;42 KB this month |
+FAIL tile more/Last 30 days opens a page | SYED Internet &amp; Privacy | Settings | Data today, Total 1.07 GB, Mobile 42 KB, Wi-Fi 1.
+FAIL tile more/Hotspot data opens a page | SYED Internet &amp; Privacy | Settings | Data today, Total 1.07 GB, Mobile 42 KB, Wi-Fi 1.
+FAIL tile more/Phone heat opens a page | SYED Internet &amp; Privacy | Settings | Data today, Total 1.07 GB, Mobile 42 KB, Wi-Fi 1.
+FAIL tile more/December 2026. 20 December: 0 KB opens a page | SYED Internet &amp; Privacy | Settings | December 2026. Used this month: 1.07 GB | Most us
+FAIL tile more/December 2026. Used this month: 1.07 GB opens a page | SYED Internet &amp; Privacy | Settings | December 2026. 22 December: 1.07 GB | Most used o
+PASS tile more/Screen-off data opens a page | Back | Screen off and night | Screen off and night | Screen off and night | Screen off | A
+PASS tile more/Night data opens a page | Back | Screen off and night | Screen off and night | Screen off and night | Screen off | A
+note Bento opens in 1451 ms
+PASS no MacBook text: Bento home
+PASS Bento: live speed shows a number | ['Live speed, ↓ Download 10 KB/s, ↑ Upload 313 KB/s, Torch Pro ↓ 9 KB/s   ↑ 322 KB/s', 'Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1', 'Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1']
+PASS no MacBook text: Bento privacy
+PASS no MacBook text: Bento more
+note Pastel opens in 1405 ms
+PASS no MacBook text: Pastel home
+PASS Pastel: live speed shows a number | ['Live speed, ↓ Download 1.4 MB/s, ↑ Upload 145 KB/s, Torch Pro ↓ 1.3 MB/s   ↑ 128 KB/s', 'Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1', 'Top speed, Mbps, Mbps today 29.0, Today ↓ 29.0  ↑ 3.1, Month ↓ 29.0  ↑ 3.1, Best ↓ 29.0  ↑ 3.1']
+PASS no MacBook text: Pastel privacy
+PASS no MacBook text: Pastel more
+PASS Home total is near what the phone itself counted | app 1237.6 MB, phone since start 1271.5 MB
+note More first numbers: ['42 KB', 'today&#10;42 KB this month', '1.25 GB', 'today&#10;1.25 GB this month', '1.25 GB', '1.25 GB']
+DONE layouts
