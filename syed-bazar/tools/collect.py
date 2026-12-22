@@ -89,12 +89,21 @@ def item_words(item):
 
 # Shwapno gives each product its selling unit ("Kg" for loose produce sold by weight, "Piece" for packs and single pieces).
 PIECE_UNITS = {"piece", "pcs", "pc", "dozen", "hali", "bundle", "atti", "pack"}
+# Size bands on produce sold by weight: "(5-6.99 kg)", "5kg+", "700gm+", "(10-14 Pcs/kg)". These describe the fish or fruit, not a pack.
+BAND = re.compile(r"(?i)\d\s*-\s*\d+(?:\.\d+)?\s*kg|kg\s*\+|\d+\s*gm\s*\+|pcs\s*/\s*kg")
+
+def shop_unit(name, unit):
+    """Shwapno's selling unit. It leaves it empty on some produce sold by weight (fish, beef, brinjal); treat those as kg."""
+    su = (unit or "").lower()
+    if su: return su
+    if unit is not None and (BAND.search(html.unescape(name)) or parse_size(name) is None): return "kg"
+    return ""
 def matches(item, pname, shop_unit=None):
     words = set(norm(pname).split())
     terms = base_terms(item)
     if not all(t in words or (t + "s") in words for t in terms):
         return False
-    su = (shop_unit or "").lower()
+    su = shop_unit if shop_unit is not None else ""
     strict = item["c"] in FRESH - {"egg"} or (item["c"] == "egg" and "egg" in item["id"])
     if strict and su and item["u"] in ("kg", "pc", "hali", "dozen", "bundle"):
         # Fresh food sold by weight must be a by-weight product, and a piece item a piece product; packs of chips never pass.
@@ -124,10 +133,9 @@ def parse_size(name):
 
 def unit_price(item, name, price, loose_unit=None, shop_unit=None):
     u = item["u"]; size = parse_size(name)
-    su = (shop_unit or "").lower()
-    # Whole fish or birds sold by size band ("(5-6.99 kg)", "5kg+") have no clear per-kg price, so they get none.
-    if re.search(r"(?i)\d\s*-\s*\d+(?:\.\d+)?\s*kg|kg\s*\+", name): return None
-    if su == "kg" and u == "kg": return round(price, 2)  # Shwapno's by-weight price is per kg; "(1-1.499 kg)" is the fish size
+    su = shop_unit or ""
+    if su == "kg" and u == "kg": return round(price, 2)  # Shwapno's by-weight price is per kg, whatever size band the name gives
+    if BAND.search(html.unescape(name)): return None
     if su in PIECE_UNITS and size is None:
         if u in ("hali", "dozen"): return round(price * (4 if u == "hali" else 12), 2)
         if u in ("pc", "bundle"): return round(price, 2)
@@ -181,6 +189,7 @@ def shwapno(items):
             time.sleep(0.6)
         rows = []
         for name, price, img, unit in res:
+            unit = shop_unit(name, unit)
             if price <= 0 or not matches(it, name, unit): continue
             loose = ("pc", 1) if " loose" in name.lower() and it["u"] in ("hali", "dozen") else None
             loose = loose or (("kg", 1) if it["u"] == "kg" and "loose" in name.lower() else None)

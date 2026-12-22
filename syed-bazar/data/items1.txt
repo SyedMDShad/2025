@@ -11,16 +11,16 @@
 আদা (চায়না) | Ginger (China) | kg | ada imported
 কাঁচা মরিচ | Green Chili | kg | morich kacha morich chilli
 টমেটো | Tomato | kg | tometo
-বেগুন (লম্বা) | Brinjal (Long) | kg | begun
-বেগুন (গোল) | Brinjal (Round) | kg | begun
+বেগুন (লম্বা) | Brinjal (Long) | kg | begun q=lomba+begun
+বেগুন (গোল) | Brinjal (Round) | kg | begun q=begun+gol x=shobuj
 ফুলকপি | Cauliflower | pc | phulkopi fulkopi kopi
 বাঁধাকপি | Cabbage | pc | badhakopi bandhakopi kopi
 ব্রকলি | Broccoli | pc | brokoli
-শিম | Flat Bean (Shim) | kg | shim sheem bean
-বরবটি | Yard Long Bean | kg | borboti bean
-ঢেঁড়স | Okra (Lady's Finger) | kg | dheros vendi
+শিম | Flat Bean (Shim) | kg | shim sheem bean q=sheem
+বরবটি | Yard Long Bean | kg | borboti bean q=borboti
+ঢেঁড়স | Okra (Lady's Finger) | kg | dheros vendi q=dherosh
 পটল | Pointed Gourd | kg | potol
-করলা | Bitter Gourd | kg | korola
+করলা | Bitter Gourd | kg | korola q=korolla
 উচ্ছে | Bitter Gourd (Small) | kg | ucche
 লাউ | Bottle Gourd | pc | lau kodu
 মিষ্টি কুমড়া | Sweet Pumpkin | kg | misti kumra pumpkin
@@ -34,21 +34,21 @@
 মুলা | Radish | kg | mula
 শালগম | Turnip | kg | shalgom
 বিট | Beetroot | kg | beet
-কাঁচা পেঁপে | Green Papaya | kg | kacha pepe papaya
-কাঁচা কলা | Green Banana (Plantain) | hali | kacha kola plantain
-মিষ্টি আলু | Sweet Potato | kg | misti alu
+কাঁচা পেঁপে | Green Papaya | kg | kacha pepe papaya q=kacha+pepe
+কাঁচা কলা | Green Banana (Plantain) | hali | kacha kola plantain q=kacha+kola
+মিষ্টি আলু | Sweet Potato | kg | misti alu q=mishti+alu
 কচু | Taro (Kochu) | kg | kochu
 কচুর লতি | Taro Stolon (Kochur Loti) | kg | loti
 মুখী কচু | Taro Root (Mukhi) | kg | mukhi kochu
 ওল কচু | Elephant Foot Yam | kg | ol kochu
 সজনে ডাঁটা | Drumstick | kg | sojne sajna data
-ক্যাপসিকাম | Capsicum | kg | capsicum bell pepper
+ক্যাপসিকাম | Capsicum | kg | capsicum bell pepper q=capsicum x=red+yellow
 মটরশুঁটি | Green Peas | kg | motorshuti peas
 কাঁকরোল | Teasel Gourd | kg | kakrol
 ধনেপাতা | Coriander Leaves | bundle | dhonepata dhone pata coriander
 পুদিনা পাতা | Mint Leaves | bundle | pudina mint
-লেবু (কাগজি) | Lemon (Kagoji) | hali | lebu lemon
-লেবু (এলাচি) | Lemon (Elachi) | hali | lebu lemon
+লেবু (কাগজি) | Lemon (Kagoji) | hali | lebu lemon q=lebu+gol
+লেবু (এলাচি) | Lemon (Elachi) | hali | lebu lemon q=lomba+lebu
 লেটুস | Lettuce | pc | letus salad
 মাশরুম | Mushroom | pack | mushroom
 বেবি কর্ন | Baby Corn | pack | baby corn
@@ -62,7 +62,7 @@
 লাল শাক | Red Amaranth | bundle | lal shak shaak
 পালং শাক | Spinach | bundle | palong shak spinach
 পুঁই শাক | Malabar Spinach | bundle | pui shak
-ডাঁটা শাক | Amaranth Stem | bundle | data shak
+ডাঁটা শাক | Amaranth Stem | bundle | data shak q=data+shak
 কলমি শাক | Water Spinach | bundle | kolmi shak
 লাউ শাক | Bottle Gourd Leaves | bundle | lau shak
 মুলা শাক | Radish Leaves | bundle | mula shak
@@ -82,10 +82,10 @@
 মাল্টা | Malta | kg | malta orange
 আঙ্গুর (সবুজ) | Grapes (Green) | kg | angur grapes
 আঙ্গুর (কালো) | Grapes (Black) | kg | angur grapes
-নাশপাতি | Pear | kg | nashpati pear
+নাশপাতি | Pear | kg | nashpati pear q=nashpati
 বেদানা | Pomegranate | kg | bedana anar dalim
 আনারস | Pineapple | pc | anaros pineapple
-পেঁপে (পাকা) | Ripe Papaya | kg | pepe papaya paka
+পেঁপে (পাকা) | Ripe Papaya | kg | pepe papaya paka q=pepe+ripen
 পেয়ারা | Guava | kg | peyara guava
 তরমুজ | Watermelon | kg | tormuj watermelon
 বাঙ্গি | Muskmelon | pc | bangi melon
@@ -98,8 +98,8 @@
 ডাব | Green Coconut | pc | dab daab coconut
 নারকেল | Coconut | pc | narkel narikel coconut
 খেজুর | Dates | kg | khejur dates
-খেজুর (আজওয়া) | Ajwa Dates | kg | khejur ajwa dates
-খেজুর (মরিয়ম) | Mariam Dates | kg | khejur mariam dates
+খেজুর (আজওয়া) | Ajwa Dates | kg | khejur ajwa dates q=khezur+ajwah
+খেজুর (মরিয়ম) | Mariam Dates | kg | khejur mariam dates q=khezur+maryam
 সফেদা | Sapodilla | kg | sofeda
 কিউই | Kiwi | pc | kiwi
 ড্রাগন ফল | Dragon Fruit | kg | dragon fruit
@@ -109,21 +109,21 @@
 আমলকী | Amla | kg | amloki amla
 তেঁতুল | Tamarind | kg | tetul tamarind
 @fish | মাছ | Fish
-রুই মাছ | Rui Fish | kg | rui rohu mach maach fish
-কাতলা মাছ | Katla Fish | kg | katla mach fish
+রুই মাছ | Rui Fish | kg | rui rohu mach maach fish q=rui+fresh
+কাতলা মাছ | Katla Fish | kg | katla mach fish q=katla+fresh
 মৃগেল মাছ | Mrigel Fish | kg | mrigel mach fish
 ইলিশ মাছ | Hilsa Fish | kg | ilish hilsa mach fish q=hilsa
-পাঙ্গাস মাছ | Pangas Fish | kg | pangas pangash mach fish
-তেলাপিয়া মাছ | Tilapia Fish | kg | telapia tilapia mach fish
-কৈ মাছ | Koi Fish | kg | koi mach fish
-শিং মাছ | Shing Fish | kg | shing singi mach fish
+পাঙ্গাস মাছ | Pangas Fish | kg | pangas pangash mach fish q=pangas+fresh
+তেলাপিয়া মাছ | Tilapia Fish | kg | telapia tilapia mach fish q=telapiya
+কৈ মাছ | Koi Fish | kg | koi mach fish q=koi+fish
+শিং মাছ | Shing Fish | kg | shing singi mach fish q=shing+cultured
 মাগুর মাছ | Magur Fish | kg | magur mach fish
-পাবদা মাছ | Pabda Fish | kg | pabda mach fish
+পাবদা মাছ | Pabda Fish | kg | pabda mach fish q=pabda
 টেংরা মাছ | Tengra Fish | kg | tengra mach fish
 বোয়াল মাছ | Boal Fish | kg | boal mach fish
 আইড় মাছ | Air Fish | kg | air ayre mach fish
-চিংড়ি মাছ (গলদা) | Prawn (Golda) | kg | chingri golda prawn shrimp mach q=golda
-চিংড়ি মাছ (বাগদা) | Shrimp (Bagda) | kg | chingri bagda shrimp prawn mach q=bagda
+চিংড়ি মাছ (গলদা) | Prawn (Golda) | kg | chingri golda prawn shrimp mach q=golda+fresh
+চিংড়ি মাছ (বাগদা) | Shrimp (Bagda) | kg | chingri bagda shrimp prawn mach q=bagda+chingri
 চিংড়ি মাছ (ছোট) | Small Shrimp | kg | chingri choto shrimp mach
 কাচকি মাছ | Kachki Fish | kg | kachki mach fish
 মলা মাছ | Mola Fish | kg | mola mach fish
@@ -151,9 +151,9 @@
 গরুর মাংস (হাড় ছাড়া) | Beef (Boneless) | kg | gorur mangsho boneless beef meat q=beef+boneless
 গরুর কলিজা | Beef Liver | kg | gorur kolija liver beef
 খাসির মাংস | Mutton | kg | khashi khasi mangsho mutton goat meat q=mutton x=masala
-ছাগলের মাংস | Goat Meat | kg | chagol mangsho goat meat
+ছাগলের মাংস | Goat Meat | kg | chagol mangsho goat meat q=chagoler
 ভেড়ার মাংস | Lamb | kg | vera bhera mangsho lamb meat
-হাঁসের মাংস | Duck Meat | kg | haas has mangsho duck meat
+হাঁসের মাংস | Duck Meat | kg | haas has mangsho duck meat q=duck+meat
 কবুতর | Pigeon | pc | kobutor pigeon meat
 টার্কি | Turkey | kg | turkey meat
 মুরগির সসেজ | Chicken Sausage | pack | sausage chicken
@@ -192,13 +192,13 @@
 মুড়ি | Puffed Rice (Muri) | kg | muri puffed rice q=muri
 খই | Popped Rice (Khoi) | kg | khoi q=khoi
 @dal | ডাল ও আটা | Lentils & Flour
-মসুর ডাল (মোটা) | Red Lentil (Coarse) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
+মসুর ডাল (মোটা) | Red Lentil (Coarse) | kg | dal daal masur mosur lentil q=red+lentil x=deshi+beson+flour
 মসুর ডাল (মাঝারি) | Red Lentil (Medium) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
-মসুর ডাল (চিকন) | Red Lentil (Fine) | kg | dal daal masur mosur lentil q=masur+lentil x=moong+mung
+মসুর ডাল (চিকন) | Red Lentil (Fine) | kg | dal daal masur mosur lentil q=moshur+dal x=beson+flour
 মুগ ডাল | Mung Dal | kg | dal daal mug moong lentil q=mung+lentil
 মাসকলাই ডাল | Black Gram (Mashkalai) | kg | dal daal mashkalai lentil q=mashkalai
 ছোলা | Chickpea (Chola) | kg | chola chana chickpea q=chickpea
-ছোলার ডাল | Chana Dal | kg | dal daal choler dal chana q=chola+lentil
+ছোলার ডাল | Chana Dal | kg | dal daal choler dal chana q=boot+dal
 খেসারি ডাল | Kheshari Dal | kg | dal daal kheshari lentil q=kheshari
 অ্যাংকর ডাল | Anchor Dal | kg | dal daal anchor lentil q=anchor+lentil
 মটর ডাল | Pea Dal | kg | dal daal motor lentil q=pea+lentil
@@ -220,7 +220,7 @@
 @oil | তেল ও ঘি | Oil & Ghee
 সয়াবিন তেল (বোতল) | Soybean Oil (Bottle) | L | tel oil soybean soyabean botol teer rupchanda fresh x=5l+tuna
 সয়াবিন তেল (খোলা) | Soybean Oil (Loose) | L | tel oil soybean khola
-সয়াবিন তেল (৫ লিটার) | Soybean Oil (5 Litre) | L | tel oil soybean 5 litre q=soybean+oil+5
+সয়াবিন তেল (৫ লিটার) | Soybean Oil (5 Litre) | L | tel oil soybean 5 litre q=soyabean+5ltr
 পাম তেল | Palm Oil | L | tel oil palm
 সুপার পাম তেল | Super Palm Oil | L | tel oil palm super q=super+palm+oil
 সরিষার তেল | Mustard Oil | L | tel oil sorisha shorisha mustard x=hair

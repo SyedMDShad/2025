@@ -10,8 +10,8 @@
 জুকিনি | Zucchini | kg | zucchini
 শিমের বিচি | Bean Seeds (Shimer Bichi) | kg | shimer bichi
 কাঁঠালের বিচি | Jackfruit Seeds | kg | kathaler bichi
-সবুজ ক্যাপসিকাম | Green Capsicum | kg | capsicum green
-লাল ক্যাপসিকাম | Red Capsicum | kg | capsicum red
+সবুজ ক্যাপসিকাম | Green Capsicum | kg | capsicum green q=capsicum+green
+লাল ক্যাপসিকাম | Red Capsicum | kg | capsicum red q=capsicum+red
 লেমন গ্রাস | Lemon Grass | bundle | lemon grass
 আমড়া (কাঁচা) | Green Hog Plum | kg | kacha amra
 @veg | শাকসবজি | Vegetables
@@ -75,7 +75,7 @@
 সয়াবিন বড়ি | Soya Chunks | pack | soya bori chunks
 ডালের বড়ি | Lentil Bori | pack | dal bori
 @oil | তেল ও ঘি | Oil & Ghee
-সয়াবিন তেল (২ লিটার) | Soybean Oil (2 Litre) | L | tel oil soybean 2 litre q=soybean+oil+2
+সয়াবিন তেল (২ লিটার) | Soybean Oil (2 Litre) | L | tel oil soybean 2 litre q=soyabean+2ltr
 সরিষার তেল (ঘানি ভাঙা) | Mustard Oil (Ghani) | L | tel oil sorisha ghani q=mustard+oil+ghani
 গাওয়া ঘি | Cow Ghee | kg | gawa ghee ghi
 @spice | মসলা | Spices
