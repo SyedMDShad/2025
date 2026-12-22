@@ -310,7 +310,7 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
         if (!dead.compareAndSet(false, true)) return
         runCatching { httpSrv.close() }; runCatching { rtspSrv.close() }
         val p = pc; pc = null
-        Thread { runCatching { p?.close() }; runCatching { p?.dispose() } }.start()
+        Thread { runCatching { p?.close() } }.start()
     }
 }
 
@@ -492,7 +492,7 @@ class Relay(private val ctx: Context, code: String) {
                 s == PeerConnection.PeerConnectionState.DISCONNECTED) {
                 Thread {
                     if (s == PeerConnection.PeerConnectionState.DISCONNECTED) Thread.sleep(20_000)
-                    if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.let { runCatching { it.close(); it.dispose() } }
+                    if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.let { runCatching { it.close() } }
                     onChange()
                 }.start()
             } else onChange()
@@ -500,7 +500,7 @@ class Relay(private val ctx: Context, code: String) {
         val ans = Rtc.answer(pc, obs, sdp)
         reply(JSONObject().put("t", "answer").put("id", id).put("sdp", ans))
         Thread {
-            if (!obs.connected.await(40, TimeUnit.SECONDS)) peers.remove(id)?.let { runCatching { it.close(); it.dispose() } }
+            if (!obs.connected.await(40, TimeUnit.SECONDS)) peers.remove(id)?.let { runCatching { it.close() } }
         }.start()
     }
 
@@ -508,7 +508,6 @@ class Relay(private val ctx: Context, code: String) {
 
     fun stop() {
         stop.set(true); Mailbox.cut(keys.topic, stop)
-        peers.values.forEach { runCatching { it.close(); it.dispose() } }
-        peers.clear()
+        for (k in peers.keys.toList()) peers.remove(k)?.let { runCatching { it.close() } }
     }
 }

@@ -147,8 +147,8 @@ fun RowItem(icon: ImageVector, title: String, sub: String? = null, tint: Color =
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, color = InkSoft, fontSize = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = InkSoft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
     }

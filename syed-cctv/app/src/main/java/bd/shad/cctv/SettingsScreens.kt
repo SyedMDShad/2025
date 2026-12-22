@@ -177,7 +177,7 @@ fun ShareScreen() {
             Glass(Modifier.fillMaxWidth()) {
                 InfoLine("Type this code on your own phone (Settings, Pair a sharing phone). Anyone with the code can watch, so send it only to yourself.")
                 Gap(12)
-                Text(code, color = Lime, fontSize = 20.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                Text(code.split("-").chunked(3).joinToString("\n") { it.joinToString("-") }, color = Lime, fontSize = 22.sp, lineHeight = 32.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GlassFill).padding(14.dp))
                 Gap(12)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -41,14 +41,14 @@ tap "Find on this Wi-Fi"; sleep 6; shot 02_add
 check "add page" "Add recorder"
 back
 tap "Settings"; shot 03_settings
-check "settings" "Recorders"
+check "settings" "Add recorder on this Wi-Fi"
 for i in 1 2 3 4 5; do up; has "Developed by Syed MD Shad" && break; done
 shot 04_settings_end
 check "developer credit" "Developed by Syed MD Shad"
 check "update section" "Version 1.0"
 adb shell input swipe 540 700 540 2000 300; adb shell input swipe 540 700 540 2000 300; sleep 1
 tap "Share this place"; shot 05_share
-check "share page" "Link code"
+check "share page" "Make a new code"
 back
 tap "Pair a sharing phone"; shot 06_pair
 check "pair page" "Link code"
