@@ -1,11 +1,24 @@
-**SyedPlus 11.0**
+**SYED Internet & Privacy 2.3**
 
-- A new premium look on every page, with 5 styles to choose from: Bento, Pastel, Classic, Compact and Dashboard
-- Settings > Appearance: pick the style, 16 colours, and Light, Dark or the phone's own mode
-- Smooth motion: a page grows out of the box you tap, numbers roll, charts grow, real switches slide
-- Nothing moves when the phone's "Remove animations" setting is on
-- App Lock and the home-screen boxes follow the look you choose
-- Long texts and numbers shrink to fit; a box alone in the last row shows again
-- Every feature and all your data stay
+New looks, in Settings, Appearance
+- **Bento**: clean tiles with moving numbers and charts
+- **Pastel**: soft colours, round bars and our own drawings
+- Two new colour styles, Chalk and Pastel, light and dark
+- Classic stays the first choice
+
+Movement
+- Numbers roll, bars grow and light up under the finger
+- A card opens into its page and goes back into its place
+- In the Glass style the bar lifts up as a lens that follows the finger
+- Everything stays still when "Remove animations" is on in the phone
+
+Month calendar, on the More page
+- Every day with its total and the app that used the most
+- Turn the page for the month before, touch a day for its apps
+
+Fixed
+- An app's own page now counts the last 2 hours too
+- Numbers in small widgets are no longer cut
+- All your data stays
 
 Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
