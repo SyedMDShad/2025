@@ -1,0 +1,27 @@
+PASS picked the APK
+PASS APK check names the app
+PASS APK check sees another signature
+PASS APK check sees accessibility
+PASS APK check finds 3 trackers | ['Google AdMob', 'AppsFlyer', 'Flurry', 'Google AdMob', 'AppsFlyer', 'Flurry', 'Google AdMob', 'AppsFlyer', 'Flurry']
+PASS APK check says High | ['Risk: High']
+PASS a known leaked password is found | ['Leaked, seen 2,266,677 times ']
+PASS a random password is not | Back | Password check | Has a password leaked? | Type a password | Check | Show | Not in the known leaks | That is good, but it does not mean the password is st
+PASS password is nowhere on the phone
+PASS picked the photo
+PASS says the place was found and removed | ["Makes copies without the place, the time and the phone's details that are hidden in a photo. Your own photos stay as they are. You can also share photos to this app from the gallery.", '1 clean copy is ready', '1 photo had a place inside. It is gone from the copy.']
+PASS saved
+PASS the copy has no place and no phone maker | {}
+PASS the copy has the same pixels
+PASS the original is unchanged
+PASS Check all apps
+PASS Trackers lists Torch Pro
+PASS app page opens
+note speed: Back | Speed test | Done · Wi-Fi · jitter 2 ms | 18 | Ping, ms | 28.9 | Down, Mbps | 13.8 | Up, Mbps | Start test | History | 1 test · best download 28.9 Mbps | Wi-Fi | 22 Dec 2026, 10:17 PM | ↓ 28.9  ↑ 13.8 | Mbps · 18 ms
+PASS no MacBook text: Settings, apart from its own switch
+note Mac words in Settings: ['MacBook', "Show a MacBook's data use beside the phone's. It comes through SyedPlus once a day. Off hides everything about it, and what was saved comes back when you turn it on.", 'MacBook', "Show a MacBook's data use beside the phone's. It comes through SyedPlus once a day. Off hides everything ab
+PASS Widgets page opens
+PASS all widgets listed (33 without Mac) | 33
+PASS no MacBook text: Widgets
+PASS MacBook shows after it is turned on
+PASS no MacBook text: More, turned off again
+DONE tools
