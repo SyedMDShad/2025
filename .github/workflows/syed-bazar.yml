@@ -2,7 +2,7 @@ name: Build SYED Bazar APK
 
 on:
   push:
-    branches: [bazar]
+    branches: [bazar, bazar-dev]
     paths:
       - 'syed-bazar/app/**'
       - 'syed-bazar/data/**'
@@ -123,11 +123,13 @@ jobs:
           git rm -rf . -q
           mkdir s && cp /tmp/shots/* s/
           git add s
-          git commit -q -m "SYED Bazar screenshots for run ${{ github.run_number }}"
+          git commit -q -m "SYED Bazar screenshots for run ${{ github.run_number }} (${{ github.ref_name }})"
           git push -f origin bazar-shots
 
   release:
     needs: [build, ui-check]
+    # Only the main bazar branch publishes to SYED Store; bazar-dev builds are for checking.
+    if: github.ref == 'refs/heads/bazar'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

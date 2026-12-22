@@ -1,20 +1,5 @@
 package bd.shad.bazar
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 
 /** Each item's own small picture: the product photo from the price feed when there is one, otherwise its own emoji. */
 private val EMOJI = listOf(
@@ -68,16 +53,3 @@ fun itemEmoji(item: Item?): String {
     val en = item.en.lowercase()
     return EMOJI.firstOrNull { en.contains(it.first) }?.second ?: (Catalog.category(item.cat)?.icon ?: "🛒")
 }
-
-@Composable
-fun ItemPicture(item: Item?, size: Int = 48) {
-    val url = item?.let { Prices.picture(it.id) }
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)).background(C.Leaf.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-        Text(itemEmoji(item), fontSize = (size * 0.5).sp)
-        if (url != null) AsyncImage(model = url, contentDescription = item?.name, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().background(Color.Transparent))
-    }
-}
-
-@Composable
-fun LinePicture(l: ListItem, size: Int = 40) = ItemPicture(l.item, size)

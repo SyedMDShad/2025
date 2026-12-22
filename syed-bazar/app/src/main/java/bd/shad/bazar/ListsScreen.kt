@@ -1,41 +1,51 @@
 package bd.shad.bazar
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,363 +57,503 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
-
-fun lineEstimate(l: ListItem, areaId: String): Double? = Prices.estimate(l.itemId, areaId)?.let { it * l.qty }
-
-fun listEstimate(s: ShopList): Double = s.items.sumOf { it.paid ?: lineEstimate(it, s.areaId) ?: 0.0 }
-
-fun listTitle(s: ShopList): String = s.title.ifBlank { (Repo.profile(s.profileId)?.name ?: "") + " " + t("বাজার", "bazar") }
 
 @Composable
 fun ListsScreen(nav: Nav) {
+    var tab by rememberSaveable { mutableStateOf(0) }
     val cart = Repo.lists.firstOrNull { it.status == "draft" }
     val planned = Repo.lists.filter { it.status == "planned" }.sortedBy { it.date }
-    val done = Repo.lists.filter { it.status == "done" }.sortedByDescending { it.date }.take(8)
-    var profileId by remember { mutableStateOf(Repo.profileId) }
-    var areaId by remember { mutableStateOf(Repo.areaId) }
+    val done = Repo.lists.filter { it.status == "done" }.sortedByDescending { it.date }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 8.dp)) {
+            Text(t("বাজারের লিস্ট", "Bazar lists"), style = Type.h1.copy(fontWeight = FontWeight.ExtraBold))
+            Spacer(Modifier.height(12.dp))
+            Segmented(listOf(
+                t("নতুন লিস্ট", "New list") + (cart?.items?.size?.takeIf { it > 0 }?.let { " · " + digits("$it") } ?: ""),
+                t("সামনে", "Upcoming") + (if (planned.isNotEmpty()) " · " + digits("${planned.size}") else ""),
+                t("শেষ", "Done"),
+            ), tab, { tab = it })
+        }
+        when (tab) {
+            0 -> CartView(nav, cart)
+            1 -> SavedLists(nav, planned, t("সামনের কোনো বাজার নেই", "No upcoming bazar"),
+                t("নতুন লিস্ট বানিয়ে \"লিস্ট রাখুন\" চাপলে এখানে আসবে।", "Make a new list and save it; it shows up here."))
+            else -> SavedLists(nav, done, t("এখনো কোনো বাজার শেষ হয়নি", "No finished bazar yet"),
+                t("বাজার করে জিনিসগুলো টিক দিন, তারপর \"বাজার শেষ\" চাপুন।", "Tick items as you buy them, then press \"Finish bazar\"."))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CartView(nav: Nav, cart: ShopList?) {
     var date by remember { mutableStateOf(Clock.today()) }
+    var profile by remember { mutableStateOf(Repo.profileId) }
+    var area by remember { mutableStateOf(Repo.areaId) }
     var title by remember { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
-    var adder by remember { mutableStateOf(false) }
-    var exportCart by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
+    var addFree by remember { mutableStateOf(false) }
+    var editFree by remember { mutableStateOf<ListItem?>(null) }
+    var export by remember { mutableStateOf(false) }
+    var clear by remember { mutableStateOf(false) }
+    val lines = cart?.items ?: emptyList()
+    val previous = Repo.lists.filter { it.status != "draft" && it.items.isNotEmpty() }.sortedByDescending { it.date }.take(3)
 
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(headerBrush()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(t("বাজার লিস্ট", "Bazar lists"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(t("লিস্ট বানান, তারিখ দিন, বাজারে গিয়ে টিক দিন", "Make a list, pick a date, tick at the market"), color = C.Mint, fontSize = 13.sp)
-        }
-        LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (lines.isEmpty()) {
             item {
-                SectionTitle(t("নতুন লিস্ট", "New list"), right = {
-                    if (cart != null && cart.items.isNotEmpty()) { SmallButton("🖼️", { exportCart = true }, color = C.Plum); Spacer(Modifier.width(6.dp)) }
-                    SmallButton(t("+ জিনিস", "+ Item"), { adder = true })
-                })
+                EmptyState("🧺", t("লিস্ট এখনো খালি", "Your list is empty"),
+                    t("বাজার পাতা থেকে জিনিস বেছে পরিমাণ দিন, এখানে জমা হবে।", "Pick items on the Market page and choose an amount; they collect here."),
+                    action = t("জিনিস বাছুন", "Pick items"), onAction = { nav.toTab(0) })
             }
-            if (cart == null || cart.items.isEmpty()) {
-                item {
-                    Card {
-                        Text(t("লিস্ট খালি", "The list is empty"), fontWeight = FontWeight.SemiBold)
-                        Muted(t("বাজার পাতায় জিনিসের পাশে + চাপুন, অথবা উপরে “+ জিনিস” চাপুন।", "Press + next to items on the Market page, or “+ Item” above."))
-                    }
-                }
-            } else {
-                items(cart.items, key = { it.id }) { l -> CartLine(cart, l, areaId) }
-                item {
-                    Card {
-                        KeyValue(t("আনুমানিক মোট", "Estimated total"), Fmt.money(cart.items.sumOf { lineEstimate(it, areaId) ?: 0.0 }), strong = true, color = cs.primary)
-                        Muted(t("দাম ধরা হয়েছে ", "Using prices for ") + (Repo.area(areaId)?.name ?: "") + t(" এলাকার", ""), size = 12)
-                    }
-                }
-                item {
-                    Card {
-                        Text(t("কার জন্য বাজার", "Who is this bazar for"), fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(Repo.profiles, key = { it.id }) { p -> Pill(p.name, p.id == profileId, { profileId = p.id }, icon = p.icon) }
-                            item { Pill(t("+ নতুন", "+ New"), false, { nav.open(Screen.Profiles) }) }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text(t("কোন এলাকায়", "Which area"), fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(Repo.areas, key = { it.id }) { a -> Pill(a.name, a.id == areaId, { areaId = a.id }, icon = "📍") }
-                        }
-                        Spacer(Modifier.height(10.dp))
+            item { SoftButton(t("তালিকার বাইরের কিছু লিখে যোগ করুন", "Type something not in the catalogue"), { addFree = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.Add, color = P.ink, bg = P.surface) }
+            if (previous.isNotEmpty()) {
+                item { SectionHeader(t("আগের বাজার আবার করুন", "Repeat an earlier bazar"), sub = t("একটা চাপেই সব জিনিস লিস্টে আসবে", "One tap copies every item")) }
+                items(previous, key = { it.id }) { s ->
+                    Panel(pad = PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(t("তারিখ: ", "Date: "), fontWeight = FontWeight.SemiBold)
-                            Text("📅 " + Fmt.friendly(date) + " (" + Fmt.date(date) + ")", color = cs.primary, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { pickDate = true }.padding(6.dp))
-                        }
-                        TextIn(title, { title = it }, t("লিস্টের নাম (ইচ্ছা হলে)", "List name (optional)"))
-                        Spacer(Modifier.height(12.dp))
-                        BigButton(t("লিস্ট সেভ করুন", "Save list"), {
-                            val s = Repo.saveCart(profileId, areaId, date, title)
-                            if (s != null) {
-                                title = ""; Repo.selectProfile(profileId)
-                                android.widget.Toast.makeText(ctx, t("লিস্ট সেভ হয়েছে", "List saved"), android.widget.Toast.LENGTH_SHORT).show()
-                                nav.open(Screen.ListDetail(s.id))
+                            Column(Modifier.weight(1f)) {
+                                Text(listTitle(s), style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Fmt.friendly(s.date) + " · " + digits("${s.items.size}") + t("টা জিনিস", " items"), style = Type.small, color = P.ink2)
                             }
-                        })
+                            SoftButton(t("কপি", "Copy"), { Repo.copyToCart(s.id); Toaster.show(t("আগের জিনিসগুলো লিস্টে এসেছে", "Items copied to your list")) }, icon = Icons.Outlined.ContentCopy)
+                        }
                     }
                 }
             }
-            if (planned.isNotEmpty()) {
-                item { SectionTitle(t("সেভ করা লিস্ট", "Saved lists")) }
-                items(planned, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
+        } else {
+            item {
+                Panel {
+                    Text(t("কার জন্য", "Who it's for"), style = Type.small, color = P.ink2)
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Repo.profiles.forEach { p -> Chip(p.name, p.id == profile, { profile = p.id }, lead = p.icon) }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        InfoButton(Icons.Outlined.CalendarMonth, t("কবে", "When"), Fmt.friendly(date), Modifier.weight(1f)) { pickDate = true }
+                        InfoButton(Icons.Outlined.Place, t("কোথায়", "Where"), Repo.area(area)?.name ?: "", Modifier.weight(1f)) {
+                            val i = Repo.areas.indexOfFirst { it.id == area }
+                            area = Repo.areas[(i + 1).mod(Repo.areas.size)].id
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Field(title, { title = it }, t("নাম (ইচ্ছা হলে), যেমন \"শুক্রবারের বাজার\"", "Name (optional), e.g. \"Friday bazar\""))
+                }
             }
-            if (done.isNotEmpty()) {
-                item { SectionTitle(t("শেষ হওয়া বাজার", "Finished bazars"), right = { SmallButton(t("সব হিসাব", "All spending"), { nav.toTab(2) }) }) }
-                items(done, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
+            item {
+                Row(Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(digits("${lines.size}") + t("টা জিনিস", " items"), style = Type.h2, modifier = Modifier.weight(1f))
+                    Text(t("খালি করুন", "Clear"), style = Type.small.copy(fontWeight = FontWeight.Bold), color = P.bad,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { clear = true }.padding(8.dp))
+                }
+            }
+            item {
+                Panel(pad = PaddingValues(vertical = 4.dp)) {
+                    lines.forEachIndexed { i, l ->
+                        if (i > 0) Hairline(Modifier.padding(start = 76.dp))
+                        LineRow(l, area, onClick = { if (l.itemId != null) nav.pick(l.itemId) else editFree = l })
+                    }
+                }
+            }
+            item { SoftButton(t("তালিকার বাইরের কিছু লিখে যোগ করুন", "Type something not in the catalogue"), { addFree = true }, Modifier.fillMaxWidth(), icon = Icons.Filled.Add, color = P.ink, bg = P.surface) }
+            item {
+                val cartForTotal = cart!!.copy(areaId = area)
+                TotalCard(listEstimate(cartForTotal), lines.count { it.itemId == null || Prices.estimate(it.itemId, area) == null })
+            }
+            item {
+                PrimaryButton(t("লিস্ট রাখুন", "Save list"), {
+                    val s = Repo.saveCart(profile, area, date, title)
+                    if (s != null) { title = ""; Toaster.show(t("লিস্ট রাখা হয়েছে · ", "List saved · ") + Fmt.friendly(s.date)); nav.open(Screen.ListDetail(s.id)) }
+                }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Save)
+            }
+            item {
+                SoftButton(t("ছবি বা PDF করে পাঠান", "Send as picture or PDF"), { export = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Share, color = P.ink, bg = P.surface)
             }
         }
     }
-    if (pickDate) DateDialog(date, { date = it }) { pickDate = false }
-    if (exportCart && cart != null) ExportDialog(cart.copy(profileId = profileId, areaId = areaId, date = date, title = title)) { exportCart = false }
-    if (adder) AddLineDialog(onAdd = { it2 ->
-        val c = Repo.cart
-        val ex = it2.itemId?.let { id -> c.items.firstOrNull { x -> x.itemId == id } }
-        Repo.upsertList(c.copy(items = if (ex != null) c.items.map { x -> if (x.id == ex.id) x.copy(qty = x.qty + it2.qty) else x } else c.items + it2))
-    }) { adder = false }
+
+    if (pickDate) DateDialog(date, { date = it }, { pickDate = false })
+    if (addFree) FreeLineDialogHost(null) { addFree = false }
+    editFree?.let { l -> cart?.let { c -> LineQtyDialog(c.id, l) { editFree = null } } }
+    if (export && cart != null) ExportDialog(cart.copy(profileId = profile, areaId = area, date = date, title = title)) { export = false }
+    if (clear) ConfirmDialog(t("লিস্ট খালি করবেন?", "Clear the list?"), t("লিস্টের সব জিনিস সরে যাবে। রাখা লিস্ট আর হিসাবে কিছু হবে না।", "Everything on this new list goes. Saved lists and spending stay."),
+        t("খালি করুন", "Clear"), { Repo.clearCart() }, { clear = false }, danger = true)
 }
 
 @Composable
-private fun CartLine(cart: ShopList, l: ListItem, areaId: String) {
-    var pick by remember { mutableStateOf(false) }
-    Card(pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LinePicture(l, 40)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(l.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val est = lineEstimate(l, areaId)
-                Muted(qtyText(l.qty, l.unit) + (if (est != null) " · ≈ " + Fmt.money(est) else ""), size = 12)
-            }
-            Stepper(l.qty, { q -> setLineQty(cart.id, l.id, q) }, stepFor(l.unit), l.unit) { pick = true }
+private fun InfoButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.press(onClick = onClick).clip(RoundedCornerShape(16.dp)).background(P.surface2).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = P.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(label, style = Type.tiny, color = P.ink2)
+            Text(value, style = Type.small.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (pick) QtyDialog(l.name, l.unit, l.qty, onPick = { setLineQty(cart.id, l.id, it) }, onRemove = { setLineQty(cart.id, l.id, 0.0) }) { pick = false }
 }
 
-fun setLineQty(listId: String, lineId: String, q: Double) {
-    val cur = Repo.list(listId) ?: return
-    val items = if (q <= 0) cur.items.filterNot { it.id == lineId } else cur.items.map { if (it.id == lineId) it.copy(qty = q) else it }
-    Repo.upsertList(cur.copy(items = items))
+@Composable
+private fun LineRow(l: ListItem, areaId: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Thumb(l.item, size = 52.dp, radius = 14.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(l.name, style = Type.title.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(qtyText(l.qty, l.unit), style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = P.primary)
+        }
+        val est = lineEstimate(l, areaId)
+        Text(if (est != null) "≈ " + Fmt.money(Math.round(est).toDouble()) else "—", style = Type.small.copy(fontWeight = FontWeight.Bold), color = if (est != null) P.ink else P.ink3)
+    }
+}
+
+@Composable
+private fun TotalCard(total: Double, unknown: Int) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(P.ink).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(t("আনুমানিক মোট", "Estimated total"), style = Type.small, color = P.bg.copy(alpha = 0.75f))
+            if (unknown > 0) Text(digits("$unknown") + t("টার দাম জানা নেই, তাই ধরা হয়নি", " without a price aren't counted"), style = Type.tiny, color = P.bg.copy(alpha = 0.6f))
+        }
+        RollingText(Fmt.money(Math.round(total).toDouble()), Type.h1.copy(fontWeight = FontWeight.ExtraBold), P.bg)
+    }
+}
+
+@Composable
+private fun SavedLists(nav: Nav, lists: List<ShopList>, emptyTitle: String, emptyBody: String) {
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (lists.isEmpty()) item { EmptyState("🗓️", emptyTitle, emptyBody) }
+        items(lists, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
+    }
 }
 
 @Composable
 fun ListCard(s: ShopList, onClick: () -> Unit) {
     val bought = s.items.count { it.bought }
-    Card(onClick = onClick) {
+    Panel(onClick = onClick, pad = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(Repo.profile(s.profileId)?.icon ?: "🛒", 44, if (s.status == "done") C.Leaf else C.Mango)
+            Column(
+                Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(if (s.status == "done") P.surface2 else P.primarySoft),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+            ) {
+                Text(digits("${s.date.dayOfMonth}"), style = Type.h2.copy(fontWeight = FontWeight.ExtraBold), color = if (s.status == "done") P.ink2 else P.primary)
+                Text(Fmt.monthName(s.date.monthValue).take(if (Lang.bangla) 4 else 3), style = Type.tiny, color = P.ink2, maxLines = 1)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(listTitle(s), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Muted(Fmt.friendly(s.date) + " · 📍 " + (Repo.area(s.areaId)?.name ?: "") + " · " + digits("${s.items.size}") + t("টা জিনিস", " items"), size = 12)
+                Text(listTitle(s), style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text((Repo.profile(s.profileId)?.let { it.icon + " " + it.name } ?: "") + " · " + (Repo.area(s.areaId)?.name ?: "") + " · " + Fmt.dayName(s.date),
+                    style = Type.small, color = P.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(P.surface2)) {
+                    if (s.items.isNotEmpty() && bought > 0) Box(Modifier.fillMaxWidth(bought.toFloat() / s.items.size).height(6.dp).clip(CircleShape).background(P.primary))
+                }
             }
+            Spacer(Modifier.width(12.dp))
             Column(horizontalAlignment = Alignment.End) {
-                if (s.status == "done") Text(Fmt.money(s.spent), fontWeight = FontWeight.Bold, color = cs.primary)
-                else Text("≈ " + Fmt.money(listEstimate(s)), fontWeight = FontWeight.Bold, color = C.Mango)
-                Muted(digits("$bought/${s.items.size}") + t(" কেনা", " bought"), size = 12)
+                Text(Fmt.money(Math.round(if (s.spent > 0) s.spent else listEstimate(s)).toDouble()), style = Type.title.copy(fontWeight = FontWeight.ExtraBold))
+                Text(digits("$bought/${s.items.size}") + t(" কেনা", " bought"), style = Type.tiny, color = P.ink2)
             }
-        }
-        if (s.status != "done" && s.items.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { bought.toFloat() / s.items.size }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = cs.primary, trackColor = cs.surfaceVariant)
         }
     }
 }
 
-/** Pick an item from the catalog (typed or spoken) or write any name, with quantity and unit. */
-@Composable
-fun AddLineDialog(onAdd: (ListItem) -> Unit, onDone: () -> Unit) {
-    var q by remember { mutableStateOf("") }
-    var picked by remember { mutableStateOf<Item?>(null) }
-    var qty by remember { mutableStateOf("1") }
-    var unit by remember { mutableStateOf("pc") }
-    val mic = rememberVoice { q = it; picked = null }
-    val res = remember(q) { if (q.isBlank()) emptyList() else Catalog.search(q).take(30) }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(t("জিনিস যোগ করুন", "Add an item")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (picked == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextIn(q, { q = it }, t("নাম লিখুন", "Type a name"), Modifier.weight(1f))
-                        Box(Modifier.padding(start = 6.dp).size(44.dp).clip(CircleShape).background(C.Leaf).clickable(onClick = mic), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Mic, t("বলুন", "Speak"), tint = Color.White)
-                        }
-                    }
-                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                        items(res, key = { it.id }) { it2 ->
-                            Row(Modifier.fillMaxWidth().clickable { picked = it2; unit = it2.unit; qty = "1" }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(Catalog.category(it2.cat)?.icon ?: "", fontSize = 18.sp); Spacer(Modifier.width(8.dp))
-                                Column { Text(it2.name, fontWeight = FontWeight.Medium); Muted(it2.other, size = 12) }
-                            }
-                        }
-                        if (q.isNotBlank()) item {
-                            Text(t("“$q” নিজের নামে যোগ করুন", "Add “$q” as typed"), color = cs.primary, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.fillMaxWidth().clickable { picked = Item("", "other", q.trim(), q.trim(), "pc", "") ; unit = "pc" }.padding(vertical = 10.dp))
-                        }
-                    }
-                } else {
-                    val p = picked!!
-                    Text(p.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(Units.ALL) { u -> Pill(Units.name(u), u == unit, { unit = u }) } }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(qtyChoices(unit)) { c -> Pill(qtyText(c, unit), parseNum(qty) == c, { qty = c.toString() }) } }
-                    NumField(qty, { qty = it }, t("পরিমাণ (", "Quantity (") + Units.name(unit) + ")", Modifier.fillMaxWidth())
-                }
-            }
-        },
-        confirmButton = {
-            val p = picked
-            TextButton({
-                if (p != null) {
-                    onAdd(ListItem(itemId = p.id.ifEmpty { null }, text = if (p.id.isEmpty()) p.bn else "", unit = unit, qty = parseNum(qty)?.takeIf { it > 0 } ?: 1.0))
-                    onDone()
-                }
-            }, enabled = p != null) { Text(t("যোগ করুন", "Add")) }
-        },
-        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel")) } }
-    )
-}
-
+/** One saved list: tick items as you buy them, note what you paid, finish the bazar. */
 @Composable
 fun ListDetailScreen(nav: Nav, id: String) {
-    val s = Repo.list(id) ?: run { nav.back(); return }
-    var line by remember { mutableStateOf<ListItem?>(null) }
-    var adder by remember { mutableStateOf(false) }
+    val s = Repo.list(id) ?: return
+    var buying by remember { mutableStateOf<ListItem?>(null) }
+    var editLine by remember { mutableStateOf<ListItem?>(null) }
     var edit by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
     var export by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
+    var delete by remember { mutableStateOf(false) }
+    var addFree by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
     val bought = s.items.count { it.bought }
-    val sorted = s.items.sortedWith(compareBy<ListItem> { it.bought }.thenBy { Catalog.categories.indexOfFirst { c -> c.id == it.cat } })
-
+    val todo = s.items.filter { !it.bought }
+    val got = s.items.filter { it.bought }
     Column(Modifier.fillMaxSize()) {
-        TopBar((Repo.profile(s.profileId)?.icon ?: "") + " " + listTitle(s), Fmt.friendly(s.date) + " · 📍 " + (Repo.area(s.areaId)?.name ?: ""), onBack = { nav.back() }) {
-            Text(t("বদলান", "Edit"), color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { edit = true }.padding(10.dp))
+        TopBar(listTitle(s), Fmt.friendly(s.date) + " · " + (Repo.area(s.areaId)?.name ?: ""), onBack = { nav.back() }) {
+            RoundIcon(Icons.Outlined.Share, { export = true }, size = 42.dp, desc = t("পাঠান", "Share"))
+            RoundIcon(Icons.Outlined.Edit, { edit = true }, size = 42.dp, desc = t("বদলান", "Edit"))
         }
-        LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
             item {
-                Card {
-                    Row {
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ProgressRing(bought, s.items.size, 68.dp)
+                        Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Muted(t("খরচ হয়েছে", "Spent"))
-                            Text(Fmt.money(s.spent), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = cs.primary)
+                            Text(if (s.status == "done") t("বাজার শেষ", "Bazar finished") else if (bought == 0) t("বাজারে গিয়ে টিক দিন", "Tick items as you buy")
+                                 else t("বাকি ", "") + digits("${todo.size}") + t("টা", " left"), style = Type.title)
+                            Text((Repo.profile(s.profileId)?.let { it.icon + " " + it.name } ?: ""), style = Type.small, color = P.ink2)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Muted(t("আনুমানিক মোট", "Estimated total"))
-                            Text(Fmt.money(listEstimate(s)), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = C.Mango)
+                            Text(t("খরচ", "Spent"), style = Type.tiny, color = P.ink2)
+                            RollingText(Fmt.money(s.spent), Type.h2.copy(fontWeight = FontWeight.ExtraBold), P.primary)
+                            val rest = todo.sumOf { lineEstimate(it, s.areaId) ?: 0.0 }
+                            if (rest > 0) Text(t("বাকি ≈ ", "Left ≈ ") + Fmt.money(Math.round(rest).toDouble()), style = Type.tiny, color = P.ink3)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    if (s.items.isNotEmpty()) LinearProgressIndicator(progress = { bought.toFloat() / s.items.size }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = cs.primary, trackColor = cs.surfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                    Muted(digits("$bought/${s.items.size}") + t(" জিনিস কেনা হয়েছে · জিনিসে চাপ দিয়ে কত দিলেন লিখুন", " bought · tap an item to write what you paid"), size = 12)
-                    if (s.status == "done") { Spacer(Modifier.height(6.dp)); Tag(t("বাজার শেষ", "Finished") + " · " + Fmt.whenAgo(s.done), C.Leaf) }
                 }
             }
-            items(sorted, key = { it.id }) { l -> ShopLine(l, s.areaId) { line = l } }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallButton(t("+ আরও জিনিস", "+ More items"), { adder = true })
-                    SmallButton(t("🖼️ ছবি / PDF", "🖼️ Picture / PDF"), { export = true }, color = C.Plum)
+            if (todo.isNotEmpty()) {
+                item { SectionHeader(t("কেনা বাকি", "To buy"), sub = t("গোল ঘরে চাপ দিন যখন কিনবেন", "Tap the circle when you buy it")) }
+                item {
+                    Panel(pad = PaddingValues(vertical = 4.dp)) {
+                        todo.forEachIndexed { i, l ->
+                            if (i > 0) Hairline(Modifier.padding(start = 64.dp))
+                            CheckRow(s, l, onCheck = { buying = l }, onClick = { editLine = l })
+                        }
+                    }
+                }
+            }
+            if (got.isNotEmpty()) {
+                item { SectionHeader(t("কেনা হয়েছে", "Bought")) }
+                item {
+                    Panel(pad = PaddingValues(vertical = 4.dp)) {
+                        got.forEachIndexed { i, l ->
+                            if (i > 0) Hairline(Modifier.padding(start = 64.dp))
+                            CheckRow(s, l, onCheck = { Repo.unmark(s.id, l.id) }, onClick = { buying = l })
+                        }
+                    }
+                }
+            }
+            if (s.status != "done") item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftButton(t("জিনিস যোগ", "Add item"), { finding = true },
+                        Modifier.weight(1f), icon = Icons.Filled.Add, color = P.ink, bg = P.surface)
+                    SoftButton(t("লিখে যোগ", "Type item"), { addFree = true }, Modifier.weight(1f), icon = Icons.Outlined.Edit, color = P.ink, bg = P.surface)
                 }
             }
             item {
-                Spacer(Modifier.height(8.dp))
-                if (s.status != "done") BigButton(t("বাজার শেষ ✓", "Finish bazar ✓"), { Repo.finish(s.id); android.widget.Toast.makeText(ctx, t("হিসাবে উঠেছে", "Saved to spending"), android.widget.Toast.LENGTH_SHORT).show() })
-                else BigButton(t("আবার খুলুন", "Reopen"), { Repo.reopen(s.id) }, color = C.Mango)
-                Spacer(Modifier.height(8.dp))
-                BigButton(t("এই লিস্ট আবার নতুন লিস্টে নিন", "Copy into a new list"), { Repo.copyToCart(s.id); nav.toTab(1) }, color = C.Sky)
+                if (s.status == "done") PrimaryButton(t("আবার খুলুন", "Reopen"), { Repo.reopen(s.id) }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Replay, color = P.surface2, onColor = P.ink)
+                else PrimaryButton(t("বাজার শেষ", "Finish bazar"), { Repo.finish(s.id); Toaster.show(t("বাজার শেষ, খরচ হিসাবে উঠেছে", "Bazar finished; spending recorded")) }, Modifier.fillMaxWidth(), icon = Icons.Filled.Check)
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftButton(t("নতুন লিস্টে কপি", "Copy to new list"), { Repo.copyToCart(s.id); Toaster.show(t("নতুন লিস্টে কপি হয়েছে", "Copied to the new list")) },
+                        Modifier.weight(1f), icon = Icons.Outlined.ContentCopy, color = P.ink, bg = P.surface)
+                    SoftButton(t("মুছুন", "Delete"), { delete = true }, Modifier.weight(1f), icon = Icons.Outlined.Delete, color = P.bad, bg = P.badSoft)
+                }
             }
         }
     }
-    line?.let { l -> BoughtDialog(s, l) { line = null } }
+    buying?.let { l -> BoughtDialog(s, l) { buying = null } }
+    editLine?.let { l -> LineQtyDialog(s.id, l) { editLine = null } }
+    if (edit) EditListDialog(s) { edit = false }
     if (export) ExportDialog(s) { export = false }
-    if (adder) AddLineDialog(onAdd = { nl ->
-        val cur = Repo.list(id) ?: return@AddLineDialog
-        Repo.upsertList(cur.copy(items = cur.items + nl))
-    }) { adder = false }
-    if (edit) EditListDialog(s, onDelete = { confirmDelete = true }) { edit = false }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(t("লিস্ট মুছবেন?", "Delete this list?")) },
-        text = { Text(t("এই লিস্ট আর এর খরচের হিসাব মুছে যাবে।", "This list and its spending will be removed.")) },
-        confirmButton = { TextButton({ confirmDelete = false; edit = false; Repo.deleteList(s.id); nav.back() }) { Text(t("মুছুন", "Delete"), color = C.Chili) } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text(t("না", "No")) } }
-    )
+    if (addFree) FreeLineDialogHost(s.id) { addFree = false }
+    if (finding) FindItemDialog({ finding = false }) { nav.pick(it, s.id) }
+    if (delete) ConfirmDialog(t("লিস্ট মুছবেন?", "Delete this list?"), t("এই লিস্ট আর এর খরচের হিসাব মুছে যাবে।", "This list and its spending will be removed."),
+        t("মুছুন", "Delete"), { Repo.deleteList(s.id); nav.back() }, { delete = false }, danger = true)
 }
 
 @Composable
-private fun ShopLine(l: ListItem, areaId: String, onClick: () -> Unit) {
-    Card(onClick = onClick, pad = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(if (l.bought) cs.primary else Color.Transparent)
-                    .border(2.dp, if (l.bought) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) { if (l.bought) Icon(Icons.Filled.Check, null, tint = cs.onPrimary, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(10.dp))
-            LinePicture(l, 40)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(l.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, textDecoration = if (l.bought) TextDecoration.LineThrough else null,
-                    color = if (l.bought) cs.onSurfaceVariant else cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val est = lineEstimate(l, areaId)
-                Muted(qtyText(l.qty, l.unit) + if (!l.bought && est != null) " · ≈ " + Fmt.money(est) else "", size = 12)
-            }
-            if (l.paid != null) Text(Fmt.money(l.paid), fontWeight = FontWeight.Bold, color = cs.primary)
+private fun CheckRow(s: ShopList, l: ListItem, onCheck: () -> Unit, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(32.dp).press(onClick = onCheck).clip(CircleShape)
+                .background(if (l.bought) P.primary else Color.Transparent).border(2.dp, if (l.bought) P.primary else P.ink3, CircleShape),
+            contentAlignment = Alignment.Center
+        ) { if (l.bought) Icon(Icons.Filled.Check, t("কেনা", "Bought"), tint = P.onPrimary, modifier = Modifier.size(18.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Thumb(l.item, size = 40.dp, radius = 12.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(l.name, style = Type.title.copy(fontSize = 15.sp, textDecoration = if (l.bought) TextDecoration.LineThrough else null),
+                color = if (l.bought) P.ink2 else P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(qtyText(l.qty, l.unit), style = Type.small, color = P.ink2)
         }
+        if (l.bought) Text(l.paid?.let { Fmt.money(it) } ?: t("দাম দেননি", "no price"), style = Type.small.copy(fontWeight = FontWeight.Bold), color = if (l.paid != null) P.primary else P.ink3)
+        else lineEstimate(l, s.areaId)?.let { Text("≈ " + Fmt.money(Math.round(it).toDouble()), style = Type.small, color = P.ink2) }
     }
 }
 
+/** "কত দিলেন?" Records what was paid; the amount also teaches the app his area's price. Paying nothing is fine. */
 @Composable
 private fun BoughtDialog(s: ShopList, l: ListItem, onDone: () -> Unit) {
-    val est = lineEstimate(l, s.areaId)
-    var qty by remember { mutableStateOf(Fmt.qty(l.qty)) }
-    var paid by remember { mutableStateOf(l.paid?.let { Fmt.num(it).replace(",", "") } ?: "") }
-    val q = parseNum(qty); val p = parseNum(paid)
+    var paid by remember { mutableStateOf(l.paid?.let { Fmt.num(it) } ?: "") }
+    var qty by remember { mutableStateOf(Fmt.num(l.qty)) }
     AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(l.name) },
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(l.name, style = Type.h2) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumField(qty, { qty = it }, t("পরিমাণ (", "Quantity (") + Units.name(l.unit) + ")", Modifier.fillMaxWidth())
-                NumField(paid, { paid = it }, t("মোট কত টাকা দিলেন", "Total paid (Tk)"), Modifier.fillMaxWidth())
-                if (q != null && q > 0 && p != null && p > 0) Muted(t("প্রতি ", "Per ") + Units.name(l.unit) + ": " + Fmt.money(p / q) + t(" · এটা আপনার এলাকার দামে উঠবে", " · this goes into your area prices"), size = 12)
-                else if (est != null) Muted(t("আনুমানিক: ", "Estimate: ") + Fmt.money(est), size = 12)
-                if (l.bought) Text(t("কেনা হয়নি করে দিন", "Mark as not bought"), color = C.Chili, modifier = Modifier.clickable { Repo.unmark(s.id, l.id); onDone() }.padding(vertical = 6.dp))
-                Text(t("লিস্ট থেকে সরান", "Remove from list"), color = C.Chili, modifier = Modifier.clickable {
-                    Repo.unmark(s.id, l.id)
-                    Repo.list(s.id)?.let { cur -> Repo.upsertList(cur.copy(items = cur.items.filterNot { it.id == l.id })) }
-                    onDone()
-                }.padding(vertical = 6.dp))
+                Text(t("কত দিলেন? না দিলেও চলবে।", "How much did you pay? You can skip this."), style = Type.small, color = P.ink2)
+                Field(paid, { paid = it }, t("মোট টাকা (৳)", "Total paid (৳)"), number = true)
+                Field(qty, { qty = it }, t("কতটুকু কিনলেন", "Amount bought") + " (" + Units.name(l.unit) + ")", number = true)
+                val p = parseNum(paid); val q = parseNum(qty)
+                if (p != null && q != null && q > 0 && l.itemId != null) Text(t("মানে প্রতি " + Units.name(l.unit) + " ", "That's ") + Fmt.money(p / q) + t("", " per " + Units.name(l.unit)),
+                    style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = P.primary)
             }
         },
-        confirmButton = { TextButton({ Repo.markBought(s.id, l.id, p?.takeIf { it > 0 }, q?.takeIf { it > 0 } ?: l.qty); onDone() }) { Text(t("কেনা হয়েছে ✓", "Bought ✓")) } },
-        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel")) } }
+        confirmButton = {
+            TextButton({
+                val p = parseNum(paid); val q = parseNum(qty)
+                Repo.markBought(s.id, l.id, p?.takeIf { it > 0 }, q?.takeIf { it > 0 } ?: l.qty); onDone()
+            }) { Text(t("কেনা হয়েছে", "Bought"), color = P.primary, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel"), color = P.ink2) } }
     )
 }
 
+/** Change the amount of a line (or remove it). Catalogue items in the cart open the amount sheet instead. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EditListDialog(s: ShopList, onDelete: () -> Unit, onDone: () -> Unit) {
-    var profileId by remember { mutableStateOf(s.profileId) }
-    var areaId by remember { mutableStateOf(s.areaId) }
-    var date by remember { mutableStateOf(s.date) }
-    var title by remember { mutableStateOf(s.title) }
-    var pick by remember { mutableStateOf(false) }
+private fun LineQtyDialog(listId: String, l: ListItem, onDone: () -> Unit) {
+    var q by remember { mutableStateOf(l.qty) }
     AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(t("লিস্ট বদলান", "Edit list")) },
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(l.name, style = Type.h2) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextIn(title, { title = it }, t("লিস্টের নাম", "List name"))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(Repo.profiles, key = { it.id }) { p -> Pill(p.name, p.id == profileId, { profileId = p.id }, icon = p.icon) } }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(Repo.areas, key = { it.id }) { a -> Pill(a.name, a.id == areaId, { areaId = a.id }, icon = "📍") } }
-                Text("📅 " + Fmt.date(date), color = cs.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { pick = true }.padding(vertical = 6.dp))
-                Row(Modifier.clickable(onClick = onDelete).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Delete, null, tint = C.Chili); Spacer(Modifier.width(6.dp)); Text(t("লিস্ট মুছুন", "Delete list"), color = C.Chili)
+            Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(qtyText(q, l.unit), style = Type.h1.copy(fontWeight = FontWeight.ExtraBold))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    qtyChoices(l.unit).forEach { c -> Chip(qtyText(c, l.unit), c == q, { q = c }) }
+                }
+                Text(t("লিস্ট থেকে সরান", "Remove from list"), color = P.bad, style = Type.small.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Repo.removeLine(listId, l.id); onDone() }.padding(vertical = 6.dp))
+            }
+        },
+        confirmButton = { TextButton({ Repo.setLineQty(listId, l.id, q); onDone() }) { Text(t("ঠিক আছে", "OK"), color = P.primary, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel"), color = P.ink2) } }
+    )
+}
+
+/** Something not in the catalogue: a chair, a gift, a bucket of a particular size. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FreeLineDialogHost(listId: String?, onDone: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf("pc") }
+    var qty by remember { mutableStateOf("1") }
+    AlertDialog(
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(t("লিখে যোগ করুন", "Type an item"), style = Type.h2) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(text, { text = it }, t("কী লাগবে", "What you need"))
+                Field(qty, { qty = it }, t("কতটুকু", "How much"), number = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Units.ALL.forEach { u -> Chip(Units.name(u), u == unit, { unit = u }) }
                 }
             }
         },
         confirmButton = {
             TextButton({
-                val cur = Repo.list(s.id) ?: return@TextButton
-                // Prices he paid move with the list to its new area and date.
-                for (i in Repo.prices.indices) {
-                    val p = Repo.prices[i]
-                    if (p.fromList && p.id.startsWith(s.id + ":")) Repo.prices[i] = p.copy(areaId = areaId, date = date)
-                }
-                Repo.upsertList(cur.copy(profileId = profileId, areaId = areaId, date = date, title = title.trim()))
-                onDone()
-            }) { Text(t("রাখুন", "Save")) }
+                val q = parseNum(qty) ?: 1.0
+                if (text.isNotBlank()) { Repo.addFreeLine(listId, text, unit, q); onDone() }
+            }) { Text(t("যোগ করুন", "Add"), color = P.primary, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel")) } }
+        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel"), color = P.ink2) } }
     )
-    if (pick) DateDialog(date, { date = it }) { pick = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditListDialog(s: ShopList, onDone: () -> Unit) {
+    var title by remember { mutableStateOf(s.title) }
+    var profile by remember { mutableStateOf(s.profileId) }
+    var area by remember { mutableStateOf(s.areaId) }
+    var date by remember { mutableStateOf(s.date) }
+    var pickDate by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(t("লিস্ট বদলান", "Edit list"), style = Type.h2) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(title, { title = it }, t("নাম", "Name"))
+                SoftButton(Fmt.friendly(date), { pickDate = true }, icon = Icons.Outlined.CalendarMonth, color = P.ink, bg = P.surface2)
+                Text(t("কার জন্য", "Who it's for"), style = Type.small, color = P.ink2)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Repo.profiles.forEach { p -> Chip(p.name, p.id == profile, { profile = p.id }, lead = p.icon) }
+                }
+                Text(t("কোথায়", "Where"), style = Type.small, color = P.ink2)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Repo.areas.forEach { a -> Chip(a.name, a.id == area, { area = a.id }) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({ Repo.upsertList(s.copy(title = title.trim(), profileId = profile, areaId = area, date = date)); onDone() }) {
+                Text(t("রাখুন", "Save"), color = P.primary, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onDone) { Text(t("বাতিল", "Cancel"), color = P.ink2) } }
+    )
+    if (pickDate) DateDialog(date, { date = it }, { pickDate = false })
+}
+
+/** With or without prices; then send the picture, save it to the gallery, or send a PDF. */
+@Composable
+fun ExportDialog(s: ShopList, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var withPrices by remember { mutableStateOf(true) }
+    AlertDialog(
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(t("লিস্ট পাঠান", "Send the list"), style = Type.h2) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Segmented(listOf(t("দাম সহ", "With prices"), t("দাম ছাড়া", "Without prices")), if (withPrices) 0 else 1, { withPrices = it == 0 })
+                Text(if (withPrices) t("কেনা জিনিসে আপনার দেওয়া দাম, বাকিগুলোতে আনুমানিক দাম থাকবে।", "Bought items show what you paid; the rest show an estimate.")
+                     else t("শুধু জিনিস আর পরিমাণ, যিনি বাজার করবেন তাঁকে পাঠানোর জন্য।", "Only items and amounts, for whoever does the shopping."),
+                    style = Type.small, color = P.ink2)
+                PrimaryButton(t("ছবি পাঠান", "Send picture"), { Export.share(ctx, Export.png(ctx, s, withPrices), "image/png"); onDone() }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Image)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftButton(t("গ্যালারিতে", "To gallery"), {
+                        val ok = Export.saveToGallery(ctx, s, withPrices)
+                        Toaster.show(if (ok) t("ছবি গ্যালারিতে রাখা হয়েছে (Pictures/SYED Bazar)", "Saved to gallery (Pictures/SYED Bazar)") else t("রাখা গেল না", "Could not save"))
+                        onDone()
+                    }, Modifier.weight(1f), icon = Icons.Outlined.Save, color = P.ink, bg = P.surface2)
+                    SoftButton("PDF", { Export.share(ctx, Export.pdf(ctx, s, withPrices), "application/pdf"); onDone() },
+                        Modifier.weight(1f), icon = Icons.Outlined.PictureAsPdf, color = P.ink, bg = P.surface2)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onDone) { Text(t("বন্ধ", "Close"), color = P.ink2) } }
+    )
+}
+
+/** Search the catalogue from inside a saved list; the picked item opens the amount sheet for that list. */
+@Composable
+private fun FindItemDialog(onDone: () -> Unit, onPick: (String) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    val voice = rememberVoice { q = it }
+    val found = remember(q) { if (q.isBlank()) emptyList() else Catalog.search(q).take(25) }
+    AlertDialog(
+        onDismissRequest = onDone, containerColor = P.surface,
+        title = { Text(t("কী যোগ করবেন?", "What to add?"), style = Type.h2) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Field(q, { q = it }, t("খুঁজুন", "Search"), Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    RoundIcon(Icons.Filled.Mic, voice, size = 46.dp, bg = P.primary, tint = P.onPrimary)
+                }
+                LazyColumn(Modifier.height(320.dp)) {
+                    items(found, key = { it.id }) { item ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onDone(); onPick(item.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Thumb(item, size = 40.dp, radius = 12.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(item.name, style = Type.title.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(item.other, style = Type.tiny, color = P.ink3, maxLines = 1)
+                            }
+                            priceText(item.id, Repo.areaId)?.let { Text(it, style = Type.small.copy(fontWeight = FontWeight.Bold)) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onDone) { Text(t("বন্ধ", "Close"), color = P.ink2) } }
+    )
 }

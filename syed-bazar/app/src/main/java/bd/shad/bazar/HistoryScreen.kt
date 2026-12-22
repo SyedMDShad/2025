@@ -1,18 +1,20 @@
 package bd.shad.bazar
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,9 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,141 +36,195 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 
+/** Lifetime spending: by day, week, month, year or all time; per profile or together. */
 @Composable
 fun HistoryScreen(nav: Nav) {
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var anchor by remember { mutableStateOf(Clock.today()) }
-    var profileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var profile by rememberSaveable { mutableStateOf<String?>(null) }
     val span = Spend.span(period, anchor)
-    val lines = Spend.lines(Repo.lists, span, profileId)
+    val lines = Spend.lines(Repo.lists, span, profile)
     val total = Spend.total(lines)
-    val prev = if (period == Period.ALL) null else Spend.total(Spend.lines(Repo.lists, Spend.span(period, Spend.move(period, anchor, -1)), profileId))
-    val listsIn = lines.map { it.first }.distinctBy { it.id }.sortedByDescending { it.date }
+    val prevTotal = if (period == Period.ALL) null else Spend.total(Spend.lines(Repo.lists, Spend.span(period, Spend.move(period, anchor, -1)), profile))
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(headerBrush()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(t("খরচের হিসাব", "Spending"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { HeadPill("✨ " + t("সব", "All"), profileId == null) { profileId = null } }
-                items(Repo.profiles, key = { it.id }) { p -> HeadPill(p.icon + " " + p.name, profileId == p.id) { profileId = p.id } }
-            }
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp)) {
+            Text(t("খরচের হিসাব", "Spending"), style = Type.h1.copy(fontWeight = FontWeight.ExtraBold))
+            Spacer(Modifier.height(12.dp))
+            Segmented(listOf(t("দিন", "Day"), t("সপ্তাহ", "Week"), t("মাস", "Month"), t("বছর", "Year"), t("আজীবন", "All")), period.ordinal,
+                { period = Period.entries[it]; anchor = Clock.today() })
         }
-        LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val ps = listOf(Period.DAY to t("দিন", "Day"), Period.WEEK to t("সপ্তাহ", "Week"), Period.MONTH to t("মাস", "Month"), Period.YEAR to t("বছর", "Year"), Period.ALL to t("আজীবন", "All time"))
-                    items(ps) { (p, n) -> Pill(n, period == p, { period = p; anchor = Clock.today() }) }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Chip(t("সবাই", "Everyone"), profile == null, { profile = null }, lead = "👥") }
+                    items(Repo.profiles, key = { it.id }) { p -> Chip(p.name, profile == p.id, { profile = p.id }, lead = p.icon) }
                 }
             }
-            item {
-                Card {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (period != Period.ALL) Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, t("আগের", "Previous"), tint = cs.primary,
-                            modifier = Modifier.clip(CircleShape).clickable { anchor = Spend.move(period, anchor, -1) }.padding(8.dp))
-                        Text(Spend.label(period, anchor), fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        if (period != Period.ALL) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("পরের", "Next"), tint = cs.primary,
-                            modifier = Modifier.clip(CircleShape).clickable { anchor = Spend.move(period, anchor, 1) }.padding(8.dp))
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(Fmt.money(total), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = cs.primary, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Muted(digits("${listsIn.size}") + t("টা বাজার · ", " bazars · ") + digits("${lines.size}") + t("টা জিনিস", " items"), Modifier.fillMaxWidth().padding(top = 2.dp))
-                    if (prev != null) {
-                        val diff = total - prev
-                        Spacer(Modifier.height(6.dp))
-                        Muted(t("আগের ", "Previous ") + periodWord(period) + ": " + Fmt.money(prev) +
-                            if (prev > 0 || total > 0) (if (diff >= 0) "  ▲ " else "  ▼ ") + Fmt.money(kotlin.math.abs(diff)) else "", size = 13)
-                    }
-                }
+            item { Hero(period, anchor, total, prevTotal, { anchor = Spend.move(period, anchor, it) }) }
+            if (period != Period.DAY) item { Bars(period, span, lines) }
+            if (lines.isEmpty()) item {
+                EmptyState("📒", t("এই সময়ে কোনো খরচ লেখা নেই", "No spending recorded here"),
+                    t("লিস্টে জিনিস কেনা হলে টিক দিয়ে কত দিলেন লিখুন, এখানে নিজে থেকেই হিসাব হবে।", "When you tick an item bought on a list and enter what you paid, it's counted here."))
+            } else {
+                item { Breakdown(lines, total) }
+                if (profile == null && Repo.profiles.size > 1) item { ByProfile(lines, total) }
+                item { TopItems(lines) }
+                item { SectionHeader(t("এই সময়ের বাজার", "Bazars in this period")) }
+                val lists = lines.map { it.first }.distinctBy { it.id }.sortedByDescending { it.date }
+                items(lists, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
             }
-            if (period == Period.WEEK || period == Period.MONTH || period == Period.YEAR) item { DayBars(period, span, lines) }
-            if (profileId == null && Repo.profiles.size > 1 && total > 0) {
-                item { SectionTitle(t("কার জন্য কত", "By who it was for")) }
-                item {
-                    Card {
-                        Repo.profiles.forEach { p ->
-                            val v = lines.filter { it.first.profileId == p.id }.sumOf { it.second.paid ?: 0.0 }
-                            if (v > 0) Bar(p.icon + " " + p.name, v, total, C.Plum)
-                        }
-                    }
-                }
-            }
-            if (total > 0) {
-                item { SectionTitle(t("ক্যাটাগরি অনুযায়ী", "By category")) }
-                item {
-                    Card {
-                        lines.groupBy { it.second.cat }.map { (c, l) -> c to l.sumOf { it.second.paid ?: 0.0 } }.sortedByDescending { it.second }.forEach { (c, v) ->
-                            val cat = Catalog.category(c)
-                            Bar((cat?.icon ?: "📝") + " " + (cat?.name ?: t("অন্যান্য", "Other")), v, total, C.Leaf)
-                        }
-                    }
-                }
-                item { SectionTitle(t("সবচেয়ে বেশি খরচ", "Biggest spends")) }
-                item {
-                    Card {
-                        lines.groupBy { it.second.itemId ?: ("t:" + it.second.text) }.map { (_, l) -> l.first().second.name to l.sumOf { it.second.paid ?: 0.0 } }
-                            .sortedByDescending { it.second }.take(10).forEach { (n, v) -> KeyValue(n, Fmt.money(v)) }
-                    }
-                }
-            }
-            item { SectionTitle(t("বাজারগুলো", "Bazars")) }
-            if (listsIn.isEmpty()) item { Card { Muted(t("এই সময়ে কোনো খরচ লেখা নেই। লিস্টে জিনিস কেনার সময় কত দিলেন লিখলে এখানে আসবে।", "Nothing spent in this time. What you pay when ticking items on a list shows here.")) } }
-            items(listsIn, key = { it.id }) { s -> ListCard(s) { nav.open(Screen.ListDetail(s.id)) } }
         }
     }
 }
 
-private fun periodWord(p: Period) = when (p) { Period.DAY -> t("দিন", "day"); Period.WEEK -> t("সপ্তাহ", "week"); Period.MONTH -> t("মাস", "month"); else -> t("বছর", "year") }
-
 @Composable
-private fun HeadPill(text: String, sel: Boolean, onClick: () -> Unit) {
-    Text(text, color = if (sel) C.Deep else Color.White, fontSize = 14.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) C.Mint else Color.White.copy(alpha = 0.14f)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
-}
-
-@Composable
-fun Bar(label: String, value: Double, max: Double, color: Color) {
-    Column(Modifier.padding(vertical = 5.dp)) {
-        Row {
-            Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(Fmt.money(value), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+private fun Hero(period: Period, anchor: LocalDate, total: Double, prev: Double?, onMove: (Long) -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(P.primary).padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (period != Period.ALL) RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, { onMove(-1) }, size = 38.dp, bg = P.onPrimary.copy(alpha = 0.14f), tint = P.onPrimary, desc = t("আগে", "Earlier"))
+            Text(Spend.label(period, anchor), style = Type.title, color = P.onPrimary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (period != Period.ALL) RoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, { onMove(1) }, size = 38.dp, bg = P.onPrimary.copy(alpha = 0.14f), tint = P.onPrimary, desc = t("পরে", "Later"))
         }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(cs.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth((value / max).toFloat().coerceIn(0.02f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(color))
+        Spacer(Modifier.height(14.dp))
+        Text(t("মোট খরচ", "Total spent"), style = Type.small, color = P.onPrimary.copy(alpha = 0.75f), modifier = Modifier.align(Alignment.CenterHorizontally))
+        RollingText(Fmt.money(Math.round(total).toDouble()), Type.display.copy(fontSize = 40.sp), P.onPrimary, Modifier.align(Alignment.CenterHorizontally))
+        if (prev != null) {
+            Spacer(Modifier.height(6.dp))
+            val diff = total - prev
+            val txt = when {
+                prev <= 0 && total <= 0 -> t("আগের সময়েও খরচ ছিল না", "Nothing in the period before either")
+                prev <= 0 -> t("আগের সময়ে খরচ ছিল না", "Nothing in the period before")
+                Math.abs(diff) < 1 -> t("আগের সময়ের সমান", "Same as the period before")
+                diff > 0 -> "↑ " + Fmt.money(Math.round(diff).toDouble()) + t(" বেশি, আগের চেয়ে", " more than the period before") + digits(" (${Math.round(diff / prev * 100)}%)")
+                else -> "↓ " + Fmt.money(Math.round(-diff).toDouble()) + t(" কম, আগের চেয়ে", " less than the period before") + digits(" (${Math.round(-diff / prev * 100)}%)")
+            }
+            Text(txt, style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = P.onPrimary.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
-/** Small bar chart: each day of the week or month, or each month of the year. */
+
+/** Bars for each day of the week or month, each month of the year, or each year. */
 @Composable
-private fun DayBars(period: Period, span: Span, lines: List<Pair<ShopList, ListItem>>) {
-    val buckets: List<Pair<String, Double>> = if (period == Period.YEAR) {
-        (1..12).map { m -> Fmt.monthName(m).take(if (Lang.bangla) 3 else 3) to lines.filter { it.first.date.monthValue == m }.sumOf { it.second.paid ?: 0.0 } }
-    } else {
-        generateSequence(span.from) { it.plusDays(1) }.takeWhile { !it.isAfter(span.to) }.map { d ->
-            digits("${d.dayOfMonth}") to lines.filter { it.first.date == d }.sumOf { it.second.paid ?: 0.0 }
-        }.toList()
-    }
-    val max = buckets.maxOfOrNull { it.second } ?: 0.0
-    if (max <= 0) return
-    Card {
-        Row(Modifier.fillMaxWidth().height(120.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            buckets.forEach { (_, v) ->
-                Box(Modifier.weight(1f).fillMaxHeight((v / max).toFloat().coerceIn(0.01f, 1f)).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                    .background(if (v > 0) C.Leaf else cs.surfaceVariant))
+private fun Bars(period: Period, span: Span, lines: List<Pair<ShopList, ListItem>>) {
+    val (labels, values) = remember(period, span, lines) {
+        when (period) {
+            Period.WEEK -> (0..6).map { span.from.plusDays(it.toLong()) }.let { days ->
+                days.map { Fmt.dayName(it).take(if (Lang.bangla) 2 else 3) } to days.map { d -> lines.filter { it.first.date == d }.sumOf { it.second.paid ?: 0.0 } }
+            }
+            Period.MONTH -> (1..span.to.dayOfMonth).let { ds ->
+                ds.map { if (it == 1 || it % 5 == 0) digits("$it") else "" } to ds.map { d -> lines.filter { it.first.date.dayOfMonth == d }.sumOf { it.second.paid ?: 0.0 } }
+            }
+            Period.YEAR -> (1..12).let { ms ->
+                ms.map { Fmt.monthName(it).take(if (Lang.bangla) 3 else 3) } to ms.map { m -> lines.filter { it.first.date.monthValue == m }.sumOf { it.second.paid ?: 0.0 } }
+            }
+            else -> {
+                val years = lines.map { it.first.date.year }.distinct().sorted().ifEmpty { listOf(Clock.today().year) }
+                val ys = (years.first()..years.last()).toList().takeLast(8)
+                ys.map { digits("$it") } to ys.map { y -> lines.filter { it.first.date.year == y }.sumOf { it.second.paid ?: 0.0 } }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            buckets.forEachIndexed { i, (l, _) ->
-                val show = buckets.size <= 12 || i % 5 == 0 || i == buckets.lastIndex
-                Text(if (show) l else "", fontSize = 9.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+    val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(period, span) { grow.snapTo(0f); grow.animateTo(1f, tween(600)) }
+    val bar = P.primary; val faint = P.surface2; val peak = P.accent
+    Panel {
+        Text(t("সময়ের সাথে খরচ", "Spending over time"), style = Type.title)
+        Spacer(Modifier.height(12.dp))
+        Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+            val n = values.size
+            val slot = size.width / n
+            val w = (slot * 0.62f).coerceAtMost(28.dp.toPx())
+            values.forEachIndexed { i, v ->
+                val x = i * slot + (slot - w) / 2
+                drawRoundRect(faint, Offset(x, 0f), Size(w, size.height), CornerRadius(w / 2))
+                if (v > 0) {
+                    val h = (size.height * (v / max).toFloat() * grow.value).coerceAtLeast(w)
+                    drawRoundRect(if (v == max) peak else bar, Offset(x, size.height - h), Size(w, h), CornerRadius(w / 2))
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            labels.forEach { l -> Text(l, style = Type.tiny, color = P.ink3, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun Breakdown(lines: List<Pair<ShopList, ListItem>>, total: Double) {
+    val byCat = lines.groupBy { it.second.cat }.mapValues { e -> e.value.sumOf { it.second.paid ?: 0.0 } }.entries.sortedByDescending { it.value }
+    Panel {
+        Text(t("কোন খাতে কত", "By food group"), style = Type.title)
+        Spacer(Modifier.height(12.dp))
+        // One stacked bar for the whole period, then a row per group.
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape)) {
+            byCat.forEachIndexed { i, e -> Box(Modifier.weight((e.value / total).toFloat().coerceAtLeast(0.01f)).height(12.dp).background(C.CHART[i % C.CHART.size])) }
+        }
+        Spacer(Modifier.height(12.dp))
+        byCat.take(8).forEachIndexed { i, e ->
+            val c = Catalog.category(e.key)
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Dot(C.CHART[i % C.CHART.size], 10.dp)
+                Spacer(Modifier.width(10.dp))
+                Text((c?.icon ?: "📝") + " " + (c?.name ?: t("অন্যান্য", "Other")), style = Type.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                Text(digits("${Math.round(e.value / total * 100)}%"), style = Type.small, color = P.ink3)
+                Spacer(Modifier.width(10.dp))
+                Text(Fmt.money(Math.round(e.value).toDouble()), style = Type.small.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ByProfile(lines: List<Pair<ShopList, ListItem>>, total: Double) {
+    val by = lines.groupBy { it.first.profileId }.mapValues { e -> e.value.sumOf { it.second.paid ?: 0.0 } }.entries.sortedByDescending { it.value }
+    Panel {
+        Text(t("কার জন্য কত", "By profile"), style = Type.title)
+        Spacer(Modifier.height(10.dp))
+        by.forEach { e ->
+            val p = Repo.profile(e.key)
+            Column(Modifier.padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text((p?.icon ?: "👤") + " " + (p?.name ?: "—"), style = Type.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                    Text(Fmt.money(Math.round(e.value).toDouble()), style = Type.small.copy(fontWeight = FontWeight.Bold))
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(P.surface2)) {
+                    Box(Modifier.fillMaxWidth((e.value / total).toFloat().coerceIn(0.02f, 1f)).height(8.dp).clip(CircleShape).background(C.Plum))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopItems(lines: List<Pair<ShopList, ListItem>>) {
+    val top = lines.groupBy { it.second.itemId ?: ("text:" + it.second.text) }.map { e -> e.value.first().second to e.value.sumOf { it.second.paid ?: 0.0 } }
+        .sortedByDescending { it.second }.take(5)
+    Panel {
+        Text(t("সবচেয়ে বেশি খরচ", "Biggest spends"), style = Type.title)
+        Spacer(Modifier.height(6.dp))
+        top.forEach { (l, v) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Thumb(l.item, size = 36.dp, radius = 10.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(l.name, style = Type.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Fmt.money(Math.round(v).toDouble()), style = Type.small.copy(fontWeight = FontWeight.Bold))
             }
         }
     }

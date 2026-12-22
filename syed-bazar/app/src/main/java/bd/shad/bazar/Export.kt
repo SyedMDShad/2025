@@ -11,19 +11,6 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -37,18 +24,18 @@ object Export {
         val h = top + lines.size * rowH + bottomH
         val bm = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bm)
-        c.drawColor(0xFFFBF6EA.toInt())
-        val green = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0F8A6C.toInt() }
+        c.drawColor(0xFFF6F2EA.toInt())
+        val green = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E5A39.toInt() }
         c.drawRect(0f, 0f, W.toFloat(), 230f, green)
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 58f; typeface = Typeface.DEFAULT_BOLD }
-        val mint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB8F5C9.toInt(); textSize = 34f }
+        val mint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCFE9D9.toInt(); textSize = 34f }
         c.drawText(listTitle(s), 48f, 100f, white)
         c.drawText(Fmt.dayName(s.date) + ", " + Fmt.date(s.date) + "  ·  " + (Repo.area(s.areaId)?.name ?: ""), 48f, 160f, mint)
         c.drawText((Repo.profile(s.profileId)?.let { it.icon + " " + it.name } ?: "") + "  ·  " + digits("${lines.size}") + t("টা জিনিস", " items"), 48f, 205f, mint)
-        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B2A24.toInt(); textSize = 40f }
-        val soft = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B6A62.toInt(); textSize = 34f }
-        val strong = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0F8A6C.toInt(); textSize = 38f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.RIGHT }
-        val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0F8A6C.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f }
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF17211B.toInt(); textSize = 40f }
+        val soft = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF59625B.toInt(); textSize = 34f }
+        val strong = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E5A39.toInt(); textSize = 38f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.RIGHT }
+        val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E5A39.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f }
         val line = Paint().apply { color = 0x22064E3B }
         var y = top.toFloat()
         lines.forEachIndexed { i, l ->
@@ -66,7 +53,7 @@ object Export {
             y += rowH
         }
         if (withPrices) {
-            val tot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF064E3B.toInt(); textSize = 48f; typeface = Typeface.DEFAULT_BOLD }
+            val tot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E5A39.toInt(); textSize = 48f; typeface = Typeface.DEFAULT_BOLD }
             c.drawText(if (s.spent > 0) t("মোট খরচ", "Total spent") else t("আনুমানিক মোট", "Estimated total"), 48f, y + 80f, tot)
             c.drawText(Fmt.money(if (s.spent > 0) s.spent else listEstimate(s)), W - 48f, y + 80f, tot.apply { textAlign = Paint.Align.RIGHT })
             y += 110f
@@ -131,34 +118,4 @@ object Export {
         ctx.contentResolver.openOutputStream(uri)?.use { bitmap(s, withPrices).compress(Bitmap.CompressFormat.PNG, 100, it) }
         true
     }.getOrDefault(false)
-}
-
-/** Choose with or without prices, then send the picture, save it in the gallery, or send a PDF. */
-@Composable
-fun ExportDialog(s: ShopList, onDone: () -> Unit) {
-    val ctx = LocalContext.current
-    var withPrices by remember { mutableStateOf(true) }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(t("লিস্ট ছবি বা PDF করুন", "Save list as picture or PDF")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(t("দাম সহ", "With prices"), withPrices, { withPrices = true })
-                    Pill(t("দাম ছাড়া", "Without prices"), !withPrices, { withPrices = false })
-                }
-                Muted(if (withPrices) t("কেনা জিনিসে আপনার দেওয়া দাম, বাকিগুলোতে আনুমানিক দাম থাকবে।", "Bought items show what you paid, the rest show an estimate.")
-                      else t("শুধু জিনিস আর পরিমাণ থাকবে, যাকে দিয়ে বাজার করাবেন তাকে পাঠাতে পারেন।", "Only items and amounts, to send to whoever does the shopping."))
-                SmallButton(t("ছবি পাঠান", "Send picture"), { Export.share(ctx, Export.png(ctx, s, withPrices), "image/png"); onDone() }, filled = true)
-                SmallButton(t("গ্যালারিতে রাখুন", "Save to gallery"), {
-                    val ok = Export.saveToGallery(ctx, s, withPrices)
-                    android.widget.Toast.makeText(ctx, if (ok) t("ছবি গ্যালারিতে রাখা হয়েছে (Pictures/SYED Bazar)", "Saved to gallery (Pictures/SYED Bazar)") else t("রাখা গেল না", "Could not save"), android.widget.Toast.LENGTH_LONG).show()
-                    onDone()
-                })
-                SmallButton(t("PDF পাঠান", "Send PDF"), { Export.share(ctx, Export.pdf(ctx, s, withPrices), "application/pdf"); onDone() })
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onDone) { Text(t("বন্ধ", "Close")) } }
-    )
 }

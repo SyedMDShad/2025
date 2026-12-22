@@ -186,6 +186,41 @@ object Repo {
         upsertList(l.copy(items = l.items.map { if (it.id == lineId) it.copy(bought = false, paid = null) else it }))
     }
 
+    /** Sets how much of a catalogue item a saved list has: adds it, changes the amount, or removes it at 0. */
+    fun putInList(listId: String, item: Item, qty: Double) {
+        val l = list(listId) ?: return
+        val ex = l.items.firstOrNull { it.itemId == item.id }
+        if (ex != null && qty <= 0) { removeLine(listId, ex.id); return }
+        val items = when {
+            ex != null -> l.items.map { if (it.id == ex.id) it.copy(qty = qty) else it }
+            qty > 0 -> l.items + ListItem(itemId = item.id, unit = item.unit, qty = qty)
+            else -> return
+        }
+        upsertList(l.copy(items = items))
+    }
+
+    /** Something not in the catalogue, typed by hand (a chair, a gift). */
+    fun addFreeLine(listId: String?, text: String, unit: String, qty: Double) {
+        if (text.isBlank() || qty <= 0) return
+        val l = if (listId == null) cart else list(listId) ?: return
+        upsertList(l.copy(items = l.items + ListItem(text = text.trim(), unit = unit, qty = qty)))
+    }
+
+    fun setLineQty(listId: String, lineId: String, qty: Double) {
+        val l = list(listId) ?: return
+        if (qty <= 0) { removeLine(listId, lineId); return }
+        upsertList(l.copy(items = l.items.map { if (it.id == lineId) it.copy(qty = qty) else it }))
+    }
+
+    fun removeLine(listId: String, lineId: String) {
+        val l = list(listId) ?: return
+        prices.removeAll { it.id == "$listId:$lineId" }
+        upsertList(l.copy(items = l.items.filterNot { it.id == lineId }))
+    }
+
+    /** Empties the cart. */
+    fun clearCart() { val c = cart; upsertList(c.copy(items = emptyList())) }
+
     fun finish(listId: String) { list(listId)?.let { upsertList(it.copy(status = "done", done = System.currentTimeMillis())) } }
     fun reopen(listId: String) { list(listId)?.let { upsertList(it.copy(status = "planned", done = 0)) } }
 
