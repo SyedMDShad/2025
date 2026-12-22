@@ -104,7 +104,12 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
 
     private fun skipFrame() { inp.readUnsignedByte(); val len = inp.readUnsignedShort(); inp.skipBytes(len) }
 
-    fun open() {
+    /**
+     * [fast] asks the recorder to send recorded video as fast as it can (ONVIF replay "Rate-Control: no"), for saving
+     * clips. 1 = with "Require: onvif-replay", 2 = the rate header alone. Recorders that don't know it refuse or ignore it.
+     */
+    fun open(fast: Int = 0) {
+        val req = if (fast == 1) "Require: onvif-replay\r\n" else ""
         val s = factory.createSocket()
         sock = s
         s.connect(InetSocketAddress(host, port), if (remote) 15000 else 6000)
@@ -113,7 +118,7 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
         s.receiveBufferSize = 1 shl 20
         inp = DataInputStream(BufferedInputStream(s.getInputStream(), 256 * 1024))
         out = s.getOutputStream()
-        val d = request("DESCRIBE", reqUrl, "Accept: application/sdp\r\n")
+        val d = request("DESCRIBE", reqUrl, "Accept: application/sdp\r\n$req")
         baseUrl = (d.headers["content-base"] ?: d.headers["content-location"] ?: reqUrl)
         val control = parseSdp(d.body)
         val trackUrl = when {
@@ -121,9 +126,9 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
             control.startsWith("rtsp://", true) -> control
             else -> baseUrl.trimEnd('/') + "/" + control.trimStart('/')
         }
-        val st = request("SETUP", trackUrl, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n")
+        val st = request("SETUP", trackUrl, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n$req")
         session = st.headers["session"]?.substringBefore(';')?.trim() ?: throw IOException("No video session")
-        request("PLAY", baseUrl, "Range: npt=0.000-\r\n")
+        request("PLAY", baseUrl, "Range: npt=0.000-\r\n$req" + if (fast > 0) "Rate-Control: no\r\n" else "")
         lastKeep = System.currentTimeMillis()
     }
 

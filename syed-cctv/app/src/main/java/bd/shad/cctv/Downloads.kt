@@ -250,7 +250,72 @@ class DownloadService : Service() {
             if (got) return
             // It kept sending past what this time could hold: it is the whole file after all.
         } else o.resp.close()
-        cut(dvr, j, o.uri, o.method, sg, a, b, out)
+        val startSec = secs(sg.start, a)
+        // Near the file's start, reading the file is quickest.
+        if (startSec <= 180) { cut(dvr, j, o.uri, o.method, sg, a, b, out, allowFromStart = true); return }
+        // Further in: jump into the file if the recorder allows it, else take the time straight from its video stream.
+        if (runCatching { cut(dvr, j, o.uri, o.method, sg, a, b, out, allowFromStart = false) }.isSuccess) return
+        checkCtl(j)
+        val site = Store.site(j.serial) ?: throw IOException("Recorder removed")
+        try { rtspPiece(site, dvr.ep, j, a, b, out); return }
+        catch (e: Stop) { throw e }
+        catch (e: Dvr.LoginError) { throw e }
+        catch (e: Throwable) { if (e is NeedFallback) Unit else throw e }
+        cut(dvr, j, o.uri, o.method, sg, a, b, out, allowFromStart = true)
+    }
+
+    private class NeedFallback : Exception()
+    private class NoRange : Exception()
+
+    /**
+     * Saves [a]..[b] from the recorder's playback stream, which starts exactly at [a]. The video is the recorder's own
+     * (no re-encoding); it is wrapped into the same MPEG-PS form as a downloaded file. The recorder is asked to send
+     * it as fast as it can; if it doesn't, it comes at normal speed.
+     */
+    private fun rtspPiece(site: Site, ep: Endpoint, j: Job, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
+        val dur = secs(a, b)
+        val url = Conn.playbackUrl(site, ep, j.ch, a, b, hd = true)
+        var sess: RtspSession? = null
+        var lastErr: Throwable? = null
+        for (mode in listOf(1, 2, 0)) {
+            checkCtl(j)
+            val r = RtspSession(url, ep.factory, ep.remote)
+            try { r.open(mode); sess = r; break } catch (e: Throwable) { lastErr = e; r.close() }
+        }
+        val rs = sess ?: throw (if (lastErr?.message?.contains("No video at this time") == true) IOException("No recording in this time") else NeedFallback())
+        val tmp = File(filesDir, "dl/${j.id}-rtsp.ps")
+        val fmt = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
+        var got = 0.0
+        try {
+            FileOutputStream(tmp).use { o ->
+                val ps = PsWriter(o, rs.hevc)
+                for (p in rs.sdpParams) ps.param(p)
+                var base = -1L; var prev = -1L; var wrap = 0L
+                val t0 = System.currentTimeMillis(); var lastUi = 0L
+                while (true) {
+                    checkCtl(j)
+                    val au = try { rs.next() } catch (e: IOException) { if (got >= dur - 6) break else throw e }
+                    var ts = au.ts + wrap
+                    if (prev >= 0 && ts < prev - (1L shl 31)) { wrap += 1L shl 32; ts += 1L shl 32 }
+                    prev = ts
+                    if (base < 0) base = ts
+                    got = (ts - base) / 90000.0
+                    if (got > dur + 0.5) break
+                    ps.au(au.nals, ts - base)
+                    val now = System.currentTimeMillis()
+                    if (now - lastUi > 700) {
+                        lastUi = now
+                        val speed = got / ((now - t0) / 1000.0).coerceAtLeast(0.5)
+                        val info = "Saving · up to ${fmt.format(a.plusNanos((got * 1e9).toLong()))}" +
+                            if (speed > 1.6) " · ${"%.0f".format(speed)}x speed" else " · normal speed"
+                        Downloads.update(j.id, false) { it.copy(bytes = ps.written, total = 0, progress = (got / dur).toFloat().coerceIn(0f, 1f), info = info) }
+                        nm().notify(ID, note("${j.camName}  $info", ((got / dur) * 100).toInt(), false))
+                    }
+                }
+            }
+            if (got < 1 && tmp.length() < 4096) throw IOException("No recording in this time")
+            tmp.inputStream().use { it.copyTo(out, 256 * 1024) }
+        } finally { rs.close(); tmp.delete() }
     }
 
     /** Copies a clip the recorder already cut. False if it grew past [guard] (then nothing is kept). */
@@ -284,7 +349,8 @@ class DownloadService : Service() {
         } finally { tmp.delete() }
     }
 
-    private fun cut(dvr: Dvr, j: Job, uri: String, method: String, sg: Seg, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
+    private fun cut(dvr: Dvr, j: Job, uri: String, method: String, sg: Seg, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream,
+                    allowFromStart: Boolean) {
         val startSec = secs(sg.start, a); val endSec = secs(sg.start, b)
         val fileSec = secs(sg.start, sg.end)
         val size = sg.size
@@ -299,13 +365,14 @@ class DownloadService : Service() {
             }.getOrNull()
             if (base != null) off = (size * ((startSec - 45) / fileSec)).toLong().coerceAtLeast(0)
         }
+        if (!allowFromStart && off <= 0) throw NoRange()
         val fmt = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
         for (round in 1..5) {
             checkCtl(j)
             val r = dvr.openUri(uri, method, if (off > 0) "bytes=$off-" else null)
             if (r.code !in 200..299) { val t = runCatching { r.text() }.getOrDefault(""); throw IOException("The recorder refused the download (${r.code} ${X.tag(t, "subStatusCode") ?: ""})".replace(" )", ")")) }
             val ranged = off > 0 && r.code == 206
-            if (off > 0 && !ranged) { off = 0; base = null } // range not supported: read from the start
+            if (off > 0 && !ranged) { if (!allowFromStart) { r.close(); throw NoRange() }; off = 0; base = null } // range not supported
             // Clip data goes to memory first; it is written out only when this round succeeds.
             val held = java.io.ByteArrayOutputStream()
             val spill = File(filesDir, "dl/${j.id}-cut.ps")
@@ -342,6 +409,7 @@ class DownloadService : Service() {
                 }
                 if (overshot) {
                     off = (off - size / 8).let { if (it < size / 40) 0L else it }
+                    if (off == 0L && !allowFromStart) throw NoRange()
                     if (off == 0L) base = null
                     continue
                 }
