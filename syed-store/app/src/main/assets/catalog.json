@@ -9,7 +9,8 @@
     "fatwa-build-",
     "hotspot-relay-build-",
     "v1.0.",
-    "applock-build-"
+    "applock-build-",
+    "internet-build-"
   ],
   "apps": [
     {
@@ -339,10 +340,10 @@
     },
     {
       "id": "privacy",
-      "name": "SYED Privacy",
+      "name": "SYED Internet & Privacy",
       "pkg": "bd.shad.privacy",
       "tag": "privacy-build-",
-      "about": "Which app used the camera, mic or files. Shared with SyedPlus."
+      "about": "Which app uses data right now, internet speed meter, data use, and apps that used the camera, mic or files."
     },
     {
       "id": "notiflog",
@@ -378,13 +379,6 @@
       "pkg": "bd.shad.phonecare",
       "tag": "phonecare-build-",
       "about": "Phone info, RAM and battery use. Shared with SyedPlus."
-    },
-    {
-      "id": "internet",
-      "name": "SYED Internet",
-      "pkg": "bd.shad.internet",
-      "tag": "internet-build-",
-      "about": "Data use, live speed, signal and network tools. Shared with SyedPlus."
     },
     {
       "id": "lock",
