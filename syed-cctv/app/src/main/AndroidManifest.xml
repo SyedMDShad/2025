@@ -28,6 +28,8 @@
     </queries>
 
     <application
+        android:name=".CctvApp"
+        android:largeHeap="true"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

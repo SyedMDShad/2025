@@ -132,6 +132,9 @@ object Downloads {
     }
     fun clearDone() = main.post { jobs.removeAll { it.state == "done" }; save() }
 
+    /** A download is running or waiting. */
+    fun busy(): Boolean = jobs.toList().any { it.state == "run" || it.state == "wait" || it.state == "convert" }
+
     fun next(): Job? = jobs.toList().firstOrNull { it.state == "wait" }
 }
 
@@ -162,7 +165,9 @@ class DownloadService : Service() {
             while (true) {
                 Thread.sleep(300)
                 val j = Downloads.next() ?: break
-                runJob(j)
+                try { runJob(j) } catch (t: Throwable) {
+                    Downloads.update(j.id) { it.copy(state = "fail", err = t.message ?: t.javaClass.simpleName, info = "") }
+                }
             }
         } finally {
             running = false
@@ -382,7 +387,7 @@ class DownloadService : Service() {
                 override fun write(x: Int) { sink.write(x) }
                 override fun write(x: ByteArray, o: Int, n: Int) {
                     sink.write(x, o, n)
-                    if (sink === held && held.size() > 48 shl 20) { spillOut = FileOutputStream(spill); held.writeTo(spillOut!!); held.reset(); sink = spillOut!! }
+                    if (sink === held && held.size() > 8 shl 20) { spillOut = FileOutputStream(spill); held.writeTo(spillOut!!); held.reset(); sink = spillOut!! }
                 }
             }, startSec, endSec, if (ranged) base else null)
             var overshot = false

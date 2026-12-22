@@ -1,5 +1,8 @@
 package bd.shad.cctv
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -128,6 +131,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); Nav.visible = true }
     override fun onPause() { Nav.visible = false; super.onPause() }
 
+    /** Auto update installs only after you leave the app (installing closes it) and when no download is running. */
+    override fun onStop() {
+        super.onStop()
+        val rel = update.newRelease
+        if (rel != null && Store.autoUpdate.value && Updater.canInstall(this) && !Downloads.busy()) {
+            val app = applicationContext
+            Thread { runCatching { if (!Nav.visible) Updater.installQuietly(app, rel) } }.start()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {
@@ -144,8 +157,23 @@ fun App(update: UpdateState) {
     val scope = rememberCoroutineScope()
     val ctx0 = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { update.check(scope, false) }
-    LaunchedEffect(update.newRelease) {
-        if (update.newRelease != null && Store.autoUpdate.value && Updater.canInstall(ctx0)) update.install(ctx0, scope)
+    var crash by remember { mutableStateOf(CctvApp.lastCrash(ctx0)) }
+    crash?.let { c ->
+        AlertDialog(onDismissRequest = { CctvApp.clearCrash(ctx0); crash = null }, containerColor = NightHi,
+            title = { Text("SYED CCTV closed last time", color = Ink) },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    InfoLine("Send this to the developer so it can be fixed.")
+                    Gap(8)
+                    Text(c, color = InkSoft, fontSize = 10.sp, lineHeight = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                runCatching { ctx0.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, c), "Send the error").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                CctvApp.clearCrash(ctx0); crash = null
+            }) { Text("Send", color = Lime) } },
+            dismissButton = { TextButton(onClick = { CctvApp.clearCrash(ctx0); crash = null }) { Text("Close", color = InkSoft) } })
     }
     if (Nav.askKeepAlive.value) KeepAliveFlow { Nav.askKeepAlive.value = false }
     val page = Nav.stack.last()

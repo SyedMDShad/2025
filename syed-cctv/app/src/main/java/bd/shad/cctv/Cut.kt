@@ -27,7 +27,11 @@ class PsCutter(private val out: OutputStream, private val startSec: Double, priv
 
     fun feed(b: ByteArray, off: Int, n: Int) {
         if (done || n <= 0) return
-        if (len + n > buf.size) buf = buf.copyOf(maxOf(buf.size * 2, len + n))
+        if (len + n > buf.size) {
+            if (len + n > 32 shl 20) { len = 0; scanFrom = 0 } // no pack boundary in 32 MB: not usable, start over
+            if (n > buf.size) buf = ByteArray(n + (1 shl 20))
+            else if (len + n > buf.size) buf = buf.copyOf(maxOf(buf.size * 2, len + n))
+        }
         System.arraycopy(b, off, buf, len, n); len += n
         var p0 = find(buf, 0, len, PACK)
         if (p0 < 0) { // nothing useful yet; keep only a short tail
@@ -79,7 +83,7 @@ class PsCutter(private val out: OutputStream, private val startSec: Double, priv
         if (!keeping) {
             if (key) { gop.reset(); gopKey = true }
             if (gopKey) {
-                if (gop.size() + len > 96 shl 20) { gop.reset(); gopKey = false } else gop.write(b, s, len)
+                if (gop.size() + len > 24 shl 20) { gop.reset(); gopKey = false } else gop.write(b, s, len)
             }
             if (gopKey && lastSec >= startSec - 0.001 && gop.size() > 0) {
                 keeping = true

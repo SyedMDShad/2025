@@ -6,3 +6,4 @@
 -keep class bd.shad.cctv.ShareWatch { *; }
 -keep class bd.shad.cctv.UpdateWatch { *; }
 -keep class bd.shad.cctv.UpdateResult { *; }
+-keep class bd.shad.cctv.CctvApp { *; }

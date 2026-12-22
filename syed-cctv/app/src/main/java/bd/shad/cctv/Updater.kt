@@ -139,14 +139,22 @@ object Updater {
         }
     }
 
+    /** Downloads [rel] and installs it, unless the app came back on screen meanwhile. */
+    fun installQuietly(ctx: Context, rel: AppRelease) {
+        val apk = download(ctx, rel) {}
+        if (Nav.visible || Downloads.busy()) return
+        installSession(ctx, apk)
+    }
+
     /** Background check: if auto update is on and a newer build exists, download and install it. */
     fun autoRun(ctx: Context) {
-        Store.init(ctx)
-        if (!Store.autoUpdate.value) return
+        Store.init(ctx); Downloads.init(ctx)
+        if (!Store.autoUpdate.value || Nav.visible || Downloads.busy()) return
         val rel = runCatching { latest() }.getOrNull() ?: return
         if (rel.build <= BuildConfig.VERSION_CODE) return
         if (!canInstall(ctx)) { notifyTap(ctx, null, "Allow SYED CCTV to install updates, then it updates by itself."); return }
         val apk = runCatching { download(ctx, rel) {} }.getOrNull() ?: return
+        if (Nav.visible || Downloads.busy()) return
         runCatching { installSession(ctx, apk) }
     }
 
