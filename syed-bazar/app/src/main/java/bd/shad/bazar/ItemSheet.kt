@@ -60,7 +60,7 @@ fun ItemSheet(nav: Nav, itemId: String, listId: String?, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val list = listId?.let { Repo.list(it) }
     val areaId = list?.areaId ?: Repo.areaId
-    val existing = (list ?: Repo.lists.firstOrNull { it.status == "draft" })?.items?.firstOrNull { it.itemId == item.id }
+    val existing = (list ?: Repo.lists.firstOrNull { it.status == "draft" })?.items?.firstOrNull { it.itemId == item.id && !it.bought }
     var qty by remember(itemId) { mutableDoubleStateOf(existing?.qty ?: defaultQty(item.unit)) }
     var typed by remember(itemId) { mutableStateOf("") }
     var inSmall by remember(itemId) { mutableStateOf(false) }
@@ -96,7 +96,7 @@ fun ItemSheet(nav: Nav, itemId: String, listId: String?, onDone: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RoundIcon(Icons.Filled.Remove, {
-                    val s = qtyStep(item.unit, qty - 0.001); qty = (qty - s).coerceAtLeast(s); typed = ""
+                    val s = qtyStep(item.unit, qty - 0.001); if (qty - s > 0.0001) qty -= s; typed = ""
                 }, size = 48.dp, bg = P.surface2, desc = t("কম", "Less"))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     RollingText(qtyText(qty, item.unit), Type.h1.copy(fontWeight = FontWeight.ExtraBold))

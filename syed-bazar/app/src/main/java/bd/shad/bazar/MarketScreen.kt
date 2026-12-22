@@ -88,9 +88,10 @@ fun refreshPrices(ctx: android.content.Context, scope: kotlinx.coroutines.Corout
     if (Prices.busy) return
     Prices.busy = true
     scope.launch {
-        val err = withContext(Dispatchers.IO) { Prices.refresh(ctx) }
-        Prices.busy = false
-        Toaster.show(err ?: Prices.lastResult)
+        try {
+            val err = withContext(Dispatchers.IO) { Prices.refresh(ctx) }
+            Toaster.show(err ?: Prices.lastResult)
+        } finally { Prices.busy = false }
     }
 }
 
@@ -112,7 +113,9 @@ fun MarketScreen(nav: Nav) {
         else found
     }
     val grid = rememberLazyGridState()
-    LaunchedEffect(query, cat) { grid.scrollToItem(0) }
+    // Back to the top only when the search or group really changes, not when he returns from another page.
+    var shownFor by rememberSaveable { mutableStateOf(query + "|" + cat) }
+    LaunchedEffect(query, cat) { val k = query + "|" + cat; if (k != shownFor) { shownFor = k; grid.scrollToItem(0) } }
 
     Column(Modifier.fillMaxSize()) {
         // ---- fixed top: name, area, price freshness, search, food groups ----

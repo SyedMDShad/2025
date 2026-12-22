@@ -104,6 +104,7 @@ fun App() {
         }
         updates.check(scope, manual = false)
     }
+    val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     BackHandler(enabled = nav.stack.isNotEmpty() || nav.tab != 0) { if (!nav.back()) nav.tab = 0 }
 
     Box(Modifier.fillMaxSize().background(P.bg)) {
@@ -113,7 +114,7 @@ fun App() {
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
             label = "page"
         ) { page ->
-            Box(Modifier.fillMaxSize()) {
+            saved.SaveableStateProvider(page.toString()) { Box(Modifier.fillMaxSize()) {
                 when (page) {
                     is Screen.ItemDetail -> ItemScreen(nav, page.id)
                     is Screen.ListDetail -> ListDetailScreen(nav, page.id)
@@ -125,7 +126,7 @@ fun App() {
                     2 -> HistoryScreen(nav)
                     else -> SettingsScreen(nav, updates)
                 }
-            }
+            } }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
             ToastHost()

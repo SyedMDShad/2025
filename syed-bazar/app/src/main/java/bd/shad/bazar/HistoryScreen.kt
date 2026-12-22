@@ -129,7 +129,7 @@ private fun Bars(period: Period, span: Span, lines: List<Pair<ShopList, ListItem
                 ds.map { if (it == 1 || it % 5 == 0) digits("$it") else "" } to ds.map { d -> lines.filter { it.first.date.dayOfMonth == d }.sumOf { it.second.paid ?: 0.0 } }
             }
             Period.YEAR -> (1..12).let { ms ->
-                ms.map { Fmt.monthName(it).take(if (Lang.bangla) 3 else 3) } to ms.map { m -> lines.filter { it.first.date.monthValue == m }.sumOf { it.second.paid ?: 0.0 } }
+                ms.map { Fmt.monthShort(it) } to ms.map { m -> lines.filter { it.first.date.monthValue == m }.sumOf { it.second.paid ?: 0.0 } }
             }
             else -> {
                 val years = lines.map { it.first.date.year }.distinct().sorted().ifEmpty { listOf(Clock.today().year) }

@@ -153,8 +153,7 @@ class UpdateState {
         }
         progress = 0f; msg = ""
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { Updater.download(ctx, rel) { p -> progress = p } } }
-            progress = -1f
+            val r = try { withContext(Dispatchers.IO) { runCatching { Updater.download(ctx, rel) { p -> progress = p } } } } finally { progress = -1f }
             r.onSuccess { Updater.install(ctx, it) }.onFailure { msg = t("নামানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।", "Download failed. Check the internet and try again.") }
         }
     }

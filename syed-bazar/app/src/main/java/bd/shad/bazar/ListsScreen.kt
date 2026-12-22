@@ -87,10 +87,10 @@ fun ListsScreen(nav: Nav) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CartView(nav: Nav, cart: ShopList?) {
-    var date by remember { mutableStateOf(Clock.today()) }
-    var profile by remember { mutableStateOf(Repo.profileId) }
-    var area by remember { mutableStateOf(Repo.areaId) }
-    var title by remember { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(Clock.today()) }
+    var profile by rememberSaveable { mutableStateOf(cart?.profileId ?: Repo.profileId) }
+    var area by rememberSaveable { mutableStateOf(Repo.areaId) }
+    var title by rememberSaveable { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
     var addFree by remember { mutableStateOf(false) }
     var editFree by remember { mutableStateOf<ListItem?>(null) }
@@ -242,7 +242,7 @@ fun ListCard(s: ShopList, onClick: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
             ) {
                 Text(digits("${s.date.dayOfMonth}"), style = Type.h2.copy(fontWeight = FontWeight.ExtraBold), color = if (s.status == "done") P.ink2 else P.primary)
-                Text(Fmt.monthName(s.date.monthValue).take(if (Lang.bangla) 4 else 3), style = Type.tiny, color = P.ink2, maxLines = 1)
+                Text(Fmt.monthShort(s.date.monthValue), style = Type.tiny, color = P.ink2, maxLines = 1)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -308,7 +308,7 @@ fun ListDetailScreen(nav: Nav, id: String) {
                     Panel(pad = PaddingValues(vertical = 4.dp)) {
                         todo.forEachIndexed { i, l ->
                             if (i > 0) Hairline(Modifier.padding(start = 64.dp))
-                            CheckRow(s, l, onCheck = { buying = l }, onClick = { editLine = l })
+                            CheckRow(s, l, onCheck = { buying = l }, onClick = { if (l.itemId != null && s.status != "done") nav.pick(l.itemId, s.id) else editLine = l })
                         }
                     }
                 }
@@ -379,7 +379,8 @@ private fun CheckRow(s: ShopList, l: ListItem, onCheck: () -> Unit, onClick: () 
 @Composable
 private fun BoughtDialog(s: ShopList, l: ListItem, onDone: () -> Unit) {
     var paid by remember { mutableStateOf(l.paid?.let { Fmt.num(it) } ?: "") }
-    var qty by remember { mutableStateOf(Fmt.num(l.qty)) }
+    val startQty = remember { Fmt.num(l.qty) }
+    var qty by remember { mutableStateOf(startQty) }
     AlertDialog(
         onDismissRequest = onDone, containerColor = P.surface,
         title = { Text(l.name, style = Type.h2) },
@@ -395,7 +396,7 @@ private fun BoughtDialog(s: ShopList, l: ListItem, onDone: () -> Unit) {
         },
         confirmButton = {
             TextButton({
-                val p = parseNum(paid); val q = parseNum(qty)
+                val p = parseNum(paid); val q = if (qty == startQty) l.qty else parseNum(qty)
                 Repo.markBought(s.id, l.id, p?.takeIf { it > 0 }, q?.takeIf { it > 0 } ?: l.qty); onDone()
             }) { Text(t("কেনা হয়েছে", "Bought"), color = P.primary, fontWeight = FontWeight.Bold) }
         },
@@ -447,7 +448,7 @@ fun FreeLineDialogHost(listId: String?, onDone: () -> Unit) {
         },
         confirmButton = {
             TextButton({
-                val q = parseNum(qty) ?: 1.0
+                val q = parseNum(qty)?.takeIf { it > 0 } ?: 1.0
                 if (text.isNotBlank()) { Repo.addFreeLine(listId, text, unit, q); onDone() }
             }) { Text(t("যোগ করুন", "Add"), color = P.primary, fontWeight = FontWeight.Bold) }
         },
@@ -481,7 +482,7 @@ private fun EditListDialog(s: ShopList, onDone: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton({ Repo.upsertList(s.copy(title = title.trim(), profileId = profile, areaId = area, date = date)); onDone() }) {
+            TextButton({ Repo.upsertList(s.copy(title = title.trim(), profileId = profile, areaId = area, date = date)); Repo.retagListPrices(s.id); onDone() }) {
                 Text(t("রাখুন", "Save"), color = P.primary, fontWeight = FontWeight.Bold)
             }
         },

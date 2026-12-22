@@ -119,9 +119,11 @@ object Repo {
     fun canDeleteProfile(id: String) = profiles.size > 1 && lists.none { it.profileId == id && it.status != "draft" }
     fun deleteProfile(id: String) {
         if (!canDeleteProfile(id)) return
-        lists.removeAll { it.profileId == id }
+        lists.removeAll { it.profileId == id && it.status != "draft" }
         profiles.removeAll { it.id == id }
         if (profileId == id) profileId = profiles.first().id
+        // The cart is never deleted with a profile; it moves to another one.
+        lists.indexOfFirst { it.status == "draft" && it.profileId == id }.takeIf { it >= 0 }?.let { lists[it] = lists[it].copy(profileId = profileId) }
         save()
     }
 
@@ -189,7 +191,7 @@ object Repo {
     /** Sets how much of a catalogue item a saved list has: adds it, changes the amount, or removes it at 0. */
     fun putInList(listId: String, item: Item, qty: Double) {
         val l = list(listId) ?: return
-        val ex = l.items.firstOrNull { it.itemId == item.id }
+        val ex = l.items.firstOrNull { it.itemId == item.id && !it.bought }
         if (ex != null && qty <= 0) { removeLine(listId, ex.id); return }
         val items = when {
             ex != null -> l.items.map { if (it.id == ex.id) it.copy(qty = qty) else it }
@@ -216,6 +218,17 @@ object Repo {
         val l = list(listId) ?: return
         prices.removeAll { it.id == "$listId:$lineId" }
         upsertList(l.copy(items = l.items.filterNot { it.id == lineId }))
+    }
+
+    /** After a list's area or date changes, the prices it taught move with it. */
+    fun retagListPrices(listId: String) {
+        val l = list(listId) ?: return
+        var changed = false
+        for (i in prices.indices) {
+            val p = prices[i]
+            if (p.fromList && p.id.startsWith("$listId:") && (p.areaId != l.areaId || p.date != l.date)) { prices[i] = p.copy(areaId = l.areaId, date = l.date); changed = true }
+        }
+        if (changed) save()
     }
 
     /** Empties the cart. */

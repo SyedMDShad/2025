@@ -47,6 +47,8 @@ object Fmt {
 
     private val BN_MONTHS = listOf("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")
     private val BN_DAYS = listOf("সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার", "রবিবার")
+    private val BN_SHORT = listOf("জানু", "ফেব্রু", "মার্চ", "এপ্রি", "মে", "জুন", "জুলা", "আগ", "সেপ্টে", "অক্টো", "নভে", "ডিসে")
+    fun monthShort(m: Int): String = if (Lang.bangla) BN_SHORT[m - 1] else java.time.Month.of(m).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
     fun monthName(m: Int): String = if (Lang.bangla) BN_MONTHS[m - 1] else java.time.Month.of(m).getDisplayName(TextStyle.FULL, Locale.ENGLISH)
     fun date(d: LocalDate): String = digits("${d.dayOfMonth} ") + monthName(d.monthValue) + digits(" ${d.year}")
     fun dateShort(d: LocalDate): String = digits("${d.dayOfMonth} ") + monthName(d.monthValue).let { if (Lang.bangla) it else it.take(3) }
