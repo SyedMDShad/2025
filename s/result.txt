@@ -1,0 +1,13 @@
+PASS install
+note traffic: 
+note apps com.google.android.youtube com.android.chrome com.google.android.gm com.google.android.apps.maps com.google.android.apps.photos com.google.android.apps.messaging
+note Bento opens in 2067 ms
+note Bento opens in 1469 ms
+note Pastel opens in 1464 ms
+note Pastel opens in 1369 ms
+PASS calendar is there | [92, 553, 988, 1835]
+note calendar says December 2026. Used this month: 51.53 GB | Most used this month
+note bar [[53, 2085, 377, 2225], [377, 2085, 702, 2225], [702, 2085, 1027, 2225]]
+note bar [[53, 2085, 377, 2225], [377, 2085, 702, 2225], [702, 2085, 1027, 2225]]
+FAIL the app page shows today | []
+DONE lively
