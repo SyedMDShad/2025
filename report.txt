@@ -1,0 +1,73 @@
+model load: 36s, cpus: 4
+01_Arjun_storyteller: 2.0s audio in 18s :: একটা বাহিনী আসছে...
+01_Arjun_storyteller: 4.3s audio in 44s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+01_Arjun_storyteller: 1.9s audio in 17s :: সাথে আছে বিশাল হাতি।
+01_Arjun_storyteller: 3.3s audio in 32s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+01_Arjun_storyteller: 4.4s audio in 42s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+01_Arjun_storyteller TOTAL: 18.2s audio, generated in 154s
+02_Arjun_documentary: 1.6s audio in 16s :: একটা বাহিনী আসছে...
+02_Arjun_documentary: 4.2s audio in 40s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+02_Arjun_documentary: 1.5s audio in 15s :: সাথে আছে বিশাল হাতি।
+02_Arjun_documentary: 3.0s audio in 28s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+02_Arjun_documentary: 4.4s audio in 42s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+02_Arjun_documentary TOTAL: 17.1s audio, generated in 140s
+03_Arjun_dramatic: 1.7s audio in 16s :: একটা বাহিনী আসছে...
+03_Arjun_dramatic: 4.4s audio in 43s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+03_Arjun_dramatic: 1.9s audio in 19s :: সাথে আছে বিশাল হাতি।
+03_Arjun_dramatic: 3.2s audio in 30s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+03_Arjun_dramatic: 4.4s audio in 40s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+03_Arjun_dramatic TOTAL: 17.8s audio, generated in 147s
+04_Arjun_warm: 1.5s audio in 15s :: একটা বাহিনী আসছে...
+04_Arjun_warm: 4.4s audio in 43s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+04_Arjun_warm: 1.9s audio in 18s :: সাথে আছে বিশাল হাতি।
+04_Arjun_warm: 3.2s audio in 31s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+04_Arjun_warm: 4.6s audio in 46s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+04_Arjun_warm TOTAL: 17.9s audio, generated in 152s
+05_Tapan_storyteller: 2.4s audio in 23s :: একটা বাহিনী আসছে...
+05_Tapan_storyteller: 4.9s audio in 47s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+05_Tapan_storyteller: 2.4s audio in 21s :: সাথে আছে বিশাল হাতি।
+05_Tapan_storyteller: 3.3s audio in 29s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+05_Tapan_storyteller: 4.6s audio in 42s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+05_Tapan_storyteller TOTAL: 19.9s audio, generated in 163s
+06_Tapan_documentary: 1.6s audio in 15s :: একটা বাহিনী আসছে...
+06_Tapan_documentary: 4.1s audio in 37s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+06_Tapan_documentary: 2.2s audio in 20s :: সাথে আছে বিশাল হাতি।
+06_Tapan_documentary: 3.0s audio in 26s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+06_Tapan_documentary: 4.0s audio in 36s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+06_Tapan_documentary TOTAL: 17.1s audio, generated in 134s
+07_Tapan_dramatic: 1.8s audio in 16s :: একটা বাহিনী আসছে...
+07_Tapan_dramatic: 4.5s audio in 40s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+07_Tapan_dramatic: 2.0s audio in 19s :: সাথে আছে বিশাল হাতি।
+07_Tapan_dramatic: 3.6s audio in 32s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+07_Tapan_dramatic: 4.4s audio in 38s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+07_Tapan_dramatic TOTAL: 18.6s audio, generated in 146s
+08_Tapan_warm: 2.4s audio in 22s :: একটা বাহিনী আসছে...
+08_Tapan_warm: 4.7s audio in 46s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+08_Tapan_warm: 3.1s audio in 30s :: সাথে আছে বিশাল হাতি।
+08_Tapan_warm: 4.2s audio in 42s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+08_Tapan_warm: 4.7s audio in 45s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+08_Tapan_warm TOTAL: 21.4s audio, generated in 185s
+09_Arnav_storyteller: 2.1s audio in 21s :: একটা বাহিনী আসছে...
+09_Arnav_storyteller: 6.1s audio in 61s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+09_Arnav_storyteller: 2.1s audio in 21s :: সাথে আছে বিশাল হাতি।
+09_Arnav_storyteller: 3.7s audio in 37s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+09_Arnav_storyteller: 4.6s audio in 47s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+09_Arnav_storyteller TOTAL: 21.0s audio, generated in 186s
+10_Arnav_documentary: 2.0s audio in 19s :: একটা বাহিনী আসছে...
+10_Arnav_documentary: 5.2s audio in 55s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+10_Arnav_documentary: 2.5s audio in 27s :: সাথে আছে বিশাল হাতি।
+10_Arnav_documentary: 3.6s audio in 40s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+10_Arnav_documentary: 4.8s audio in 52s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+10_Arnav_documentary TOTAL: 20.4s audio, generated in 193s
+11_Arnav_dramatic: 2.2s audio in 22s :: একটা বাহিনী আসছে...
+11_Arnav_dramatic: 5.1s audio in 54s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+11_Arnav_dramatic: 3.2s audio in 33s :: সাথে আছে বিশাল হাতি।
+11_Arnav_dramatic: 3.3s audio in 35s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+11_Arnav_dramatic: 5.2s audio in 56s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+11_Arnav_dramatic TOTAL: 21.3s audio, generated in 199s
+12_Arnav_warm: 2.1s audio in 22s :: একটা বাহিনী আসছে...
+12_Arnav_warm: 5.0s audio in 55s :: এমন বাহিনী, যার সামনে আরবের কেউ দাঁড়াতে সাহস করেনি।
+12_Arnav_warm: 2.1s audio in 22s :: সাথে আছে বিশাল হাতি।
+12_Arnav_warm: 3.1s audio in 35s :: আরবরা জীবনে এমন জিনিস কখনো দেখেনি।
+12_Arnav_warm: 5.2s audio in 58s :: তাদের একটাই লক্ষ্য: কাবা শরিফকে মাটির সাথে মিশিয়ে দেওয়া।
+12_Arnav_warm TOTAL: 19.7s audio, generated in 191s
