@@ -25,6 +25,20 @@ def tap(text):
     if not e.exists: e = d(textContains=text)
     if e.exists: e.click(); time.sleep(1.5); return True
     return False
+def settings():
+    for i in range(3):
+        for e in (d(text='Settings', className='android.widget.Button'), d(description='Settings'), d(text='Settings')):
+            if e.exists: e.click(); time.sleep(1.5); break
+        if any(x == 'Appearance' for x in words()): return True
+        for j in range(4): d.swipe(540, 900, 540, 1900, .1)
+        time.sleep(1)
+    return False
+def find(text):
+    for i in range(12):
+        e = d(text=text)
+        if e.exists and 200 < e.info['bounds']['top'] < 2700: e.click(); time.sleep(1.5); return True
+        d.swipe(540, 1900, 540, 1400, .2); time.sleep(.6)
+    return False
 def launch(): sh(f'am force-stop {PKG}'); sh(f'am start -W -n {ACT}'); time.sleep(3)
 def crashed(): return re.findall(r'FATAL EXCEPTION.*(?:\n.*){0,12}', '\n'.join(l for l in adb('logcat', '-d', '-b', 'crash').splitlines()))
 
@@ -55,7 +69,7 @@ try:
     launch(); ok('opens again with alerts on', wait('Bitcoin') is not None)
     # screens and back
     for t in ('Coins', 'More'): tap(t); time.sleep(5); shot('3-' + t.lower())
-    tap('Trade'); d(description='Settings').click() if d(description='Settings').exists else tap('Settings'); time.sleep(2); ok('settings open', wait('Appearance', 8) is not None); shot('4-settings')
+    tap('Trade'); ok('settings open', settings()); shot('4-settings')
     d.press('back'); time.sleep(1.5); ok('back closes settings, not the app', front() and wait('My money', 6) is not None)
     if d(text='Bitcoin').exists: d(text='Bitcoin').click(); time.sleep(6); shot('5-coin'); ok('coin page opens', any('BTC / USDT' in x for x in words()))
     sh('input swipe 2 1500 700 1500 120'); time.sleep(2); ok('swipe back closes the coin page, not the app', front() and wait('My money', 6) is not None)
@@ -63,17 +77,11 @@ try:
     # background check
     adb('logcat', '-c'); note(sh(f'cmd jobscheduler run -f {PKG} 7').strip()); time.sleep(25)
     ok('background check does not crash', not crashed(), crashed()[:1])
-    sh(f'am start -n {ACT}'); time.sleep(4); d(description='Settings').click() if d(description='Settings').exists else None; time.sleep(1.5)
-    tap('Check when the app is closed'); time.sleep(1); w = words(); last = [x for x in w if 'Last check' in x]; shot('6-last-check'); ok('background check finished', bool(last) and 'not yet' not in last[0], last)
+    sh(f'am start -n {ACT}'); time.sleep(4); ok('settings open again', settings())
+    find('Check when the app is closed'); time.sleep(1); w = words(); last = [x for x in w if 'Last check' in x]; shot('6-last-check'); ok('background check finished', bool(last) and 'not yet' not in last[0], last)
     # widget
-    for i in range(6):
-        if d(text='Home screen widget').exists: break
-        d.swipe(540, 1900, 540, 1100, .2); time.sleep(.6)
-    tap('Home screen widget'); 
-    for i in range(3):
-        if d(text='Add the widget').exists: break
-        d.swipe(540, 1900, 540, 1300, .2); time.sleep(.6)
-    tap('Add the widget'); time.sleep(3); shot('7-widget-question')
+    find('Home screen widget'); d.swipe(540, 1900, 540, 1500, .2); time.sleep(.6)
+    ok('add widget button', find('Add the widget')); time.sleep(3); shot('7-widget-question')
     for t in ('Add to home screen', 'Add automatically', 'Add'):
         if d(text=t).exists and d(text=t).info.get('packageName') != PKG: d(text=t).click(); time.sleep(3); break
     d.press('home'); time.sleep(4); w = words(); shot('8-home'); ok('widget shows Bitcoin and answers', any(x.startswith('BTC ') for x in w) and any(x in ('NO', 'YES') for x in w), [x for x in w if x.startswith('BTC') or x in ('NO', 'YES')][:6])
