@@ -429,7 +429,7 @@ const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE',
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 15; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 16; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -1043,7 +1043,7 @@ function isOpen(sess, ms) {
 }
 function nextChange(sess, now) {
   const state = isOpen(sess, now);
-  for (let t = now + 60000; t < now + 8 * 86400000; t += 300000) if (isOpen(sess, t) !== state) return t;
+  for (let t = Math.ceil((now + 1) / 300000) * 300000; t < now + 8 * 86400000; t += 300000) if (isOpen(sess, t) !== state) return t;
   return null;
 }
 const dhakaTime = ms => { const d = new Date(ms), day = d.toLocaleDateString('en-US', { timeZone: 'Asia/Dhaka', weekday: 'short' });
@@ -1149,7 +1149,7 @@ function renderDetail() {
   vs.forEach(v => {
     const box = el('div', 'ask'), top = el('div', 'top'), left = el('div');
     left.append(el('b', '', MODE[v.mode]));
-    if (v.ready) left.append(el('div', 'small', `Low ${fmt(v.low)} · High ${fmt(v.high)}`));
+    if (v.ready) left.append(el('div', 'small', `Low ${fmt(Math.min(v.low, price(current) || v.low))} · High ${fmt(Math.max(v.high, price(current) || 0))}`));
     top.append(left, answer(v.ready ? v.yes : null, 'yes')); box.append(top);
     if (v.yes) box.append(el('div', 'plan', `Buy ${fmt(price(current))} → Sell ${fmt(v.target)}`));
     $('sigModes').append(box);
@@ -1183,7 +1183,7 @@ function buildChart() {
     autoSize: true,
     layout: { background: { color: 'transparent' }, textColor: css('--dim'), attributionLogo: false },
     grid: { vertLines: { color: css('--sep') }, horzLines: { color: css('--sep') } },
-    rightPriceScale: { borderVisible: false },
+    rightPriceScale: { borderVisible: false, entireTextOnly: true },
     timeScale: { borderVisible: false, timeVisible: interval !== '1d', secondsVisible: false },
     handleScroll: { vertTouchDrag: false }
   });
@@ -1272,7 +1272,7 @@ function buildMarketChart(list) {
     autoSize: true,
     layout: { background: { color: 'transparent' }, textColor: css('--dim'), attributionLogo: false },
     grid: { vertLines: { color: css('--sep') }, horzLines: { color: css('--sep') } },
-    rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: mInterval !== '1d', secondsVisible: false },
+    rightPriceScale: { borderVisible: false, entireTextOnly: true }, timeScale: { borderVisible: false, timeVisible: mInterval !== '1d', secondsVisible: false },
     handleScroll: { vertTouchDrag: false }
   });
   mSeries = mChart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
