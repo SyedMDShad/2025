@@ -21,9 +21,13 @@ def wait(text, sec=40):
 def shot(n): d.screenshot().convert('RGB').resize((540, 1170)).save(f'out/{n}.jpg', quality=82)
 def front(): return PKG in sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')
 def tap(text):
-    e = d(text=text)
-    if not e.exists: e = d(textContains=text)
-    if e.exists: e.click(); time.sleep(1.5); return True
+    for i in range(4): # the page can redraw a button in the moment of the tap
+        try:
+            e = d(text=text)
+            if not e.exists: e = d(textContains=text)
+            if e.exists: e.click(); time.sleep(1.5); return True
+            return False
+        except Exception as x: note('tap again: ' + repr(x)[:80]); time.sleep(1)
     return False
 def settings():
     for i in range(3):
@@ -35,8 +39,10 @@ def settings():
     return False
 def find(text):
     for i in range(12):
-        e = d(text=text)
-        if e.exists and 200 < e.info['bounds']['top'] < 2700: e.click(); time.sleep(1.5); return True
+        try:
+            e = d(text=text)
+            if e.exists and 200 < e.info['bounds']['top'] < 2700: e.click(); time.sleep(1.5); return True
+        except Exception as x: note('find again: ' + repr(x)[:80])
         d.swipe(540, 1900, 540, 1400, .2); time.sleep(.6)
     return False
 def launch(): sh(f'am force-stop {PKG}'); sh(f'am start -W -n {ACT}'); time.sleep(3)
