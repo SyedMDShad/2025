@@ -206,6 +206,30 @@ object Sps {
         return o.toByteArray()
     }
 
+    /** Picture size from an H.265 sequence header (before cropping). */
+    fun hevcSize(nal: ByteArray): Pair<Int, Int> {
+        val r = Bits(unescape(nal))
+        r.bits(16) // nal header
+        r.bits(4)
+        val maxSub = r.bits(3)
+        r.bit()
+        // profile_tier_level
+        r.bits(8); r.bits(32); r.bits(32); r.bits(16); r.bits(8) // general profile/flags/level (88 + 8 bits)
+        val profPresent = IntArray(maxSub); val levelPresent = IntArray(maxSub)
+        for (i in 0 until maxSub) { profPresent[i] = r.bit(); levelPresent[i] = r.bit() }
+        if (maxSub > 0) for (i in maxSub until 8) r.bits(2)
+        for (i in 0 until maxSub) { if (profPresent[i] == 1) { r.bits(32); r.bits(32); r.bits(24) }; if (levelPresent[i] == 1) r.bits(8) }
+        r.ue()
+        val chroma = r.ue(); if (chroma == 3) r.bit()
+        var w = r.ue(); var h = r.ue()
+        if (r.bit() == 1) {
+            val l = r.ue(); val rr = r.ue(); val t = r.ue(); val bb = r.ue()
+            val sx = if (chroma == 1 || chroma == 2) 2 else 1; val sy = if (chroma == 1) 2 else 1
+            w -= (l + rr) * sx; h -= (t + bb) * sy
+        }
+        return w to h
+    }
+
     fun avcSize(nal: ByteArray): Pair<Int, Int> {
         val r = Bits(unescape(nal))
         r.bits(8) // nal header

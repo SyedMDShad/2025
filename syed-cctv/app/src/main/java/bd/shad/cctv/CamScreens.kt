@@ -108,16 +108,21 @@ fun LiveScreen(serial: String, ch: Int) {
     val (ep, busy) = rememberEndpoint(serial)
     var hd by remember { mutableStateOf(false) }
     val url = ep?.let { Conn.liveUrl(site, it, ch, hd) }
-    val p = rememberRtsp(url, ep?.factory)
+    val p = rememberRtsp(url, ep)
     val land = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         VideoView(p, Modifier.fillMaxSize(), zoom = true)
+        // If the video stream fails, keep showing fresh pictures so the camera is still visible.
+        if (ep != null && p?.error != null) SnapView(rememberSnaps(site, ep, ch, if (ep.remote) 2000 else 800, 1600), Modifier.fillMaxSize(), crop = false)
         when {
             busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
             ep == null -> Text("Can't reach ${site.name} right now", color = InkSoft, modifier = Modifier.align(Alignment.Center))
-            p?.error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(p.error ?: "", color = InkSoft); Gap(10)
-                GhostButton("Try again", icon = Icons.Rounded.Refresh) { p.retry() }
+            p?.error != null -> Column(Modifier.align(Alignment.BottomCenter).padding(bottom = if (land) 16.dp else 150.dp).padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Video: ${p.error}. Showing pictures instead.", color = InkSoft, fontSize = 13.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 6.dp))
+                Gap(8)
+                GhostButton("Try video again", icon = Icons.Rounded.Refresh) { p.retry() }
             }
             p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
         }
@@ -175,9 +180,8 @@ fun PlaybackScreen(serial: String, ch: Int) {
     }
 
     val url = if (ep != null && playFrom != null) Conn.playbackUrl(site, ep, ch, playFrom!!, playFrom!!.toLocalDate().atTime(23, 59, 59)) else null
-    val p = rememberRtsp(url, ep?.factory, lowLatency = false)
-    var nowShown by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(p) { while (true) { nowShown = p?.exo?.currentPosition ?: 0L; delay(500) } }
+    val p = rememberRtsp(url, ep, live = false)
+    val nowShown = p?.positionMs ?: 0L
 
     fun play(t: LocalDateTime) { at = t; playFrom = t }
 
@@ -191,7 +195,7 @@ fun PlaybackScreen(serial: String, ch: Int) {
                     ep == null -> Text("Can't reach ${site.name} right now", color = InkSoft, modifier = Modifier.align(Alignment.Center))
                     playFrom == null -> Text("Pick a time below", color = InkSoft, modifier = Modifier.align(Alignment.Center))
                     p?.error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No video at this time", color = InkSoft); Gap(8)
+                        Text(p.error ?: "No video at this time", color = InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp)); Gap(8)
                         GhostButton("Try again", icon = Icons.Rounded.Refresh) { p.retry() }
                     }
                     p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)

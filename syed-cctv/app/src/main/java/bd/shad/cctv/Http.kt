@@ -37,6 +37,7 @@ class Auth(val user: String, val pass: String) {
     private var ch: Map<String, String>? = null
     private var basic = false
     private var nc = 0
+    @Volatile var learnedAt = 0L
     private val rnd = SecureRandom()
 
     @Synchronized fun hasChallenge() = ch != null || basic
@@ -44,7 +45,7 @@ class Auth(val user: String, val pass: String) {
     @Synchronized fun learn(headers: List<String>?): Boolean {
         if (headers.isNullOrEmpty()) return false
         val d = headers.firstOrNull { it.trim().startsWith("Digest", true) }
-        if (d != null) { ch = parse(d.trim().substring(6)); basic = false; nc = 0; return true }
+        if (d != null) { ch = parse(d.trim().substring(6)); basic = false; nc = 0; learnedAt = System.currentTimeMillis(); return true }
         if (headers.any { it.trim().startsWith("Basic", true) }) { basic = true; ch = null; return true }
         return false
     }
@@ -143,7 +144,8 @@ object Http {
         if (r.code != 401) return r
         val wa = r.headers["www-authenticate"]
         val stale = wa?.any { it.contains("stale=\"true\"", true) || it.contains("stale=true", true) } == true
-        if (hadChallenge && !stale) return r // the password itself was refused
+        // A fresh challenge that is refused means the password itself is wrong. An old one may just have expired.
+        if (hadChallenge && !stale && System.currentTimeMillis() - auth.learnedAt < 20_000) return r
         r.close()
         if (!auth.learn(wa)) return raw(ep, method, path, null, body, ctype, timeoutMs)
         return raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs)

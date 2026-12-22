@@ -108,8 +108,14 @@ class Dvr(val ep: Endpoint, val auth: Auth) {
         // IP cameras on the recorder.
         runCatching {
             val t = get("/ISAPI/ContentMgmt/InputProxy/channels")
+            // Only IP cameras that are connected right now; empty IP slots are left out.
+            val online = runCatching {
+                X.all(get("/ISAPI/ContentMgmt/InputProxy/channels/status"), "InputProxyChannelStatus")
+                    .filter { X.tag(it, "online").equals("true", true) }.mapNotNull { X.tag(it, "id")?.toIntOrNull() }.toSet()
+            }.getOrNull()
             for (b in X.all(t, "InputProxyChannel")) {
                 val ch = X.tag(b, "id")?.toIntOrNull() ?: continue
+                if (online != null && ch !in online) { cams.remove(ch); continue }
                 if (cams.containsKey(ch)) continue
                 cams[ch] = Cam(ch, X.tag(b, "name")?.let { X.unesc(it) }?.ifBlank { null } ?: "IP camera $ch")
             }

@@ -91,6 +91,17 @@ object Nav {
     fun go(p: Page) { stack += p }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun home() { while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    val camsChecked: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+}
+
+/** Reads the camera list again once per app start, so cameras added or removed on the recorder show up. */
+fun refreshCams(serial: String, ep: Endpoint) {
+    val site = Store.site(serial) ?: return
+    val cams = runCatching { Conn.dvr(site, ep).channels() }.getOrNull() ?: return
+    if (cams == site.cams) return
+    val known = site.cams.map { it.ch }.toSet()
+    val newEmpty = cams.filter { it.ch !in known && it.noVideo }.map { it.ch }
+    Store.updateSite(serial) { it.copy(cams = cams, hidden = (it.hidden + newEmpty).filter { h -> cams.any { c -> c.ch == h } }.toSet()) }
 }
 
 class MainActivity : ComponentActivity() {
@@ -156,6 +167,7 @@ fun ReachWatcher() {
                     Nav.reach[s] = Reach(null, true, cur?.tried ?: false)
                     val ep = withContext(Dispatchers.IO) { runCatching { Conn.resolve(ctx, s) }.getOrNull() }
                     Nav.reach[s] = Reach(ep, false)
+                    if (ep != null && Nav.camsChecked.add(s)) launch(Dispatchers.IO) { refreshCams(s, ep) }
                     delay(if (ep == null) 30_000 else 60_000)
                 } else {
                     // Check the way still works.
@@ -281,26 +293,25 @@ private fun OfflineCard(site: Site, r: Reach?) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CamTile(site: Site, ep: Endpoint, cam: Cam, modifier: Modifier) {
-    val url = remember(site.serial, cam.ch, ep, site.passEnc) { Conn.liveUrl(site, ep, cam.ch, false) }
-    val p = rememberRtsp(url, ep.factory)
+    val snaps = rememberSnaps(site, ep, cam.ch, if (ep.remote) 3000 else 1500)
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(18.dp)
+    val ok = snaps.bmp != null
     Column(modifier) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(Color(0xFF0B0F1A))
             .combinedClickable(onClick = { Nav.go(Page.Live(site.serial, cam.ch)) }, onLongClick = { menu = true })) {
-            VideoView(p, Modifier.fillMaxSize(), fit = false)
-            if (p?.error != null) {
+            SnapView(snaps, Modifier.fillMaxSize())
+            if (!ok && snaps.error != null) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.VideocamOff, null, tint = InkSoft, modifier = Modifier.size(22.dp))
-                    Text("Tap to retry", color = InkSoft, fontSize = 11.sp)
+                    Text(snaps.error ?: "", color = InkSoft, fontSize = 11.sp)
                 }
-                Box(Modifier.matchParentSizeFix().combinedClickable(onClick = { p.retry() }, onLongClick = { menu = true }))
-            } else if (p?.playing != true) {
+            } else if (!ok) {
                 CircularProgressIndicator(Modifier.size(22.dp).align(Alignment.Center), color = Lime, strokeWidth = 2.dp)
             }
             Row(Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(50))
                 .background(Color(0x99000000)).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(if (p?.playing == true) LiveRed else InkDim))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (ok && snaps.error == null) LiveRed else InkDim))
                 Spacer(Modifier.width(4.dp))
                 Text("LIVE", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
