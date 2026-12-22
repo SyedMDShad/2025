@@ -22,6 +22,11 @@ const val LOG = "SyedStore"
 private const val API = "https://api.github.com/repos/SyedMDShad/2025"
 private const val INDEX_URL = "https://raw.githubusercontent.com/SyedMDShad/2025/store-index/index.json"
 private const val CATALOG_URL = "https://raw.githubusercontent.com/SyedMDShad/2025/store/syed-store/app/src/main/assets/catalog.json"
+// Second copies on another server, for networks where GitHub's file server is slow or blocked.
+private const val INDEX_URL2 = "https://cdn.jsdelivr.net/gh/SyedMDShad/2025@store-index/index.json"
+private const val CATALOG_URL2 = "https://cdn.jsdelivr.net/gh/SyedMDShad/2025@store/syed-store/app/src/main/assets/catalog.json"
+// GitHub's public web pages (no per-network check limit): the newest releases, and the files of one release.
+private const val WEB = "https://github.com/SyedMDShad/2025"
 
 /** Settings and small saved values. Kept in the app's own storage, so they stay across updates. */
 object Prefs {
@@ -151,12 +156,47 @@ object Repo {
 
     /** The store's own snapshot of all releases, kept on GitHub's file server, which has no per-network limit. */
     private fun fetchIndex(ctx: Context): String? = runCatching {
-        val body = Net.get(INDEX_URL).body
+        val body = runCatching { Net.get(INDEX_URL).body.also { JSONArray(it) } }.getOrElse { Net.get(INDEX_URL2).body }
         JSONArray(body) // check it reads before saving
         val f = cacheFile(ctx, "index.json"); val tmp = File(f.path + ".tmp")
         tmp.writeText(body); tmp.renameTo(f)
         body
     }.onFailure { Log.i(LOG, "release index not read: ${it.message}") }.getOrNull()
+
+    /**
+     * The newest releases straight from GitHub's public releases page, so a build shows the moment it is published,
+     * even when the GitHub API refuses this network. Returns them in the same shape as the API, or null if unreadable.
+     */
+    private fun recentFromWeb(cat: Catalog, known: List<String>): String? = runCatching {
+        val have = HashSet<String>()
+        for (page in known) runCatching { val a = JSONArray(page); for (i in 0 until a.length()) have += a.getJSONObject(i).optString("tag_name") }
+        val feed = Net.get("$WEB/releases.atom").body
+        val out = JSONArray()
+        val entries = Regex("<entry>([\\s\\S]*?)</entry>").findAll(feed).map { it.groupValues[1] }.toList()
+        for (en in entries.take(20)) {
+            val tag = Regex("/releases/tag/([^\"<>/]+)\"").find(en)?.groupValues?.get(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: continue
+            if (tag in have || cat.ignore.any { tag.startsWith(it) }) continue
+            if (cat.apps.none { tag.startsWith(it.tag) } && !Regex("^[a-z0-9]+-build-\\d+$").matches(tag)) continue
+            val updated = Regex("<updated>([^<]+)</updated>").find(en)?.groupValues?.get(1) ?: ""
+            val html = runCatching { Net.get("$WEB/releases/expanded_assets/$tag").body }.getOrNull() ?: continue
+            val assets = JSONArray()
+            val links = Regex("href=\"/SyedMDShad/2025/releases/download/${Regex.escape(tag)}/([^\"]+\\.apk)\"").findAll(html).toList()
+            for (m in links) {
+                val name = m.groupValues[1]
+                val after = html.substring(m.range.last, minOf(html.length, m.range.last + 1500))
+                val size = Regex("([0-9.]+)\\s*(KB|MB|GB|Bytes)").find(after)?.let {
+                    val v = it.groupValues[1].toDoubleOrNull() ?: 0.0
+                    (v * when (it.groupValues[2]) { "GB" -> 1 shl 30; "MB" -> 1 shl 20; "KB" -> 1 shl 10; else -> 1 }).toLong()
+                } ?: 0L
+                assets.put(JSONObject().put("name", name).put("size", size).put("state", "uploaded")
+                    .put("browser_download_url", "$WEB/releases/download/$tag/$name"))
+            }
+            if (assets.length() == 0) continue
+            out.put(JSONObject().put("tag_name", tag).put("draft", false).put("prerelease", false)
+                .put("published_at", updated).put("body", "").put("target_commitish", "").put("assets", assets))
+        }
+        out.toString()
+    }.onFailure { Log.i(LOG, "releases page not read: ${it.message}") }.getOrNull()
 
     private fun savePages(ctx: Context, pages: List<String>) {
         val a = JSONArray(); pages.forEach { a.put(it) }
@@ -180,9 +220,10 @@ object Repo {
     /** Fetches the online app list and the releases. Blocking; call off the main thread. */
     fun fetch(ctx: Context): List<StoreApp> {
         runCatching {
-            val r = Net.get(CATALOG_URL)
-            CatalogParser.parseCatalog(r.body) // check it reads before saving
-            cacheFile(ctx, "catalog.json").writeText(r.body)
+            val body = runCatching { Net.get(CATALOG_URL).body.also { CatalogParser.parseCatalog(it) } }
+                .getOrElse { Net.get(CATALOG_URL2).body }
+            CatalogParser.parseCatalog(body) // check it reads before saving
+            cacheFile(ctx, "catalog.json").writeText(body)
         }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
         val cat = loadCatalog(ctx)
         val old = cachedPages(ctx)
@@ -198,11 +239,14 @@ object Repo {
         } catch (e: Exception) {
             // GitHub's API allows 60 checks an hour per network without a sign-in, and a shared VPN address can use
             // them up. Fall back to the store's own release list so the apps still show and install.
-            val idx = fetchIndex(ctx) ?: throw e
+            val idx = fetchIndex(ctx) ?: cachedIndex(ctx).firstOrNull()
+            val recent = recentFromWeb(cat, listOfNotNull(idx) + old)
+            if (idx == null && recent == null) throw e
             catalog = cat
-            notice = "GitHub is busy for this network, so this is the store's own list. The very newest builds may show a little later."
-            Log.i(LOG, "releases ok: from the store index (${e.message})")
-            return CatalogParser.group(cat, old + idx)
+            notice = if (recent != null) "" else
+                "GitHub is busy for this network, so this is the store's own list. The very newest builds may show a little later."
+            Log.i(LOG, "releases ok: from the store index and the web page (${e.message})")
+            return CatalogParser.group(cat, old + listOfNotNull(idx, recent))
         }
         savePages(ctx, pages)
         runCatching { cacheFile(ctx, "index.json").delete() }

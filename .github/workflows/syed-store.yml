@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -160,3 +161,8 @@ jobs:
           name: SYED Store ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-store.apk
+      # Releases made by a workflow don't wake other workflows, so ask for the store's release list to be rebuilt now.
+      - name: Refresh the SYED Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"
