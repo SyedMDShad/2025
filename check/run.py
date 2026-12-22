@@ -45,7 +45,7 @@ def crashed(): return re.findall(r'FATAL EXCEPTION.*(?:\n.*){0,12}', '\n'.join(l
 try:
     adb('wait-for-device'); sh('settings put global window_animation_scale 0'); d = u2.connect(); adb('logcat', '-c')
     note('install old: ' + adb('install', 'old.apk').strip()); launch()
-    w = wait('My money'); ok('old version opens', bool(w))
+    w = wait('My money', 90); shot('0-old'); ok('old version opens', bool(w), '' if w else ' | '.join(words())[:300])
     # change the money so that kept data can be seen after the update
     if d(text='313.00').exists: d(text='313.00').click(); time.sleep(1.5)
     e = d(className='android.widget.EditText')
@@ -88,6 +88,10 @@ try:
     # no internet
     sh(f'am force-stop {PKG}'); sh('cmd connectivity airplane-mode enable'); sh('svc wifi disable; svc data disable'); time.sleep(5); sh(f'am start -W -n {ACT}')
     ok('opens without internet', wait('My money', 30) is not None); shot('9-offline'); sh('cmd connectivity airplane-mode disable'); sh('svc wifi enable; svc data enable')
+    # first start ever without internet, then the internet comes back
+    sh('cmd connectivity airplane-mode enable'); sh('svc wifi disable; svc data disable'); sh(f'pm clear {PKG}'); time.sleep(4); sh(f'am start -W -n {ACT}')
+    ok('first start without internet says so', wait('No internet', 25) is not None); shot('10-no-internet')
+    sh('cmd connectivity airplane-mode disable'); sh('svc wifi enable; svc data enable'); ok('opens by itself when the internet is back', wait('My money', 90) is not None); shot('11-back-online')
     ok('no crash in the whole run', not crashed(), crashed()[:1])
 except Exception as e:
     ok('check finished', False, repr(e)[:300]); 

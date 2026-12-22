@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private boolean offline;
+    private final Runnable retry = () -> web.loadUrl(URL);
     private File pendingApk;
 
     @Override
@@ -63,6 +64,9 @@ public class MainActivity extends Activity {
                         "<meta name='color-scheme' content='light dark'><body style='text-align:center;font-family:sans-serif;padding-top:40vh'>"
                         + "No internet<br><br><a style='color:#0a84ff' href='" + URL + "'>Try again</a></body>",
                         "text/html", "utf-8", null);
+                offline = false;
+                root.removeCallbacks(retry);
+                root.postDelayed(retry, 6000); // open by itself when the internet is back
             }
 
             @Override
@@ -112,6 +116,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() { super.onPause(); web.onPause(); }
+
+    @Override
+    protected void onDestroy() { root.removeCallbacks(retry); super.onDestroy(); }
 
     @Override
     protected void onResume() {
@@ -189,6 +196,7 @@ public class MainActivity extends Activity {
             catch (RuntimeException e) { return; }
             getPreferences(MODE_PRIVATE).edit().putInt("background", color).apply();
             runOnUiThread(() -> {
+                root.removeCallbacks(retry);
                 setBars(color, light);
                 // The page is running, so its files are loaded: later requests use the network again
                 root.postDelayed(() -> web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT), 5000);
