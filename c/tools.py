@@ -1,4 +1,4 @@
-install('apk/new.apk'); install('apk/torch-a.apk'); launch(); grant(); 
+install('apk/new.apk'); install('apk/torch-a.apk'); launch(); wait_dialog(); grant(); 
 adb('push','apk/torch-b.apk','/sdcard/Download/torch.apk'); adb('push','apk/gps.jpg','/sdcard/Download/gps.jpg'); sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/gps.jpg; cmd media_provider scan /sdcard/Download 2>/dev/null; content call --method scan_volume --uri content://media --arg external_primary'); sha=sh('sha256sum /sdcard/Download/gps.jpg').split()[0]; launch(); time.sleep(3)
 def pickf(name):
     time.sleep(2)

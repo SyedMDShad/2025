@@ -9,10 +9,16 @@ for st in ('Compact','Dashboard','Classic'):
 for mode in ('Dark','Light'):
     topp(); x=tap(mode,scroll=2); time.sleep(1.5); ok('mode '+mode,x)
     for n in N:
-        topp(); k=any(tap(v,scroll=5,w=2) for v in (n,)) or any(v==n+', chosen' for v in words()); ok(f'theme {n} {mode}',k); alive(f'theme {n} {mode}')
-        go('home',2.2); shot(f'{n} {mode}'); 
-        if n in ('Glass','Paper','Neon','Gold'): go('privacy',1.8); shot(f'{n} {mode} p2')
-        go('home',.8); appear()
+        k=False
+        for i in range(9):
+            a=[a for a in nodes() if a[1] in (n,n+', chosen') and a[2][3]-a[2][1]>200 and 250<(a[2][1]+a[2][3])//2<2150]
+            if a: d.click((a[0][2][0]+a[0][2][2])//2,(a[0][2][1]+a[0][2][3])//2); k=True; time.sleep(1.8); break
+            if i==0: topp()
+            else: d.swipe(540,1700,540,900,0.12); time.sleep(.3)
+        ok(f'theme {n} {mode}',k); alive(f'theme {n} {mode}'); go('home',1.8); shot(f'{n} {mode}')
+        if n in ('Glass','Paper','Neon','Gold'): go('privacy',1.6); shot(f'{n} {mode} p2')
+        if n in ('Glass','Rose'): pref('look_style',2); launch(); time.sleep(2); shot(f'{n} {mode} tiles'); pref('look_style',0); launch()
+        go('home',.6); appear()
 # fast switching while numbers arrive
 for r in range(3):
     for st in ('Compact','Dashboard','Classic'): topp(); tap(st,scroll=1,w=.4)

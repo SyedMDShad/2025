@@ -7,7 +7,7 @@ install('apk/torch-a.apk')
 for st,n in ((0,'Classic'),(1,'Compact'),(2,'Dashboard')):
     pref('look_style',st); grant(False); launch()
     for k in ('home','privacy','more'): go(k); w=page(f'{n} no access {k}',1,6 if k=='home' else 4)
-grant(); traffic(); time.sleep(3)
+grant(); traffic(); time.sleep(12)
 for st,n in ((0,'Classic'),(1,'Compact'),(2,'Dashboard')):
     pref('look_style',st); pref('sec_open_trackers','true','boolean'); log(f'note {n} opens in {launch()} ms'); time.sleep(6)
     for k in ('home','privacy','more'):

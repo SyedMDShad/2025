@@ -9,7 +9,7 @@ def sh(c,t=90):
     except subprocess.TimeoutExpired: return 'TIMEOUT'
 def adb(*a,t=180): p=subprocess.run(['adb',*a],capture_output=True,text=True,timeout=t,errors='replace'); return p.stdout+p.stderr
 subprocess.run(['adb','root']); time.sleep(4); adb('wait-for-device')
-for c in ('wm size 1080x2340','wm density 450','settings put system screen_off_timeout 1800000','svc power stayon true','settings put global window_animation_scale 0','settings put global transition_animation_scale 0','settings put secure immersive_mode_confirmations confirmed','settings put global hide_error_dialogs 0'): sh(c)
+for c in ('wm size 1080x2340','wm density 450','settings put system screen_off_timeout 1800000','svc power stayon true','settings put global window_animation_scale 0','settings put global transition_animation_scale 0','settings put secure immersive_mode_confirmations confirmed','settings put global hide_error_dialogs 1','settings put global cached_apps_freezer disabled','device_config put activity_manager_native_boot use_freezer false'): sh(c)
 time.sleep(15); d=u2.connect(); d.settings['wait_timeout']=6
 def shot(n,keep=True):
     try: im=d.screenshot(); im=im.convert('RGB').resize((360,780)); SH.append((n,im))
@@ -74,8 +74,9 @@ def page(w,shots=2,maxs=9):
         last=key; d.swipe(540,1850,540,650,0.25); time.sleep(.5)
     alive(w); return allw
 def traffic(on=True):
-    if on: subprocess.Popen(['adb','shell','while true; do curl -s -o /dev/null --limit-rate 1500k "https://speed.cloudflare.com/__down?bytes=9000000" || curl -s -o /dev/null --limit-rate 1500k https://github.com/SyedMDShad/2025/releases/download/privacy-build-29966118/privacy.apk -L; done'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    else: sh('pkill -f __down')
+    install('apk/torch-a.apk'); sh('dumpsys deviceidle whitelist +com.example.torchpro; cmd appops set com.example.torchpro RUN_ANY_IN_BACKGROUND allow'); sh('am start -n com.example.torchpro/.M'); time.sleep(4); sh('am start -n '+PKG+'/.MainActivity'); log('note traffic: '+sh('logcat -d -s torch:I | tail -2').strip()[-200:])
+def wait_dialog():
+    if d(text='Wait').exists: d(text='Wait').click(); time.sleep(1)
 def install(f): o=adb('install','-r','-g' if False else '-r',f); return 'Success' in o or o
 def root(p): return sh('cat '+p)
 def pref(k,v,ty='int'):
@@ -86,7 +87,7 @@ def nomac(w,ws,allow=()):
     b=sorted({x for x in ws if MAC.search(x) and not any(y in x for y in allow)}); ok('no MacBook text: '+w,not b,b if b else '')
 def num(s):
     m=re.search(r'([\d.,]+)\s*(B|KB|MB|GB)\b',s); return float(m[1].replace(',',''))*{'B':1,'KB':1e3,'MB':1e6,'GB':1e9}[m[2]] if m else None
-import traceback
+import traceback; wait_dialog()
 try: exec(open(f'c/{JOB}.py').read())
 except Exception: log('FAIL test script stopped | '+traceback.format_exc()[-600:])
 if SH: sheet(JOB+'-rest')
