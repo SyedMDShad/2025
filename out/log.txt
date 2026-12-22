@@ -1,0 +1,3 @@
+shwapno items 356 secs 1287
+dam national 22 ['Aman-Fine', 'Aman-Medium', 'Aman-Coarse', 'Boro-Fine', 'Boro-Medium', 'Boro-Coarse', 'Ata (packet)', 'Farm-raised Hen', 'Beef', 'Egg Farm-Red', 'Sugar (Local)', 'Iodized Salt (Packed)', 'Mung', 'Gram-Whole', 'Soybean', 'Onion-local', 'Garlic-local', 'Garlic-Imported', 'Green Chili', 'Ginger-local', 'Ginger-Imported', 'Mutton']
+sanity check dropped 40 rows; items left 353
