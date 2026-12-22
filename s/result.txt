@@ -1,0 +1,44 @@
+note traffic: 
+PASS Appearance opens from Home
+PASS choose layout Compact
+PASS still on Appearance after Compact
+PASS choose layout Dashboard
+PASS still on Appearance after Dashboard
+PASS choose layout Bento
+PASS still on Appearance after Bento
+PASS choose layout Pastel
+PASS still on Appearance after Pastel
+PASS choose layout Classic
+PASS still on Appearance after Classic
+PASS mode Dark
+PASS theme Royal Purple Dark
+PASS theme Glass Dark
+PASS theme Midnight Dark
+PASS theme Ocean Dark
+PASS theme Emerald Dark
+PASS theme Sunset Dark
+PASS theme Gold Dark
+PASS theme Neon Dark
+PASS theme Paper Dark
+PASS theme Mono Dark
+PASS theme Rose Dark
+PASS theme Auto Dark
+PASS theme Chalk Dark
+PASS theme Pastel Dark
+PASS mode Light
+PASS theme Royal Purple Light
+PASS theme Glass Light
+PASS theme Midnight Light
+PASS theme Ocean Light
+PASS theme Emerald Light
+PASS theme Sunset Light
+PASS theme Gold Light
+PASS theme Neon Light
+PASS theme Paper Light
+PASS theme Mono Light
+PASS theme Rose Light
+PASS theme Auto Light
+PASS theme Chalk Light
+PASS theme Pastel Light
+PASS follows the phone light and dark | [707, 123]
+DONE themes
