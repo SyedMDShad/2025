@@ -45,6 +45,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,7 +148,9 @@ fun ShareScreen() {
     var newCode by remember { mutableStateOf(false) }
     val on = Store.shareOn.value
     val pm = ctx.getSystemService(PowerManager::class.java)
-    val freeToRun = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+    var tick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); tick++ } }
+    val freeToRun = remember(tick) { pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true }
     PageColumn {
         TopBar("Share this place", sub = "This phone stays at the recorder", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -190,13 +193,22 @@ fun ShareScreen() {
                 Gap(10)
                 GhostButton("Make a new code", Modifier.fillMaxWidth(), Icons.Rounded.Refresh, color = InkSoft) { newCode = true }
             }
-            if (on && !freeToRun) {
-                Gap(12)
-                Glass(Modifier.fillMaxWidth()) {
-                    RowItem(Icons.Rounded.BatteryChargingFull, "Let sharing run all the time", "Android may pause the app to save battery. Allow it to run in the background.",
-                        tint = Amber, onClick = {
+            if (on) {
+                SectionTitle("Keep sharing on all day")
+                Glass(Modifier.fillMaxWidth(), pad = 8) {
+                    Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        InfoLine("Sharing keeps running when you leave the app, comes back if the app is swiped away, and turns on again after the phone restarts. Some phones still stop apps to save battery, so allow these once.")
+                    }
+                    RowItem(Icons.Rounded.BatteryChargingFull, if (freeToRun) "Battery: no limits (done)" else "Battery: allow running in background",
+                        if (freeToRun) null else "Tap, then choose Allow", tint = if (freeToRun) Lime else Amber, onClick = {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
+                                .onFailure { openAppInfo(ctx) }
                         })
+                    if (autoStartIntent(ctx) != null) RowItem(Icons.Rounded.Refresh, "Autostart: turn on for SYED CCTV",
+                        "Needed on Xiaomi, Redmi, POCO, Oppo, Realme, Vivo and Huawei phones", tint = Amber, onClick = {
+                            runCatching { ctx.startActivity(autoStartIntent(ctx)!!) }.onFailure { openAppInfo(ctx) }
+                        })
+                    RowItem(Icons.Rounded.Link, "App settings", "Battery saver: choose No restrictions or Unrestricted", tint = Cyan, onClick = { openAppInfo(ctx) })
                 }
             }
             Gap(12)
@@ -235,8 +247,8 @@ fun DownloadsScreen() {
     }
 }
 
-private val JT = java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a")
-private val JE = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
+private val JT = java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a", java.util.Locale.US)
+private val JE = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
 
 @Composable
 private fun JobCard(j: Job, ctx: android.content.Context) {
@@ -288,4 +300,35 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
             else -> { Gap(8); GhostButton("Remove", Modifier.fillMaxWidth().height(40.dp), Icons.Rounded.Delete, color = InkSoft) { Downloads.remove(j.id) } }
         }
     }
+}
+
+
+private fun openAppInfo(ctx: android.content.Context) {
+    runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** The phone maker's own "autostart" page, where one exists on this phone. */
+private fun autoStartIntent(ctx: android.content.Context): Intent? {
+    val pages = listOf(
+        "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+        "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+        "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+        "com.oplus.safecenter" to "com.oplus.safecenter.permission.startup.StartupAppListActivity",
+        "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+        "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
+        "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+        "com.asus.mobilemanager" to "com.asus.mobilemanager.entry.FunctionActivity",
+        "com.letv.android.letvsafe" to "com.letv.android.letvsafe.AutobootManageActivity",
+    )
+    for ((pkg, cls) in pages) {
+        val i = Intent().setComponent(android.content.ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val ok = runCatching { ctx.packageManager.resolveActivity(i, 0) != null }.getOrDefault(false)
+        if (ok) return i
+    }
+    return null
 }

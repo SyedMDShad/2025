@@ -67,11 +67,37 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
         playing = false
     }
 
+    private fun makeCodec(hevc: Boolean, params: Map<Int, ByteArray>, surf: Surface): Pair<MediaCodec, Float> {
+        val size = runCatching { if (hevc) Sps.hevcSize(params[33]!!) else Sps.avcSize(params[7]!!) }.getOrNull()
+        val w = size?.first?.takeIf { it in 64..8192 } ?: 1920
+        val h = size?.second?.takeIf { it in 64..8192 } ?: 1080
+        val mime = if (hevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+        fun format(lowLatency: Boolean): MediaFormat {
+            val f = MediaFormat.createVideoFormat(mime, w, h)
+            val sc = byteArrayOf(0, 0, 0, 1)
+            if (hevc) f.setByteBuffer("csd-0", ByteBuffer.wrap(sc + params[32]!! + sc + params[33]!! + sc + params[34]!!))
+            else { f.setByteBuffer("csd-0", ByteBuffer.wrap(sc + params[7]!!)); f.setByteBuffer("csd-1", ByteBuffer.wrap(sc + params[8]!!)) }
+            if (lowLatency) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            return f
+        }
+        // Some phones refuse the low-latency setting and leave that decoder unusable, so a fresh one is made for the retry.
+        if (live) {
+            val c = MediaCodec.createDecoderByType(mime)
+            try { c.configure(format(true), surf, null, 0); c.start(); return c to w.toFloat() / h }
+            catch (_: Throwable) { runCatching { c.release() } }
+        }
+        val c = MediaCodec.createDecoderByType(mime)
+        try { c.configure(format(false), surf, null, 0); c.start() } catch (t: Throwable) { runCatching { c.release() }; throw t }
+        return c to w.toFloat() / h
+    }
+
     private fun loop() {
         var codec: MediaCodec? = null
         var codecSurface: Surface? = null
         val s = RtspSession(url, factory, remote)
         session = s
+        var codecFails = 0
+        fun dropCodec() { val c = codec; codec = null; codecSurface = null; runCatching { c?.stop() }; runCatching { c?.release() } }
         try {
             s.open()
             if (!running) return
@@ -86,75 +112,75 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
             var wrap = 0L
             val info = MediaCodec.BufferInfo()
             var waitKey = true
+            var sized = false
+            var sessionFirst = -1L
             while (running) {
                 val au = s.next()
                 for (n in au.nals) if (n.isNotEmpty() && isParam(type(n))) params[type(n)] = n
                 val key = au.nals.any { it.isNotEmpty() && isKey(type(it)) }
-                // Restart the decoder when the picture surface changes.
-                val surf = surface
-                if (codec != null && surf !== codecSurface) { runCatching { codec?.stop(); codec?.release() }; codec = null; waitKey = true }
-                if (surf == null) continue
-                if (codec == null) {
-                    if (!key) continue
-                    val ready = if (s.hevc) params.containsKey(32) && params.containsKey(33) && params.containsKey(34) else params.containsKey(7) && params.containsKey(8)
-                    if (!ready) continue
-                    val size = runCatching { if (s.hevc) Sps.hevcSize(params[33]!!) else Sps.avcSize(params[7]!!) }.getOrNull()
-                    val w = size?.first?.takeIf { it in 16..8192 } ?: 1920
-                    val h = size?.second?.takeIf { it in 16..8192 } ?: 1080
-                    val mime = if (s.hevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
-                    val f = MediaFormat.createVideoFormat(mime, w, h)
-                    val sc = byteArrayOf(0, 0, 0, 1)
-                    if (s.hevc) f.setByteBuffer("csd-0", ByteBuffer.wrap(sc + params[32]!! + sc + params[33]!! + sc + params[34]!!))
-                    else { f.setByteBuffer("csd-0", ByteBuffer.wrap(sc + params[7]!!)); f.setByteBuffer("csd-1", ByteBuffer.wrap(sc + params[8]!!)) }
-                    val c = MediaCodec.createDecoderByType(mime)
-                    if (live) {
-                        val lf = MediaFormat(f).apply { setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
-                        try { c.configure(lf, surf, null, 0) } catch (_: Throwable) { c.configure(f, surf, null, 0) }
-                    } else c.configure(f, surf, null, 0)
-                    c.start()
-                    codec = c; codecSurface = surf
-                    aspect = (w.toFloat() / h).coerceIn(0.5f, 3f)
-                    waitKey = false
-                }
-                val c = codec ?: continue
-                if (waitKey && !key) continue
-                waitKey = false
                 // 32-bit RTP clock to a running time.
                 if (lastTs >= 0 && au.ts < lastTs && lastTs - au.ts > 0x7FFFFFFFL) wrap += 0x100000000L
                 lastTs = au.ts
                 val t = au.ts + wrap
                 if (firstTs < 0) { firstTs = t; wallStart = System.nanoTime() }
-                val ptsUs = ((t - firstTs) * 100 / 9).coerceAtLeast(0)
-                val idx = c.dequeueInputBuffer(200_000)
-                if (idx >= 0) {
-                    val buf = c.getInputBuffer(idx)!!
-                    buf.clear()
-                    var size = 0
-                    for (n in au.nals) {
-                        if (n.isEmpty() || isParam(type(n)) || n.size + 4 > buf.remaining()) continue
-                        buf.put(0); buf.put(0); buf.put(0); buf.put(1); buf.put(n); size += n.size + 4
-                    }
-                    c.queueInputBuffer(idx, 0, size, ptsUs, if (key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
-                }
-                // Show what's decoded.
-                while (true) {
-                    val o = c.dequeueOutputBuffer(info, 0)
-                    if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        val of = c.outputFormat
-                        val ow = if (of.containsKey("crop-right")) of.getInteger("crop-right") - of.getInteger("crop-left") + 1 else of.getInteger(MediaFormat.KEY_WIDTH)
-                        val oh = if (of.containsKey("crop-bottom")) of.getInteger("crop-bottom") - of.getInteger("crop-top") + 1 else of.getInteger(MediaFormat.KEY_HEIGHT)
-                        if (ow > 0 && oh > 0) aspect = (ow.toFloat() / oh).coerceIn(0.5f, 3f)
+                if (sessionFirst < 0) sessionFirst = t
+                if (!live) positionMs = (t - sessionFirst) / 90
+                // Restart the decoder when the picture surface changes.
+                val surf = surface
+                if (codec != null && surf !== codecSurface) { dropCodec(); waitKey = true }
+                if (surf == null || !surf.isValid) continue
+                if (codec == null) {
+                    if (!key) continue
+                    val ready = if (s.hevc) params.containsKey(32) && params.containsKey(33) && params.containsKey(34) else params.containsKey(7) && params.containsKey(8)
+                    if (!ready) continue
+                    val made = try { makeCodec(s.hevc, params, surf) } catch (e: Throwable) {
+                        codecFails++
+                        if (codecFails > 6) throw java.io.IOException("This phone can't decode this video (${e.javaClass.simpleName})")
                         continue
                     }
-                    if (o < 0) break
-                    if (!live) {
-                        val due = wallStart + info.presentationTimeUs * 1000
-                        val wait = (due - System.nanoTime()) / 1_000_000
-                        if (wait in 1..2000) Thread.sleep(wait)
-                        positionMs = info.presentationTimeUs / 1000
+                    codec = made.first; codecSurface = surf; sized = false
+                    aspect = made.second.coerceIn(0.8f, 2.6f)
+                    waitKey = false
+                    // Real-time pace restarts with the new decoder.
+                    firstTs = t; wallStart = System.nanoTime()
+                }
+                val c = codec ?: continue
+                if (waitKey && !key) continue
+                waitKey = false
+                try {
+                    val pts = ((t - firstTs) * 100 / 9).coerceAtLeast(0)
+                    val idx = c.dequeueInputBuffer(100_000)
+                    if (idx >= 0) {
+                        val buf = c.getInputBuffer(idx)!!
+                        buf.clear()
+                        var size = 0
+                        for (n in au.nals) {
+                            if (n.isEmpty() || isParam(type(n)) || n.size + 4 > buf.remaining()) continue
+                            buf.put(0); buf.put(0); buf.put(0); buf.put(1); buf.put(n); size += n.size + 4
+                        }
+                        c.queueInputBuffer(idx, 0, size, pts, if (key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
                     }
-                    c.releaseOutputBuffer(o, true)
-                    if (!playing) { playing = true; error = null }
+                    // Show what's decoded.
+                    while (running) {
+                        val o = c.dequeueOutputBuffer(info, if (live) 0 else 5_000)
+                        if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { sized = updateAspect(c.outputFormat) || sized; continue }
+                        if (o < 0) break
+                        if (!sized) sized = updateAspect(c.outputFormat)
+                        if (!live) {
+                            val due = wallStart + info.presentationTimeUs * 1000
+                            val wait = (due - System.nanoTime()) / 1_000_000
+                            if (wait in 1..1500) Thread.sleep(wait)
+                        }
+                        c.releaseOutputBuffer(o, true)
+                        codecFails = 0
+                        if (!playing) { playing = true; error = null }
+                    }
+                } catch (e: IllegalStateException) {
+                    // The decoder died (often when the screen's picture area was rebuilt). Make a new one at the next full picture.
+                    if (!running) break
+                    codecFails++
+                    dropCodec(); waitKey = true
+                    if (codecFails > 6) throw java.io.IOException("This phone's video decoder keeps stopping")
                 }
             }
         } catch (t: Throwable) {
@@ -168,12 +194,18 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
                 playing = false
             }
         } finally {
-            runCatching { codec?.stop() }; runCatching { codec?.release() }
+            dropCodec()
             s.close()
             if (session === s) session = null
             running = false
         }
     }
+
+    private fun updateAspect(of: MediaFormat): Boolean = runCatching {
+        val ow = if (of.containsKey("crop-right")) of.getInteger("crop-right") - of.getInteger("crop-left") + 1 else of.getInteger(MediaFormat.KEY_WIDTH)
+        val oh = if (of.containsKey("crop-bottom")) of.getInteger("crop-bottom") - of.getInteger("crop-top") + 1 else of.getInteger(MediaFormat.KEY_HEIGHT)
+        if (ow > 16 && oh > 16) { aspect = (ow.toFloat() / oh).coerceIn(0.8f, 2.6f); true } else false
+    }.getOrDefault(false)
 }
 
 @Composable

@@ -70,7 +70,14 @@ class ShareService : Service() {
         return START_STICKY
     }
 
+    /** Swiped away from recent apps: come back by itself in a moment. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (Store.shareOn.value) ShareWatch.kick(this, 2000)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        if (Store.shareOn.value) ShareWatch.kick(this, 5000)
         relay?.stop(); relay = null
         ShareState.running.value = false
         ShareState.viewers.intValue = 0; ShareState.streams.intValue = 0
@@ -90,9 +97,40 @@ class ShareService : Service() {
 
     companion object {
         private const val ID = 32
-        fun start(ctx: Context) { runCatching { ctx.startForegroundService(Intent(ctx, ShareService::class.java)) } }
-        fun stop(ctx: Context) { ctx.stopService(Intent(ctx, ShareService::class.java)) }
+        fun start(ctx: Context) {
+            runCatching { ctx.startForegroundService(Intent(ctx, ShareService::class.java)) }
+            ShareWatch.schedule(ctx)
+        }
+        fun stop(ctx: Context) { ShareWatch.cancel(ctx); ctx.stopService(Intent(ctx, ShareService::class.java)) }
         fun restart(ctx: Context) { stop(ctx); Handler(Looper.getMainLooper()).postDelayed({ start(ctx) }, 800) }
+    }
+}
+
+/**
+ * Watchdog for sharing: every 15 minutes, and a moment after the app is swiped away, it starts sharing again if it
+ * was turned on and Android stopped it. (Android allows this when the app may run in the background.)
+ */
+class ShareWatch : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        Store.init(ctx)
+        if (Store.shareOn.value) runCatching { ctx.startForegroundService(Intent(ctx, ShareService::class.java)) }
+    }
+
+    companion object {
+        private fun pi(ctx: Context, code: Int) = PendingIntent.getBroadcast(ctx, code, Intent(ctx, ShareWatch::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        private fun am(ctx: Context) = ctx.getSystemService(android.app.AlarmManager::class.java)
+
+        fun schedule(ctx: Context) = runCatching {
+            am(ctx).setInexactRepeating(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                android.os.SystemClock.elapsedRealtime() + 15 * 60_000L, 15 * 60_000L, pi(ctx, 41))
+        }
+
+        fun kick(ctx: Context, delayMs: Long) = runCatching {
+            am(ctx).set(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + delayMs, pi(ctx, 42))
+        }
+
+        fun cancel(ctx: Context) { runCatching { am(ctx).cancel(pi(ctx, 41)) }; runCatching { am(ctx).cancel(pi(ctx, 42)) } }
     }
 }
 
@@ -100,6 +138,6 @@ class ShareService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
-        if (Store.shareOn.value) ShareService.start(ctx)
+        if (Store.shareOn.value) { ShareService.start(ctx) }
     }
 }

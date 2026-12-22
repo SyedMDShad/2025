@@ -43,6 +43,6 @@ object Conn {
     fun liveUrl(site: Site, ep: Endpoint, ch: Int, main: Boolean): String =
         "rtsp://${ui(site.user)}:${ui(site.pass)}@${ep.host}:${ep.rtsp}/Streaming/Channels/${ch}0${if (main) 1 else 2}"
 
-    fun playbackUrl(site: Site, ep: Endpoint, ch: Int, from: java.time.LocalDateTime, to: java.time.LocalDateTime): String =
-        "rtsp://${ui(site.user)}:${ui(site.pass)}@${ep.host}:${ep.rtsp}/Streaming/tracks/${ch}01/?starttime=${Dvr.compactZ(from)}&endtime=${Dvr.compactZ(to)}"
+    fun playbackUrl(site: Site, ep: Endpoint, ch: Int, from: java.time.LocalDateTime, to: java.time.LocalDateTime, hd: Boolean = true): String =
+        "rtsp://${ui(site.user)}:${ui(site.pass)}@${ep.host}:${ep.rtsp}/Streaming/tracks/${ch}0${if (hd) 1 else 2}/?starttime=${Dvr.compactZ(from)}&endtime=${Dvr.compactZ(to)}"
 }

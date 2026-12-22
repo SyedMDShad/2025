@@ -141,13 +141,18 @@ class DownloadService : Service() {
             try {
                 val ep = Conn.resolve(this, j.serial) ?: throw IOException(Remote.lastError[j.serial] ?: "The recorder can't be reached right now")
                 val dvr = Conn.dvr(site, ep)
-                fetch(dvr, j, null, raw)
-                if (raw.length() < 4096) {
+                val direct = runCatching { fetch(dvr, j.fromT, j.toT, j, null, raw) }
+                if (direct.exceptionOrNull() is Dvr.LoginError) throw direct.exceptionOrNull()!!
+                if (direct.isFailure || raw.length() < 4096) {
                     // Some recorders only accept the exact file address from a search.
                     val segs = dvr.search(j.ch, j.fromT, j.toT)
                     if (segs.isEmpty()) throw IOException("No recording in this time")
                     raw.delete()
-                    for (s in segs) fetch(dvr, j, s.uri, raw, append = true)
+                    for (s in segs) {
+                        val a = maxOf(s.start, j.fromT); val b = minOf(s.end, j.toT)
+                        if (!a.isBefore(b)) continue
+                        fetch(dvr, a, b, j, s.uri, raw, append = raw.exists())
+                    }
                 }
                 if (raw.length() < 4096) throw IOException("No recording in this time")
                 Downloads.update(j.id, false) { it.copy(state = "convert", progress = 0f) }
@@ -170,13 +175,13 @@ class DownloadService : Service() {
         Downloads.update(j.id) { it.copy(state = "fail", err = lastErr) }
     }
 
-    private fun fetch(dvr: Dvr, j: Job, segUri: String?, out: File, append: Boolean = false) {
-        dvr.openDownload(j.ch, j.fromT, j.toT, segUri).use { r ->
+    private fun fetch(dvr: Dvr, from: LocalDateTime, to: LocalDateTime, j: Job, segUri: String?, out: File, append: Boolean = false) {
+        dvr.openDownload(j.ch, from, to, segUri).use { r ->
             val total = r.length
             FileOutputStream(out, append).use { o ->
                 val buf = ByteArray(128 * 1024)
                 var done = if (append) out.length() else 0L
-                var first = !append
+                var first = true
                 var lastUi = 0L
                 while (true) {
                     val n = r.body.read(buf); if (n < 0) break
@@ -199,8 +204,8 @@ class DownloadService : Service() {
     }
 
     private fun fileName(j: Job): String {
-        val f = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm")
-        val e = DateTimeFormatter.ofPattern("HHmm")
+        val f = DateTimeFormatter.ofPattern("yyyy-MM-dd_hhmma", java.util.Locale.US)
+        val e = DateTimeFormatter.ofPattern("hhmma", java.util.Locale.US)
         val clean = { s: String -> s.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().replace(' ', '-').ifEmpty { "cam" } }
         return "${clean(j.siteName)}_${clean(j.camName)}_${f.format(j.fromT)}-${e.format(j.toT)}"
     }

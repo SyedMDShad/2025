@@ -5,6 +5,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,9 +79,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private val HM = DateTimeFormatter.ofPattern("h:mm a")
-private val HMS = DateTimeFormatter.ofPattern("h:mm:ss a")
+private val HM = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
+private val HMS = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
 private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+private val H12 = DateTimeFormatter.ofPattern("h a", java.util.Locale.US)
 
 /** Gets the way to a recorder for a page, waiting if needed. */
 @Composable
@@ -166,6 +172,7 @@ fun PlaybackScreen(serial: String, ch: Int) {
     var playFrom by remember { mutableStateOf<LocalDateTime?>(null) }
     var pickDay by remember { mutableStateOf(false) }
     var dl by remember { mutableStateOf(false) }
+    var minuteDrag by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(ep, day) {
         val e = ep ?: return@LaunchedEffect
@@ -179,11 +186,18 @@ fun PlaybackScreen(serial: String, ch: Int) {
         }
     }
 
-    val url = if (ep != null && playFrom != null) Conn.playbackUrl(site, ep, ch, playFrom!!, playFrom!!.toLocalDate().atTime(23, 59, 59)) else null
+    // Over the far-away link the smaller recording plays much faster; it falls back to full quality if not recorded.
+    var hd by remember(ep?.remote) { mutableStateOf(ep?.remote != true) }
+    var triedSd by remember { mutableStateOf(false) }
+    val url = if (ep != null && playFrom != null) Conn.playbackUrl(site, ep, ch, playFrom!!, playFrom!!.toLocalDate().atTime(23, 59, 59), hd) else null
     val p = rememberRtsp(url, ep, live = false)
     val nowShown = p?.positionMs ?: 0L
+    LaunchedEffect(p?.error) { if (p?.error != null && !hd && !p.playing) { triedSd = true; hd = true } }
+    val shownAt: LocalDateTime? = playFrom?.let { if (p?.playing == true) it.plusNanos(nowShown * 1_000_000) else it }
+    var dragAt by remember { mutableStateOf<LocalDateTime?>(null) }
+    var hour by remember { mutableStateOf(at.hour) }
 
-    fun play(t: LocalDateTime) { at = t; playFrom = t }
+    fun play(t: LocalDateTime) { at = t.withSecond(0).withNano(0); hour = at.hour; playFrom = at; dragAt = null }
 
     PageColumn {
         TopBar(site.camName(ch), sub = "${site.name} · playback", onBack = { Nav.back() })
@@ -200,13 +214,21 @@ fun PlaybackScreen(serial: String, ch: Int) {
                     }
                     p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
                 }
-                val pf = playFrom
-                if (pf != null && p?.playing == true) {
-                    Text(HMS.format(pf.plusNanos(nowShown * 1_000_000)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                if (shownAt != null && p?.playing == true) {
+                    Text(HMS.format(shownAt), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50))
                             .background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
                 }
+                Row(Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x66000000)).padding(3.dp)) {
+                    for ((label, v) in listOf("SD" to false, "HD" to true)) {
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(if (hd == v) Lime else Color.Transparent)
+                            .clickable { hd = v }.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                            Text(label, color = if (hd == v) Night else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
+            if (triedSd && hd && ep?.remote == true) { Gap(6); InfoLine("This camera records only in full quality, so playback from far away may be slower.", InkDim) }
             Gap(14)
             Glass(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +242,10 @@ fun PlaybackScreen(serial: String, ch: Int) {
                     RoundIcon(Icons.Rounded.ChevronRight, "Next day", { if (day.isBefore(LocalDate.now())) day = day.plusDays(1) }, size = 38)
                 }
                 Gap(12)
-                Timeline(day, segs, at) { t -> play(t) }
+                Text(dragAt?.let { "Let go to play from ${HM.format(it)}" } ?: "Drag along the day", color = if (dragAt != null) Lime else InkSoft,
+                    fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Gap(6)
+                Timeline(day, segs, dragAt ?: shownAt ?: at, onDrag = { dragAt = it }, onPick = { play(it) })
                 Gap(6)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (h in listOf("12 AM", "6 AM", "12 PM", "6 PM", "12 AM")) Text(h, color = InkDim, fontSize = 10.sp)
@@ -230,20 +255,40 @@ fun PlaybackScreen(serial: String, ch: Int) {
                     loading -> "Reading recordings…"
                     searchErr != null -> searchErr!!
                     segs.isEmpty() -> "No recordings found on this day."
-                    else -> "Green shows recorded time. Tap the bar to play from there."
+                    else -> "Green shows recorded time."
                 }, if (searchErr != null) Amber else InkSoft)
             }
             Gap(12)
             Glass(Modifier.fillMaxWidth()) {
-                Text("Play from ${HM.format(at)}", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Pick an hour", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((lbl, d) in listOf("−10m" to -10L, "−1m" to -1L, "+1m" to 1L, "+10m" to 10L)) {
-                        GhostButton(lbl, Modifier.weight(1f)) { play(at.plusMinutes(d)) }
+                val hourState = rememberLazyListState(initialFirstVisibleItemIndex = (hour - 2).coerceAtLeast(0))
+                LazyRow(state = hourState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(24) { h ->
+                        val has = segs.any { !it.end.isBefore(day.atTime(h, 0)) && it.start.isBefore(day.atTime(h, 59, 59)) }
+                        val sel = h == hour
+                        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if (sel) Lime else if (has) GlassFill2 else GlassFill)
+                            .clickable { play(day.atTime(h, 0)) }.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text(H12.format(java.time.LocalTime.of(h, 0)), color = if (sel) Night else if (has) Ink else InkDim,
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
                     }
                 }
-                Gap(10)
-                SignalButton("Play", Modifier.fillMaxWidth(), enabled = ep != null) { play(at) }
+                Gap(14)
+                Text("Minute in ${H12.format(java.time.LocalTime.of(hour, 0))}: ${HM.format(day.atTime(hour, minuteDrag ?: at.minute.takeIf { at.hour == hour } ?: 0))}",
+                    color = InkSoft, fontSize = 13.sp)
+                Slider(
+                    value = (minuteDrag ?: (if (at.hour == hour) at.minute else 0)).toFloat(),
+                    onValueChange = { minuteDrag = it.toInt() },
+                    onValueChangeFinished = { minuteDrag?.let { m -> play(day.atTime(hour, m)) }; minuteDrag = null },
+                    valueRange = 0f..59f,
+                    colors = SliderDefaults.colors(thumbColor = Lime, activeTrackColor = Lime, inactiveTrackColor = GlassFill2),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((lbl, d) in listOf("−10m" to -10L, "−1m" to -1L, "+1m" to 1L, "+10m" to 10L)) {
+                        GhostButton(lbl, Modifier.weight(1f)) { play((shownAt ?: at).plusMinutes(d)) }
+                    }
+                }
             }
             Gap(12)
             SignalButton("Download a clip", Modifier.fillMaxWidth(), enabled = ep != null, icon = Icons.Rounded.CloudDownload) { dl = true }
@@ -266,15 +311,20 @@ fun PlaybackScreen(serial: String, ch: Int) {
 }
 
 @Composable
-private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onPick: (LocalDateTime) -> Unit) {
+private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag: (LocalDateTime) -> Unit, onPick: (LocalDateTime) -> Unit) {
     val start = day.atStartOfDay()
     fun frac(t: LocalDateTime) = (java.time.Duration.between(start, t).seconds / 86400f).coerceIn(0f, 1f)
-    Canvas(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x22FFFFFF))
+    fun timeAt(x: Float, w: Int) = start.plusSeconds(((x / w).coerceIn(0f, 1f) * 86399).toLong()).withSecond(0)
+    var last by remember { mutableStateOf<LocalDateTime?>(null) }
+    Canvas(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF))
+        .pointerInput(day) { detectTapGestures { o -> onPick(timeAt(o.x, size.width)) } }
         .pointerInput(day) {
-            detectTapGestures { o ->
-                val f = (o.x / size.width).coerceIn(0f, 1f)
-                onPick(start.plusSeconds((f * 86399).toLong()).withSecond(0))
-            }
+            detectHorizontalDragGestures(
+                onDragStart = { o -> timeAt(o.x, size.width).also { last = it; onDrag(it) } },
+                onHorizontalDrag = { ch, _ -> timeAt(ch.position.x, size.width).also { last = it; onDrag(it) } },
+                onDragEnd = { last?.let(onPick); last = null },
+                onDragCancel = { last?.let(onPick); last = null },
+            )
         }) {
         for (h in 1 until 24) {
             val x = size.width * h / 24f
@@ -282,11 +332,12 @@ private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onPick:
         }
         for (s in segs) {
             val a = frac(s.start) * size.width; val b = frac(s.end) * size.width
-            drawRoundRect(Lime.copy(alpha = 0.85f), Offset(a, size.height * 0.25f), Size((b - a).coerceAtLeast(2f), size.height * 0.5f), CornerRadius(4f, 4f))
+            drawRoundRect(Lime.copy(alpha = 0.85f), Offset(a, size.height * 0.28f), Size((b - a).coerceAtLeast(2f), size.height * 0.44f), CornerRadius(4f, 4f))
         }
         if (at.toLocalDate() == day) {
             val x = frac(at) * size.width
-            drawRect(Cyan, Offset(x - 1.5f, 0f), Size(3f, size.height))
+            drawRect(Cyan, Offset(x - 2f, 0f), Size(4f, size.height))
+            drawCircle(Cyan, 9f, Offset(x, size.height / 2f))
         }
     }
 }

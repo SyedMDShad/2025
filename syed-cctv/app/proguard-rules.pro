@@ -3,3 +3,4 @@
 -keep class bd.shad.cctv.BootReceiver { *; }
 -keep class org.webrtc.** { *; }
 -dontwarn org.webrtc.**
+-keep class bd.shad.cctv.ShareWatch { *; }

@@ -156,22 +156,45 @@ class Dvr(val ep: Endpoint, val auth: Auth) {
         return out.sortedBy { it.start }
     }
 
-    /** Starts a download of recorded video between two times. Hikvision sends it as an MPEG-PS stream. */
+    @Volatile private var myIp: String? = null
+
+    /** The recorder's own address on its network (needed inside download requests, also when reached from far away). */
+    fun ownIp(): String {
+        myIp?.let { return it }
+        val ip = runCatching {
+            val t = get("/ISAPI/System/Network/interfaces")
+            X.tag(X.tag(t, "IPAddress") ?: t, "ipAddress")
+        }.getOrNull()?.takeIf { it.count { c -> c == '.' } == 3 } ?: ep.host
+        myIp = ip
+        return ip
+    }
+
+    /**
+     * Starts a download of recorded video between two times. Hikvision sends it as an MPEG-PS stream.
+     * Recorders differ in what they accept, so several request forms are tried until one works.
+     */
     fun openDownload(ch: Int, from: LocalDateTime, to: LocalDateTime, segUri: String? = null): HttpResp {
-        val uri = segUri?.let { withTimes(it, from, to) }
-            ?: "rtsp://${ep.host}/Streaming/tracks/${ch}01/?starttime=${compactZ(from)}&endtime=${compactZ(to)}"
-        val body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><downloadRequest version=\"1.0\" " +
-            "xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><playbackURI>${X.esc(uri)}</playbackURI></downloadRequest>").toByteArray()
-        var r = Http.call(ep, auth, "GET", "/ISAPI/ContentMgmt/download", body, timeoutMs = 60000)
-        if (r.code in 400..499 && r.code != 401) {
-            r.close()
-            r = Http.call(ep, auth, "POST", "/ISAPI/ContentMgmt/download", body, timeoutMs = 60000)
+        val ip = ownIp()
+        val times = "starttime=${compactZ(from)}&endtime=${compactZ(to)}"
+        val uris = LinkedHashSet<String>()
+        if (segUri != null) { uris += withTimes(segUri, from, to); uris += segUri }
+        uris += "rtsp://$ip/Streaming/tracks/${ch}01/?$times"
+        uris += "rtsp://$ip:554/Streaming/tracks/${ch}01?$times"
+        var last = "no answer"
+        for (uri in uris) {
+            val body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><downloadRequest version=\"1.0\" " +
+                "xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><playbackURI>${X.esc(uri)}</playbackURI></downloadRequest>").toByteArray()
+            for (method in listOf("GET", "POST")) {
+                val r = try { Http.call(ep, auth, method, "/ISAPI/ContentMgmt/download", body, timeoutMs = 60000) }
+                        catch (e: Throwable) { last = e.message ?: "no answer"; continue }
+                if (r.code == 401) { r.close(); throw LoginError() }
+                val ct = r.header("content-type") ?: ""
+                if (r.code in 200..299 && !ct.contains("xml", true) && !ct.contains("html", true)) return r
+                val t = runCatching { r.text() }.getOrDefault("")
+                last = "${r.code} ${X.tag(t, "subStatusCode") ?: X.tag(t, "statusString") ?: ""}".trim()
+            }
         }
-        if (r.code == 401) { r.close(); throw LoginError() }
-        if (r.code !in 200..299) { val t = runCatching { r.text() }.getOrDefault(""); throw IOException("Download refused (${r.code}) ${X.tag(t, "subStatusCode") ?: ""}".trim()) }
-        val ct = r.header("content-type") ?: ""
-        if (ct.contains("xml", true)) { val t = r.text(); throw IOException("Recorder said: ${X.tag(t, "statusString") ?: "no video"}") }
-        return r
+        throw IOException("The recorder refused the download ($last)")
     }
 
     companion object {
