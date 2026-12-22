@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <queries>
         <package android:name="com.miui.securitycenter" />
@@ -63,6 +64,14 @@
 
         <receiver
             android:name=".ShareWatch"
+            android:exported="false" />
+
+        <receiver
+            android:name=".UpdateWatch"
+            android:exported="false" />
+
+        <receiver
+            android:name=".UpdateResult"
             android:exported="false" />
 
         <receiver

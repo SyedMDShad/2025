@@ -17,7 +17,13 @@ object X {
 }
 
 data class DevInfo(val name: String, val model: String, val fullSerial: String, val serial: String, val mac: String, val firmware: String)
-data class Seg(val start: LocalDateTime, val end: LocalDateTime, val uri: String)
+data class Seg(val start: LocalDateTime, val end: LocalDateTime, val uri: String) {
+    /** Size in bytes of the recorder's file holding this piece, when the recorder says it. */
+    val size: Long get() = Regex("[?&]size=(\\d+)", RegexOption.IGNORE_CASE).find(uri)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+}
+
+/** An open download and the request form that worked, so the same form can be asked again (for example from a byte offset). */
+class DlOpen(val resp: HttpResp, val uri: String, val method: String)
 
 sealed class Login {
     object Ok : Login()
@@ -173,28 +179,41 @@ class Dvr(val ep: Endpoint, val auth: Auth) {
      * Starts a download of recorded video between two times. Hikvision sends it as an MPEG-PS stream.
      * Recorders differ in what they accept, so several request forms are tried until one works.
      */
-    fun openDownload(ch: Int, from: LocalDateTime, to: LocalDateTime, segUri: String? = null): HttpResp {
+    fun openDownload(ch: Int, from: LocalDateTime, to: LocalDateTime, segUri: String? = null): DlOpen {
         val ip = ownIp()
         val times = "starttime=${compactZ(from)}&endtime=${compactZ(to)}"
         val uris = LinkedHashSet<String>()
-        if (segUri != null) { uris += withTimes(segUri, from, to); uris += segUri }
+        if (segUri != null) uris += withTimes(segUri, from, to)
         uris += "rtsp://$ip/Streaming/tracks/${ch}01/?$times"
         uris += "rtsp://$ip:554/Streaming/tracks/${ch}01?$times"
+        if (segUri != null) uris += segUri
         var last = "no answer"
-        for (uri in uris) {
-            val body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><downloadRequest version=\"1.0\" " +
-                "xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><playbackURI>${X.esc(uri)}</playbackURI></downloadRequest>").toByteArray()
-            for (method in listOf("GET", "POST")) {
-                val r = try { Http.call(ep, auth, method, "/ISAPI/ContentMgmt/download", body, timeoutMs = 60000) }
-                        catch (e: Throwable) { last = e.message ?: "no answer"; continue }
-                if (r.code == 401) { r.close(); throw LoginError() }
-                val ct = r.header("content-type") ?: ""
-                if (r.code in 200..299 && !ct.contains("xml", true) && !ct.contains("html", true)) return r
-                val t = runCatching { r.text() }.getOrDefault("")
-                last = "${r.code} ${X.tag(t, "subStatusCode") ?: X.tag(t, "statusString") ?: ""}".trim()
-            }
+        for (uri in uris) for (method in listOf("GET", "POST")) {
+            val r = try { openUri(uri, method, null) } catch (e: LoginError) { throw e } catch (e: Throwable) { last = e.message ?: "no answer"; continue }
+            if (r.code in 200..299) return DlOpen(r, uri, method)
+            val t = runCatching { r.text() }.getOrDefault("")
+            last = "${r.code} ${X.tag(t, "subStatusCode") ?: X.tag(t, "statusString") ?: ""}".trim()
         }
         throw IOException("The recorder refused the download ($last)")
+    }
+
+    /**
+     * One download request. [range] like "bytes=1000-" asks for the file from that byte. Returns the answer when it is
+     * video (200 or 206); any other answer is returned as is for the caller to read.
+     */
+    fun openUri(uri: String, method: String, range: String?): HttpResp {
+        val body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><downloadRequest version=\"1.0\" " +
+            "xmlns=\"http://www.isapi.org/ver20/XMLSchema\"><playbackURI>${X.esc(uri)}</playbackURI></downloadRequest>").toByteArray()
+        val r = Http.call(ep, auth, method, "/ISAPI/ContentMgmt/download", body, timeoutMs = 60000,
+            extra = range?.let { "Range: $it\r\n" })
+        if (r.code == 401) { r.close(); throw LoginError() }
+        val ct = r.header("content-type") ?: ""
+        if (r.code in 200..299 && (ct.contains("xml", true) || ct.contains("html", true))) {
+            // An XML answer with a 200 code is a refusal in disguise.
+            val t = runCatching { r.text() }.getOrDefault("")
+            return HttpResp(500, mapOf("x-text" to listOf(t)), java.io.ByteArrayInputStream(t.toByteArray()), java.net.Socket())
+        }
+        return r
     }
 
     companion object {

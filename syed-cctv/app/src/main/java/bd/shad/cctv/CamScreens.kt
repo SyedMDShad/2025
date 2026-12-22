@@ -348,14 +348,27 @@ fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClo
     val ctx = LocalContext.current
     val base = if (at.toLocalDate() == day) at.toLocalTime() else LocalTime.of(12, 0)
     val fromSt = rememberTimePickerState(base.hour, (base.minute / 5) * 5, is24Hour = false)
-    val end0 = base.plusHours(1)
+    val end0 = base.plusMinutes(30)
     val toSt = rememberTimePickerState(end0.hour, (end0.minute / 5) * 5, is24Hour = false)
-    var piece by remember { mutableStateOf(30) }
     var step by remember { mutableStateOf(0) }
     val from = day.atTime(fromSt.hour, fromSt.minute)
     var to = day.atTime(toSt.hour, toSt.minute)
     if (!to.isAfter(from)) to = to.plusDays(1)
     val mins = java.time.Duration.between(from, to).toMinutes()
+    var est by remember { mutableStateOf("Working out the size…") }
+    LaunchedEffect(from, to) {
+        est = "Working out the size…"
+        delay(500)
+        val b = withContext(Dispatchers.IO) { runCatching { Downloads.estimate(ctx, site, ch, from, to) }.getOrNull() }
+        est = if (b == null) "Size not known yet" else if (b < 1024) "No recording in this time" else "About ${DownloadService.mb(b)}"
+    }
+    var folder by remember { mutableStateOf(Downloads.folderName(ctx)) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { u ->
+        if (u != null) {
+            runCatching { ctx.contentResolver.takePersistableUriPermission(u, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            Downloads.folder = u.toString(); folder = Downloads.folderName(ctx)
+        }
+    }
     AlertDialog(onDismissRequest = onClose, containerColor = NightHi,
         title = { Text("Download a clip", color = Ink) },
         text = {
@@ -372,23 +385,27 @@ fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClo
                 }
                 Gap(10)
                 if (step == 0) TimeInput(fromSt) else TimeInput(toSt)
-                Text("Pieces", color = InkSoft, fontSize = 13.sp)
+                Gap(10)
+                val n = if (mins <= 180) 1L else (mins + 59) / 60
+                InfoLine("${HM.format(from)} to ${HM.format(to)} (${if (mins >= 60) "${mins / 60} h " else ""}${mins % 60} min). " +
+                    (if (n == 1L) "Saved as one MP4, same quality as the recorder." else "Longer than 3 hours, so it is saved as $n one-hour MP4 files, same quality as the recorder."))
+                Gap(6)
+                Text(est, color = Lime, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Gap(12)
+                Text("Save to", color = InkSoft, fontSize = 13.sp)
+                Text(folder, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Gap(6)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((l, v) in listOf("30 min" to 30, "1 hour" to 60)) {
-                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (piece == v) Lime else GlassFill2)
-                            .clickable { piece = v }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                            Text(l, color = if (piece == v) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        }
-                    }
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GlassFill2).clickable { runCatching { pick.launch(null) } }
+                        .padding(vertical = 10.dp), contentAlignment = Alignment.Center) { Text("Choose folder", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                    if (Downloads.folder.isNotEmpty()) Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(GlassFill2)
+                        .clickable { Downloads.folder = ""; folder = Downloads.folderName(ctx) }
+                        .padding(vertical = 10.dp), contentAlignment = Alignment.Center) { Text("Use Download", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 }
-                Gap(10)
-                val n = ((mins + piece - 1) / piece).coerceAtLeast(1)
-                InfoLine("${mins / 60}h ${mins % 60}m in $n piece${if (n > 1) "s" else ""}. Each piece is saved as an MP4 in Movies/SYED CCTV.")
             }
         },
         confirmButton = { TextButton(enabled = mins in 1..(24 * 60), onClick = {
-            Downloads.add(ctx, site, ch, from, to, piece); onClose(); Nav.go(Page.Downloads)
+            Downloads.add(ctx, site, ch, from, to, if (mins <= 180) 180 else 60); onClose(); Nav.go(Page.Downloads)
         }) { Text("Download", color = Lime) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = InkSoft) } })
 }

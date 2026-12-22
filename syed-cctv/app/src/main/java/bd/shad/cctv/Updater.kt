@@ -118,9 +118,80 @@ object Updater {
     }
 
     fun install(ctx: Context, apk: File) {
+        // The package installer session lets Android 12+ update without a tap once this app installed itself before.
+        if (runCatching { installSession(ctx, apk) }.isSuccess) return
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", apk)
         ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun installSession(ctx: Context, apk: File) {
+        val pi = ctx.packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(ctx.packageName)
+        if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        val id = pi.createSession(params)
+        pi.openSession(id).use { s ->
+            s.openWrite("base.apk", 0, apk.length()).use { o -> apk.inputStream().use { it.copyTo(o, 256 * 1024) }; s.fsync(o) }
+            val cb = android.app.PendingIntent.getBroadcast(ctx, 77, Intent(ctx, UpdateResult::class.java),
+                android.app.PendingIntent.FLAG_MUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            s.commit(cb.intentSender)
+        }
+    }
+
+    /** Background check: if auto update is on and a newer build exists, download and install it. */
+    fun autoRun(ctx: Context) {
+        Store.init(ctx)
+        if (!Store.autoUpdate.value) return
+        val rel = runCatching { latest() }.getOrNull() ?: return
+        if (rel.build <= BuildConfig.VERSION_CODE) return
+        if (!canInstall(ctx)) { notifyTap(ctx, null, "Allow SYED CCTV to install updates, then it updates by itself."); return }
+        val apk = runCatching { download(ctx, rel) {} }.getOrNull() ?: return
+        runCatching { installSession(ctx, apk) }
+    }
+
+    fun notifyTap(ctx: Context, confirm: Intent?, text: String) {
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        nm.createNotificationChannel(android.app.NotificationChannel("upd", "App updates", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val target = confirm ?: Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+        val pi = android.app.PendingIntent.getActivity(ctx, 78, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        nm.notify(77, android.app.Notification.Builder(ctx, "upd").setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("SYED CCTV update").setContentText(text).setAutoCancel(true).setContentIntent(pi).build())
+    }
+
+    private fun pi(ctx: Context) = android.app.PendingIntent.getBroadcast(ctx, 79, Intent(ctx, UpdateWatch::class.java),
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** Checks every 6 hours while auto update is on. */
+    fun schedule(ctx: Context) {
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+        if (Store.autoUpdate.value) am.setInexactRepeating(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            android.os.SystemClock.elapsedRealtime() + 30 * 60_000L, 6 * 3600_000L, pi(ctx))
+        else am.cancel(pi(ctx))
+    }
+}
+
+/** Alarm: background update check. */
+class UpdateWatch : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val r = goAsync()
+        Thread { try { Updater.autoRun(ctx) } finally { r.finish() } }.start()
+    }
+}
+
+/** What the package installer says about an update. */
+class UpdateResult : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val st = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)
+        if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val confirm = (if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                           else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
+            if (Nav.visible) runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { Updater.notifyTap(ctx, confirm, "A new version is ready. Tap to install it.") }
+            else Updater.notifyTap(ctx, confirm, "A new version is ready. Tap to install it.")
+        }
     }
 }
 

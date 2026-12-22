@@ -25,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
@@ -44,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +70,8 @@ fun SettingsScreen(update: UpdateState) {
     val scope = rememberCoroutineScope()
     var newPw by remember { mutableStateOf("") }
     var unpair by remember { mutableStateOf<Link?>(null) }
+    var flow by remember { mutableStateOf(false) }
+    if (flow) KeepAliveFlow(all = true) { flow = false }
     PageColumn {
         TopBar("Settings", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -90,6 +95,40 @@ fun SettingsScreen(update: UpdateState) {
                 }
             }
 
+            SectionTitle("Background")
+            Glass(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Run 24 hours in background", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        InfoLine(if (Store.keepAlive.value) "On. Keeps running after you leave the app, restarts if it is swiped away or the phone restarts."
+                                 else "Turn on for the phone that stays at the recorder")
+                    }
+                    Switch(Store.keepAlive.value, { v ->
+                        Store.setKeepAlive(v)
+                        if (v) { flow = true; if (Store.shareOn.value) ShareService.start(ctx) }
+                    }, colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
+                }
+                if (Store.keepAlive.value) {
+                    Gap(10)
+                    Text("Wake up and check the recorder every", color = InkSoft, fontSize = 13.sp)
+                    Gap(6)
+                    var wm by remember { mutableStateOf(Store.wakeMinutes()) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((l, v) in listOf("15 min" to 15, "1 hour" to 60, "3 hours" to 180)) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (wm == v) Lime else GlassFill2)
+                                .clickable { wm = v; Store.setWakeMinutes(v); ShareWatch.schedule(ctx) }.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(l, color = if (wm == v) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                    Gap(8)
+                    if (!Store.shareOn.value) InfoLine("Sharing is off on this phone. On the phone at the recorder, also turn on Share this place.", Amber)
+                    Gap(4)
+                    GhostButton("Check permissions again", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) { flow = true }
+                }
+            }
+
             SectionTitle("Saved recorder passwords")
             Glass(Modifier.fillMaxWidth()) {
                 InfoLine("When you add a recorder, these are tried one by one, slowly, so the recorder doesn't lock. They stay encrypted on this phone.")
@@ -110,6 +149,16 @@ fun SettingsScreen(update: UpdateState) {
 
             SectionTitle("App update")
             Glass(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Auto update", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        InfoLine("New versions download and install by themselves. Your data stays.")
+                    }
+                    Switch(Store.autoUpdate.value, { v -> Store.setAutoUpdate(v); Updater.schedule(ctx)
+                        if (v && !Updater.canInstall(ctx)) Updater.askInstallPermission(ctx) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
+                }
+                Gap(10)
                 val nr = update.newRelease
                 if (nr != null) {
                     InfoLine("A new version is ready (build ${nr.build}). Your recorders, passwords and settings stay.", Lime)
@@ -151,6 +200,8 @@ fun ShareScreen() {
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); tick++ } }
     val freeToRun = remember(tick) { pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true }
+    var shareFlow by remember { mutableStateOf(false) }
+    if (shareFlow) KeepAliveFlow(all = true) { shareFlow = false }
     PageColumn {
         TopBar("Share this place", sub = "This phone stays at the recorder", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -162,7 +213,7 @@ fun ShareScreen() {
                     }
                     Switch(on, { v ->
                         Store.setShare(v)
-                        if (v) ShareService.start(ctx) else ShareService.stop(ctx)
+                        if (v) { ShareService.start(ctx); if (!Store.keepAlive.value) Store.setKeepAlive(true); shareFlow = true } else ShareService.stop(ctx)
                     }, colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
                 }
             }
@@ -202,13 +253,13 @@ fun ShareScreen() {
                     RowItem(Icons.Rounded.BatteryChargingFull, if (freeToRun) "Battery: no limits (done)" else "Battery: allow running in background",
                         if (freeToRun) null else "Tap, then choose Allow", tint = if (freeToRun) Lime else Amber, onClick = {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
-                                .onFailure { openAppInfo(ctx) }
+                                .onFailure { KeepAlive.openAppInfo(ctx) }
                         })
-                    if (autoStartIntent(ctx) != null) RowItem(Icons.Rounded.Refresh, "Autostart: turn on for SYED CCTV",
+                    if (KeepAlive.autoStart(ctx) != null) RowItem(Icons.Rounded.Refresh, "Autostart: turn on for SYED CCTV",
                         "Needed on Xiaomi, Redmi, POCO, Oppo, Realme, Vivo and Huawei phones", tint = Amber, onClick = {
-                            runCatching { ctx.startActivity(autoStartIntent(ctx)!!) }.onFailure { openAppInfo(ctx) }
+                            runCatching { ctx.startActivity(KeepAlive.autoStart(ctx)!!) }.onFailure { KeepAlive.openAppInfo(ctx) }
                         })
-                    RowItem(Icons.Rounded.Link, "App settings", "Battery saver: choose No restrictions or Unrestricted", tint = Cyan, onClick = { openAppInfo(ctx) })
+                    RowItem(Icons.Rounded.Link, "App settings", "Battery saver: choose No restrictions or Unrestricted", tint = Cyan, onClick = { KeepAlive.openAppInfo(ctx) })
                 }
             }
             Gap(12)
@@ -231,7 +282,7 @@ fun DownloadsScreen() {
     val ctx = LocalContext.current
     val list = Downloads.jobs.toList().reversed()
     PageColumn {
-        TopBar("Downloads", sub = "Saved in Movies/SYED CCTV", onBack = { Nav.back() }) {
+        TopBar("Downloads", sub = "Saved in " + Downloads.folderName(ctx), onBack = { Nav.back() }) {
             if (list.any { it.state == "done" }) RoundIcon(Icons.Rounded.Close, "Clear finished", { Downloads.clearDone() }, tint = InkSoft)
         }
         if (list.isEmpty()) {
@@ -263,16 +314,37 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
                 "fail" -> Chip("Failed", LiveRed)
                 "run" -> Chip("Downloading", Cyan)
                 "convert" -> Chip("Saving", Cyan)
+                "pause" -> Chip("Paused", Amber)
                 else -> Chip("Waiting", InkDim)
             }
         }
         when (j.state) {
-            "run" -> {
+            "run", "wait" -> {
                 Gap(10)
-                if (j.total > 0) LinearProgressIndicator(progress = { (j.bytes.toFloat() / j.total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Lime)
-                else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime)
-                Gap(6)
-                InfoLine(DownloadService.mb(j.bytes) + if (j.total > 0) " of " + DownloadService.mb(j.total) else "")
+                if (j.state == "wait") InfoLine("Waiting for the downloads before it")
+                else if (j.info.isNotEmpty()) {
+                    if (j.progress > 0f) LinearProgressIndicator(progress = { j.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Lime)
+                    else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime)
+                    Gap(6)
+                    InfoLine(j.info + if (j.bytes > 0) " · " + DownloadService.mb(j.bytes) else "")
+                } else {
+                    if (j.total > 0) LinearProgressIndicator(progress = { (j.bytes.toFloat() / j.total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Lime)
+                    else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime)
+                    Gap(6)
+                    InfoLine(DownloadService.mb(j.bytes) + if (j.total > 0) " of " + DownloadService.mb(j.total) else "")
+                }
+                Gap(10)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GhostButton("Pause", Modifier.weight(1f), Icons.Rounded.Pause) { Downloads.pause(j.id) }
+                    GhostButton("Cancel", Modifier.weight(1f), Icons.Rounded.Close, color = InkSoft) { Downloads.remove(j.id) }
+                }
+            }
+            "pause" -> {
+                Gap(6); InfoLine("Paused. Resume starts this clip again from its beginning.", InkSoft); Gap(10)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GhostButton("Resume", Modifier.weight(1f), Icons.Rounded.PlayArrow) { Downloads.resume(j.id, ctx) }
+                    GhostButton("Cancel", Modifier.weight(1f), Icons.Rounded.Close, color = InkSoft) { Downloads.remove(j.id) }
+                }
             }
             "convert" -> { Gap(10); LinearProgressIndicator(progress = { j.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan) }
             "done" -> {
@@ -303,32 +375,3 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
 }
 
 
-private fun openAppInfo(ctx: android.content.Context) {
-    runCatching {
-        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-/** The phone maker's own "autostart" page, where one exists on this phone. */
-private fun autoStartIntent(ctx: android.content.Context): Intent? {
-    val pages = listOf(
-        "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
-        "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
-        "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
-        "com.oplus.safecenter" to "com.oplus.safecenter.permission.startup.StartupAppListActivity",
-        "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
-        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
-        "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
-        "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
-        "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
-        "com.asus.mobilemanager" to "com.asus.mobilemanager.entry.FunctionActivity",
-        "com.letv.android.letvsafe" to "com.letv.android.letvsafe.AutobootManageActivity",
-    )
-    for ((pkg, cls) in pages) {
-        val i = Intent().setComponent(android.content.ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val ok = runCatching { ctx.packageManager.resolveActivity(i, 0) != null }.getOrDefault(false)
-        if (ok) return i
-    }
-    return null
-}

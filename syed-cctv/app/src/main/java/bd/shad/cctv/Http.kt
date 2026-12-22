@@ -94,7 +94,7 @@ object Http {
         }
     }
 
-    fun raw(ep: Endpoint, method: String, path: String, auth: String?, body: ByteArray?, ctype: String, timeoutMs: Int): HttpResp {
+    fun raw(ep: Endpoint, method: String, path: String, auth: String?, body: ByteArray?, ctype: String, timeoutMs: Int, extra: String? = null): HttpResp {
         val s = ep.factory.createSocket()
         try {
             s.connect(InetSocketAddress(ep.host, ep.http), if (ep.remote) 15000 else 5000)
@@ -102,6 +102,7 @@ object Http {
             s.tcpNoDelay = true
             val head = StringBuilder("$method $path HTTP/1.1\r\nHost: ${ep.host}:${ep.http}\r\nConnection: close\r\nUser-Agent: SYED-CCTV\r\nAccept: */*\r\n")
             if (auth != null) head.append("Authorization: $auth\r\n")
+            if (extra != null) head.append(extra)
             if (body != null) head.append("Content-Type: $ctype\r\nContent-Length: ${body.size}\r\n")
             else if (method == "POST" || method == "PUT") head.append("Content-Length: 0\r\n")
             head.append("\r\n")
@@ -138,17 +139,17 @@ object Http {
      * one try on the recorder, so its lock-out counter is never used up by this app.
      */
     fun call(ep: Endpoint, auth: Auth, method: String, path: String, body: ByteArray? = null,
-             ctype: String = "application/xml; charset=UTF-8", timeoutMs: Int = 20000): HttpResp {
+             ctype: String = "application/xml; charset=UTF-8", timeoutMs: Int = 20000, extra: String? = null): HttpResp {
         val hadChallenge = auth.hasChallenge()
-        val r = raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs)
+        val r = raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs, extra)
         if (r.code != 401) return r
         val wa = r.headers["www-authenticate"]
         val stale = wa?.any { it.contains("stale=\"true\"", true) || it.contains("stale=true", true) } == true
         // A fresh challenge that is refused means the password itself is wrong. An old one may just have expired.
         if (hadChallenge && !stale && System.currentTimeMillis() - auth.learnedAt < 20_000) return r
         r.close()
-        if (!auth.learn(wa)) return raw(ep, method, path, null, body, ctype, timeoutMs)
-        return raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs)
+        if (!auth.learn(wa)) return raw(ep, method, path, null, body, ctype, timeoutMs, extra)
+        return raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs, extra)
     }
 }
 

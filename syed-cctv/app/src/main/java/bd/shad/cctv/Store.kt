@@ -84,6 +84,8 @@ object Store {
         runCatching { JSONArray(p.getString("links", "[]")).let { a -> for (i in 0 until a.length()) links += Link.of(a.getJSONObject(i)) } }
         runCatching { JSONArray(p.getString("pw", "[]")).let { a -> for (i in 0 until a.length()) savedPasswords += a.getString(i) } }
         shareOn.value = p.getBoolean("share_on", false)
+        autoUpdate.value = p.getBoolean("auto_update", true)
+        keepAlive.value = p.getBoolean("keep_alive", shareOn.value)
     }
 
     private fun onMain(f: () -> Unit) { if (Looper.myLooper() == Looper.getMainLooper()) f() else main.post(f) }
@@ -125,6 +127,16 @@ object Store {
     fun passwords(): List<String> = savedPasswords.mapNotNull { Vault.dec(it) }
 
     fun setShare(on: Boolean) { shareOn.value = on; p.edit().putBoolean("share_on", on).apply() }
+
+    /** Install new builds by themselves (on by default). */
+    val autoUpdate = mutableStateOf(true)
+    fun setAutoUpdate(on: Boolean) { autoUpdate.value = on; p.edit().putBoolean("auto_update", on).apply() }
+
+    /** "Run 24 hours": keep the app alive in the background and wake it on a schedule. */
+    val keepAlive = mutableStateOf(false)
+    fun wakeMinutes(): Int = p.getInt("wake_min", 15)
+    fun setWakeMinutes(m: Int) { p.edit().putInt("wake_min", m).apply() }
+    fun setKeepAlive(on: Boolean) { keepAlive.value = on; p.edit().putBoolean("keep_alive", on).apply() }
 
     /** This phone's sharing code (only when this phone shares its Wi-Fi recorder). */
     fun shareCode(): String {

@@ -66,6 +66,9 @@ class ShareService : Service() {
             relay = r
             ShareState.running.value = true
             Thread { r.run() }.apply { name = "relay" }.start()
+        } else if (intent?.action == "recheck") {
+            // Scheduled wake: look for the recorder again, so a changed address or a restarted recorder is found.
+            relay?.let { r -> Thread { runCatching { r.refresh() } }.start() }
         }
         return START_STICKY
     }
@@ -113,7 +116,7 @@ class ShareService : Service() {
 class ShareWatch : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
-        if (Store.shareOn.value) runCatching { ctx.startForegroundService(Intent(ctx, ShareService::class.java)) }
+        if (Store.shareOn.value) runCatching { ctx.startForegroundService(Intent(ctx, ShareService::class.java).setAction("recheck")) }
     }
 
     companion object {
@@ -139,5 +142,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
         if (Store.shareOn.value) { ShareService.start(ctx) }
+        Updater.schedule(ctx)
     }
 }

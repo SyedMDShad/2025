@@ -34,6 +34,7 @@ data class Job(
     val state: String = "wait", // wait, run, convert, done, fail
     val bytes: Long = 0, val total: Long = 0, val progress: Float = 0f,
     val uri: String = "", val file: String = "", val err: String = "",
+    val info: String = "",
 ) {
     val fromT: LocalDateTime get() = LocalDateTime.parse(from)
     val toT: LocalDateTime get() = LocalDateTime.parse(to)
@@ -60,7 +61,7 @@ object Downloads {
             val a = JSONArray(p.getString("jobs", "[]"))
             for (i in 0 until a.length()) {
                 var j = Job.of(a.getJSONObject(i))
-                if (j.state == "run" || j.state == "convert") j = j.copy(state = "wait", bytes = 0)
+                if (j.state == "run" || j.state == "convert") j = j.copy(state = "wait", bytes = 0, info = "")
                 jobs += j
             }
         }
@@ -89,11 +90,49 @@ object Downloads {
         }
     }
 
-    fun remove(id: String) = main.post { jobs.removeAll { it.id == id }; save() }
-    fun retry(id: String, ctx: Context) { update(id) { it.copy(state = "wait", err = "", bytes = 0) }; main.post { DownloadService.start(ctx) } }
+    /** Requests to the running download: "pause" or "cancel". */
+    val ctl = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun remove(id: String) { ctl[id] = "cancel"; main.post { jobs.removeAll { it.id == id }; save() } }
+    fun retry(id: String, ctx: Context) { ctl.remove(id); update(id) { it.copy(state = "wait", err = "", bytes = 0, info = "") }; main.post { DownloadService.start(ctx) } }
+    fun pause(id: String) { ctl[id] = "pause"; update(id) { it.copy(state = "pause", info = "") } }
+    fun resume(id: String, ctx: Context) = retry(id, ctx)
+
+    /** Where finished clips go: a folder the owner picked, or (when empty) Download/SYED CCTV. */
+    var folder: String
+        get() = p.getString("folder", "") ?: ""
+        set(v) { p.edit().putString("folder", v).apply() }
+
+    fun folderName(ctx: Context): String {
+        val f = folder
+        if (f.isEmpty()) return "Download/SYED CCTV"
+        return runCatching {
+            val id = android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(f))
+            id.substringAfter(':').ifEmpty { id }.let { if (id.startsWith("primary:")) it else id }
+        }.getOrDefault("Chosen folder")
+    }
+
+    /**
+     * About how big the clip will be, from the size and length of the recorder's own files around it.
+     * Null when the recorder doesn't say.
+     */
+    fun estimate(ctx: Context, site: Site, ch: Int, from: LocalDateTime, to: LocalDateTime): Long? {
+        val ep = Conn.resolve(ctx, site.serial) ?: return null
+        val segs = Conn.dvr(site, ep).search(ch, from.minusHours(3), to.plusHours(3))
+        var total = 0.0; var known = false
+        for (sg in segs) {
+            val a = maxOf(sg.start, from); val b = minOf(sg.end, to)
+            if (!a.isBefore(b)) continue
+            val dur = java.time.Duration.between(sg.start, sg.end).seconds
+            if (sg.size <= 0 || dur <= 0) continue
+            known = true
+            total += sg.size.toDouble() / dur * java.time.Duration.between(a, b).seconds
+        }
+        return if (known) total.toLong() else null
+    }
     fun clearDone() = main.post { jobs.removeAll { it.state == "done" }; save() }
 
-    fun next(): Job? = jobs.firstOrNull { it.state == "wait" }
+    fun next(): Job? = jobs.toList().firstOrNull { it.state == "wait" }
 }
 
 /** Downloads in the background, one piece at a time, and saves each as an MP4 in Movies/SYED CCTV. */
@@ -110,6 +149,8 @@ class DownloadService : Service() {
         else startForeground(ID, n)
         if (!running) {
             running = true
+            // Leftover pieces from a download that was stopped by force.
+            runCatching { File(filesDir, "dl").listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 6 * 3600_000L) it.delete() } }
             wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "syedcctv:dl").apply { acquire(6 * 3600_000L) }
             Thread { loop() }.start()
         }
@@ -131,95 +172,220 @@ class DownloadService : Service() {
         }
     }
 
+    private class Stop(val why: String) : Exception(why)
+
+    private fun checkCtl(j: Job) { Downloads.ctl[j.id]?.let { throw Stop(it) } }
+
     private fun runJob(j: Job) {
-        Downloads.update(j.id) { it.copy(state = "run", err = "", bytes = 0) }
+        Downloads.ctl.remove(j.id)
+        Downloads.update(j.id) { it.copy(state = "run", err = "", bytes = 0, info = "Asking the recorder…") }
         val site = Store.site(j.serial) ?: run { Downloads.update(j.id) { it.copy(state = "fail", err = "Recorder removed") }; return }
-        val raw = File(cacheDir, "dl").apply { mkdirs() }.let { File(it, j.id + ".ps") }
-        val mp4 = File(cacheDir, "dl/" + j.id + ".mp4")
+        // App storage (not the cache), so Android can't clear it while a long download runs.
+        val dir = File(filesDir, "dl").apply { mkdirs() }
         var lastErr = "Couldn't download"
         for (attempt in 1..3) {
+            val raw = File(dir, "${j.id}-$attempt.ps")
+            val mp4 = File(dir, "${j.id}-$attempt.mp4")
             try {
+                checkCtl(j)
                 val ep = Conn.resolve(this, j.serial) ?: throw IOException(Remote.lastError[j.serial] ?: "The recorder can't be reached right now")
                 val dvr = Conn.dvr(site, ep)
-                val direct = runCatching { fetch(dvr, j.fromT, j.toT, j, null, raw) }
-                if (direct.exceptionOrNull() is Dvr.LoginError) throw direct.exceptionOrNull()!!
-                if (direct.isFailure || raw.length() < 4096) {
-                    // Some recorders only accept the exact file address from a search.
-                    val segs = dvr.search(j.ch, j.fromT, j.toT)
-                    if (segs.isEmpty()) throw IOException("No recording in this time")
-                    raw.delete()
-                    for (s in segs) {
-                        val a = maxOf(s.start, j.fromT); val b = minOf(s.end, j.toT)
+                raw.delete()
+                // The recorder's files around the chosen time, with their real start, end and size.
+                var segs = dvr.search(j.ch, j.fromT.minusHours(3), j.toT.plusHours(3)).filter { it.end.isAfter(j.fromT) && it.start.isBefore(j.toT) }
+                if (segs.isEmpty()) segs = dvr.search(j.ch, j.fromT, j.toT)
+                if (segs.isEmpty()) throw IOException("No recording in this time")
+                FileOutputStream(raw, false).use { out ->
+                    for (sg in segs) {
+                        val a = maxOf(sg.start, j.fromT); val b = minOf(sg.end, j.toT)
                         if (!a.isBefore(b)) continue
-                        fetch(dvr, a, b, j, s.uri, raw, append = raw.exists())
+                        piece(dvr, j, sg, a, b, out)
                     }
                 }
                 if (raw.length() < 4096) throw IOException("No recording in this time")
-                Downloads.update(j.id, false) { it.copy(state = "convert", progress = 0f) }
+                checkCtl(j)
+                Downloads.update(j.id, false) { it.copy(state = "convert", progress = 0f, info = "") }
                 note("Saving ${j.camName}", 0, true).let { nm().notify(ID, it) }
                 val cam = site.cam(j.ch)
                 val ok = Remux.psToMp4(raw, mp4, cam?.w ?: 0, cam?.h ?: 0) { p -> Downloads.update(j.id, false) { it.copy(progress = p) } }
                 val name = fileName(j)
-                val uri = if (ok) publish(mp4, "$name.mp4", "video/mp4", true) else publish(raw, "$name.ps", "video/mp2p", false)
+                val uri = if (ok) publish(mp4, "$name.mp4", "video/mp4") else publish(raw, "$name.ps", "video/mp2p")
                 raw.delete(); mp4.delete()
-                Downloads.update(j.id) { it.copy(state = "done", uri = uri.toString(), file = if (ok) "$name.mp4" else "$name.ps",
+                Downloads.update(j.id) { it.copy(state = "done", uri = uri.toString(), file = if (ok) "$name.mp4" else "$name.ps", info = "",
                     err = if (ok) "" else "Saved in the recorder's own format. Open it with VLC.") }
                 return
             } catch (t: Throwable) {
+                raw.delete(); mp4.delete()
+                if (t is Stop) {
+                    if (t.why == "pause") Downloads.update(j.id) { it.copy(state = "pause", info = "", bytes = 0) }
+                    Downloads.ctl.remove(j.id)
+                    return
+                }
                 lastErr = t.message ?: "Couldn't download"
                 if (t is Dvr.LoginError) break
                 Thread.sleep(3000L * attempt)
             }
         }
-        raw.delete(); mp4.delete()
-        Downloads.update(j.id) { it.copy(state = "fail", err = lastErr) }
+        Downloads.update(j.id) { it.copy(state = "fail", err = lastErr, info = "") }
     }
 
-    private fun fetch(dvr: Dvr, from: LocalDateTime, to: LocalDateTime, j: Job, segUri: String?, out: File, append: Boolean = false) {
-        dvr.openDownload(j.ch, from, to, segUri).use { r ->
-            val total = r.length
-            FileOutputStream(out, append).use { o ->
+    private fun secs(a: LocalDateTime, b: LocalDateTime) = java.time.Duration.between(a, b).toMillis() / 1000.0
+
+    /**
+     * Gets [a]..[b] out of one recorder file. Some recorders send only the asked time; others send the whole file
+     * (about 1 GB). A whole file is cut on the fly, and where the recorder allows it, reading starts close to the
+     * asked time instead of at the file's start.
+     */
+    private fun piece(dvr: Dvr, j: Job, sg: Seg, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
+        checkCtl(j)
+        val mins = secs(a, b) / 60.0
+        val expect = (mins * 60 + 30).toLong() shl 20 // about 8 Mbit/s, more than these recorders record
+        val size = sg.size
+        val o = dvr.openDownload(j.ch, a, b, sg.uri)
+        val len = o.resp.length
+        val whole = (size > 0 && len >= size * 9 / 10) || len > expect
+        if (!whole) {
+            val guard = if (size > 0) minOf(expect * 3, size * 9 / 10) else expect * 3
+            val got = copyPlain(o.resp, j, out, guard)
+            if (got) return
+            // It kept sending past what this time could hold: it is the whole file after all.
+        } else o.resp.close()
+        cut(dvr, j, o.uri, o.method, sg, a, b, out)
+    }
+
+    /** Copies a clip the recorder already cut. False if it grew past [guard] (then nothing is kept). */
+    private fun copyPlain(r: HttpResp, j: Job, out: java.io.OutputStream, guard: Long): Boolean {
+        val tmp = File(filesDir, "dl/${j.id}-plain.ps")
+        try {
+            r.use {
+                val total = r.length
                 val buf = ByteArray(128 * 1024)
-                var done = if (append) out.length() else 0L
-                var first = true
-                var lastUi = 0L
-                while (true) {
-                    val n = r.body.read(buf); if (n < 0) break
-                    var off = 0
-                    if (first) {
-                        first = false
-                        if (n >= 40 && buf[0] == 'I'.code.toByte() && buf[1] == 'M'.code.toByte() && buf[2] == 'K'.code.toByte() && buf[3] == 'H'.code.toByte()) off = 40
-                    }
-                    o.write(buf, off, n - off); done += n
-                    val now = System.currentTimeMillis()
-                    if (now - lastUi > 700) {
-                        lastUi = now
-                        Downloads.update(j.id, false) { it.copy(bytes = done, total = if (total > 0) total else 0) }
-                        nm().notify(ID, note("${j.camName}  ${mb(done)}${if (total > 0) " of " + mb(total) else ""}",
-                            if (total > 0) (done * 100 / total).toInt() else 0, total <= 0))
+                var done = 0L; var first = true; var lastUi = 0L
+                FileOutputStream(tmp).use { o ->
+                    while (true) {
+                        checkCtl(j)
+                        val n = r.body.read(buf); if (n < 0) break
+                        var off = 0
+                        if (first) { first = false; if (n >= 40 && buf[0] == 'I'.code.toByte() && buf[1] == 'M'.code.toByte() && buf[2] == 'K'.code.toByte() && buf[3] == 'H'.code.toByte()) off = 40 }
+                        o.write(buf, off, n - off); done += n
+                        if (done > guard) return false
+                        val now = System.currentTimeMillis()
+                        if (now - lastUi > 700) {
+                            lastUi = now
+                            Downloads.update(j.id, false) { it.copy(bytes = done, total = if (total > 0) total else 0, info = "") }
+                            nm().notify(ID, note("${j.camName}  ${mb(done)}${if (total > 0) " of " + mb(total) else ""}",
+                                if (total > 0) (done * 100 / total).toInt() else 0, total <= 0))
+                        }
                     }
                 }
             }
+            tmp.inputStream().use { it.copyTo(out, 256 * 1024) }
+            return true
+        } finally { tmp.delete() }
+    }
+
+    private fun cut(dvr: Dvr, j: Job, uri: String, method: String, sg: Seg, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
+        val startSec = secs(sg.start, a); val endSec = secs(sg.start, b)
+        val fileSec = secs(sg.start, sg.end)
+        val size = sg.size
+        var base: Long? = null
+        var off = 0L
+        if (size > 0 && fileSec > 0 && startSec > 90) {
+            // The time code of the file's first frame, so a read from the middle still knows where it is.
+            base = runCatching {
+                dvr.openUri(uri, method, "bytes=0-524287").use { r ->
+                    if (r.code != 206) null else { val d = r.bytes(1 shl 20); PsCutter.firstPts(d, d.size) }
+                }
+            }.getOrNull()
+            if (base != null) off = (size * ((startSec - 45) / fileSec)).toLong().coerceAtLeast(0)
         }
+        val fmt = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
+        for (round in 1..5) {
+            checkCtl(j)
+            val r = dvr.openUri(uri, method, if (off > 0) "bytes=$off-" else null)
+            if (r.code !in 200..299) { val t = runCatching { r.text() }.getOrDefault(""); throw IOException("The recorder refused the download (${r.code} ${X.tag(t, "subStatusCode") ?: ""})".replace(" )", ")")) }
+            val ranged = off > 0 && r.code == 206
+            if (off > 0 && !ranged) { off = 0; base = null } // range not supported: read from the start
+            // Clip data goes to memory first; it is written out only when this round succeeds.
+            val held = java.io.ByteArrayOutputStream()
+            val spill = File(filesDir, "dl/${j.id}-cut.ps")
+            var sink: java.io.OutputStream = held
+            var spillOut: FileOutputStream? = null
+            val c = PsCutter(object : java.io.OutputStream() {
+                override fun write(x: Int) { sink.write(x) }
+                override fun write(x: ByteArray, o: Int, n: Int) {
+                    sink.write(x, o, n)
+                    if (sink === held && held.size() > 48 shl 20) { spillOut = FileOutputStream(spill); held.writeTo(spillOut!!); held.reset(); sink = spillOut!! }
+                }
+            }, startSec, endSec, if (ranged) base else null)
+            var overshot = false
+            var read = 0L; var lastUi = 0L
+            try {
+                r.use {
+                    val buf = ByteArray(128 * 1024)
+                    while (!c.done) {
+                        checkCtl(j)
+                        val n = r.body.read(buf); if (n < 0) { c.finish(); break }
+                        c.feed(buf, 0, n); read += n
+                        if (ranged && !c.keeping && (c.firstSec ?: -1.0) > startSec - 1) { overshot = true; break }
+                        val now = System.currentTimeMillis()
+                        if (now - lastUi > 700) {
+                            lastUi = now
+                            val at = if (c.lastSec >= 0) sg.start.plusNanos((c.lastSec * 1e9).toLong()) else null
+                            val info = if (!c.keeping) "Finding ${fmt.format(a)} in the recording" + (at?.let { " · now at ${fmt.format(it)}" } ?: "")
+                                       else "Saving · up to ${fmt.format(at ?: a)}"
+                            val prog = if (c.keeping) ((c.lastSec - startSec) / (endSec - startSec)).toFloat().coerceIn(0f, 1f) else 0f
+                            Downloads.update(j.id, false) { it.copy(bytes = c.kept, total = 0, progress = prog, info = info) }
+                            nm().notify(ID, note("${j.camName}  $info", (prog * 100).toInt(), !c.keeping))
+                        }
+                    }
+                }
+                if (overshot) {
+                    off = (off - size / 8).let { if (it < size / 40) 0L else it }
+                    if (off == 0L) base = null
+                    continue
+                }
+                if (!c.sawPts) throw IOException("Couldn't read the times inside the recording")
+                spillOut?.close(); spillOut = null
+                if (spill.exists()) spill.inputStream().use { it.copyTo(out, 256 * 1024) }
+                held.writeTo(out)
+                return
+            } finally {
+                runCatching { spillOut?.close() }; spill.delete()
+            }
+        }
+        throw IOException("Couldn't find the chosen time in the recording")
     }
 
+    /** Named by the recording's own date and time, e.g. Madrasa_Camera-06_2026-12-21_Sunday_04-00AM_to_04-01AM. */
     private fun fileName(j: Job): String {
-        val f = DateTimeFormatter.ofPattern("yyyy-MM-dd_hhmma", java.util.Locale.US)
-        val e = DateTimeFormatter.ofPattern("hhmma", java.util.Locale.US)
+        val d = DateTimeFormatter.ofPattern("yyyy-MM-dd_EEEE", java.util.Locale.US)
+        val t = DateTimeFormatter.ofPattern("hh-mma", java.util.Locale.US)
         val clean = { s: String -> s.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().replace(' ', '-').ifEmpty { "cam" } }
-        return "${clean(j.siteName)}_${clean(j.camName)}_${f.format(j.fromT)}-${e.format(j.toT)}"
+        val endDay = if (j.toT.toLocalDate() != j.fromT.toLocalDate()) "_" + d.format(j.toT) else ""
+        return "${clean(j.siteName)}_${clean(j.camName)}_${d.format(j.fromT)}_${t.format(j.fromT)}_to${endDay}_${t.format(j.toT)}"
     }
 
-    private fun publish(f: File, name: String, mime: String, video: Boolean): Uri {
+    private fun publish(f: File, name: String, mime: String): Uri {
+        val tree = Downloads.folder
+        if (tree.isNotEmpty()) {
+            val saved = runCatching {
+                val t = Uri.parse(tree)
+                val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(t, android.provider.DocumentsContract.getTreeDocumentId(t))
+                val doc = android.provider.DocumentsContract.createDocument(contentResolver, parent, mime, name) ?: throw IOException("Can't save the file")
+                contentResolver.openOutputStream(doc)?.use { o -> f.inputStream().use { it.copyTo(o, 256 * 1024) } } ?: throw IOException("Can't save the file")
+                doc
+            }
+            saved.getOrNull()?.let { return it }
+            // The chosen folder is gone or not allowed any more: fall back to Download/SYED CCTV.
+        }
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_DOWNLOADS) + "/SYED CCTV")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SYED CCTV")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val coll = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                   else MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = contentResolver.insert(coll, cv) ?: throw IOException("Can't save the file")
+        val uri = contentResolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), cv) ?: throw IOException("Can't save the file")
         contentResolver.openOutputStream(uri)?.use { o -> f.inputStream().use { it.copyTo(o, 256 * 1024) } } ?: throw IOException("Can't save the file")
         contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         return uri

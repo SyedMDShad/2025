@@ -86,6 +86,10 @@ sealed class Page {
 data class Reach(val ep: Endpoint?, val busy: Boolean, val tried: Boolean = true)
 
 object Nav {
+    /** True while the app is on screen. */
+    @Volatile var visible = false
+    /** Ask for the background permissions once when the app opens, if something is missing. */
+    val askKeepAlive = mutableStateOf(false)
     val stack = mutableStateListOf<Page>(Page.Home)
     val reach = mutableStateMapOf<String, Reach>()
     fun go(p: Page) { stack += p }
@@ -114,10 +118,15 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (Store.shareOn.value) ShareService.start(this)
+        Updater.schedule(this)
+        if (Store.shareOn.value && KeepAlive.missing(this).isNotEmpty()) Nav.askKeepAlive.value = true
         if (Downloads.jobs.any { it.state == "wait" }) DownloadService.start(this)
         handle(intent)
         setContent { CctvTheme { App(update) } }
     }
+
+    override fun onResume() { super.onResume(); Nav.visible = true }
+    override fun onPause() { Nav.visible = false; super.onPause() }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
@@ -133,7 +142,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(update: UpdateState) {
     val scope = rememberCoroutineScope()
+    val ctx0 = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { update.check(scope, false) }
+    LaunchedEffect(update.newRelease) {
+        if (update.newRelease != null && Store.autoUpdate.value && Updater.canInstall(ctx0)) update.install(ctx0, scope)
+    }
+    if (Nav.askKeepAlive.value) KeepAliveFlow { Nav.askKeepAlive.value = false }
     val page = Nav.stack.last()
     BackHandler(enabled = Nav.stack.size > 1) { Nav.back() }
     Box(Modifier.fillMaxSize().background(BackdropBrush)) {

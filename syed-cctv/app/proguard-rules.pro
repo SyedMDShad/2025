@@ -4,3 +4,5 @@
 -keep class org.webrtc.** { *; }
 -dontwarn org.webrtc.**
 -keep class bd.shad.cctv.ShareWatch { *; }
+-keep class bd.shad.cctv.UpdateWatch { *; }
+-keep class bd.shad.cctv.UpdateResult { *; }
