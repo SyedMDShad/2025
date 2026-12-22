@@ -1,7 +1,7 @@
 set -e
 mkdir -p apk out; pip install -q uiautomator2 pillow piexif
 dl() { gh release download "$1" -R SyedMDShad/2025 -p '*.apk' -O "apk/$2"; }
-dl privacy-build-29965916 p11.apk; dl privacy-build-29966118 p21.apk; dl internet-build-29963490 internet.apk; dl "$(cat c/tag.txt)" new.apk
+dl internet-build-29963490 internet.apk; cp c/old/*.apk apk/
 [ -s c/new.apk ] && cp c/new.apk apk/new.apk
 # a small app that carries the names of three trackers and asks for a lot
 BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); J=$(ls -d $ANDROID_HOME/platforms/android-3*/android.jar | sort -V | tail -1)
