@@ -65,6 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -211,8 +213,10 @@ private fun FreshnessLine(onRefresh: () -> Unit) {
 
 @Composable
 private fun SearchBox(value: String, onValue: (String) -> Unit, onVoice: () -> Unit, onDone: () -> Unit) {
+    val focus = remember { FocusRequester() }
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(P.surface)
+            .clickable { focus.requestFocus() }
             .border(1.dp, P.line, RoundedCornerShape(18.dp)).padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -223,7 +227,7 @@ private fun SearchBox(value: String, onValue: (String) -> Unit, onVoice: () -> U
             BasicTextField(
                 value, onValue, singleLine = true, textStyle = Type.body.copy(color = P.ink), cursorBrush = SolidColor(P.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onDone() }),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().focusRequester(focus)
             )
         }
         AnimatedVisibility(value.isNotEmpty(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {

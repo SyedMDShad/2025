@@ -150,7 +150,7 @@
 গরুর মাংস | Beef | kg | gorur mangsho gosht gosto beef meat q=beef x=boneless+liver+keema+masala+burger
 গরুর মাংস (হাড় ছাড়া) | Beef (Boneless) | kg | gorur mangsho boneless beef meat q=beef+boneless
 গরুর কলিজা | Beef Liver | kg | gorur kolija liver beef
-খাসির মাংস | Mutton | kg | khashi khasi mangsho mutton goat meat q=mutton x=masala
+খাসির মাংস | Mutton | kg | khashi khasi mangsho mutton goat meat q=mutton x=masala+kolija+liver+brain+head+feet+paya
 ছাগলের মাংস | Goat Meat | kg | chagol mangsho goat meat q=chagoler
 ভেড়ার মাংস | Lamb | kg | vera bhera mangsho lamb meat
 হাঁসের মাংস | Duck Meat | kg | haas has mangsho duck meat q=duck+meat
