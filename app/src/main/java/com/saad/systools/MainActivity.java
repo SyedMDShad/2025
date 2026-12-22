@@ -32,12 +32,15 @@ public class MainActivity extends Activity {
     private static final String URL = "https://syedmdshad.github.io/2025/app.html";
     private static final String UPDATE_PREFIX = "https://github.com/SyedMDShad/2025/releases/download/";
     private WebView web;
+    private FrameLayout root;
+    private boolean offline;
     private File pendingApk;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        int background = getColor(R.color.background); // follows light or dark mode
+        // The page tells its colours through Bridge.bars; the last ones are used until it has loaded
+        int background = getPreferences(MODE_PRIVATE).getInt("background", getColor(R.color.background));
 
         web = new WebView(this);
         web.setBackgroundColor(background);
@@ -50,19 +53,32 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (!request.isForMainFrame()) return;
+                if (!offline) { // no internet: open the saved page first
+                    offline = true;
+                    view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    view.loadUrl(URL);
+                    return;
+                }
                 view.loadDataWithBaseURL(null,
                         "<meta name='color-scheme' content='light dark'><body style='text-align:center;font-family:sans-serif;padding-top:40vh'>"
                         + "No internet<br><br><a style='color:#0a84ff' href='" + URL + "'>Try again</a></body>",
                         "text/html", "utf-8", null);
             }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.getUrl().toString().startsWith("https://syedmdshad.github.io/2025/")) { offline = false; return false; }
+                return true; // nothing else is ever opened inside the app
+            }
         });
 
         // Keep content clear of the system bars on new Android versions
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(background);
         root.setFitsSystemWindows(true);
         root.addView(web);
         setContentView(root);
+        setBars(background, androidx.core.graphics.ColorUtils.calculateLuminance(background) > 0.5);
         web.loadUrl(URL);
         if (Alerts.allowed(this)) AlertJob.schedule(this);
 
@@ -70,6 +86,16 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setBars(int color, boolean light) {
+        root.setBackgroundColor(color);
+        web.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        int flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(light ? flags : 0);
     }
 
     private void handleBack() {
@@ -154,6 +180,31 @@ public class MainActivity extends Activity {
         public String version() {
             try { return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); }
             catch (Exception e) { return "0"; }
+        }
+
+        @JavascriptInterface
+        public void bars(String hex, boolean light) {
+            int color;
+            try { color = android.graphics.Color.parseColor(hex.length() == 4 ? "#" + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2) + hex.charAt(3) + hex.charAt(3) : hex); }
+            catch (RuntimeException e) { return; }
+            getPreferences(MODE_PRIVATE).edit().putInt("background", color).apply();
+            runOnUiThread(() -> {
+                setBars(color, light);
+                // The page is running, so its files are loaded: later requests use the network again
+                root.postDelayed(() -> web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT), 5000);
+            });
+        }
+
+        @JavascriptInterface
+        public void widget(String json) { AnswerWidget.save(MainActivity.this, json); }
+
+        @JavascriptInterface
+        public void addWidget() {
+            runOnUiThread(() -> {
+                android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
+                if (m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, AnswerWidget.class), null, null);
+                else android.widget.Toast.makeText(MainActivity.this, "Hold the home screen and choose Widgets", android.widget.Toast.LENGTH_LONG).show();
+            });
         }
 
         @JavascriptInterface

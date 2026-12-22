@@ -34,7 +34,7 @@ public class AlertJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        if (!Alerts.allowed(this)) return false;
+        if (!Alerts.allowed(this) && !AnswerWidget.used(this)) return false;
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true); // same storage as the app: trades and settings
@@ -67,6 +67,9 @@ public class AlertJob extends JobService {
 
         @JavascriptInterface
         public void notifyUser(String title, String body, String key) { Alerts.show(AlertJob.this, title, body, key); }
+
+        @JavascriptInterface
+        public void widget(String json) { AnswerWidget.save(AlertJob.this, json); }
 
         @JavascriptInterface
         public void done() { main.postDelayed(() -> finish(params), 1000); } // let the page save what it sent
