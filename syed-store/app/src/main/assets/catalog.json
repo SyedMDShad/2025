@@ -132,6 +132,13 @@
       "about": "CCTV, baby monitor and dashcam."
     },
     {
+      "id": "cctv",
+      "name": "SYED CCTV",
+      "pkg": "bd.shad.cctv",
+      "tag": "cctv-build-",
+      "about": "Your Hikvision recorders: live, playback and long downloads, also from far away."
+    },
+    {
       "id": "floorplan",
       "name": "SYED Floor Plan",
       "pkg": "bd.shad.floorplan",
