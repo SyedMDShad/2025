@@ -1,8 +1,8 @@
-SyedPlus 10.9
+SYED Privacy 1.1
 
-- Recorder page redesigned to look premium (clean segmented Video / Audio control, grouped Camera / Quality / Lens options), every existing option kept.
-- Each recording now has Share, Save (to Gallery or Downloads), Send and Delete right on it.
-- Delete asks to confirm first.
-- Flash stays off while recording.
-
-Same signing key, so it installs over your current SyedPlus and keeps all data.
+- New Data use page: how much each app downloaded and uploaded, for today, yesterday, 7 days and 30 days, with Wi-Fi and mobile apart.
+- Live speed with a smooth chart, and which app uploaded most in the last minute or so.
+- Alert when an app uploads while it is not on screen (from 512 KB, 1 MB, 5 MB or 20 MB).
+- Optional live watch that shows the speed in a notification and checks every minute.
+- Touch an app to see its last 14 days.
+- Camera, mic and file alerts and all history are kept.
