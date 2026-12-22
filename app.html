@@ -429,7 +429,7 @@ const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE',
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 16; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 17; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -684,8 +684,7 @@ function renderMoney() {
 }
 function button(label, cls, run) { const b = el('button', cls, label); b.type = 'button'; b.onclick = e => { e.stopPropagation(); run(); }; return b; }
 function renderCoach() {
-  const box = $('coachCard'), { advice: a, config: c } = current_(), news = Coach.freshNews();
-  box.textContent = '';
+  const card = $('coachCard'), box = el('div'), { advice: a, config: c } = current_(), news = Coach.freshNews();
   $('coachTitle').textContent = a.sells.length ? 'Sell now?' : 'Buy now?';
   $('updNow').textContent = manual === 'busy' ? 'Updating...' : 'Update now'; $('updNow').disabled = manual === 'busy';
   if (manual && manual !== 'busy') box.append(el('div', 'small ' + (manual === 'fail' ? 'down' : 'up'), manual === 'fail' ? 'Could not update. Check internet.' : manual));
@@ -715,6 +714,8 @@ function renderCoach() {
   if (news) { const r = kv('Market news', { bad: 'BAD', good: 'GOOD' }[news.level] || 'NORMAL', { bad: 'down', good: 'up' }[news.level] || 'warn'); r.style.borderTop = '1px solid var(--sep)'; box.append(r); }
   if (native && native.alertsState) { if (native.alertsState() !== 'on') box.append(button('Turn on phone alerts', 'primary wide', () => native.enableAlerts())); }
   else if (native) box.append(el('div', 'small', 'Phone alerts need the new app version. Open Settings and tap Check for update.'));
+  // Buttons stay in place while nothing changed, so a tap is never lost
+  if (card.shown !== box.innerHTML) { card.shown = box.innerHTML; card.replaceChildren(...box.childNodes); }
 }
 function renderHistory() {
   const list = Coach.closedTrades(); $('histBox').hidden = !list.length; $('histList').textContent = '';
