@@ -246,14 +246,14 @@
 </div>
 <script src="portfolio-data.js?v=10"></script>
 <script src="signals.js?v=9"></script>
-<script src="coach.js?v=9"></script>
+<script src="coach.js?v=11"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 10; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 11; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -501,7 +501,10 @@ function renderCoach() {
   box.textContent = '';
   const urgent = a.sells.filter(x => x.s.act !== 'HOLD'), sell = urgent.find(x => x.s.act !== 'TIME');
   const word = !a.ready ? ['Checking...', 'dim'] : sell ? ['SELL ' + Coach.label(sell.trade.coin), sell.s.act === 'CUT' ? 'down' : 'up'] : a.buys.length ? ['BUY ' + Coach.label(a.buys[0].coin), 'up'] : ['WAIT', 'warn'];
-  box.append(el('div', 'cardTitle', 'What to do now'), el('div', 'act ' + word[1], word[0]));
+  const head = el('div', 'top'), upd = button(manual === 'busy' ? 'Updating...' : 'Update now', '', updateNow);
+  upd.disabled = manual === 'busy'; head.append(el('span', 'cardTitle', 'What to do now'), upd); box.append(head);
+  if (manual && manual !== 'busy') box.append(el('div', 'small ' + (manual === 'fail' ? 'down' : 'up'), manual === 'fail' ? 'Could not update. Check internet.' : manual));
+  box.append(el('div', 'act ' + word[1], word[0]));
   if (a.ready && !sell && !a.buys.length) box.append(el('div', 'why', a.stop || 'No coin is at a good low price now. Waiting is also a good decision.'));
   a.sells.forEach(({ trade, price: p, s }) => {
     const d = el('div', 'deal'), top = el('div', 'top'), g = Coach.profit(trade, p);
@@ -638,6 +641,21 @@ $('backupRestore').onclick = () => {
   $('backupRestore').textContent = 'Restore';
   try { Coach.restore($('backupText').value); location.reload(); } catch (e) { $('backupMsg').textContent = 'This is not a valid backup.'; }
 };
+let manual = '', manualTimer = 0; // state of the Update now button
+async function updateNow() {
+  if (manual === 'busy') return;
+  clearTimeout(manualTimer); manual = 'busy'; renderCoach();
+  let ok = false;
+  try {
+    fngAt = 0;
+    const [prices, coach] = await Promise.all([loadPrices(), Coach.refresh(true), loadFng(), loadMarketChart(true)]);
+    ok = prices && coach;
+    if (ok) { coachAt = Date.now(); Coach.sendAlerts(); }
+  } catch (e) { console.warn(e); }
+  manual = ok ? 'Updated at ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' }) : 'fail';
+  render();
+  manualTimer = setTimeout(() => { manual = ''; renderCoach(); }, 15000);
+}
 let coachBusy = false, coachAt = 0;
 async function runCoach() {
   if (coachBusy) return; coachBusy = true;

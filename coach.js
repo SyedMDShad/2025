@@ -58,26 +58,27 @@
   const data = {}; let news = null, newsAt = 0, dataAt = 0;
   async function load(coin) {
     const d = data[coin] || (data[coin] = {}), now = Date.now();
-    if (now - (d.at || 0) > 55000) {
+    if (d.stale || now - (d.at || 0) > 55000) {
       const list = (await binance(`/api/v3/klines?symbol=${coin}USDT&interval=1h&limit=200`)).map(bar);
       d.price = list[list.length - 1][4];
-      d.h1 = list.filter(k => k[0] + HOUR <= now); d.at = now;
+      d.h1 = list.filter(k => k[0] + HOUR <= now); d.at = now; d.stale = false;
     }
     if (now - (d.dayAt || 0) > HOUR) {
       const list = (await binance(`/api/v3/klines?symbol=${coin}USDT&interval=1d&limit=251`)).map(bar);
       d.e50 = S.ema(list.filter(k => k[0] + DAY <= now).map(k => k[4]), 50); d.dayAt = now;
     }
   }
-  async function loadNews() {
-    if (Date.now() - newsAt < 600000) return;
-    try { news = await getJson('market-brief.json?t=' + Math.floor(Date.now() / 600000)); newsAt = Date.now(); } catch (e) { /* news is optional */ }
+  async function loadNews(force) {
+    if (!force && Date.now() - newsAt < 600000) return;
+    try { news = await getJson('market-brief.json?t=' + (force ? Date.now() : Math.floor(Date.now() / 600000))); newsAt = Date.now(); } catch (e) { /* news is optional */ }
   }
   const freshNews = () => news && Date.now() - Date.parse(news.at) < DAY ? news : null;
-  async function refresh() {
+  async function refresh(force) { // force: load everything again now
     const c = config();
+    if (force) Object.values(data).forEach(d => { d.stale = true; });
     const need = [...new Set(['BTC', ...COINS.filter(x => !c.off.includes(x)), ...openTrades().map(t => t.coin)])];
     let ok = 0;
-    await Promise.all([loadNews(), pool(need, 4, async x => { try { await load(x); ok++; } catch (e) { /* skipped until next time */ } })]);
+    await Promise.all([loadNews(force), pool(need, 4, async x => { try { await load(x); ok++; } catch (e) { /* skipped until next time */ } })]);
     if (ok) dataAt = Date.now();
     return ok > 0;
   }
