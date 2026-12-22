@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -19,10 +20,16 @@ public class AlertJob extends JobService {
     private WebView web;
 
     static void schedule(Context c) {
-        JobScheduler s = c.getSystemService(JobScheduler.class);
-        if (s.getPendingJob(ID) != null) return;
-        s.schedule(new JobInfo.Builder(ID, new ComponentName(c, AlertJob.class))
-                .setPeriodic(15 * 60 * 1000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        try { // a problem with alerts must never close the app
+            JobScheduler s = c.getSystemService(JobScheduler.class);
+            if (s.getPendingJob(ID) != null) return;
+            s.schedule(new JobInfo.Builder(ID, new ComponentName(c, AlertJob.class))
+                    .setPeriodic(15 * 60 * 1000L)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY) // needs ACCESS_NETWORK_STATE since Android 14
+                    .setPersisted(true).build());
+        } catch (RuntimeException e) {
+            Log.e("AlertJob", "Background check could not be scheduled", e);
+        }
     }
 
     @Override
