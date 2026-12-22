@@ -1,6 +1,7 @@
 name: Check SYED Internet & Privacy on an emulator
 on: { push: { branches: [privacy-check] } }
 permissions: { contents: write }
+concurrency: { group: privacy-check, cancel-in-progress: true }
 jobs:
   check:
     runs-on: ubuntu-latest

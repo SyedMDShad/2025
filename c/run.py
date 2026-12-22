@@ -86,7 +86,10 @@ def nomac(w,ws,allow=()):
     b=sorted({x for x in ws if MAC.search(x) and not any(y in x for y in allow)}); ok('no MacBook text: '+w,not b,b if b else '')
 def num(s):
     m=re.search(r'([\d.,]+)\s*(B|KB|MB|GB)\b',s); return float(m[1].replace(',',''))*{'B':1,'KB':1e3,'MB':1e6,'GB':1e9}[m[2]] if m else None
-exec(open(f'c/{JOB}.py').read())
+import traceback
+try: exec(open(f'c/{JOB}.py').read())
+except Exception: log('FAIL test script stopped | '+traceback.format_exc()[-600:])
+if SH: sheet(JOB+'-rest')
 alive('at the end')
 e=[l for l in sh('logcat -d').splitlines() if PKG in l and re.search(r'(StrictMode|Skipped [1-9]\d\d+ frames|OutOfMemory|ANR)',l)][:15]
 if e: log('note log:\n'+'\n'.join(x[:220] for x in e))
