@@ -64,6 +64,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".RemuxService"
+            android:process=":remux"
+            android:exported="false" />
+
         <receiver
             android:name=".ShareWatch"
             android:exported="false" />

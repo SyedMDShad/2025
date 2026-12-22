@@ -532,7 +532,7 @@ private fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
         for (rowM in listOf(listOf(0, 5, 10, 15, 20, 25), listOf(30, 35, 40, 45, 50, 55))) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (m in rowM) {
-                    val on = t.minute / 5 * 5 == m
+                    val on = t.minute == m
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) Lime else GlassFill2)
                         .clickable { set(m = m) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                         Text("%02d".format(m), color = if (on) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -541,6 +541,15 @@ private fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
             }
             Gap(6)
         }
+        var typed by remember { mutableStateOf("") }
+        Field(typed, { v ->
+            val d = v.filter { it.isDigit() }.take(2)
+            typed = d
+            d.toIntOrNull()?.let { n ->
+                if (n in 0..59) set(m = n) else if (n == 60) onChange(t.withMinute(0).plusHours(1))
+            }
+        }, "Or type the minute (0 to 59)", number = true)
+        Gap(6)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((l, d) in listOf("−1 min" to -1L, "+1 min" to 1L)) {
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(GlassFill2)

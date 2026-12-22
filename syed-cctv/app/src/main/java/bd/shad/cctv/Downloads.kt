@@ -160,6 +160,13 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Android 15 limits data downloads in the background to 6 hours a day; stop cleanly instead of being closed. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Downloads.jobs.toList().filter { it.state == "run" || it.state == "convert" }.forEach { Downloads.ctl[it.id] = "pause" }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        stopSelf()
+    }
+
     private fun loop() {
         try {
             while (true) {
@@ -212,12 +219,13 @@ class DownloadService : Service() {
                 Downloads.update(j.id, false) { it.copy(state = "convert", progress = 0f, info = "") }
                 note("Saving ${j.camName}", 0, true).let { nm().notify(ID, it) }
                 val cam = site.cam(j.ch)
-                val ok = Remux.psToMp4(raw, mp4, cam?.w ?: 0, cam?.h ?: 0) { p -> Downloads.update(j.id, false) { it.copy(progress = p) } }
+                val res = RemuxService.run(this, raw, mp4, cam?.w ?: 0, cam?.h ?: 0) { p -> Downloads.update(j.id, false) { it.copy(progress = p) } }
+                val ok = res == true && mp4.length() > 1024
                 val name = fileName(j)
                 val uri = if (ok) publish(mp4, "$name.mp4", "video/mp4") else publish(raw, "$name.ps", "video/mp2p")
                 raw.delete(); mp4.delete()
                 Downloads.update(j.id) { it.copy(state = "done", uri = uri.toString(), file = if (ok) "$name.mp4" else "$name.ps", info = "",
-                    err = if (ok) "" else "Saved in the recorder's own format. Open it with VLC.") }
+                    err = if (ok) "" else "Saved in the recorder's own format (.ps). Open it with VLC.") }
                 return
             } catch (t: Throwable) {
                 raw.delete(); mp4.delete()

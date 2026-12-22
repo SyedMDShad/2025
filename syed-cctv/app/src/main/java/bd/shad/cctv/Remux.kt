@@ -86,7 +86,9 @@ object Remux {
                 val isParam = if (hevc == true) t in 32..34 else t == 7 || t == 8
                 if (isParam) { if (!params.containsKey(t)) params[t] = n; continue }
                 if (hevc == true) { if (t == 35) continue; if (t in 16..21) key = true } else { if (t == 9) continue; if (t == 5) key = true }
-                body.write(n.size ushr 24); body.write(n.size ushr 16); body.write(n.size ushr 8); body.write(n.size)
+                // MediaMuxer expects start codes and makes the MP4's length fields itself. Length-prefixed input
+                // could be misread as start codes inside the muxer and stop the whole app.
+                body.write(0); body.write(0); body.write(0); body.write(1)
                 body.write(n)
             }
             if (body.size() == 0) return
