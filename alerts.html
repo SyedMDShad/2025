@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Alerts check</title>
+<script src="signals.js?v=9"></script>
+<script src="coach.js?v=9"></script>
+<script>
+// Opened by the Android app in the background: check once, send alerts, finish.
+Coach.refresh().then(() => Coach.sendAlerts()).catch(console.warn).finally(() => window.Android && Android.done && Android.done());
+</script>
