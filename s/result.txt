@@ -1,0 +1,20 @@
+PASS apps screen opens
+PASS app list loaded from GitHub
+PASS update count card
+PASS row shows update date and time
+PASS search finds Gold
+PASS detail page
+PASS whats new section
+NOTE install box shown and confirmed
+PASS installed SYED Gold through the store
+PASS detail shows Open after install
+PASS updates screen
+PASS latest builds list
+PASS settings screen
+PASS auto update setting
+PASS store is Gold's installer, so Gold can update with no box
+PASS history records the install
+PASS self update section
+PASS developer credit
+PASS data kept after update
+PASS background update check is scheduled
