@@ -104,11 +104,22 @@
   .chips button.on{background:var(--accent);color:#fff}
   textarea{width:100%;height:64px;margin-top:8px;border-radius:12px;border:1px solid var(--sep);background:var(--glass);color:var(--text);padding:10px;font-size:12px}
   [hidden]{display:none!important}
+  .yn{flex:none;min-width:66px;text-align:center;padding:6px 14px;border-radius:12px;font-size:17px;font-weight:700;background:var(--sep);color:var(--dim)}
+  .yn.yes{background:var(--up);color:#fff}
+  .yn.sell{background:var(--down);color:#fff}
+  .ask{padding:11px 0;border-top:1px solid var(--sep)}
+  .ask .top{gap:10px}
+  .ask .top b{font-size:16px}
+  .ask button{width:100%;margin-top:9px;padding:11px;font-size:14px}
+  .plan{font-size:14px;margin-top:4px}
+  summary{font-size:13px;color:var(--dim);font-weight:600;padding:4px 0}
+  header.mini{padding-top:12px;padding-bottom:12px}
 </style>
 </head>
 <body>
 <header class="glass">
   <div class="top"><span class="dim">My money</span><div class="btns"><button id="eye">Hide</button><button id="gear">Settings</button></div></div>
+  <div id="moneyBox">
   <div class="total"><span id="total">--</span> <small>USD</small></div>
   <div id="pnl" class="pnlLine dim"></div>
   <div class="stats">
@@ -117,24 +128,25 @@
     <div class="stat"><span class="dim">Updated</span><b id="time">--</b></div>
   </div>
   <button id="setMoney" class="primary wide" hidden>Enter how much USDT you have</button>
+  </div>
 </header>
 <div id="status"></div>
 <div id="updBanner" class="glass" hidden></div>
-<div class="card glass" id="coachCard" style="margin-top:10px"></div>
-<div class="card glass" id="mktCard">
+<div class="card glass" id="mktCard" style="margin-top:10px">
   <div class="top"><span class="cardTitle">Bitcoin (BTC / USDT)</span><span class="name" id="mktChange">--</span></div>
   <div class="small" style="margin:0 0 6px" id="mktPrice"></div>
   <div id="mIntervals" class="intervals"></div>
   <div id="mMsg" class="small"></div>
   <div id="mChart"></div>
 </div>
+<div class="card glass" id="coachCard"></div>
 <h2>If I had not sold <span id="keptSum"></span></h2><div id="assetList" class="glass"></div>
 <div id="moodBox" class="card glass" style="margin-top:10px"></div>
 <div id="sessBox" class="card glass"></div>
 <div id="histBox"><h2>My finished trades</h2><div id="histList" class="card glass"></div></div>
 <h2>Market <span class="dim">24h</span></h2><div id="marketList" class="glass"></div>
 <div id="orderBox"><h2>Limit orders</h2><div id="orderList" class="glass"></div></div>
-<footer>Estimates only. Tap a coin for its chart.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
+<footer>Signals can be wrong. You decide.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
 <div id="detail">
   <div class="head"><button id="back" aria-label="Back">&#8592;</button><div class="icon" id="dIcon"></div><div class="name" id="dName"></div></div>
   <div class="card glass">
@@ -164,10 +176,10 @@
     <div><span class="dim">Difference</span><b id="dDiff">--</b></div>
   </div>
   <div class="card glass" id="sigCard">
-    <div class="top"><span class="cardTitle">What to do with this coin</span><span class="name" id="sigLabel">--</span></div>
+    <div class="top"><span class="cardTitle">Buy this coin?</span><span class="name" id="sigLabel">--</span></div>
     <div id="sigModes"></div>
     <button class="primary wide" id="dBought">I bought this coin</button>
-    <div class="cardTitle" style="margin-top:14px">Extra numbers</div>
+    <details style="margin-top:12px"><summary>More numbers</summary>
     <div class="three" style="margin-top:6px">
       <div id="c1h"><span class="dim">RSI 1h</span><b id="r1h">--</b></div>
       <div><span class="dim">RSI 4h</span><b id="r4h">--</b></div>
@@ -177,7 +189,8 @@
     <div class="top"><span class="dim" id="rsiTfLabel">RSI</span><b id="rsiTfVal">--</b></div>
     <div class="small" id="rsiTfText"></div>
     <div id="sigFacts" style="margin-top:6px"></div>
-    <div class="small" style="margin-top:6px">RSI under 30 = oversold (cheap), over 70 = overbought (expensive). Calculated from past prices. It can be wrong.</div>
+    <div class="small" style="margin-top:6px">RSI under 30 = oversold (cheap), over 70 = overbought (expensive). Calculated from past prices.</div>
+    </details>
   </div>
   <div class="card glass" id="dHoldingCard">
     <div class="three">
@@ -255,15 +268,15 @@
   </form>
 </div>
 <script src="portfolio-data.js?v=10"></script>
-<script src="signals.js?v=9"></script>
-<script src="coach.js?v=12"></script>
+<script src="signals.js?v=13"></script>
+<script src="coach.js?v=13"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 12; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 13; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -393,7 +406,7 @@ function render() {
     (SETTINGS.order === 'mine' ? (b.spent || 0) - (a.spent || 0) : byRank(a.coin, b.coin)));
   const complete = rows.every(r => !isNaN(r.value));
   const value = rows.reduce((s, r) => s + r.value, 0), spent = rows.reduce((s, r) => s + r.spent, 0), diff = value - spent;
-  $('eye').textContent = hidden ? 'Show' : 'Hide';
+  $('eye').textContent = hidden ? 'Show' : 'Hide'; $('moneyBox').hidden = hidden; document.querySelector('header').classList.toggle('mini', hidden);
   renderMoney();
   $('keptSum').textContent = complete && spent ? `${money('$' + value.toFixed(2))} (${sign(diff / spent * 100)}%)` : '';
   $('keptSum').className = complete ? tone(diff) : 'dim';
@@ -507,33 +520,38 @@ function renderMoney() {
 }
 function button(label, cls, run) { const b = el('button', cls, label); b.type = 'button'; b.onclick = e => { e.stopPropagation(); run(); }; return b; }
 function renderCoach() {
-  const box = $('coachCard'), a = Coach.advice(), news = Coach.freshNews(), t = Coach.testResult();
+  const box = $('coachCard'), a = Coach.advice(), news = Coach.freshNews(), c = Coach.config();
   box.textContent = '';
-  const urgent = a.sells.filter(x => x.s.act !== 'HOLD'), sell = urgent.find(x => x.s.act !== 'TIME');
-  const word = !a.ready ? ['Checking...', 'dim'] : sell ? ['SELL ' + Coach.label(sell.trade.coin), sell.s.act === 'CUT' ? 'down' : 'up'] : a.buys.length ? ['BUY ' + Coach.label(a.buys[0].coin), 'up'] : ['WAIT', 'warn'];
   const head = el('div', 'top'), upd = button(manual === 'busy' ? 'Updating...' : 'Update now', '', updateNow);
-  upd.disabled = manual === 'busy'; head.append(el('span', 'cardTitle', 'What to do now'), upd); box.append(head);
+  upd.disabled = manual === 'busy'; head.append(el('span', 'name', a.sells.length ? 'Sell now?' : 'Buy now?'), upd); box.append(head);
   if (manual && manual !== 'busy') box.append(el('div', 'small ' + (manual === 'fail' ? 'down' : 'up'), manual === 'fail' ? 'Could not update. Check internet.' : manual));
-  box.append(el('div', 'act ' + word[1], word[0]));
-  if (a.ready && !sell && !a.buys.length) box.append(el('div', 'why', a.stop || 'No coin is at a good low price now. Waiting is also a good decision.'));
   a.sells.forEach(({ trade, price: p, s }) => {
-    const d = el('div', 'deal'), top = el('div', 'top'), g = Coach.profit(trade, p);
-    top.append(el('b', '', `${Coach.label(trade.coin)} · bought at ${fmt(trade.price)}`), el('b', tone(g), isNaN(g) ? '--' : `${usdt(g)} (${sign(s.gain)}%)`));
-    d.append(top, el('div', 'why ' + (s.act === 'CUT' ? 'down' : s.act === 'SELL' ? 'up' : ''), s.why), button('I sold it', s.act === 'HOLD' ? '' : 'primary', () => openTradeSheet('sell', trade.coin, trade)));
+    const d = el('div', 'ask'), top = el('div', 'top'), left = el('div'), g = Coach.profit(trade, p), yes = s.act === 'SELL' || s.act === 'CUT';
+    left.append(el('b', '', Coach.label(trade.coin)), el('div', 'gain ' + tone(g), isNaN(g) ? '--' : usdt(g)));
+    top.append(left, answer(isNaN(p) ? null : yes, 'sell'));
+    d.append(top, el('div', 'plan', `Bought ${fmt(trade.price)} → Sell ${fmt(s.target)}`));
+    if (s.act === 'CUT') d.append(el('div', 'small down', 'Stop loss: price broke the low'));
+    if (s.act === 'TIME') d.append(el('div', 'small warn', 'Time is over. Sell or keep, you decide.'));
+    d.append(button('I sold it', yes ? 'primary' : '', () => openTradeSheet('sell', trade.coin, trade)));
     box.append(d);
   });
-  a.buys.slice(0, 3).forEach(b => {
-    const d = el('div', 'deal'), top = el('div', 'top');
-    top.append(el('b', 'up', `BUY ${Coach.label(b.coin)} at ${fmt(b.price)}`), el('span', 'dim', MODE[b.mode]));
-    d.append(top, el('div', 'why', b.s.why), el('div', 'small', `${isNaN(b.amount) ? '' : `Use about ${usdt(b.amount)}. `}Sell at ${fmt(b.s.target)}. Stop at ${fmt(b.s.stop)}.`));
-    if (t && t.same && t[b.mode].n && t[b.mode].avg <= 0) d.append(el('div', 'small down', 'Warning: this rule lost money in the one-year test.'));
-    d.append(button('I bought it', 'primary', () => openTradeSheet('buy', b.coin, null, b.mode, b.amount)));
+  if (a.sells.length) box.append(el('div', 'name', 'Buy now?'));
+  const taken = new Set();
+  Coach.MODES.filter(m => c[m].on).forEach(m => {
+    const d = el('div', 'ask'), top = el('div', 'top'), left = el('div'), b = (a.buys[m] || []).find(x => !taken.has(x.coin)) || (a.buys[m] || [])[0];
+    left.append(el('b', '', MODE[m])); top.append(left, answer(a.ready ? !!b : null, 'yes')); d.append(top);
+    if (b) {
+      taken.add(b.coin);
+      d.append(el('div', 'plan', `${Coach.label(b.coin)}: Buy ${fmt(b.price)} → Sell ${fmt(b.s.target)}`));
+      if (b.amount > 0) d.append(el('div', 'small', `Use ${usdt(b.amount)}`));
+      d.append(button('I bought it', 'primary', () => openTradeSheet('buy', b.coin, null, m, b.amount)));
+    }
     box.append(d);
   });
-  if (news) { const d = el('div', 'deal'); d.append(el('b', { bad: 'down', good: 'up' }[news.level] || 'warn', `News: ${news.level}`), el('div', 'why', news.text), el('div', 'small', 'Checked ' + new Date(news.at).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))); box.append(d); }
+  if (a.ready && a.stop && a.stop !== 'Bad news') box.append(el('div', 'small', a.stop));
+  if (news) { const r = kv('Market news', { bad: 'BAD', good: 'GOOD' }[news.level] || 'NORMAL', { bad: 'down', good: 'up' }[news.level] || 'warn'); r.style.borderTop = '1px solid var(--sep)'; box.append(r); }
   if (native && native.alertsState) { if (native.alertsState() !== 'on') box.append(button('Turn on phone alerts', 'primary wide', () => native.enableAlerts())); }
   else if (native) box.append(el('div', 'small', 'Phone alerts need the new app version. Open Settings and tap Check for update.'));
-  box.append(el('div', 'small', 'Rules can be wrong. You decide and press buy or sell in Binance.'));
 }
 function renderHistory() {
   const list = Coach.closedTrades(); $('histBox').hidden = !list.length; $('histList').textContent = '';
@@ -545,7 +563,7 @@ function renderHistory() {
 
 let sheetJob = null;
 function openTradeSheet(kind, coin, trade, mode, amount) {
-  const c = Coach.config(); sheetJob = { kind, coin, trade, mode: mode || (c.weekly.on ? 'weekly' : 'daily') };
+  const c = Coach.config(); sheetJob = { kind, coin, trade, mode: mode || Coach.MODES.find(m => m === 'weekly' && c[m].on) || Coach.MODES.find(m => c[m].on) || 'weekly' };
   const cash = Coach.cash(), now = price(coin);
   $('tTitle').textContent = { buy: `I bought ${Coach.label(coin)}`, sell: `I sold ${Coach.label(coin)}`, delete: `${Coach.label(coin)} trade`, cash: 'My free USDT' }[kind];
   $('tHelp').textContent = { buy: 'Write what you paid in Binance.', sell: `Bought at ${trade ? fmt(trade.price) : ''} with ${trade ? usdt(trade.usd) : ''}.`, delete: 'Delete this trade only if it was entered by mistake.', cash: 'Write the USDT in your Binance wallet that is not in a coin.' }[kind];
@@ -555,7 +573,7 @@ function openTradeSheet(kind, coin, trade, mode, amount) {
   $('tUsd').value = kind === 'cash' ? (isNaN(cash) ? '' : cash.toFixed(2)) : amount > 0 ? amount.toFixed(2) : '';
   $('tPrice').value = now > 0 ? Number(now.toPrecision(8)) : '';
   $('tModes').textContent = '';
-  ['weekly', 'daily'].forEach(m => $('tModes').append(button(MODE[m], sheetJob.mode === m ? 'on' : '', () => { sheetJob.mode = m; [...$('tModes').children].forEach(b => b.classList.toggle('on', b.textContent === MODE[m])); })));
+  Coach.MODES.forEach(m => $('tModes').append(button(MODE[m], sheetJob.mode === m ? 'on' : '', () => { sheetJob.mode = m; [...$('tModes').children].forEach(b => b.classList.toggle('on', b.textContent === MODE[m])); })));
   $('tsheet').classList.add('on');
 }
 function closeTradeSheet() { $('tsheet').classList.remove('on'); sheetJob = null; }
@@ -568,7 +586,7 @@ $('tform').onsubmit = e => {
     if (j.kind === 'buy') {
       if (!(amount > 0)) return fail('Write the amount.');
       if (amount > Coach.cash() + 0.01) return fail(`You have only ${Coach.usd(Coach.cash())} free cash. Change it under Free cash if this is wrong.`);
-      Coach.addTrade({ coin: j.coin, mode: j.mode, price: p, usd: amount });
+      Coach.addTrade(Object.assign({ coin: j.coin, mode: j.mode, price: p, usd: amount }, Coach.tradePlan(j.coin, j.mode, p)));
     } else Coach.closeTrade(j.trade.id, p);
   }
   closeTradeSheet(); render(); if (series) buildChart();
@@ -581,16 +599,14 @@ window.onAlertsChanged = () => render();
 
 // ---- Trading rules in Settings ----
 const PRESETS = {
-  Careful: { help: 'Fewer trades and small amounts.', set: { zone: 15, trend: true, btcDrop: 3, maxOpen: 2, perTrade: 20, dayLoss: 2, rest: 24 }, daily: { target: 2, stop: 2, days: 2 }, weekly: { target: 5, stop: 4, days: 7 } },
-  Normal: { help: 'The starting rules.', set: { zone: 25, trend: true, btcDrop: 4, maxOpen: 3, perTrade: 30, dayLoss: 3, rest: 12 }, daily: { target: 2, stop: 2, days: 2 }, weekly: { target: 5, stop: 4, days: 7 } },
-  Active: { help: 'More trades and more risk. It also buys coins in a downtrend.', set: { zone: 35, trend: false, btcDrop: 6, maxOpen: 5, perTrade: 30, dayLoss: 5, rest: 2 }, daily: { target: 1.5, stop: 2, days: 2 }, weekly: { target: 4, stop: 4, days: 7 } }
+  Careful: { help: 'Few signals, small amounts.', set: { zone: 15, trend: true, btcDrop: 3, maxOpen: 2, perTrade: 20, dayLoss: 2, rest: 24 } },
+  Normal: { help: 'Medium.', set: { zone: 25, trend: true, btcDrop: 4, maxOpen: 3, perTrade: 30, dayLoss: 3, rest: 12 } },
+  Active: { help: 'More signals and more risk. Buys falling coins too.', set: { zone: 35, trend: false, btcDrop: 6, maxOpen: 5, perTrade: 30, dayLoss: 5, rest: 2 } }
 };
-const RULES = [ // [title, [[path, label, min, max] or [path, label] for a switch]]
-  ['Weekly trade', [['weekly.on', 'Use weekly trades'], ['weekly.target', 'Sell when profit reaches %', 0.5, 100], ['weekly.stop', 'Stop when it falls %', 0.5, 50], ['weekly.days', 'Remind me after days', 1, 60]]],
-  ['Daily trade', [['daily.on', 'Use daily trades'], ['daily.target', 'Sell when profit reaches %', 0.5, 50], ['daily.stop', 'Stop when it falls %', 0.5, 50], ['daily.days', 'Remind me after days', 1, 14]]],
-  ['When to buy', [['zone', 'Only in the lowest part of the range, %', 5, 60], ['trend', 'Do not buy a coin in a downtrend'], ['btcDrop', 'Do not buy if Bitcoin fell % in 24h', 1, 30], ['news', 'Do not buy on bad news days']]],
-  ['Protect my money', [['perTrade', 'Money in one trade, %', 5, 100], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'Stop for today after losing %', 1, 50], ['rest', 'Rest after a loss, hours', 0, 168], ['fee', 'Binance fee, %', 0, 1], ['goal', 'Monthly profit goal, $', 0, 100000]]],
-  ['Phone alerts', [['alerts.buy', 'Buy'], ['alerts.sell', 'Sell with profit'], ['alerts.loss', 'Stop loss'], ['alerts.time', 'Time is over'], ['quiet', 'Quiet hours (no buy alerts)'], ['quietFrom', 'Quiet from (hour, 0-23)', 0, 23], ['quietTo', 'Quiet until (hour, 0-23)', 0, 23]]]
+const RULES = [ // [title, items, folded]: item = [path, label] for a switch, [path, label, min, max] for a number
+  ['My trades', Coach.MODES.map(m => [m + '.on', Coach.MODE_NAME[m]])],
+  ['Phone alerts', [['alerts.buy', 'Buy'], ['alerts.sell', 'Sell with profit'], ['alerts.loss', 'Stop loss'], ['alerts.time', 'Time is over'], ['quiet', 'No buy alerts at night'], ['quietFrom', 'Night from (hour)', 0, 23], ['quietTo', 'Night until (hour)', 0, 23]]],
+  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['perTrade', 'Money in one trade, %', 5, 100], ['maxOpen', 'Open trades at one time', 1, 15], ['goal', 'Monthly profit goal, $', 0, 100000], ['fee', 'Binance fee, %', 0, 1]], true]
 ];
 const getPath = (o, p) => p.split('.').reduce((x, k) => x[k], o);
 function setRule(p, v) { const c = Coach.config(), k = p.split('.'), last = k.pop(); getPathOwner(c, k)[last] = v; Coach.saveConfig(c); drawPresets(); drawTest(); render(); }
@@ -598,9 +614,9 @@ const getPathOwner = (o, keys) => keys.reduce((x, k) => x[k], o);
 function drawPresets() {
   const c = Coach.config(); $('presets').textContent = ''; $('presetHelp').textContent = 'My own rules.';
   Object.entries(PRESETS).forEach(([name, p]) => {
-    const on = Object.entries(p.set).every(([k, v]) => c[k] === v) && ['daily', 'weekly'].every(m => Object.entries(p[m]).every(([k, v]) => c[m][k] === v));
+    const on = Object.entries(p.set).every(([k, v]) => c[k] === v);
     if (on) $('presetHelp').textContent = p.help;
-    $('presets').append(button(name, on ? 'on' : '', () => { const n = Coach.config(); Object.assign(n, p.set); Object.assign(n.daily, p.daily); Object.assign(n.weekly, p.weekly); Coach.saveConfig(n); drawRules(); drawTest(); render(); }));
+    $('presets').append(button(name, on ? 'on' : '', () => { const n = Coach.config(); Object.assign(n, p.set); Coach.saveConfig(n); drawRules(); drawTest(); render(); }));
   });
 }
 const BG_TIMES = [[15, 96], [30, 48], [60, 24], [120, 12], [240, 6], [480, 3]]; // minutes, times a day
@@ -616,15 +632,16 @@ $('bgOn').onchange = () => { setRule('bgOn', $('bgOn').checked); drawAuto(); };
 $('newsOn').onchange = () => setRule('showNews', $('newsOn').checked);
 function drawRules() {
   const c = Coach.config(); drawPresets(); drawAuto(); $('ruleCards').textContent = '';
-  RULES.forEach(([title, items]) => {
-    const card = el('div', 'card glass'); card.append(el('div', 'cardTitle', title));
+  RULES.forEach(([title, items, folded]) => {
+    const outer = el('div', 'card glass'), card = folded ? el('details') : outer; if (folded) outer.append(card);
+    card.append(folded ? el('summary', '', title) : el('div', 'cardTitle', title));
     items.forEach(([path, label, min, max]) => {
       const r = el('label', 'setrow'), input = el('input'), v = getPath(c, path); r.append(el('span', '', label), input);
       if (min === undefined) { input.type = 'checkbox'; input.className = 'sw'; input.checked = v; input.onchange = () => setRule(path, input.checked); }
       else { input.type = 'number'; input.inputMode = 'decimal'; input.step = 'any'; input.value = v; input.onchange = () => { const n = input.value === '' ? NaN : Number(input.value), whole = /days|maxOpen|quiet|rest/.test(path); const ok = Number.isFinite(n) ? Math.min(max, Math.max(min, whole ? Math.round(n) : n)) : getPath(Coach.config(), path); input.value = ok; setRule(path, ok); }; }
       card.append(r);
     });
-    $('ruleCards').append(card);
+    $('ruleCards').append(outer);
   });
   const card = el('div', 'card glass'), chips = el('div', 'chips'); card.append(el('div', 'cardTitle', 'Coins to trade'), chips);
   Coach.COINS.forEach(coin => { const b = button(Coach.label(coin), c.off.includes(coin) ? '' : 'on', () => { const n = Coach.config(); n.off = n.off.includes(coin) ? n.off.filter(x => x !== coin) : [...n.off, coin]; Coach.saveConfig(n); b.classList.toggle('on'); drawTest(); render(); runCoach(); }); chips.append(b); });
@@ -634,17 +651,14 @@ let testing = false;
 function drawTest() {
   if (testing) return;
   const box = $('testOut'), r = Coach.testResult(); box.textContent = '';
-  if (!r) { box.append(el('div', 'why', 'Not tested yet. Run it before you trust any BUY.')); return; }
+  if (!r) { box.append(el('div', 'why', 'Not tested yet. Run it before you trust any YES.')); return; }
   if (!r.same) box.append(el('div', 'small warn', 'You changed the rules after this test. Run it again.'));
-  ['weekly', 'daily'].forEach(m => {
-    const x = r[m], d = el('div', 'deal'), top = el('div', 'top');
-    top.append(el('b', '', MODE[m]), el('b', x.n ? tone(x.avg) : 'dim', !x.n ? 'No trades' : x.avg > 0 ? 'Made profit' : 'Lost money'));
-    d.append(top);
-    if (x.n) d.append(el('div', 'why', `${x.n} trades, ${x.won.toFixed(0)}% with profit. Average ${sign(x.avg)}% per trade.`), el('div', 'small', x.recent.n ? `Last 3 months: ${x.recent.n} trades, average ${sign(x.recent.avg)}%.` : 'Last 3 months: no trades.'));
-    if (x.n && x.n < 30) d.append(el('div', 'small warn', 'Few trades, so this result says little.'));
-    box.append(d);
+  Coach.MODES.forEach(m => {
+    const x = r[m], d = el('div', 'ask'), top = el('div', 'top'), left = el('div'); if (!x) return;
+    left.append(el('b', '', MODE[m]), el('div', 'small', x.n ? `${x.n} trades, average ${sign(x.avg)}% each` + (x.n < 20 ? ' (too few to trust)' : '') : 'No trades'));
+    top.append(left, el('b', x.n ? tone(x.avg) : 'dim', !x.n ? '--' : x.avg > 0 ? 'PROFIT' : 'LOSS')); d.append(top); box.append(d);
   });
-  box.append(el('div', 'small', 'All coins are counted, without the limits on open trades, news and daily loss. A good past year does not promise the next one.'));
+  box.append(el('div', 'small', 'Trade types that show LOSS stay on NO. The past does not promise the future.'));
 }
 $('testRun').onclick = async () => {
   if (testing) return; testing = true; $('testRun').disabled = true;
@@ -734,22 +748,21 @@ async function refreshAnalysis() {
   render();
 }
 const rsiClass = r => isNaN(r) ? 'dim' : r < 30 ? 'up' : r > 70 ? 'down' : '';
-const ACT = { BUY: ['BUY', 'up'], WAIT: ['WAIT', 'dim'], HIGH: ['TOO HIGH', 'warn'], NONE: ['...', 'dim'] };
-const MODE = { daily: 'Daily trade', weekly: 'Weekly trade' };
-const blockedNow = () => Coach.advice().stop;
+const MODE = Coach.MODE_NAME;
 function verdicts(coin) {
-  const c = Coach.config(), stop = blockedNow();
-  return ['daily', 'weekly'].filter(m => c[m].on).map(m => {
+  const c = Coach.config(), stop = Coach.advice().stop;
+  return Coach.MODES.filter(m => c[m].on).map(m => {
     const v = Coach.coinSignal(coin, m, c);
-    return stop && v.act === 'BUY' ? { mode: m, act: 'WAIT', why: `Price looks good, but: ${stop}` } : Object.assign({ mode: m }, v);
+    return Object.assign({ mode: m }, v, { yes: v.yes && !stop && !Coach.failed(m, c) });
   });
 }
-const best = list => ['BUY', 'WAIT', 'HIGH', 'NONE'].find(a => list.some(v => v.act === a)) || 'NONE';
 function badge(coin) {
   if (!SETTINGS.signals || !Coach.updatedAt() || Coach.config().off.includes(coin)) return null;
-  const act = best(verdicts(coin));
-  return act === 'NONE' ? null : el('div', 'pill ' + ACT[act][1], ACT[act][0]);
+  const list = verdicts(coin);
+  if (!list.some(v => v.ready)) return null;
+  return list.some(v => v.yes) ? el('div', 'pill up', 'BUY: YES') : el('div', 'pill dim', 'BUY: NO');
 }
+const answer = (yes, kind) => el('div', 'yn' + (yes ? ' ' + kind : ''), yes === null ? '...' : yes ? 'YES' : 'NO');
 const trendText = { up: 'Uptrend (above the 50-day average)', down: 'Downtrend (below the 50-day average)', flat: 'Recovering (above 50-day, still under 200-day)', unknown: 'Not enough history' };
 
 // ---- Market mood (BTC) ----
@@ -794,7 +807,6 @@ function renderMood() {
     if (btc && g.pct > 0.5 && btc.pct < -1) box.append(el('div', 'small', 'Gold up while crypto falls: money may be moving to safety.'));
     else if (btc && g.pct < -0.5 && btc.pct > 1) box.append(el('div', 'small', 'Crypto up while gold falls: investors are taking more risk.'));
   }
-  box.append(el('div', 'small', 'Based on price trend and volatility. It is a guide, not a forecast or financial advice.'));
 }
 
 // ---- Market hours (shown in Bangladesh time) ----
@@ -837,7 +849,6 @@ function renderSessions() {
     r.append(name, right);
     box.append(r);
   });
-  box.append(el('div', 'small', 'When USA and Europe are open, crypto and gold usually move more. Public holidays are not included.'));
 }
 
 // ---- In-app update (Android app only) ----
@@ -925,14 +936,15 @@ function renderDetail() {
   $('dYesterday').textContent = fmt(y ?? NaN); $('dNow').textContent = fmt(now);
   $('dDiff').textContent = isNaN(d) ? '--' : `${sign(d / y * 100)}%`;
   $('dDiff').className = tone(d);
-  const a = analysis[current], vs = verdicts(current), act = best(vs);
-  $('sigLabel').textContent = ACT[act][0]; $('sigLabel').className = 'name ' + ACT[act][1];
+  const a = analysis[current], vs = verdicts(current), ready = vs.some(v => v.ready), any = vs.some(v => v.yes);
+  $('sigLabel').textContent = !ready ? '...' : any ? 'YES' : 'NO'; $('sigLabel').className = 'name ' + (any ? 'up' : 'dim');
   $('sigModes').textContent = '';
   vs.forEach(v => {
-    const box = el('div', 'deal'), top = el('div', 'top');
-    top.append(el('b', '', MODE[v.mode]), el('b', ACT[v.act][1], ACT[v.act][0]));
-    box.append(top, el('div', 'why', v.why));
-    if (v.act === 'BUY') box.append(el('div', 'small', `Sell at ${fmt(v.target)}. Stop at ${fmt(v.stop)}.`));
+    const box = el('div', 'ask'), top = el('div', 'top'), left = el('div');
+    left.append(el('b', '', MODE[v.mode]));
+    if (v.ready) left.append(el('div', 'small', `Low ${fmt(v.low)} · High ${fmt(v.high)}`));
+    top.append(left, answer(v.ready ? v.yes : null, 'yes')); box.append(top);
+    if (v.yes) box.append(el('div', 'plan', `Buy ${fmt(price(current))} → Sell ${fmt(v.target)}`));
     $('sigModes').append(box);
   });
   if (a) {
