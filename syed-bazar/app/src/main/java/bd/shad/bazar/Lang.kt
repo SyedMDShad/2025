@@ -62,7 +62,10 @@ object Fmt {
     }
     fun time(ms: Long): String {
         val z = java.time.Instant.ofEpochMilli(ms).atZone(Clock.ZONE)
-        val h = z.hour % 12; val ampm = if (z.hour < 12) t("সকাল", "AM") else t("বিকাল", "PM")
+        val h = z.hour % 12
+        val ampm = if (!Lang.bangla) (if (z.hour < 12) "AM" else "PM") else when (z.hour) {
+            in 4..11 -> "সকাল"; in 12..14 -> "দুপুর"; in 15..17 -> "বিকাল"; in 18..19 -> "সন্ধ্যা"; else -> "রাত"
+        }
         val hh = if (h == 0) 12 else h
         val txt = String.format(Locale.US, "%d:%02d", hh, z.minute)
         return if (Lang.bangla) "$ampm ${digits(txt)}" else "$txt $ampm"

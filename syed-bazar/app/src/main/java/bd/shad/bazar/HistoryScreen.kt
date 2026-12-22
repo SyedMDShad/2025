@@ -73,7 +73,7 @@ fun HistoryScreen(nav: Nav) {
                 }
             }
             item { Hero(period, anchor, total, prevTotal, { anchor = Spend.move(period, anchor, it) }) }
-            if (period != Period.DAY) item { Bars(period, span, lines) }
+            if (period != Period.DAY && total > 0) item { Bars(period, span, lines) }
             if (lines.isEmpty()) item {
                 EmptyState("📒", t("এই সময়ে কোনো খরচ লেখা নেই", "No spending recorded here"),
                     t("লিস্টে জিনিস কেনা হলে টিক দিয়ে কত দিলেন লিখুন, এখানে নিজে থেকেই হিসাব হবে।", "When you tick an item bought on a list and enter what you paid, it's counted here."))
@@ -159,8 +159,13 @@ private fun Bars(period: Period, span: Span, lines: List<Pair<ShopList, ListItem
             }
         }
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth()) {
-            labels.forEach { l -> Text(l, style = Type.tiny, color = P.ink3, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f)) }
+        if (labels.size > 12) {
+            // A month has too many days for a label under each bar: mark the 1st, 10th, 20th and the last day.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf(1, 10, 20, labels.size).forEach { Text(digits("$it"), style = Type.tiny, color = P.ink3) }
+            }
+        } else Row(Modifier.fillMaxWidth()) {
+            labels.forEach { l -> Text(l, style = Type.tiny, color = P.ink3, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f)) }
         }
     }
 }

@@ -288,20 +288,34 @@ fun EmptyState(emoji: String, title: String, body: String, modifier: Modifier = 
     }
 }
 
-/** Numbers that roll digit by digit when they change, like a counter. */
+/**
+ * Numbers that roll digit by digit when they change, like a counter.
+ * Only digits move; words stay whole, because Bangla letters and their vowel signs must be drawn together.
+ */
 @Composable
 fun RollingText(text: String, style: TextStyle, color: Color = P.ink, modifier: Modifier = Modifier) {
+    val parts = remember(text) {
+        val out = ArrayList<String>()
+        val sb = StringBuilder()
+        text.forEach { ch ->
+            if (ch.isDigit()) { if (sb.isNotEmpty()) { out.add(sb.toString()); sb.clear() }; out.add(ch.toString()) } else sb.append(ch)
+        }
+        if (sb.isNotEmpty()) out.add(sb.toString())
+        out
+    }
     Row(modifier) {
-        text.forEachIndexed { i, ch ->
-            AnimatedContent(
-                targetState = ch,
-                transitionSpec = {
-                    val up = targetState > initialState
-                    (slideInVertically(tween(260)) { if (up) it else -it } + fadeIn(tween(200))) togetherWith
-                        (slideOutVertically(tween(260)) { if (up) -it else it } + fadeOut(tween(160)))
-                },
-                label = "roll$i"
-            ) { c -> Text(c.toString(), style = style, color = color) }
+        parts.forEachIndexed { i, part ->
+            if (part.length == 1 && part[0].isDigit()) {
+                AnimatedContent(
+                    targetState = part[0],
+                    transitionSpec = {
+                        val up = targetState > initialState
+                        (slideInVertically(tween(260)) { if (up) it else -it } + fadeIn(tween(200))) togetherWith
+                            (slideOutVertically(tween(260)) { if (up) -it else it } + fadeOut(tween(160)))
+                    },
+                    label = "roll$i"
+                ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1, softWrap = false) }
+            } else Text(part, style = style, color = color, maxLines = 1, softWrap = false)
         }
     }
 }

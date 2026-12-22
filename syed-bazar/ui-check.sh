@@ -17,7 +17,9 @@ want = sys.argv[1]
 for m in re.finditer(r'<node [^>]*>', x):
     n = m.group(0)
     t = re.search(r' text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
-    if want in ((t.group(1) if t else '') + '|' + (d.group(1) if d else '')):
+    tt = t.group(1) if t else ''; dd = d.group(1) if d else ''
+    hit = (tt == want[1:] or dd == want[1:]) if want.startswith('=') else (want in tt + '|' + dd)
+    if hit:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
         if b: print((int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2); break
 PY
@@ -41,17 +43,20 @@ shot 03_market_cart
 tapText "লিস্ট দেখুন"; shot 04_cart
 tapText "লিস্ট রাখুন"; shot 05_list_detail
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText "হিসাব"; shot 06_history
-tapText "সেটিংস"; shot 07_settings
-tapText "বাজার"; sleep 1
+tapText "=হিসাব"; shot 06_history
+tapText "=সেটিংস"; shot 07_settings
+tapText "=বাজার"; sleep 1
 tapText "ডিম, তেল"; adb shell input text "egg"; sleep 2; adb shell input keyevent KEYCODE_BACK; shot 08_search
 adb shell cmd uimode night yes
 start
 shot 09_dark_market
 tapText "পেঁয়াজ (দেশি)"; shot 10_dark_sheet
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tapText "লিস্ট"; shot 11_dark_lists
-tapText "সেটিংস"; shot 12_dark_settings
+tapText "=লিস্ট"; shot 11_dark_lists
+tapText "=সেটিংস"; shot 12_dark_settings
+tapText "English"; sleep 1; tapText "=Market"; shot 13_english_market
+tapText "=Spending"; shot 14_english_spending
+tapText "=Settings"; tapText "বাংলা"; sleep 1
 adb logcat -d > shots/logcat.txt
 if grep -q "FATAL EXCEPTION" shots/logcat.txt || ! adb shell pidof $PKG >/dev/null; then
   echo "CRASH"; grep -A 30 "FATAL EXCEPTION" shots/logcat.txt | head -60; exit 1
