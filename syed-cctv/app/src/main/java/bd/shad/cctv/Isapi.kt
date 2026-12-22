@@ -162,6 +162,34 @@ class Dvr(val ep: Endpoint, val auth: Auth) {
         return out.sortedBy { it.start }
     }
 
+    /** Days of a month that have recordings on this camera. Asks the recorder's day list, or searches the month. */
+    fun recordDays(ch: Int, month: java.time.YearMonth): Set<Int> {
+        val body = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><trackDailyParam><year>${month.year}</year>" +
+            "<monthOfYear>${month.monthValue}</monthOfYear></trackDailyParam>").toByteArray()
+        val viaList = runCatching {
+            val r = Http.call(ep, auth, "POST", "/ISAPI/ContentMgmt/record/tracks/${ch}01/dailyDistribution", body)
+            val t = r.text()
+            if (r.code == 401) throw LoginError()
+            if (r.code !in 200..299 || !t.contains("dayList", true)) null
+            else X.all(t, "day").mapNotNull { d ->
+                val n = X.tag(d, "dayOfMonth")?.trim()?.toIntOrNull()
+                val rec = X.tag(d, "record")?.trim()?.equals("true", true) == true
+                if (n != null && rec) n else null
+            }.toSet()
+        }
+        viaList.exceptionOrNull()?.let { if (it is LoginError) throw it }
+        viaList.getOrNull()?.let { return it }
+        val days = HashSet<Int>()
+        val start = month.atDay(1).atStartOfDay()
+        val end = month.atEndOfMonth().atTime(23, 59, 59)
+        for (sg in search(ch, start, end)) {
+            var d = maxOf(sg.start, start).toLocalDate()
+            val e = minOf(sg.end, end).toLocalDate()
+            while (!d.isAfter(e)) { days += d.dayOfMonth; d = d.plusDays(1) }
+        }
+        return days
+    }
+
     @Volatile private var myIp: String? = null
 
     /** The recorder's own address on its network (needed inside download requests, also when reached from far away). */

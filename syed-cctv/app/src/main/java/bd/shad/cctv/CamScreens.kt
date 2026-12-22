@@ -81,7 +81,7 @@ import java.time.format.DateTimeFormatter
 
 private val HM = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
 private val HMS = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
-private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", java.util.Locale.US)
 private val H12 = DateTimeFormatter.ofPattern("h a", java.util.Locale.US)
 
 /** Gets the way to a recorder for a page, waiting if needed. */
@@ -296,17 +296,7 @@ fun PlaybackScreen(serial: String, ch: Int) {
         }
     }
 
-    if (pickDay) {
-        val st = rememberDatePickerState(initialSelectedDateMillis = day.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
-        DatePickerDialog(onDismissRequest = { pickDay = false },
-            confirmButton = { TextButton(onClick = {
-                st.selectedDateMillis?.let { day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                pickDay = false
-            }) { Text("OK", color = Lime) } },
-            dismissButton = { TextButton(onClick = { pickDay = false }) { Text("Cancel", color = InkSoft) } }) {
-            DatePicker(st)
-        }
-    }
+    if (pickDay) RecCalendar(site, ch, day, { day = it; pickDay = false }) { pickDay = false }
     if (dl) DownloadDialog(site, ch, day, at) { dl = false }
 }
 
@@ -344,8 +334,10 @@ private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClose: () -> Unit) {
+fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onClose: () -> Unit) {
     val ctx = LocalContext.current
+    var day by remember { mutableStateOf(day0) }
+    var cal by remember { mutableStateOf(false) }
     val base = if (at.toLocalDate() == day) at.toLocalTime() else LocalTime.of(12, 0)
     val fromSt = rememberTimePickerState(base.hour, (base.minute / 5) * 5, is24Hour = false)
     val end0 = base.plusMinutes(30)
@@ -369,11 +361,20 @@ fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClo
             Downloads.folder = u.toString(); folder = Downloads.folderName(ctx)
         }
     }
+    if (cal) { RecCalendar(site, ch, day, { day = it; cal = false }) { cal = false }; return }
     AlertDialog(onDismissRequest = onClose, containerColor = NightHi,
         title = { Text("Download a clip", color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(site.camName(ch) + " · " + DAY.format(day), color = InkSoft, fontSize = 13.sp)
+                Text(site.camName(ch), color = InkSoft, fontSize = 13.sp)
+                Gap(8)
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GlassFill).clickable { cal = true }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CalendarMonth, null, tint = Lime, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(DAY.format(day), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("Change", color = Lime, fontSize = 13.sp)
+                }
                 Gap(10)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((i, l) in listOf("From", "To").withIndex()) {
@@ -408,4 +409,86 @@ fun DownloadDialog(site: Site, ch: Int, day: LocalDate, at: LocalDateTime, onClo
             Downloads.add(ctx, site, ch, from, to, if (mins <= 180) 180 else 60); onClose(); Nav.go(Page.Downloads)
         }) { Text("Download", color = Lime) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = InkSoft) } })
+}
+
+/**
+ * A month calendar for one camera. Days with recordings get a green dot; days without are dimmed. The month is
+ * asked fresh from the recorder each time it is shown.
+ */
+@Composable
+fun RecCalendar(site: Site, ch: Int, selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var month by remember { mutableStateOf(java.time.YearMonth.from(selected)) }
+    var days by remember { mutableStateOf<Set<Int>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(month) {
+        days = null; err = null
+        val r = withContext(Dispatchers.IO) {
+            runCatching {
+                val ep = Conn.resolve(ctx, site.serial) ?: throw java.io.IOException("The recorder can't be reached right now")
+                Conn.dvr(site, ep).recordDays(ch, month)
+            }
+        }
+        r.onSuccess { days = it }.onFailure { err = it.message ?: "Couldn't read the recordings"; days = emptySet() }
+    }
+    val today = LocalDate.now()
+    AlertDialog(onDismissRequest = onClose, containerColor = NightHi,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundIcon(Icons.Rounded.ChevronLeft, "Previous month", { month = month.minusMonths(1) }, size = 36)
+                Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.US)), color = Ink, fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                RoundIcon(Icons.Rounded.ChevronRight, "Next month", { if (month.isBefore(java.time.YearMonth.from(today))) month = month.plusMonths(1) }, size = 36)
+            }
+        },
+        text = {
+            Column {
+                Row {
+                    for (w in listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"))
+                        Text(w, color = InkDim, fontSize = 11.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+                Gap(6)
+                val first = month.atDay(1)
+                val lead = first.dayOfWeek.value % 7
+                val count = month.lengthOfMonth()
+                val cells = ((lead + count + 6) / 7) * 7
+                for (row in 0 until cells / 7) {
+                    Row {
+                        for (col in 0 until 7) {
+                            val n = row * 7 + col - lead + 1
+                            Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
+                                if (n in 1..count) {
+                                    val d = month.atDay(n)
+                                    val has = days?.contains(n) == true
+                                    val sel = d == selected
+                                    val future = d.isAfter(today)
+                                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+                                        .background(if (sel) Lime else if (has) Lime.copy(alpha = 0.14f) else Color.Transparent)
+                                        .clickable(enabled = !future) { onPick(d) }, contentAlignment = Alignment.Center) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("$n", color = when { sel -> Night; future -> InkDim.copy(alpha = 0.4f); has -> Ink; days == null -> InkSoft; else -> InkDim },
+                                                fontSize = 14.sp, fontWeight = if (has || sel) FontWeight.SemiBold else FontWeight.Normal)
+                                            Box(Modifier.size(5.dp).clip(RoundedCornerShape(3.dp))
+                                                .background(if (has) (if (sel) Night else Lime) else Color.Transparent))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Gap(8)
+                when {
+                    days == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(16.dp), color = Lime, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp))
+                        Text("Checking which days have recordings…", color = InkSoft, fontSize = 12.sp)
+                    }
+                    err != null -> InfoLine(err!!, Amber)
+                    days!!.isEmpty() -> InfoLine("No recordings on this camera this month.")
+                    else -> InfoLine("Green dot: this day has recordings. ${days!!.size} days this month.")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(today) }) { Text("Today", color = Lime) } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Close", color = InkSoft) } })
 }
