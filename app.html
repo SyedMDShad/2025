@@ -6,12 +6,15 @@
 <meta name="color-scheme" content="light dark">
 <title>System Tools</title>
 <style>
-  :root{--bg:#eef0f6;--glass:rgba(255,255,255,.72);--edge:rgba(255,255,255,.85);--sep:rgba(60,60,67,.13);--text:#111114;--dim:#6b6b73;--up:#15803d;--down:#d70015;--accent:#007aff;--shadow:0 8px 28px rgba(40,50,90,.12);--b1:#9cc4ff;--b2:#e3b8ff;--b3:#ffd2a8}
-  @media (prefers-color-scheme:dark){:root{--bg:#07080c;--glass:rgba(30,32,43,.78);--edge:rgba(255,255,255,.11);--sep:rgba(235,235,245,.11);--text:#f5f5f7;--dim:#9a9aa5;--up:#30d158;--down:#ff453a;--accent:#0a84ff;--shadow:0 8px 28px rgba(0,0,0,.45);--b1:#163a6b;--b2:#43205f;--b3:#5a3216}}
+  :root{--accent:#3b74d9;--b1:#1c3a6e;--b2:#22304a;--b3:#1a4a5e;--yes:#15803d;--no:#c62828}
+  :root,:root[data-mode=dark]{color-scheme:dark;--bg:#080b11;--base:#141a25;--edge:rgba(255,255,255,.1);--sep:rgba(226,232,245,.12);--text:#f3f5f9;--dim:#a0a9b8;--up:#34d072;--down:#ff6259;--amber:#ffb020;--glow:.75}
+  :root[data-mode=light]{color-scheme:light;--bg:#eef1f6;--base:#ffffff;--edge:rgba(20,30,50,.08);--sep:rgba(40,50,70,.13);--text:#12161d;--dim:#5b6472;--up:#15803d;--down:#c81e1e;--amber:#9a5b00;--glow:.07}
+  :root[data-theme=Black][data-mode=dark]{--bg:#000;--base:#101113;--glow:0}
+  :root{--glass:color-mix(in srgb,var(--accent) 9%,var(--base))}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;font-size:14px;padding:12px 12px 24px}
-  body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 8%,var(--b1),transparent 45%),radial-gradient(circle at 95% 35%,var(--b2),transparent 45%),radial-gradient(circle at 15% 92%,var(--b3),transparent 45%)}
-  .glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:var(--glow);background:radial-gradient(circle at 8% 4%,var(--b1),transparent 48%),radial-gradient(circle at 96% 38%,var(--b2),transparent 48%),radial-gradient(circle at 12% 96%,var(--b3),transparent 48%)}
+  .glass{background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 20%,var(--base)),var(--glass) 55%);border:1px solid var(--edge);border-radius:22px}
   header{padding:18px}
   .dim{color:var(--dim);font-size:12px}
   .total{font-size:36px;font-weight:700;letter-spacing:-.5px;margin:2px 0}
@@ -56,17 +59,16 @@
   .split .right{flex:1;min-width:0;font-size:12px}
   .split .kv{padding:3px 0;border:0!important}
   .mine{margin-top:8px;font-size:13px;line-height:1.5}
-  .card{padding:14px;margin-bottom:10px}
+  .card{padding:14px 16px;margin-bottom:10px}
   .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .three b{display:block;margin-top:2px;font-size:14px}
   .intervals{display:flex;gap:2px;margin-bottom:8px}
   .intervals button{padding:7px 0;font-size:12px;background:none;color:var(--dim);border-radius:9px}
-  .intervals button.on{background:var(--sep);color:var(--text)}
+  .intervals button.on{background:var(--accent);color:#fff}
   #mChart{height:220px;position:relative}
   #chart{height:340px;position:relative}
   #chartMsg{font-size:12px;color:var(--down)}
-  .warn{color:#c77d00}
-  @media (prefers-color-scheme:dark){.warn{color:#ffb020}}
+  .warn{color:var(--amber)}
   .pill{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:9px;font-size:11px;font-weight:600;background:var(--sep)}
   .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0}
   .kv+.kv{border-top:1px solid var(--sep)}
@@ -83,7 +85,7 @@
   .feat div{flex:1}
   input.sw{flex:none;width:48px;height:29px;padding:0;margin:0;appearance:none;-webkit-appearance:none;border-radius:15px;background:var(--sep);position:relative;border:0}
   input.sw::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .15s}
-  input.sw:checked{background:var(--up)}
+  input.sw:checked{background:var(--accent)}
   input.sw:checked::after{left:22px}
   #updBanner{padding:12px 14px;margin:10px 0 0;font-weight:600;cursor:pointer}
   #updBanner[hidden],#moodBox[hidden],#sessBox[hidden],#sigCard[hidden]{display:none}
@@ -105,8 +107,8 @@
   textarea{width:100%;height:64px;margin-top:8px;border-radius:12px;border:1px solid var(--sep);background:var(--glass);color:var(--text);padding:10px;font-size:12px}
   [hidden]{display:none!important}
   .yn{flex:none;min-width:66px;text-align:center;padding:6px 14px;border-radius:12px;font-size:17px;font-weight:700;background:var(--sep);color:var(--dim)}
-  .yn.yes{background:var(--up);color:#fff}
-  .yn.sell{background:var(--down);color:#fff}
+  .yn.yes{background:var(--yes);color:#fff}
+  .yn.sell{background:var(--no);color:#fff}
   .ask{padding:11px 0;border-top:1px solid var(--sep)}
   .ask .top{gap:10px}
   .ask .top b{font-size:16px}
@@ -119,45 +121,148 @@
   .rsiRow b{font-size:15px}
   .rsiRow span:nth-child(2){text-align:right;color:var(--dim)}
   .sig{text-align:center;padding:5px 4px;border-radius:10px;font-size:12px;font-weight:700;background:var(--sep);color:var(--dim)}
-  .sig.buy{background:var(--up);color:#fff} .sig.sell{background:var(--down);color:#fff}
+  .sig.buy{background:var(--yes);color:#fff} .sig.sell{background:var(--no);color:#fff}
   .sig.nearbuy{color:var(--up)} .sig.nearsell{color:var(--down)}
   .chance{display:grid;grid-template-columns:86px 1fr 42px;gap:10px;align-items:center;padding:6px 0}
   .chance i{display:block;height:8px;border-radius:4px;background:var(--sep);overflow:hidden}
   .chance i::before{content:"";display:block;height:100%;width:var(--w);border-radius:4px;background:var(--c)}
   .chance b{text-align:right}
-  header.mini{padding-top:12px;padding-bottom:12px}
+  .bar1{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 12px}
+  .bar1 h1{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .round{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--edge)}
+  .round svg{width:22px;height:22px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round}
+  #tabs{display:flex;gap:8px;margin-bottom:12px}
+  #tabs button{border-radius:24px;padding:12px 8px;font-size:15px;border:1px solid var(--edge)}
+  #tabs button.on{background:var(--accent);color:#fff;border-color:transparent}
+  .ch{display:flex;align-items:center;gap:8px;min-height:32px}
+  .ch h3{flex:1;font-size:17px;font-weight:700;min-width:0}
+  .ch .info{font-size:14px;font-weight:600}
+  .ch button{flex:none;padding:8px 13px;font-size:13px}
+  .ch .chev{width:36px;height:36px;padding:0;margin-right:-6px;background:none;display:flex;align-items:center;justify-content:center}
+  .chev::before{content:"";width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(2px) rotate(225deg);transition:transform .15s}
+  .card.folded .chev::before{transform:translateY(-2px) rotate(45deg)}
+  .card.folded .cb{display:none}
+  .cb{padding-top:8px}
+  .cb .row{padding:11px 0}
+  .card>.cb>:first-child.ask,.cb>div>.ask:first-child,.cb>div>.kv:first-child,.cb>div>.rsiRow:first-child{border-top:0}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .swatches button{padding:10px 4px 8px;font-size:12px;border:2px solid transparent}
+  .swatches button.on{border-color:var(--text)}
+  .swatches i{display:block;height:26px;border-radius:9px;margin:0 4px 7px;background:var(--c)}
+  :root[data-layout=Compact] .card{padding:10px 12px;margin-bottom:7px;border-radius:16px}
+  :root[data-layout=Compact] .ask{padding:7px 0}
+  :root[data-layout=Compact] .ask .top b{font-size:14px}
+  :root[data-layout=Compact] .yn{font-size:14px;padding:4px 10px;min-width:54px}
+  :root[data-layout=Compact] .total{font-size:28px}
+  :root[data-layout=Compact] .ch h3{font-size:15px}
+  :root[data-layout=Compact] .cb{padding-top:3px}
+  :root[data-layout=Compact] .cb .row{padding:7px 0}
+  :root[data-layout=Compact] .rsiRow{padding:5px 0}
+  :root[data-layout=Compact] #mChart{height:170px}
+  :root[data-layout=Compact] #chart{height:290px}
+  button:active{opacity:.7}
 </style>
+<script>
+// Theme: [accent, glow 1, glow 2, glow 3]
+const THEMES = {
+  Steel: ['#3b74d9', '#1c3a6e', '#22304a', '#1a4a5e'], Teal: ['#0f807a', '#0d4a4a', '#15394f', '#1d4a3a'], Copper: ['#b0561c', '#5a2f16', '#3b2a3a', '#5a4416'], Plum: ['#8a4bc2', '#43205f', '#26305f', '#5a2145'],
+  Forest: ['#2a7a45', '#17452a', '#20403a', '#3d4a1a'], Sand: ['#85662b', '#4a3b1c', '#3a3230', '#4a2f1c'], Rose: ['#c03a67', '#5a1f38', '#3a2450', '#5a3320'], Black: ['#4f5b6e', '#000', '#000', '#000']
+};
+const LOOK = Object.assign({ theme: 'Steel', mode: 'Phone', layout: 'Classic' }, (() => { try { return JSON.parse(localStorage.getItem('lookV1')); } catch (e) { return null; } })());
+function applyLook() {
+  const root = document.documentElement, dark = LOOK.mode === 'Dark' || (LOOK.mode === 'Phone' && matchMedia('(prefers-color-scheme: dark)').matches), t = THEMES[LOOK.theme] || THEMES.Steel;
+  root.dataset.mode = dark ? 'dark' : 'light'; root.dataset.theme = LOOK.theme; root.dataset.layout = LOOK.layout;
+  ['--accent', '--b1', '--b2', '--b3'].forEach((k, i) => root.style.setProperty(k, t[i]));
+  if (window.Android && Android.bars) Android.bars(getComputedStyle(root).getPropertyValue('--bg').trim(), !dark);
+}
+applyLook();
+</script>
 </head>
 <body>
-<header class="glass">
-  <div class="top"><span class="dim">My money</span><div class="btns"><button id="eye">Hide</button><button id="gear">Settings</button></div></div>
+<div class="bar1"><h1>System Tools</h1><button id="gear" class="round" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+<div id="tabs"></div>
+<div id="status"></div>
+<div id="updBanner" class="glass" hidden></div>
+<main id="p-trade">
+<section class="card glass" id="moneyCard">
+  <div class="ch"><h3>My money</h3><button id="eye">Hide</button></div>
   <div id="moneyBox">
   <div class="totalRow"><div class="total"><span id="total">--</span> <small>USD</small></div><div class="tiny" id="tiny"></div></div>
   <div id="pnl" class="pnlLine dim" hidden></div>
   <button id="setMoney" class="primary wide" hidden>Enter how much USDT you have</button>
   </div>
-</header>
-<div id="status"></div>
-<div id="updBanner" class="glass" hidden></div>
-<div class="card glass" id="mktCard" style="margin-top:10px">
-  <div class="top"><span class="cardTitle">Bitcoin (BTC / USDT)</span><span class="name" id="mktChange">--</span></div>
-  <div class="small" style="margin:0 0 6px" id="mktPrice"></div>
+</section>
+<section class="card glass" data-card="btc" id="mktCard">
+  <div class="ch"><h3>Bitcoin</h3><span class="info" id="mktChange"></span><button class="chev" aria-label="Fold Bitcoin"></button></div>
+  <div class="cb">
+  <div id="mktPrice" class="name now" style="margin-bottom:8px"></div>
   <div id="mIntervals" class="intervals"></div>
   <div id="mMsg" class="small"></div>
   <div id="mChart"></div>
-</div>
-<div class="card glass" id="coachCard"></div>
-<div class="card glass" id="rsiCard">
-  <div class="top"><span class="name">RSI signal</span><span class="dim" id="rsiState"></span></div>
-  <div class="intervals" id="rsiAll" style="margin-top:8px"></div>
+  </div>
+</section>
+<section class="card glass" data-card="coach">
+  <div class="ch"><h3><span id="coachTitle">Buy now?</span></h3><button id="updNow">Update now</button><button class="chev" aria-label="Fold buy and sell"></button></div>
+  <div class="cb">
+  <div id="coachCard"></div>
+  </div>
+</section>
+</main>
+<main id="p-coins" hidden>
+<section class="card glass" data-card="rsi" id="rsiCard">
+  <div class="ch"><h3>RSI signal</h3><span class="info dim" id="rsiState"></span><button class="chev" aria-label="Fold RSI signal"></button></div>
+  <div class="cb">
+  <div class="intervals" id="rsiAll"></div>
   <div id="rsiList"></div>
-</div>
-<h2>If I had not sold <span id="keptSum"></span></h2><div id="assetList" class="glass"></div>
-<div id="moodBox" class="card glass" style="margin-top:10px"></div>
-<div id="sessBox" class="card glass"></div>
-<div id="histBox"><h2>My finished trades</h2><div id="histList" class="card glass"></div></div>
-<h2>Market <span class="dim">24h</span></h2><div id="marketList" class="glass"></div>
-<div id="orderBox"><h2>Limit orders</h2><div id="orderList" class="glass"></div></div>
+  </div>
+</section>
+<section class="card glass" data-card="market">
+  <div class="ch"><h3>Market</h3><span class="info dim">24h</span><button class="chev" aria-label="Fold Market"></button></div>
+  <div class="cb">
+  <div id="marketList"></div>
+  </div>
+</section>
+<section class="card glass" data-card="kept">
+  <div class="ch"><h3>If I had not sold</h3><span class="info" id="keptSum"></span><button class="chev" aria-label="Fold If I had not sold"></button></div>
+  <div class="cb">
+  <div id="assetList"></div>
+  </div>
+</section>
+</main>
+<main id="p-more" hidden>
+<section class="card glass" data-card="hist" id="histBox">
+  <div class="ch"><h3>My finished trades</h3><button class="chev" aria-label="Fold My finished trades"></button></div>
+  <div class="cb">
+  <div id="histList"></div>
+  </div>
+</section>
+<section class="card glass" data-card="mood">
+  <div class="ch"><h3>Market mood</h3><button class="chev" aria-label="Fold Market mood"></button></div>
+  <div class="cb">
+  <div id="moodBox"></div>
+  </div>
+</section>
+<section class="card glass" data-card="sess">
+  <div class="ch"><h3>Market hours</h3><span class="info dim">Bangladesh time</span><button class="chev" aria-label="Fold Market hours"></button></div>
+  <div class="cb">
+  <div id="sessBox"></div>
+  </div>
+</section>
+<section class="card glass" data-card="test">
+  <div class="ch"><h3>Test my rules</h3><button class="chev" aria-label="Fold Test my rules"></button></div>
+  <div class="cb">
+  <div class="small">Plays your rules on the real prices of the last year, fees included. Better on Wi-Fi.</div>
+  <div id="testOut"></div>
+  <button class="primary wide" id="testRun">Run the test</button>
+  </div>
+</section>
+<section class="card glass" data-card="orders" id="orderBox" hidden>
+  <div class="ch"><h3>Limit orders</h3><button class="chev" aria-label="Fold Limit orders"></button></div>
+  <div class="cb">
+  <div id="orderList"></div>
+  </div>
+</section>
+</main>
 <footer>Signals can be wrong. You decide.<br>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
 <div id="detail">
   <div class="head"><button id="back" aria-label="Back">&#8592;</button><div class="icon" id="dIcon"></div><div class="name" id="dName"></div></div>
@@ -225,44 +330,71 @@
   <footer>Times are your phone's local time. A new day starts at 06:00 Bangladesh time.<br>Charts: TradingView Lightweight Charts&trade; &copy; TradingView, Inc. (tradingview.com)</footer>
 </div>
 <div id="settings">
-  <div class="head"><button id="sBack" aria-label="Back">&#8592;</button><div class="name">Settings</div></div>
-  <div class="card glass"><div class="cardTitle">Trading style</div><div class="intervals" id="presets"></div><div class="small" id="presetHelp"></div></div>
-  <div class="card glass">
-    <div class="cardTitle">Automatic check when the app is closed</div>
-    <label class="setrow"><span>Check prices and send alerts</span><input type="checkbox" class="sw" id="bgOn"></label>
-    <div id="bgMore">
-      <div class="small">How many times a day</div>
-      <div class="chips" id="bgTimes"></div>
-    </div>
-    <div class="small" id="bgHelp" style="margin-top:8px"></div>
-    <label class="setrow"><span>Show and use AI news</span><input type="checkbox" class="sw" id="newsOn"></label>
+  <div class="head"><button id="sBack" aria-label="Back">&#8592;</button><div class="name" style="font-size:20px">Settings</div></div>
+<section class="card glass" data-card="s-look">
+  <div class="ch"><h3>Appearance</h3><button class="chev" aria-label="Fold Appearance"></button></div>
+  <div class="cb">
+  <div class="cardTitle">Colour</div>
+  <div class="swatches" id="themeList"></div>
+  <div class="cardTitle" style="margin-top:14px">Light or dark</div>
+  <div class="intervals" id="modeList"></div>
+  <div class="cardTitle">Layout</div>
+  <div class="intervals" id="layoutList"></div>
   </div>
-  <div id="ruleCards"></div>
-  <div class="card glass">
-    <div class="cardTitle">Test my rules</div>
-    <div class="small">Plays your rules on the real prices of the last year, fees included.</div>
-    <div id="testOut"></div>
-    <button class="primary wide" id="testRun">Run the test</button>
+</section>
+<section class="card glass" data-card="s-style">
+  <div class="ch"><h3>Trading style</h3><button class="chev" aria-label="Fold Trading style"></button></div>
+  <div class="cb">
+  <div class="intervals" id="presets"></div><div class="small" id="presetHelp"></div>
   </div>
-  <div class="card glass">
-    <div class="cardTitle">Coin order</div>
-    <div class="intervals" id="orderTabs"></div>
-    <div class="small" id="orderHelp"></div>
+</section>
+<section class="card glass" data-card="s-auto">
+  <div class="ch"><h3>Check when the app is closed</h3><button class="chev" aria-label="Fold Check when the app is closed"></button></div>
+  <div class="cb">
+  <label class="setrow"><span>Check prices and send alerts</span><input type="checkbox" class="sw" id="bgOn"></label>
+  <div id="bgMore"><div class="small">How many times a day</div><div class="chips" id="bgTimes"></div></div>
+  <div class="small" id="bgHelp" style="margin-top:8px"></div>
+  <label class="setrow"><span>Show and use AI news</span><input type="checkbox" class="sw" id="newsOn"></label>
   </div>
-  <div class="card glass" id="featureList"></div>
-  <div class="card glass">
-    <div class="cardTitle">Backup</div>
-    <div class="small">Trades and settings are saved on this phone. Copy the backup before you delete the app.</div>
-    <textarea id="backupText" placeholder="Paste a backup here to restore it"></textarea>
-    <div class="small" id="backupMsg"></div>
-    <div class="buttons"><button id="backupCopy">Copy backup</button><button id="backupRestore">Restore</button></div>
+</section>
+<div id="ruleCards"></div>
+<section class="card glass" data-card="s-widget" id="widgetCard">
+  <div class="ch"><h3>Home screen widget</h3><button class="chev" aria-label="Fold Home screen widget"></button></div>
+  <div class="cb">
+  <div class="small">Bitcoin price and the YES or NO answers on your home screen. Other people can see it there.</div>
+  <button class="wide" id="addWidget">Add the widget</button>
   </div>
-  <div class="card glass">
-    <div class="cardTitle">App update</div>
-    <div class="small" id="verLine" style="font-size:13px;color:var(--text)"></div>
-    <div class="small" id="updMsg"></div>
-    <div class="buttons"><button id="updCheck">Check for update</button><button class="primary" id="updInstall" hidden>Install</button></div>
+</section>
+<section class="card glass" data-card="s-order">
+  <div class="ch"><h3>Coin order</h3><button class="chev" aria-label="Fold Coin order"></button></div>
+  <div class="cb">
+  <div class="intervals" id="orderTabs"></div>
+  <div class="small" id="orderHelp"></div>
   </div>
+</section>
+<section class="card glass" data-card="s-feat">
+  <div class="ch"><h3>Show or hide</h3><button class="chev" aria-label="Fold Show or hide"></button></div>
+  <div class="cb">
+  <div id="featureList"></div>
+  </div>
+</section>
+<section class="card glass" data-card="s-backup">
+  <div class="ch"><h3>Backup</h3><button class="chev" aria-label="Fold Backup"></button></div>
+  <div class="cb">
+  <div class="small">Trades and settings are saved on this phone. Copy the backup before you delete the app.</div>
+  <textarea id="backupText" placeholder="Paste a backup here to restore it"></textarea>
+  <div class="small" id="backupMsg"></div>
+  <div class="buttons"><button id="backupCopy">Copy backup</button><button id="backupRestore">Restore</button></div>
+  </div>
+</section>
+<section class="card glass" data-card="s-update">
+  <div class="ch"><h3>App update</h3><button class="chev" aria-label="Fold App update"></button></div>
+  <div class="cb">
+  <div class="small" id="verLine" style="font-size:13px;color:var(--text)"></div>
+  <div class="small" id="updMsg"></div>
+  <div class="buttons"><button id="updCheck">Check for update</button><button class="primary" id="updInstall" hidden>Install</button></div>
+  </div>
+</section>
   <footer>Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429</footer>
 </div>
 <div id="sheet">
@@ -289,15 +421,15 @@
   </form>
 </div>
 <script src="portfolio-data.js?v=10"></script>
-<script src="signals.js?v=14"></script>
-<script src="coach.js?v=14"></script>
+<script src="signals.js?v=15"></script>
+<script src="coach.js?v=15"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 14; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 15; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -313,7 +445,7 @@ const prevClose = {};
 const PORTFOLIO_KEY = 'myPortfolioV2', ORDER_KEY = 'myOrdersV1';
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const $ = id => document.getElementById(id);
-const prices = {}; let pricesAt = '';
+const prices = {}; let pricesAt = '', tab = 'trade';
 let orderState = read(ORDER_KEY) || {};
 let lastOrderCheck = 0, busy = false;
 
@@ -322,7 +454,7 @@ function write(key, value) { try { localStorage.setItem(key, JSON.stringify(valu
 
 async function getJson(url) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
-  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  try { const r = await fetch(url, { signal: c.signal, cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 async function binance(path) {
@@ -422,18 +554,26 @@ async function loadIcons() {
   catch (e) { console.warn(e); }
 }
 
+function renderPage() { // Trade and More tabs; the Coins tab also draws the lists below
+  $('eye').textContent = hidden ? 'Show' : 'Hide'; $('moneyBox').hidden = hidden;
+  $('mktPrice').textContent = isNaN(price('BTC')) ? '' : fmt(price('BTC'));
+  const day = prices.BTC ? prices.BTC.pct : NaN; $('mktChange').textContent = isNaN(day) ? '' : sign(day) + '% 24h'; $('mktChange').className = 'info ' + tone(day);
+  if (tab === 'trade') { renderMoney(); renderCoach(); }
+  if (tab === 'more') { renderHistory(); renderMood(); renderSessions(); }
+}
 function render() {
   if (current) return renderDetail(); // only the open screen is updated
   if ($('settings').classList.contains('on')) return;
+  if (tab !== 'coins') return renderPage();
   const rows = holdings().map(r => ({ ...r, value: r.qty * price(r.coin), spent: r.qty * r.cost }));
   rows.sort((a, b) => (a.coin === 'USDT') - (b.coin === 'USDT') ||
     (SETTINGS.order === 'mine' ? (b.spent || 0) - (a.spent || 0) : byRank(a.coin, b.coin)));
   const complete = rows.every(r => !isNaN(r.value));
   const value = rows.reduce((s, r) => s + r.value, 0), spent = rows.reduce((s, r) => s + r.spent, 0), diff = value - spent;
-  $('eye').textContent = hidden ? 'Show' : 'Hide'; $('moneyBox').hidden = hidden; document.querySelector('header').classList.toggle('mini', hidden);
+  $('eye').textContent = hidden ? 'Show' : 'Hide'; $('moneyBox').hidden = hidden; 
   renderMoney();
   $('keptSum').textContent = complete && spent ? `${money('$' + value.toFixed(2))} (${sign(diff / spent * 100)}%)` : '';
-  $('keptSum').className = complete ? tone(diff) : 'dim';
+  $('keptSum').className = 'info ' + (complete ? tone(diff) : 'dim');
   $('assetList').textContent = '';
   rows.forEach(r => {
     const d = r.value - r.spent, cash = r.coin === 'USDT';
@@ -474,9 +614,7 @@ function render() {
     $('orderList').append(row(o.coin, `Buy ${o.coin} @ ${o.price}`, text(`${o.qty} ${o.coin} = ${(o.qty * o.price).toFixed(2)} USDT`),
       s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
-  $('mktPrice').textContent = isNaN(price('BTC')) ? '' : fmt(price('BTC'));
-  const day = prices.BTC ? prices.BTC.pct : NaN; $('mktChange').textContent = isNaN(day) ? '' : sign(day) + '% 24h'; $('mktChange').className = 'name ' + tone(day);
-  renderCoach(); renderRsi(); renderHistory(); renderMood(); renderSessions();
+  renderRsi();
   renderDetail();
 }
 
@@ -548,8 +686,8 @@ function button(label, cls, run) { const b = el('button', cls, label); b.type = 
 function renderCoach() {
   const box = $('coachCard'), { advice: a, config: c } = current_(), news = Coach.freshNews();
   box.textContent = '';
-  const head = el('div', 'top'), upd = button(manual === 'busy' ? 'Updating...' : 'Update now', '', updateNow);
-  upd.disabled = manual === 'busy'; head.append(el('span', 'name', a.sells.length ? 'Sell now?' : 'Buy now?'), upd); box.append(head);
+  $('coachTitle').textContent = a.sells.length ? 'Sell now?' : 'Buy now?';
+  $('updNow').textContent = manual === 'busy' ? 'Updating...' : 'Update now'; $('updNow').disabled = manual === 'busy';
   if (manual && manual !== 'busy') box.append(el('div', 'small ' + (manual === 'fail' ? 'down' : 'up'), manual === 'fail' ? 'Could not update. Check internet.' : manual));
   a.sells.forEach(({ trade, price: p, s }) => {
     const d = el('div', 'ask'), top = el('div', 'top'), left = el('div'), g = Coach.profit(trade, p), yes = s.act === 'SELL' || s.act === 'CUT';
@@ -561,7 +699,7 @@ function renderCoach() {
     d.append(button('I sold it', yes ? 'primary' : '', () => openTradeSheet('sell', trade.coin, trade)));
     box.append(d);
   });
-  if (a.sells.length) box.append(el('div', 'name', 'Buy now?'));
+  if (a.sells.length) { const t = el('div', 'name', 'Buy now?'); t.style.cssText = 'font-size:17px;margin:14px 0 6px'; box.append(t); }
   const taken = new Set();
   Coach.MODES.filter(m => c[m].on).forEach(m => {
     const d = el('div', 'ask'), top = el('div', 'top'), left = el('div'), b = (a.buys[m] || []).find(x => !taken.has(x.coin)) || (a.buys[m] || [])[0];
@@ -614,7 +752,7 @@ $('tform').onsubmit = e => {
       Coach.addTrade(Object.assign({ coin: j.coin, mode: j.mode, price: p, usd: amount }, Coach.tradePlan(j.coin, j.mode, p)));
     } else Coach.closeTrade(j.trade.id, p);
   }
-  dirty(); closeTradeSheet(); render(); if (series) buildChart();
+  dirty(); Coach.sendWidget(); closeTradeSheet(); render(); if (series) buildChart();
 };
 $('tDelete').onclick = () => { if ($('tDelete').textContent === 'Delete') { $('tDelete').textContent = 'Sure?'; return; } Coach.deleteTrade(sheetJob.trade.id); dirty(); closeTradeSheet(); render(); };
 $('tClose').onclick = closeTradeSheet;
@@ -631,7 +769,7 @@ const PRESETS = {
 const RULES = [ // [title, items, folded]: item = [path, label] for a switch, [path, label, min, max] for a number
   ['My trades', Coach.MODES.map(m => [m + '.on', Coach.MODE_NAME[m]])],
   ['Phone alerts', [['alerts.buy', 'Buy'], ['alerts.sell', 'Sell with profit'], ['alerts.loss', 'Stop loss'], ['alerts.time', 'Time is over'], ['quiet', 'No buy alerts at night'], ['quietFrom', 'Night from (hour)', 0, 23], ['quietTo', 'Night until (hour)', 0, 23]]],
-  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'NO after losing % in one day', 1, 50], ['rest', 'NO for hours after a loss', 0, 168], ['fee', 'Binance fee, %', 0, 1]], true]
+  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'NO after losing % in one day', 1, 50], ['rest', 'NO for hours after a loss', 0, 168], ['fee', 'Binance fee, %', 0, 1]]]
 ];
 const getPath = (o, p) => p.split('.').reduce((x, k) => x[k], o);
 function setRule(p, v) { const c = Coach.config(), k = p.split('.'), last = k.pop(); getPathOwner(c, k)[last] = v; Coach.saveConfig(c); dirty(); drawPresets(); drawTest(); render(); }
@@ -655,11 +793,16 @@ function drawAuto() {
 }
 $('bgOn').onchange = () => { setRule('bgOn', $('bgOn').checked); drawAuto(); };
 $('newsOn').onchange = () => setRule('showNews', $('newsOn').checked);
+function cardBox(key, title) {
+  const outer = el('section', 'card glass'), head = el('div', 'ch'), body = el('div', 'cb'), chev = el('button', 'chev');
+  outer.dataset.card = key; chev.setAttribute('aria-label', 'Fold ' + title); head.append(el('h3', '', title), chev); outer.append(head, body);
+  if (folds[key] === undefined) folds[key] = true;
+  foldable(outer); return [outer, body];
+}
 function drawRules() {
   const c = Coach.config(); drawPresets(); drawAuto(); $('ruleCards').textContent = '';
-  RULES.forEach(([title, items, folded]) => {
-    const outer = el('div', 'card glass'), card = folded ? el('details') : outer; if (folded) outer.append(card);
-    card.append(folded ? el('summary', '', title) : el('div', 'cardTitle', title));
+  RULES.forEach(([title, items]) => {
+    const [outer, card] = cardBox('s-' + title, title);
     items.forEach(([path, label, min, max]) => {
       const r = el('label', 'setrow'), input = el('input'), v = getPath(c, path); r.append(el('span', '', label), input);
       if (min === undefined) { input.type = 'checkbox'; input.className = 'sw'; input.checked = v; input.onchange = () => setRule(path, input.checked); }
@@ -668,9 +811,9 @@ function drawRules() {
     });
     $('ruleCards').append(outer);
   });
-  const card = el('div', 'card glass'), chips = el('div', 'chips'); card.append(el('div', 'cardTitle', 'Coins to trade'), chips);
+  const [outer, card] = cardBox('s-coins', 'Coins to trade'), chips = el('div', 'chips'); card.append(chips);
   Coach.COINS.forEach(coin => { const b = button(Coach.label(coin), c.off.includes(coin) ? '' : 'on', () => { const n = Coach.config(); n.off = n.off.includes(coin) ? n.off.filter(x => x !== coin) : [...n.off, coin]; Coach.saveConfig(n); dirty(); b.classList.toggle('on'); drawTest(); render(); runCoach(); }); chips.append(b); });
-  $('ruleCards').append(card);
+  $('ruleCards').append(outer);
 }
 let testing = false;
 function drawTest() {
@@ -708,9 +851,9 @@ async function updateNow() {
   let ok = false;
   try {
     fngAt = 0;
-    const [prices, coach] = await Promise.all([loadPrices(), Coach.refresh(true), loadFng(), loadMarketChart(true), loadRsiAll(true)]);
+    const [prices, coach] = await Promise.all([loadPrices(), Coach.refresh(true), loadFng(), loadMarketChart(true)]);
     ok = prices && coach;
-    if (ok) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); }
+    if (ok) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); Coach.sendWidget(); }
   } catch (e) { console.warn(e); }
   manual = ok ? 'Updated at ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' }) : 'fail';
   render();
@@ -719,7 +862,7 @@ async function updateNow() {
 let coachBusy = false, coachAt = 0;
 async function runCoach() {
   if (coachBusy) return; coachBusy = true;
-  try { if (await Coach.refresh()) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); } render(); } finally { coachBusy = false; }
+  try { if (await Coach.refresh()) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); Coach.sendWidget(); } render(); } finally { coachBusy = false; }
 }
 
 // ---- Indicators and signals ----
@@ -764,7 +907,7 @@ async function analyze(coin) {
   } catch (e) { failedAt[coin] = Date.now(); return old; }
 }
 async function refreshAnalysis() {
-  const jobs = []; if (SETTINGS.mood) jobs.push(analyze('BTC'), loadFng()); if (current) jobs.push(analyze(current));
+  const jobs = []; if (SETTINGS.mood && tab === 'more') jobs.push(analyze('BTC'), loadFng()); if (current) jobs.push(analyze(current));
   await Promise.all(jobs);
 }
 const rsiClass = r => isNaN(r) ? 'dim' : r < 30 ? 'up' : r > 70 ? 'down' : '';
@@ -865,9 +1008,8 @@ function mood() {
 }
 function kv(label, value, cls) { const r = el('div', 'kv'); r.append(el('span', 'dim', label), el('b', cls || '', value)); return r; }
 function renderMood() {
-  const box = $('moodBox'); box.hidden = !SETTINGS.mood; if (!SETTINGS.mood) return;
+  const box = $('moodBox'); box.closest('.card').hidden = !SETTINGS.mood; if (!SETTINGS.mood) return;
   box.textContent = '';
-  box.append(el('div', 'cardTitle', 'Market mood'));
   const m = mood();
   if (!m) { box.append(el('div', 'small', 'Loading...')); return; }
   box.append(kv('Trend (Bitcoin)', m.trend[0], m.trend[1]));
@@ -909,10 +1051,9 @@ const dhakaTime = ms => { const d = new Date(ms), day = d.toLocaleDateString('en
   return new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Dhaka', weekday: 'short' }) === day ? t : `${day} ${t}`; };
 const wait = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
 function renderSessions() {
-  const box = $('sessBox'); box.hidden = !SETTINGS.sessions; if (!SETTINGS.sessions) return;
+  const box = $('sessBox'); box.closest('.card').hidden = !SETTINGS.sessions; if (!SETTINGS.sessions) return;
   const now = Date.now();
   box.textContent = '';
-  box.append(el('div', 'cardTitle', 'Market hours (your time)'));
   SESSIONS.forEach(s => {
     if (!s.next || now >= s.next) { s.open_ = isOpen(s, now); s.next = nextChange(s, now); }
     const r = el('div', 'kv'), name = el('span'), dot = el('span', 'dot' + (s.open_ ? ' on' : ''));
@@ -1166,11 +1307,43 @@ INTERVALS.forEach(i => {
   $('intervals').append(b);
 });
 $('back').onclick = () => history.back();
-document.querySelector('#mktCard .top').onclick = () => openDetail('BTC');
+$('mktCard').querySelector('h3').onclick = $('mktPrice').onclick = e => { e.stopPropagation(); openDetail('BTC'); };
+$('updNow').onclick = updateNow;
+
+// ---- Tabs, folding cards, look ----
+const TABS = [['trade', 'Trade'], ['coins', 'Coins'], ['more', 'More']];
+function showTab(name) {
+  tab = name; write('tabV1', name);
+  TABS.forEach(([k], i) => { $('p-' + k).hidden = k !== name; $('tabs').children[i].classList.toggle('on', k === name); });
+  scrollTo(0, 0); render();
+  if (name === 'trade') loadMarketChart(); if (name === 'coins') loadRsiAll(); if (name === 'more') refreshAnalysis().then(render);
+}
+TABS.forEach(([k, label]) => $('tabs').append(button(label, '', () => showTab(k))));
+const folds = Object.assign({ kept: true, 's-style': true, 's-auto': true, 's-widget': true, 's-order': true, 's-feat': true, 's-backup': true }, read('foldsV1') || {});
+function foldable(card) {
+  const key = card.dataset.card, set = () => { card.classList.toggle('folded', !!folds[key]); card.querySelector('.chev').setAttribute('aria-expanded', String(!folds[key])); };
+  set();
+  card.querySelector('.ch').onclick = e => {
+    if (e.target.closest('button:not(.chev)')) return;
+    folds[key] = !folds[key]; write('foldsV1', folds); set();
+    if (key === 'btc' && !folds.btc) loadMarketChart(true);
+  };
+}
+document.querySelectorAll('[data-card]').forEach(foldable);
+function drawLook() {
+  const save = (k, v) => { LOOK[k] = v; write('lookV1', LOOK); applyLook(); drawLook(); recolour(); };
+  $('themeList').replaceChildren(...Object.entries(THEMES).map(([name, t]) => { const b = button('', LOOK.theme === name ? 'on' : '', () => save('theme', name)), i = el('i'); i.style.setProperty('--c', t[0]); b.append(i, name); return b; }));
+  $('modeList').replaceChildren(...['Phone', 'Light', 'Dark'].map(m => button(m, LOOK.mode === m ? 'on' : '', () => save('mode', m))));
+  $('layoutList').replaceChildren(...['Classic', 'Compact'].map(m => button(m, LOOK.layout === m ? 'on' : '', () => save('layout', m))));
+}
+function recolour() { if (series) buildChart(); const saved = read('btcCandles'); if (saved && saved.key === mKey) buildMarketChart(saved.list); else { mKey = ''; loadMarketChart(true); } }
+drawLook();
+$('widgetCard').hidden = !(native && native.addWidget);
+$('addWidget').onclick = () => native.addWidget();
 addEventListener('popstate', () => { closeDetail(); closeSettings(); });
 $('dEdit').onclick = () => edit(current);
 $('eye').onclick = () => { hidden = !hidden; write('hideAmounts', hidden); render(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (series) buildChart(); mKey = ''; loadMarketChart(true); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (LOOK.mode === 'Phone') { applyLook(); recolour(); } });
 
 // Has the price reached the limit at any time since the order was placed?
 async function fillTime(o) {
@@ -1216,14 +1389,14 @@ async function refresh() {
   if (busy || document.hidden) return;
   busy = true;
   try {
-    const chartJob = current ? updateChart() : loadMarketChart(); // the visible chart goes first
+    const chartJob = current ? updateChart() : tab === 'trade' && !folds.btc ? loadMarketChart() : null; // the visible chart goes first
     const ok = await loadPrices();
     if (ok) pricesAt = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
     render();
     await chartJob;
-    if (!current) await loadRsiAll();
+    if (!current && tab === 'coins') await loadRsiAll();
     if (Date.now() - coachAt > 60000) runCoach();
-    refreshAnalysis().then(() => { if (!current) renderMood(); });
+    if (current || tab === 'more') refreshAnalysis().then(render);
     checkOrders();
     if (current) loadRsiTf();
     $('status').textContent = ok ? '' : 'Cannot get live prices. Check internet.';
@@ -1235,7 +1408,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 checkVersion();
 if (native) checkUpdate(false);
 if (isNaN(Coach.cash())) Coach.setCash(START_CASH);
-loadRanks(); loadIcons().then(render); render(); refresh(); setInterval(refresh, 5000);
+loadRanks(); loadIcons().then(render); showTab(TABS.some(([k]) => k === read('tabV1')) ? read('tabV1') : 'trade'); refresh(); setInterval(refresh, 5000);
 </script>
 </body>
 </html>

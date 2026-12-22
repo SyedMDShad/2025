@@ -167,6 +167,15 @@
     return n;
   }
 
+  // Home screen widget: the same answers as the Trade tab
+  function sendWidget() {
+    const app = window.Android, b = live('BTC'); if (!app || !app.widget || !b) return;
+    const a = advice(), c = config(), change = btc24();
+    const rows = a.sells.slice(0, 2).map(x => ({ name: 'Sell ' + label(x.trade.coin), yes: x.s.act === 'SELL' || x.s.act === 'CUT', sell: true }));
+    MODES.filter(m => c[m].on).forEach(m => { const top = (a.buys[m] || [])[0]; rows.push({ name: MODE_NAME[m] + (top ? ': ' + label(top.coin) : ''), yes: !!top, sell: false }); });
+    app.widget(JSON.stringify({ btc: num(b.price), change: isNaN(change) ? '' : (change >= 0 ? '+' : '') + change.toFixed(1) + '%', up: change >= 0, at: Date.now(), rows: rows.slice(0, 5) }));
+  }
+
   // Background check, called by the Android app about every 15 minutes. The settings decide which calls do the work.
   async function background() {
     const c = config(), last = read('bgCheckV1') || 0;
@@ -174,6 +183,7 @@
     if (!await refresh()) return false;
     write('bgCheckV1', Date.now());
     sendAlerts();
+    sendWidget();
     return true;
   }
   const lastBackground = () => read('bgCheckV1');
@@ -208,13 +218,13 @@
   }
   function testResult() { const r = read('coachTestV1'); return r ? Object.assign(r, { same: r.key === rulesKey(config()) }) : null; }
 
-  const KEYS = ['coachSettingsV1', 'tradesV1', 'moneyBaseV1', 'appSettingsV1', 'myPortfolioV2'];
+  const KEYS = ['coachSettingsV1', 'tradesV1', 'moneyBaseV1', 'appSettingsV1', 'myPortfolioV2', 'lookV1', 'foldsV1'];
   const backup = () => JSON.stringify(Object.fromEntries(['app', ...KEYS].map(k => [k, k === 'app' ? 'SystemTools' : read(k)])));
   function restore(text) {
     const o = JSON.parse(text);
     if (o.app !== 'SystemTools' || !(o.tradesV1 === null || Array.isArray(o.tradesV1))) throw new Error('Not a backup');
     KEYS.forEach(k => { if (o[k] !== null && o[k] !== undefined) write(k, o[k]); });
   }
-  window.Coach = { COINS, MODES, MODE_NAME, tradePlan, failed, DEFAULTS, config, saveConfig, refresh, advice, coinSignal, messages, sendAlerts, background, lastBackground, trades, openTrades, closedTrades, profit, addTrade, closeTrade, deleteTrade,
+  window.Coach = { COINS, MODES, MODE_NAME, tradePlan, failed, DEFAULTS, config, saveConfig, refresh, advice, coinSignal, messages, sendAlerts, sendWidget, background, lastBackground, trades, openTrades, closedTrades, profit, addTrade, closeTrade, deleteTrade,
     cash, setCash, money, today, month, freshNews, test, testResult, backup, restore, num, usd, label, updatedAt: () => dataAt };
 })();
