@@ -7,7 +7,8 @@
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const DEFAULTS = Object.assign({}, S.DEFAULTS, {
     maxOpen: 3, perTrade: 30, dayLoss: 3, rest: 12, news: true, goal: 20, off: ['PEPE', 'WIF'],
-    alerts: { buy: true, sell: true, loss: true, time: true }, quiet: true, quietFrom: 0, quietTo: 7
+    alerts: { buy: true, sell: true, loss: true, time: true }, quiet: true, quietFrom: 0, quietTo: 7,
+    showNews: true, bgOn: true, bgEvery: 15 // minutes between checks while the app is closed
   });
   const copy = o => JSON.parse(JSON.stringify(o));
   function config() {
@@ -72,7 +73,7 @@
     if (!force && Date.now() - newsAt < 600000) return;
     try { news = await getJson('market-brief.json?t=' + (force ? Date.now() : Math.floor(Date.now() / 600000))); newsAt = Date.now(); } catch (e) { /* news is optional */ }
   }
-  const freshNews = () => news && Date.now() - Date.parse(news.at) < DAY ? news : null;
+  const freshNews = () => news && config().showNews && Date.now() - Date.parse(news.at) < DAY ? news : null;
   async function refresh(force) { // force: load everything again now
     const c = config();
     if (force) Object.values(data).forEach(d => { d.stale = true; });
@@ -146,6 +147,17 @@
     return n;
   }
 
+  // Background check, called by the Android app about every 15 minutes. The settings decide which calls do the work.
+  async function background() {
+    const c = config(), last = read('bgCheckV1') || 0;
+    if (!c.bgOn || Date.now() - last < (c.bgEvery - 5) * 60000) return false; // 5 minutes of slack: Android is not exact
+    if (!await refresh()) return false;
+    write('bgCheckV1', Date.now());
+    sendAlerts();
+    return true;
+  }
+  const lastBackground = () => read('bgCheckV1');
+
   // ---- One-year test of the current rules ----
   const rulesKey = c => JSON.stringify([c.daily, c.weekly, c.zone, c.trend, c.btcDrop, c.fee, c.off]);
   async function test(progress) {
@@ -183,6 +195,6 @@
     if (o.app !== 'SystemTools' || !(o.tradesV1 === null || Array.isArray(o.tradesV1))) throw new Error('Not a backup');
     KEYS.forEach(k => { if (o[k] !== null && o[k] !== undefined) write(k, o[k]); });
   }
-  window.Coach = { COINS, DEFAULTS, config, saveConfig, refresh, advice, coinSignal, messages, sendAlerts, trades, openTrades, closedTrades, profit, addTrade, closeTrade, deleteTrade,
+  window.Coach = { COINS, DEFAULTS, config, saveConfig, refresh, advice, coinSignal, messages, sendAlerts, background, lastBackground, trades, openTrades, closedTrades, profit, addTrade, closeTrade, deleteTrade,
     cash, setCash, money, today, month, freshNews, test, testResult, backup, restore, num, usd, label, updatedAt: () => dataAt };
 })();
