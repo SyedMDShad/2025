@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -339,19 +340,18 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
     var day by remember { mutableStateOf(day0) }
     var cal by remember { mutableStateOf(false) }
     val base = if (at.toLocalDate() == day) at.toLocalTime() else LocalTime.of(12, 0)
-    val fromSt = rememberTimePickerState(base.hour, (base.minute / 5) * 5, is24Hour = false)
-    val end0 = base.plusMinutes(30)
-    val toSt = rememberTimePickerState(end0.hour, (end0.minute / 5) * 5, is24Hour = false)
+    var fromT by remember { mutableStateOf(LocalTime.of(base.hour, (base.minute / 5) * 5)) }
+    var toT by remember { mutableStateOf(fromT.plusMinutes(30)) }
     var step by remember { mutableStateOf(0) }
-    val from = day.atTime(fromSt.hour, fromSt.minute)
-    var to = day.atTime(toSt.hour, toSt.minute)
+    val from = day.atTime(fromT)
+    var to = day.atTime(toT)
     if (!to.isAfter(from)) to = to.plusDays(1)
     val mins = java.time.Duration.between(from, to).toMinutes()
     var est by remember { mutableStateOf("Working out the size…") }
     LaunchedEffect(from, to) {
         est = "Working out the size…"
-        delay(500)
-        val b = withContext(Dispatchers.IO) { runCatching { Downloads.estimate(ctx, site, ch, from, to) }.getOrNull() }
+        delay(900)
+        val b = withContext(Dispatchers.IO) { estLock.withLock { runCatching { Downloads.estimate(ctx, site, ch, from, to) }.getOrNull() } }
         est = if (b == null) "Size not known yet" else if (b < 1024) "No recording in this time" else "About ${DownloadService.mb(b)}"
     }
     var folder by remember { mutableStateOf(Downloads.folderName(ctx)) }
@@ -385,7 +385,7 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
                     }
                 }
                 Gap(10)
-                if (step == 0) TimeInput(fromSt) else TimeInput(toSt)
+                if (step == 0) TimePick(fromT) { fromT = it } else TimePick(toT) { toT = it }
                 Gap(10)
                 val n = if (mins <= 180) 1L else (mins + 59) / 60
                 InfoLine("${HM.format(from)} to ${HM.format(to)} (${if (mins >= 60) "${mins / 60} h " else ""}${mins % 60} min). " +
@@ -491,4 +491,63 @@ fun RecCalendar(site: Site, ch: Int, selected: LocalDate, onPick: (LocalDate) ->
         },
         confirmButton = { TextButton(onClick = { onPick(today) }) { Text("Today", color = Lime) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Close", color = InkSoft) } })
+}
+
+
+private val estLock = kotlinx.coroutines.sync.Mutex()
+
+/** A simple 12-hour time picker made of taps (no keyboard): hour, minutes, AM or PM. */
+@Composable
+private fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
+    val pm = t.hour >= 12
+    val h12 = if (t.hour % 12 == 0) 12 else t.hour % 12
+    fun set(h: Int = h12, m: Int = t.minute, p: Boolean = pm) {
+        val h24 = (h % 12) + if (p) 12 else 0
+        onChange(LocalTime.of(h24, m.coerceIn(0, 59)))
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(HM.format(t), color = Lime, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            for ((l, v) in listOf("AM" to false, "PM" to true)) {
+                Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(if (pm == v) Lime else GlassFill2)
+                    .clickable { set(p = v) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(l, color = if (pm == v) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+        Gap(8)
+        Text("Hour", color = InkSoft, fontSize = 12.sp)
+        Gap(4)
+        for (rowH in listOf(listOf(12, 1, 2, 3, 4, 5), listOf(6, 7, 8, 9, 10, 11))) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (h in rowH) Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (h == h12) Lime else GlassFill2)
+                    .clickable { set(h = h) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text("$h", color = if (h == h12) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+            Gap(6)
+        }
+        Text("Minute", color = InkSoft, fontSize = 12.sp)
+        Gap(4)
+        for (rowM in listOf(listOf(0, 5, 10, 15, 20, 25), listOf(30, 35, 40, 45, 50, 55))) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (m in rowM) {
+                    val on = t.minute / 5 * 5 == m
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) Lime else GlassFill2)
+                        .clickable { set(m = m) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text("%02d".format(m), color = if (on) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+            }
+            Gap(6)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((l, d) in listOf("−1 min" to -1L, "+1 min" to 1L)) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(GlassFill2)
+                    .clickable { onChange(t.plusMinutes(d)) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text(l, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
 }
