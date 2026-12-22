@@ -7,7 +7,7 @@
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const DEFAULTS = Object.assign({}, S.DEFAULTS, {
     daily: { on: true }, swing: { on: true }, weekly: { on: true }, monthly: { on: true }, provenOnly: true,
-    maxOpen: 3, perTrade: 30, dayLoss: 3, rest: 12, news: true, goal: 20, off: ['PEPE', 'WIF'],
+    maxOpen: 3, dayLoss: 3, rest: 12, news: true, off: ['PEPE', 'WIF'],
     alerts: { buy: true, sell: true, loss: true, time: true }, quiet: true, quietFrom: 0, quietTo: 7,
     showNews: true, bgOn: true, bgEvery: 15 // minutes between checks while the app is closed
   });
@@ -59,6 +59,7 @@
   // ---- Market data ----
   // Candles are kept on the phone, so later checks download only the newest ones (saves mobile data)
   const data = read('barsV1') || {}; let news = null, newsAt = 0, dataAt = 0;
+  let changed = false;
   Object.values(data).forEach(d => { delete d.price; delete d.at; }); // old candles are fine, an old price is not
   async function load(coin) {
     const d = data[coin] || (data[coin] = {}), now = Date.now();
@@ -67,7 +68,9 @@
       const list = (await binance(`/api/v3/klines?symbol=${coin}USDT&interval=1h&limit=${gap < 150 ? gap + 2 : 200}`)).map(bar);
       d.price = list[list.length - 1][4];
       const done = list.filter(k => k[0] + HOUR <= now);
+      const before = d.h1 && d.h1.length ? d.h1[d.h1.length - 1][0] : 0;
       d.h1 = [...(gap < 150 ? d.h1.filter(k => !done.length || k[0] < done[0][0]) : []), ...done].slice(-200);
+      if (d.h1.length && d.h1[d.h1.length - 1][0] !== before) changed = true;
       d.at = now; d.stale = false;
     }
     if (!d.days || now - (d.dayAt || 0) > 6 * HOUR || new Date(now).getUTCDate() !== new Date(d.dayAt).getUTCDate()) {
@@ -86,7 +89,7 @@
     const need = [...new Set(['BTC', ...COINS.filter(x => !c.off.includes(x)), ...openTrades().map(t => t.coin)])];
     let ok = 0;
     await Promise.all([loadNews(force), pool(need, 4, async x => { try { await load(x); ok++; } catch (e) { /* skipped until next time */ } })]);
-    if (ok) { dataAt = Date.now(); try { write('barsV1', data); } catch (e) { console.warn(e); } }
+    if (ok) { dataAt = Date.now(); if (changed) try { write('barsV1', data); changed = false; } catch (e) { console.warn(e); } }
     return ok > 0;
   }
 
@@ -123,10 +126,9 @@
   function advice() {
     const c = config(), now = Date.now(), stop = block(c), t = testResult(), buys = {};
     const sells = openTrades().map(x => { const d = live(x.coin); return { trade: x, price: d ? d.price : NaN, s: S.sellSignal(x, d ? d.h1 : [], d ? d.price : NaN, now, c) }; });
-    const amount = isNaN(cash()) ? NaN : Math.min(cash(), Math.max(5, money() * c.perTrade / 100));
     MODES.filter(m => c[m].on).forEach(mode => {
       buys[mode] = stop || failed(mode, c, t) ? [] : COINS.filter(x => !c.off.includes(x) && !openTrades().some(o => o.coin === x))
-        .map(coin => ({ coin, mode, amount, s: coinSignal(coin, mode, c), price: data[coin]?.price })).filter(b => b.s.yes).sort((a, b) => a.s.pos - b.s.pos);
+        .map(coin => ({ coin, mode, s: coinSignal(coin, mode, c), price: data[coin]?.price })).filter(b => b.s.yes).sort((a, b) => a.s.pos - b.s.pos);
     });
     return { sells, buys, stop, ready: !!live('BTC') };
   }
@@ -146,7 +148,7 @@
     });
     MODES.forEach(m => (a.buys[m] || []).slice(0, 1).forEach(b => {
       if (seen.includes(b.coin)) return; seen.push(b.coin);
-      out.push({ key: 'BUY' + b.coin, kind: 'buy', again: 8, title: `BUY ${label(b.coin)}: YES (${MODE_NAME[m]})`, body: `Buy ${num(b.price)}. Sell ${num(b.s.target)}.${isNaN(b.amount) ? '' : ` Use ${usd(b.amount)}.`}` });
+      out.push({ key: 'BUY' + b.coin, kind: 'buy', again: 8, title: `BUY ${label(b.coin)}: YES (${MODE_NAME[m]})`, body: `Buy ${num(b.price)}. Sell ${num(b.s.target)}.` });
     }));
     return out;
   }

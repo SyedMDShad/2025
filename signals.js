@@ -76,5 +76,24 @@
     }
     return out;
   }
-  root.Signals = { MODES, DEFAULTS, emaList, isFalling, net, plan, buySignal, sellSignal, replay };
+  // 30-day outlook from this coin's own past. days: closed daily candles. Each past 30-day move is scaled to today's
+  // price swings, and only past days in the same state (falling or not) are used when there are enough of them.
+  function outlook(days) {
+    const n = days.length, c = days.map(k => k[4]); if (n < 200) return null;
+    const emas = emaList(c, 50), vol = [0]; let v = 0;
+    for (let i = 1; i < n; i++) { const r = Math.log(c[i] / c[i - 1]); v = i < 20 ? v + r * r / 19 : v * 0.94 + r * r * 0.06; vol.push(Math.sqrt(v)); }
+    const falling = i => i >= 60 && isFalling(emas.slice(i - 59, i - 48), c[i]), state = falling(n - 1), all = [];
+    for (let i = 60; i < n - 30; i++) {
+      let up = 0, down = Infinity;
+      for (let j = i + 1; j <= i + 30; j++) { up = Math.max(up, days[j][2]); down = Math.min(down, days[j][3]); }
+      const k = Math.max(0.5, Math.min(2, vol[n - 1] / vol[i]));
+      all.push({ up: Math.log(up / c[i]) * k, down: Math.log(down / c[i]) * k, end: Math.log(c[i + 30] / c[i]) * k, same: falling(i) === state });
+    }
+    const same = all.filter(x => x.same), use = same.length >= 120 ? same : all, ends = use.map(x => x.end).sort((a, b) => a - b), at = q => ends[Math.floor(q * (ends.length - 1))];
+    return {
+      state, range: price => [price * Math.exp(at(0.15)), price * Math.exp(at(0.85))],
+      chance: (price, level) => { const x = Math.log(level / price); return use.filter(w => x >= 0 ? w.up >= x : w.down <= x).length / use.length * 100; } // price touches the level within 30 days
+    };
+  }
+  root.Signals = { outlook, MODES, DEFAULTS, emaList, isFalling, net, plan, buySignal, sellSignal, replay };
 })(typeof window === 'undefined' ? globalThis : window);

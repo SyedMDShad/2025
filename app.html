@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <title>System Tools</title>
 <style>
-  :root{--bg:#eef0f6;--glass:rgba(255,255,255,.58);--edge:rgba(255,255,255,.85);--sep:rgba(60,60,67,.13);--text:#111114;--dim:#6b6b73;--up:#15803d;--down:#d70015;--accent:#007aff;--shadow:0 8px 28px rgba(40,50,90,.12);--b1:#9cc4ff;--b2:#e3b8ff;--b3:#ffd2a8}
-  @media (prefers-color-scheme:dark){:root{--bg:#07080c;--glass:rgba(38,40,52,.55);--edge:rgba(255,255,255,.11);--sep:rgba(235,235,245,.11);--text:#f5f5f7;--dim:#9a9aa5;--up:#30d158;--down:#ff453a;--accent:#0a84ff;--shadow:0 8px 28px rgba(0,0,0,.45);--b1:#163a6b;--b2:#43205f;--b3:#5a3216}}
+  :root{--bg:#eef0f6;--glass:rgba(255,255,255,.72);--edge:rgba(255,255,255,.85);--sep:rgba(60,60,67,.13);--text:#111114;--dim:#6b6b73;--up:#15803d;--down:#d70015;--accent:#007aff;--shadow:0 8px 28px rgba(40,50,90,.12);--b1:#9cc4ff;--b2:#e3b8ff;--b3:#ffd2a8}
+  @media (prefers-color-scheme:dark){:root{--bg:#07080c;--glass:rgba(30,32,43,.78);--edge:rgba(255,255,255,.11);--sep:rgba(235,235,245,.11);--text:#f5f5f7;--dim:#9a9aa5;--up:#30d158;--down:#ff453a;--accent:#0a84ff;--shadow:0 8px 28px rgba(0,0,0,.45);--b1:#163a6b;--b2:#43205f;--b3:#5a3216}}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;font-size:14px;padding:12px 12px 24px}
   body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 8%,var(--b1),transparent 45%),radial-gradient(circle at 95% 35%,var(--b2),transparent 45%),radial-gradient(circle at 15% 92%,var(--b3),transparent 45%)}
-  .glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+  .glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px}
   header{padding:18px}
   .dim{color:var(--dim);font-size:12px}
   .total{font-size:36px;font-weight:700;letter-spacing:-.5px;margin:2px 0}
@@ -113,6 +113,18 @@
   .ask button{width:100%;margin-top:9px;padding:11px;font-size:14px}
   .plan{font-size:14px;margin-top:4px}
   summary{font-size:13px;color:var(--dim);font-weight:600;padding:4px 0}
+  .totalRow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .tiny{font-size:10px;line-height:1.5;color:var(--dim);text-align:right}
+  .rsiRow{display:grid;grid-template-columns:1fr 34px 104px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--sep)}
+  .rsiRow b{font-size:15px}
+  .rsiRow span:nth-child(2){text-align:right;color:var(--dim)}
+  .sig{text-align:center;padding:5px 4px;border-radius:10px;font-size:12px;font-weight:700;background:var(--sep);color:var(--dim)}
+  .sig.buy{background:var(--up);color:#fff} .sig.sell{background:var(--down);color:#fff}
+  .sig.nearbuy{color:var(--up)} .sig.nearsell{color:var(--down)}
+  .chance{display:grid;grid-template-columns:86px 1fr 42px;gap:10px;align-items:center;padding:6px 0}
+  .chance i{display:block;height:8px;border-radius:4px;background:var(--sep);overflow:hidden}
+  .chance i::before{content:"";display:block;height:100%;width:var(--w);border-radius:4px;background:var(--c)}
+  .chance b{text-align:right}
   header.mini{padding-top:12px;padding-bottom:12px}
 </style>
 </head>
@@ -120,13 +132,8 @@
 <header class="glass">
   <div class="top"><span class="dim">My money</span><div class="btns"><button id="eye">Hide</button><button id="gear">Settings</button></div></div>
   <div id="moneyBox">
-  <div class="total"><span id="total">--</span> <small>USD</small></div>
-  <div id="pnl" class="pnlLine dim"></div>
-  <div class="stats">
-    <div class="stat" id="cashBox"><span class="dim">Free cash</span><b id="cash">--</b></div>
-    <div class="stat"><span class="dim">In trades</span><b id="invested">--</b></div>
-    <div class="stat"><span class="dim">Updated</span><b id="time">--</b></div>
-  </div>
+  <div class="totalRow"><div class="total"><span id="total">--</span> <small>USD</small></div><div class="tiny" id="tiny"></div></div>
+  <div id="pnl" class="pnlLine dim" hidden></div>
   <button id="setMoney" class="primary wide" hidden>Enter how much USDT you have</button>
   </div>
 </header>
@@ -140,6 +147,11 @@
   <div id="mChart"></div>
 </div>
 <div class="card glass" id="coachCard"></div>
+<div class="card glass" id="rsiCard">
+  <div class="top"><span class="name">RSI signal</span><span class="dim" id="rsiState"></span></div>
+  <div class="intervals" id="rsiAll" style="margin-top:8px"></div>
+  <div id="rsiList"></div>
+</div>
 <h2>If I had not sold <span id="keptSum"></span></h2><div id="assetList" class="glass"></div>
 <div id="moodBox" class="card glass" style="margin-top:10px"></div>
 <div id="sessBox" class="card glass"></div>
@@ -191,6 +203,15 @@
     <div id="sigFacts" style="margin-top:6px"></div>
     <div class="small" style="margin-top:6px">RSI under 30 = oversold (cheap), over 70 = overbought (expensive). Calculated from past prices.</div>
     </details>
+  </div>
+  <div class="card glass" id="outCard" hidden>
+    <div class="top"><span class="cardTitle">Next 30 days</span><span class="name" id="outWord"></span></div>
+    <div class="plan" id="outRange"></div>
+    <div class="small" style="margin:10px 0 2px">Chance that the price touches</div>
+    <div id="outRows"></div>
+    <label>Check another price<input id="outMine" type="number" step="any" min="0" inputmode="decimal" placeholder="Example: 32000"></label>
+    <div id="outAnswer" style="margin-top:8px"></div>
+    <div class="small">Estimate from this coin's last 1000 days. Not a promise.</div>
   </div>
   <div class="card glass" id="dHoldingCard">
     <div class="three">
@@ -268,15 +289,15 @@
   </form>
 </div>
 <script src="portfolio-data.js?v=10"></script>
-<script src="signals.js?v=13"></script>
-<script src="coach.js?v=13"></script>
+<script src="signals.js?v=14"></script>
+<script src="coach.js?v=14"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 13; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 14; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -289,11 +310,10 @@ async function checkVersion() {
 }
 const INTERVALS = ['1m','3m','5m','15m','30m','1h','4h','1d'];
 const prevClose = {};
-let prevAt = 0;
 const PORTFOLIO_KEY = 'myPortfolioV2', ORDER_KEY = 'myOrdersV1';
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const $ = id => document.getElementById(id);
-const prices = {};
+const prices = {}; let pricesAt = '';
 let orderState = read(ORDER_KEY) || {};
 let lastOrderCheck = 0, busy = false;
 
@@ -376,9 +396,11 @@ function setIcon(box, coin) {
   if (!url) { box.textContent = coin.slice(0, 4); return; }
   const img = el('img'); img.alt = coin; img.src = url; img.onerror = () => box.textContent = coin.slice(0, 4); box.append(img);
 }
+const iconBox = {};
 function row(coin, title, sub, right, rightSub, rightClass) {
-  const r = el('div', 'row'), icon = el('div', 'icon'), mid = el('div', 'mid'), end = el('div', 'right');
-  setIcon(icon, coin);
+  const r = el('div', 'row'), mid = el('div', 'mid'), end = el('div', 'right');
+  const icon = iconBox[coin] || (iconBox[coin] = el('div', 'icon')); // icons are kept, not loaded again
+  if (!icon.firstChild || (!icon.querySelector('img') && iconUrl(coin))) setIcon(icon, coin);
   mid.append(el('div', 'name', title), sub);
   end.append(el('div', 'name', right), el('div', rightClass || 'dim', rightSub));
   r.append(icon, mid, end);
@@ -401,6 +423,8 @@ async function loadIcons() {
 }
 
 function render() {
+  if (current) return renderDetail(); // only the open screen is updated
+  if ($('settings').classList.contains('on')) return;
   const rows = holdings().map(r => ({ ...r, value: r.qty * price(r.coin), spent: r.qty * r.cost }));
   rows.sort((a, b) => (a.coin === 'USDT') - (b.coin === 'USDT') ||
     (SETTINGS.order === 'mine' ? (b.spent || 0) - (a.spent || 0) : byRank(a.coin, b.coin)));
@@ -451,7 +475,8 @@ function render() {
       s.cancelled ? 'Cancelled' : s.filled ? 'Filled (est.)' : 'Waiting', 'Now ' + fmt(price(o.coin)), 'dim'));
   });
   $('mktPrice').textContent = isNaN(price('BTC')) ? '' : fmt(price('BTC'));
-  renderCoach(); renderHistory(); renderMood(); renderSessions();
+  const day = prices.BTC ? prices.BTC.pct : NaN; $('mktChange').textContent = isNaN(day) ? '' : sign(day) + '% 24h'; $('mktChange').className = 'name ' + tone(day);
+  renderCoach(); renderRsi(); renderHistory(); renderMood(); renderSessions();
   renderDetail();
 }
 
@@ -459,7 +484,7 @@ function render() {
 // ---- Settings ----
 const native = window.Android || null; // present only inside the Android app
 const FEATURES = [
-  ['signals', 'Buy or wait label', 'Show BUY, WAIT or TOO HIGH on every coin'],
+  ['signals', 'RSI signal', 'BUY, HOLD or SELL from RSI for every coin'],
   ['mood', 'Market mood', 'Bull or bear trend, Fear & Greed, risk of a sharp drop'],
   ['sessions', 'Market hours', 'Japan, China, India, Europe and USA open or closed, in your time'],
   ['gold', 'Gold in market list', 'Gold (PAXG) price, signal and chart'],
@@ -502,7 +527,7 @@ function openSettings() {
   $('updCheck').hidden = !native;
 }
 function closeSettings() {
-  closeTradeSheet(); $('settings').classList.remove('on'); if (!current) document.body.style.overflow = ''; }
+  closeTradeSheet(); const was = $('settings').classList.contains('on'); $('settings').classList.remove('on'); if (!current) document.body.style.overflow = ''; if (was) render(); }
 
 
 // ---- My money, what to do now, my trades ----
@@ -511,16 +536,17 @@ function renderMoney() {
   const cash = Coach.cash(), open = Coach.openTrades(), known = !isNaN(cash);
   const worth = open.reduce((s, t) => s + (isNaN(price(t.coin)) ? t.usd : t.usd + Coach.profit(t, price(t.coin))), 0);
   $('total').textContent = known ? money((cash + worth).toFixed(2)) : '--';
-  $('cash').textContent = known ? money(cash.toFixed(2)) : '--';
-  $('invested').textContent = money(worth.toFixed(2));
+  $('tiny').textContent = '';
+  if (open.length && known) $('tiny').append(el('div', '', 'Cash ' + money(cash.toFixed(2))), el('div', '', 'In trades ' + money(worth.toFixed(2))));
+  if (pricesAt) $('tiny').append(el('div', '', pricesAt));
   $('setMoney').hidden = known;
-  const m = Coach.month(), goal = Coach.config().goal;
-  $('pnl').textContent = `This month ${money(sign(m))}` + (goal > 0 ? ` of my $${goal} goal` : '') + ` · Today ${money(sign(Coach.today()))}`;
-  $('pnl').className = 'pnlLine ' + (m ? tone(m) : 'dim');
+  const done = Coach.closedTrades().length, m = Coach.month();
+  $('pnl').hidden = !done;
+  if (done) { $('pnl').textContent = `This month ${money(sign(m))} · Today ${money(sign(Coach.today()))}`; $('pnl').className = 'pnlLine ' + tone(m); }
 }
 function button(label, cls, run) { const b = el('button', cls, label); b.type = 'button'; b.onclick = e => { e.stopPropagation(); run(); }; return b; }
 function renderCoach() {
-  const box = $('coachCard'), a = Coach.advice(), news = Coach.freshNews(), c = Coach.config();
+  const box = $('coachCard'), { advice: a, config: c } = current_(), news = Coach.freshNews();
   box.textContent = '';
   const head = el('div', 'top'), upd = button(manual === 'busy' ? 'Updating...' : 'Update now', '', updateNow);
   upd.disabled = manual === 'busy'; head.append(el('span', 'name', a.sells.length ? 'Sell now?' : 'Buy now?'), upd); box.append(head);
@@ -543,8 +569,7 @@ function renderCoach() {
     if (b) {
       taken.add(b.coin);
       d.append(el('div', 'plan', `${Coach.label(b.coin)}: Buy ${fmt(b.price)} → Sell ${fmt(b.s.target)}`));
-      if (b.amount > 0) d.append(el('div', 'small', `Use ${usdt(b.amount)}`));
-      d.append(button('I bought it', 'primary', () => openTradeSheet('buy', b.coin, null, m, b.amount)));
+      d.append(button('I bought it', 'primary', () => openTradeSheet('buy', b.coin, null, m)));
     }
     box.append(d);
   });
@@ -562,7 +587,7 @@ function renderHistory() {
 }
 
 let sheetJob = null;
-function openTradeSheet(kind, coin, trade, mode, amount) {
+function openTradeSheet(kind, coin, trade, mode) {
   const c = Coach.config(); sheetJob = { kind, coin, trade, mode: mode || Coach.MODES.find(m => m === 'weekly' && c[m].on) || Coach.MODES.find(m => c[m].on) || 'weekly' };
   const cash = Coach.cash(), now = price(coin);
   $('tTitle').textContent = { buy: `I bought ${Coach.label(coin)}`, sell: `I sold ${Coach.label(coin)}`, delete: `${Coach.label(coin)} trade`, cash: 'My free USDT' }[kind];
@@ -570,7 +595,7 @@ function openTradeSheet(kind, coin, trade, mode, amount) {
   $('tModes').hidden = kind !== 'buy'; $('tUsdL').hidden = kind === 'sell' || kind === 'delete'; $('tPriceL').hidden = kind === 'cash' || kind === 'delete';
   $('tPriceT').textContent = kind === 'sell' ? 'Sell price' : 'Buy price';
   $('tDelete').hidden = !trade; $('tDelete').textContent = 'Delete'; $('tSave').hidden = kind === 'delete'; $('tErr').textContent = '';
-  $('tUsd').value = kind === 'cash' ? (isNaN(cash) ? '' : cash.toFixed(2)) : amount > 0 ? amount.toFixed(2) : '';
+  $('tUsd').value = kind === 'cash' ? (isNaN(cash) ? '' : cash.toFixed(2)) : '';
   $('tPrice').value = now > 0 ? Number(now.toPrecision(8)) : '';
   $('tModes').textContent = '';
   Coach.MODES.forEach(m => $('tModes').append(button(MODE[m], sheetJob.mode === m ? 'on' : '', () => { sheetJob.mode = m; [...$('tModes').children].forEach(b => b.classList.toggle('on', b.textContent === MODE[m])); })));
@@ -585,38 +610,38 @@ $('tform').onsubmit = e => {
     if (!(p > 0)) return fail('Write the price.');
     if (j.kind === 'buy') {
       if (!(amount > 0)) return fail('Write the amount.');
-      if (amount > Coach.cash() + 0.01) return fail(`You have only ${Coach.usd(Coach.cash())} free cash. Change it under Free cash if this is wrong.`);
+      if (amount > Coach.cash() + 0.01) return fail(`You have only ${Coach.usd(Coach.cash())} free cash. Tap My money to change it.`);
       Coach.addTrade(Object.assign({ coin: j.coin, mode: j.mode, price: p, usd: amount }, Coach.tradePlan(j.coin, j.mode, p)));
     } else Coach.closeTrade(j.trade.id, p);
   }
-  closeTradeSheet(); render(); if (series) buildChart();
+  dirty(); closeTradeSheet(); render(); if (series) buildChart();
 };
-$('tDelete').onclick = () => { if ($('tDelete').textContent === 'Delete') { $('tDelete').textContent = 'Sure?'; return; } Coach.deleteTrade(sheetJob.trade.id); closeTradeSheet(); render(); };
+$('tDelete').onclick = () => { if ($('tDelete').textContent === 'Delete') { $('tDelete').textContent = 'Sure?'; return; } Coach.deleteTrade(sheetJob.trade.id); dirty(); closeTradeSheet(); render(); };
 $('tClose').onclick = closeTradeSheet;
-$('setMoney').onclick = $('cashBox').onclick = () => openTradeSheet('cash', 'USDT');
+$('setMoney').onclick = document.querySelector('.totalRow').onclick = () => openTradeSheet('cash', 'USDT');
 $('dBought').onclick = () => openTradeSheet('buy', current);
 window.onAlertsChanged = () => render();
 
 // ---- Trading rules in Settings ----
 const PRESETS = {
-  Careful: { help: 'Few signals, small amounts.', set: { zone: 15, trend: true, btcDrop: 3, maxOpen: 2, perTrade: 20, dayLoss: 2, rest: 24 } },
-  Normal: { help: 'Medium.', set: { zone: 25, trend: true, btcDrop: 4, maxOpen: 3, perTrade: 30, dayLoss: 3, rest: 12 } },
-  Active: { help: 'More signals and more risk. Buys falling coins too.', set: { zone: 35, trend: false, btcDrop: 6, maxOpen: 5, perTrade: 30, dayLoss: 5, rest: 2 } }
+  Careful: { help: 'Few signals.', set: { zone: 15, trend: true, btcDrop: 3, maxOpen: 2, dayLoss: 2, rest: 24 } },
+  Normal: { help: 'Medium.', set: { zone: 25, trend: true, btcDrop: 4, maxOpen: 3, dayLoss: 3, rest: 12 } },
+  Active: { help: 'More signals and more risk. Buys falling coins too.', set: { zone: 35, trend: false, btcDrop: 6, maxOpen: 5, dayLoss: 5, rest: 2 } }
 };
 const RULES = [ // [title, items, folded]: item = [path, label] for a switch, [path, label, min, max] for a number
   ['My trades', Coach.MODES.map(m => [m + '.on', Coach.MODE_NAME[m]])],
   ['Phone alerts', [['alerts.buy', 'Buy'], ['alerts.sell', 'Sell with profit'], ['alerts.loss', 'Stop loss'], ['alerts.time', 'Time is over'], ['quiet', 'No buy alerts at night'], ['quietFrom', 'Night from (hour)', 0, 23], ['quietTo', 'Night until (hour)', 0, 23]]],
-  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['perTrade', 'Money in one trade, %', 5, 100], ['maxOpen', 'Open trades at one time', 1, 15], ['goal', 'Monthly profit goal, $', 0, 100000], ['fee', 'Binance fee, %', 0, 1]], true]
+  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'NO after losing % in one day', 1, 50], ['rest', 'NO for hours after a loss', 0, 168], ['fee', 'Binance fee, %', 0, 1]], true]
 ];
 const getPath = (o, p) => p.split('.').reduce((x, k) => x[k], o);
-function setRule(p, v) { const c = Coach.config(), k = p.split('.'), last = k.pop(); getPathOwner(c, k)[last] = v; Coach.saveConfig(c); drawPresets(); drawTest(); render(); }
+function setRule(p, v) { const c = Coach.config(), k = p.split('.'), last = k.pop(); getPathOwner(c, k)[last] = v; Coach.saveConfig(c); dirty(); drawPresets(); drawTest(); render(); }
 const getPathOwner = (o, keys) => keys.reduce((x, k) => x[k], o);
 function drawPresets() {
   const c = Coach.config(); $('presets').textContent = ''; $('presetHelp').textContent = 'My own rules.';
   Object.entries(PRESETS).forEach(([name, p]) => {
     const on = Object.entries(p.set).every(([k, v]) => c[k] === v);
     if (on) $('presetHelp').textContent = p.help;
-    $('presets').append(button(name, on ? 'on' : '', () => { const n = Coach.config(); Object.assign(n, p.set); Coach.saveConfig(n); drawRules(); drawTest(); render(); }));
+    $('presets').append(button(name, on ? 'on' : '', () => { const n = Coach.config(); Object.assign(n, p.set); Coach.saveConfig(n); dirty(); drawRules(); drawTest(); render(); }));
   });
 }
 const BG_TIMES = [[15, 96], [30, 48], [60, 24], [120, 12], [240, 6], [480, 3]]; // minutes, times a day
@@ -644,7 +669,7 @@ function drawRules() {
     $('ruleCards').append(outer);
   });
   const card = el('div', 'card glass'), chips = el('div', 'chips'); card.append(el('div', 'cardTitle', 'Coins to trade'), chips);
-  Coach.COINS.forEach(coin => { const b = button(Coach.label(coin), c.off.includes(coin) ? '' : 'on', () => { const n = Coach.config(); n.off = n.off.includes(coin) ? n.off.filter(x => x !== coin) : [...n.off, coin]; Coach.saveConfig(n); b.classList.toggle('on'); drawTest(); render(); runCoach(); }); chips.append(b); });
+  Coach.COINS.forEach(coin => { const b = button(Coach.label(coin), c.off.includes(coin) ? '' : 'on', () => { const n = Coach.config(); n.off = n.off.includes(coin) ? n.off.filter(x => x !== coin) : [...n.off, coin]; Coach.saveConfig(n); dirty(); b.classList.toggle('on'); drawTest(); render(); runCoach(); }); chips.append(b); });
   $('ruleCards').append(card);
 }
 let testing = false;
@@ -662,7 +687,7 @@ function drawTest() {
 }
 $('testRun').onclick = async () => {
   if (testing) return; testing = true; $('testRun').disabled = true;
-  try { await Coach.test((n, all) => { $('testOut').textContent = `Testing... ${n} of ${all} coins`; }); testing = false; drawTest(); render(); }
+  try { await Coach.test((n, all) => { $('testOut').textContent = `Testing... ${n} of ${all} coins`; }); testing = false; dirty(); drawTest(); render(); }
   catch (e) { console.warn(e); testing = false; drawTest(); $('testOut').prepend(el('div', 'small down', 'The test could not finish. Check internet and try again.')); }
   $('testRun').disabled = false;
 };
@@ -683,9 +708,9 @@ async function updateNow() {
   let ok = false;
   try {
     fngAt = 0;
-    const [prices, coach] = await Promise.all([loadPrices(), Coach.refresh(true), loadFng(), loadMarketChart(true)]);
+    const [prices, coach] = await Promise.all([loadPrices(), Coach.refresh(true), loadFng(), loadMarketChart(true), loadRsiAll(true)]);
     ok = prices && coach;
-    if (ok) { coachAt = Date.now(); Coach.sendAlerts(); }
+    if (ok) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); }
   } catch (e) { console.warn(e); }
   manual = ok ? 'Updated at ' + new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' }) : 'fail';
   render();
@@ -694,7 +719,7 @@ async function updateNow() {
 let coachBusy = false, coachAt = 0;
 async function runCoach() {
   if (coachBusy) return; coachBusy = true;
-  try { if (await Coach.refresh()) { coachAt = Date.now(); Coach.sendAlerts(); } render(); } finally { coachBusy = false; }
+  try { if (await Coach.refresh()) { coachAt = Date.now(); dirty(); Coach.sendAlerts(); } render(); } finally { coachBusy = false; }
 }
 
 // ---- Indicators and signals ----
@@ -718,11 +743,13 @@ function ema(closes, n) {
 const analysis = {}, failedAt = {};
 async function analyze(coin) {
   const old = analysis[coin];
-  if (old && Date.now() - old.at < 300000) return old;
+  if (old && Date.now() - old.at < 900000) return old;
   if (Date.now() - (failedAt[coin] || 0) < 60000) return old;
   try {
-    const get = (i, n) => binance(`/api/v3/klines?symbol=${coin}USDT&interval=${i}&limit=${n}`).then(l => l.map(k => +k[4]));
-    const [c1h, c4h, c1d] = await Promise.all([get('1h', 120), get('4h', 120), get('1d', 250)]);
+    const get = (i, n) => binance(`/api/v3/klines?symbol=${coin}USDT&interval=${i}&limit=${n}`), close = l => l.map(k => +k[4]);
+    const [h1, h4, days] = await Promise.all([get('1h', 120), get('4h', 120), get('1d', 1000)]);
+    const c1h = close(h1), c4h = close(h4), c1d = close(days.slice(-250));
+    prevClose[coin] = c1d.length > 1 ? c1d[c1d.length - 2] : NaN;
     const last = c1d[c1d.length - 1], daily = c1d.slice(1).map((c, i) => c / c1d[i] - 1).slice(-14);
     const mean = daily.reduce((a, b) => a + b, 0) / daily.length;
     const e50 = ema(c1d, 50), e200 = ema(c1d, 200);
@@ -730,37 +757,83 @@ async function analyze(coin) {
       ret30: c1d.length > 30 ? last / c1d[c1d.length - 31] - 1 : NaN,
       vol14: Math.sqrt(daily.reduce((x, y) => x + (y - mean) ** 2, 0) / daily.length) * 100,
       dd90: 1 - last / Math.max(...c1d.slice(-90)), stretch: last / e50 - 1 };
+    a.outlook = Signals.outlook(days.slice(0, -1).map(k => k.slice(0, 5).map(Number)));
     a.trend = isNaN(e50) ? 'unknown' : last < e50 ? 'down' : (isNaN(e200) || e50 > e200) ? 'up' : 'flat';
     analysis[coin] = a;
     return a;
   } catch (e) { failedAt[coin] = Date.now(); return old; }
 }
-let analysisBusy = false;
 async function refreshAnalysis() {
-  if (analysisBusy || !(SETTINGS.signals || SETTINGS.mood || SETTINGS.gold)) return;
-  analysisBusy = true;
-  try {
-    const coins = [...new Set(['BTC', 'PAXG', ...holdings().map(r => r.coin), ...MARKETS])].filter(c => c !== 'USDT');
-    let next = 0;
-    await Promise.all([0, 1, 2, 3].map(async () => { while (next < coins.length) { await analyze(coins[next++]); } }));
-    loadFng();
-  } finally { analysisBusy = false; }
-  render();
+  const jobs = []; if (SETTINGS.mood) jobs.push(analyze('BTC'), loadFng()); if (current) jobs.push(analyze(current));
+  await Promise.all(jobs);
 }
 const rsiClass = r => isNaN(r) ? 'dim' : r < 30 ? 'up' : r > 70 ? 'down' : '';
 const MODE = Coach.MODE_NAME;
+// Answers are calculated once after new data or a changed setting, not on every screen update
+let view = null;
+const dirty = () => { view = null; };
+function current_() {
+  if (!view || Date.now() - view.at > 60000) view = { at: Date.now(), advice: Coach.advice(), config: Coach.config(), coins: {} };
+  return view;
+}
 function verdicts(coin) {
-  const c = Coach.config(), stop = Coach.advice().stop;
-  return Coach.MODES.filter(m => c[m].on).map(m => {
+  const { config: c, advice: a, coins } = current_();
+  return coins[coin] || (coins[coin] = Coach.MODES.filter(m => c[m].on).map(m => {
     const v = Coach.coinSignal(coin, m, c);
-    return Object.assign({ mode: m }, v, { yes: v.yes && !stop && !Coach.failed(m, c) });
-  });
+    return Object.assign({ mode: m }, v, { yes: v.yes && !a.stop && !Coach.failed(m, c) });
+  }));
+}
+
+// ---- RSI signal (same levels as the web page: under 30 buy, over 70 sell) ----
+const RSI_COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'LTC', 'LINK', 'ADA', 'DOGE', 'PEPE', 'SUI', 'DOT', 'WIF', 'ARB', 'PAXG'];
+let rsiEvery = read('rsiInterval') || '15m', rsiAt = 0, rsiBusy = '';
+const rsiAll = {};
+function rsiSignal(r) {
+  if (!(r >= 0)) return ['...', ''];
+  return r < 30 ? ['BUY NOW', 'buy'] : r < 40 ? ['NEAR BUY', 'nearbuy'] : r <= 60 ? ['HOLD', ''] : r <= 70 ? ['NEAR SELL', 'nearsell'] : ['SELL', 'sell'];
+}
+async function loadRsiAll(force) {
+  const every = rsiEvery;
+  if (!SETTINGS.signals || rsiBusy === every || (!force && Date.now() - rsiAt < 60000)) return;
+  rsiBusy = every; rsiAt = Date.now(); let i = 0, ok = 0;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (i < RSI_COINS.length && every === rsiEvery) { const c = RSI_COINS[i++];
+    try { const l = await binance(`/api/v3/klines?symbol=${c}USDT&interval=${every}&limit=100`); if (every === rsiEvery) { rsiAll[c] = rsi(l.map(k => +k[4])); ok++; } } catch (e) { /* next round */ } } }));
+  if (rsiBusy === every) rsiBusy = '';
+  if (every !== rsiEvery) return;
+  $('rsiState').textContent = ok ? '' : 'No internet';
+  if (!ok) rsiAt = Date.now() - 50000;
+  renderRsi();
+}
+function renderRsi() {
+  $('rsiCard').hidden = !SETTINGS.signals; if (!SETTINGS.signals) return;
+  [...$('rsiAll').children].forEach(b => b.classList.toggle('on', b.textContent === rsiEvery));
+  const list = RSI_COINS.filter(c => c !== 'PAXG' || SETTINGS.gold), order = c => rsiAll[c] >= 0 ? rsiAll[c] : 50;
+  $('rsiList').replaceChildren(...list.slice().sort((a, b) => Math.abs(order(b) - 50) - Math.abs(order(a) - 50)).map(c => {
+    const r = el('div', 'rsiRow'), [word, cls] = rsiSignal(rsiAll[c]);
+    r.append(el('b', '', Coach.label(c)), el('span', '', rsiAll[c] >= 0 ? rsiAll[c].toFixed(0) : '--'), el('div', 'sig ' + cls, word));
+    r.onclick = () => openDetail(c); return r;
+  }));
 }
 function badge(coin) {
-  if (!SETTINGS.signals || !Coach.updatedAt() || Coach.config().off.includes(coin)) return null;
-  const list = verdicts(coin);
-  if (!list.some(v => v.ready)) return null;
-  return list.some(v => v.yes) ? el('div', 'pill up', 'BUY: YES') : el('div', 'pill dim', 'BUY: NO');
+  if (!SETTINGS.signals || !(rsiAll[coin] >= 0)) return null;
+  const [word, cls] = rsiSignal(rsiAll[coin]);
+  return el('div', 'pill ' + (/buy/.test(cls) ? 'up' : /sell/.test(cls) ? 'down' : 'dim'), `RSI ${rsiAll[coin].toFixed(0)} · ${word}`);
+}
+
+// ---- Next 30 days ----
+function niceLevel(x) { const step = 10 ** Math.floor(Math.log10(x) - 1) / (x / 10 ** Math.floor(Math.log10(x)) < 2 ? 2 : 1); return Number((Math.round(x / step) * step).toPrecision(6)); }
+function chanceRow(label, pct, up) {
+  const r = el('div', 'chance'), bar = el('i'); bar.style.setProperty('--w', Math.round(pct) + '%'); bar.style.setProperty('--c', up ? 'var(--up)' : 'var(--down)');
+  r.append(el('span', '', label), bar, el('b', '', pct < 1 ? '<1%' : Math.round(pct) + '%')); return r;
+}
+function renderOutlook() {
+  const a = analysis[current], p = price(current), o = a && a.outlook; $('outCard').hidden = !o || !(p > 0); if ($('outCard').hidden) return;
+  const down = o.chance(p, p * 0.9), up = o.chance(p, p * 1.1), gap = up - down, [lo, hi] = o.range(p);
+  $('outWord').textContent = gap > 10 ? 'UP MORE LIKELY' : gap < -10 ? 'DOWN MORE LIKELY' : 'UP AND DOWN EQUAL'; $('outWord').className = 'name ' + (gap > 10 ? 'up' : gap < -10 ? 'down' : 'warn');
+  $('outRange').textContent = `Likely price after 30 days: ${fmt(lo)} to ${fmt(hi)}`;
+  $('outRows').replaceChildren(...[1.3, 1.15, 0.85, 0.7].map(k => { const l = niceLevel(p * k); return chanceRow((k > 1 ? '↑ ' : '↓ ') + fmt(l), o.chance(p, l), k > 1); }));
+  const mine = Number($('outMine').value);
+  $('outAnswer').replaceChildren(...(mine > 0 ? [chanceRow((mine >= p ? '↑ ' : '↓ ') + fmt(mine), o.chance(p, mine), mine >= p)] : []));
 }
 const answer = (yes, kind) => el('div', 'yn' + (yes ? ' ' + kind : ''), yes === null ? '...' : yes ? 'YES' : 'NO');
 const trendText = { up: 'Uptrend (above the 50-day average)', down: 'Downtrend (below the 50-day average)', flat: 'Recovering (above 50-day, still under 200-day)', unknown: 'Not enough history' };
@@ -889,24 +962,13 @@ window.appBack = () => {
   return false;
 };
 
-// Yesterday's closing price (previous daily candle), refreshed every few minutes
-async function loadPrevClose() {
-  const today = Math.floor(Date.now() / 86400000);
-  if (Date.now() - prevAt < 300000 && Math.floor(prevAt / 86400000) === today) return;
-  const coins = [...new Set([...MARKETS, ...holdings().map(r => r.coin)])].filter(c => c !== 'USDT');
-  const done = await Promise.all(coins.map(async c => {
-    try { const k = await binance(`/api/v3/klines?symbol=${c}USDT&interval=1d&limit=2`); prevClose[c] = k.length > 1 ? +k[0][4] : NaN; return true; }
-    catch (e) { delete prevClose[c]; return false; }
-  }));
-  if (done.every(Boolean)) prevAt = Date.now();
-}
-
 // ---- Coin chart screen ----
 let current = null, interval = read('chartInterval') || '15m', chart = null, series = null, candles = [], request = 0, loadedKey = '';
 const compact = n => isNaN(n) ? '--' : Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
 const point = k => ({ time: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] });
 const volumeBar = c => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(14,203,129,.45)' : 'rgba(246,70,93,.45)' });
 
+const candleCache = {}; // coin+interval -> raw candles
 function openDetail(coin) {
   current = coin;
   history.pushState({ coin }, '');
@@ -915,8 +977,10 @@ function openDetail(coin) {
   setIcon($('dIcon'), coin);
   $('dName').textContent = `${coin === 'PAXG' ? 'Gold (PAXG)' : coin} / USDT`;
   rsiTf = null;
-  renderDetail();
+  $('outMine').value = '';
   loadChart();
+  renderDetail();
+  analyze(coin).then(() => { if (current === coin) renderDetail(); });
   loadRsiTf();
 }
 function closeDetail() {
@@ -924,6 +988,8 @@ function closeDetail() {
   $('detail').classList.remove('on'); $('sheet').classList.remove('on');
   document.body.style.overflow = '';
   if (chart) { chart.remove(); chart = series = null; }
+  loadedKey = '';
+  render();
 }
 function renderDetail() {
   if (!current) return;
@@ -953,6 +1019,7 @@ function renderDetail() {
     $('sigFacts').textContent = '';
     $('sigFacts').append(kv('Trend', trendText[a.trend]), kv('Change in 30 days', isNaN(a.ret30) ? '--' : sign(a.ret30 * 100) + '%', tone(a.ret30)), kv('Daily swing (14 days)', a.vol14.toFixed(1) + '%'));
   }
+  renderOutlook();
   const h = holdings().find(r => r.coin === current);
   $('dHoldingCard').hidden = !h;
   $('dMine').textContent = '';
@@ -1005,24 +1072,23 @@ function buildChart() {
   chart.timeScale().setVisibleLogicalRange({ from: candles.length - 60, to: candles.length + 2 });
 }
 async function loadChart() {
-  const id = ++request, coin = current;
+  const id = ++request, coin = current, key = coin + interval, saved = candleCache[key];
   document.querySelectorAll('#intervals button').forEach(b => b.classList.toggle('on', b.textContent === interval));
   $('chartMsg').textContent = '';
-  if (chart) { chart.remove(); chart = series = null; }
-  loadedKey = ''; $('buyNote').textContent = '';
+  const draw = list => { candles = list.map(point); buildChart(); loadedKey = key; };
+  if (saved) draw(saved); else $('chartMsg').textContent = 'Loading...';
   try {
-    const list = await binance(`/api/v3/klines?symbol=${coin}USDT&interval=${interval}&limit=500`);
+    const list = await binance(`/api/v3/klines?symbol=${coin}USDT&interval=${interval}&limit=250`);
     if (id !== request) return;
-    candles = list.map(point);
-    buildChart();
-    loadedKey = coin + interval;
+    candleCache[key] = list; $('chartMsg').textContent = '';
+    if (saved && series) { candles = list.map(point); series.main.setData(candles); series.volume.setData(candles.map(volumeBar)); } else draw(list);
   } catch (e) {
-    if (id === request) $('chartMsg').textContent = 'Chart not available. Check internet.';
+    if (id === request && !saved) $('chartMsg').textContent = 'Chart not available. Check internet.';
   }
 }
 async function updateChart() {
   if (!current) return;
-  if (loadedKey !== current + interval) { if ($('chartMsg').textContent) loadChart(); return; }
+  if (loadedKey !== current + interval) { if ($('chartMsg').textContent.startsWith('Chart')) loadChart(); return; }
   const id = request;
   try {
     const list = await binance(`/api/v3/klines?symbol=${current}USDT&interval=${interval}&limit=2`);
@@ -1052,10 +1118,12 @@ async function loadRsiTf() {
   $('rsiTfVal').textContent = isNaN(v) ? '--' : v.toFixed(1); $('rsiTfVal').className = rsiClass(v);
   $('rsiTfText').textContent = isNaN(v) ? '' : v < 30 ? 'Oversold on this timeframe: cheap, a bounce is possible.' : v < 45 ? 'Weak, leaning low.' : v < 60 ? 'Neutral.' : v < 70 ? 'Rising fast, getting expensive.' : 'Overbought on this timeframe: risky to buy now.';
 }
+INTERVALS.forEach(i => $('rsiAll').append(button(i, '', () => { rsiEvery = i; write('rsiInterval', i); Object.keys(rsiAll).forEach(k => delete rsiAll[k]); renderRsi(); loadRsiAll(true); })));
+$('outMine').oninput = renderOutlook;
 INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { rsiTf = i; loadRsiTf(); }; $('rsiTabs').append(b); });
 
 // ---- Home: Bitcoin chart (the market leader) ----
-let mInterval = read('marketInterval') || '1h', mChart = null, mSeries = null, mRequest = 0, mAt = 0, mKey = '';
+let mInterval = read('marketInterval') || '1h', mChart = null, mSeries = null, mRequest = 0, mKey = '', mLast = 0;
 function buildMarketChart(list) {
   if (mChart) mChart.remove();
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1069,20 +1137,27 @@ function buildMarketChart(list) {
   mSeries = mChart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } });
   const data = list.map(point); mSeries.setData(data);
   mChart.timeScale().setVisibleLogicalRange({ from: data.length - 80, to: data.length + 2 });
-  const ch = data[data.length - 1].close / data[Math.max(0, data.length - 80)].open * 100 - 100;
-  $('mktChange').textContent = sign(ch) + '%'; $('mktChange').className = 'name ' + tone(ch);
+  mLast = data[data.length - 1].time;
 }
 async function loadMarketChart(force) {
   const key = mInterval;
   document.querySelectorAll('#mIntervals button').forEach(b => b.classList.toggle('on', b.textContent === mInterval));
-  if (!force && key === mKey && Date.now() - mAt < 15000) return;
-  const id = ++mRequest;
+  const id = ++mRequest, saved = read('btcCandles');
+  if (key === mKey && mSeries && !force) { // same chart: only the newest candles
+    try {
+      const list = await binance(`/api/v3/klines?symbol=BTCUSDT&interval=${key}&limit=3`);
+      if (id !== mRequest || !mSeries) return;
+      list.map(point).forEach(c => { if (c.time >= mLast) { mSeries.update(c); mLast = c.time; } });
+    } catch (e) { /* next round */ }
+    return;
+  }
+  if (key !== mKey && saved && saved.key === key) { buildMarketChart(saved.list); mKey = key; } // show the last known chart at once
   try {
-    const list = await binance(`/api/v3/klines?symbol=BTCUSDT&interval=${mInterval}&limit=300`);
+    const list = (await binance(`/api/v3/klines?symbol=BTCUSDT&interval=${key}&limit=200`)).map(k => k.slice(0, 6));
     if (id !== mRequest) return;
-    mKey = key; mAt = Date.now(); $('mMsg').textContent = '';
-    buildMarketChart(list);
-  } catch (e) { if (id === mRequest) $('mMsg').textContent = 'Bitcoin chart not available. Check internet.'; }
+    $('mMsg').textContent = ''; buildMarketChart(list); mKey = key;
+    write('btcCandles', { key, list });
+  } catch (e) { if (id === mRequest && mKey !== key) $('mMsg').textContent = 'Bitcoin chart not available. Check internet.'; }
 }
 INTERVALS.forEach(i => { const b = el('button', '', i); b.onclick = () => { mInterval = i; write('marketInterval', i); loadMarketChart(true); }; $('mIntervals').append(b); });
 INTERVALS.forEach(i => {
@@ -1091,6 +1166,7 @@ INTERVALS.forEach(i => {
   $('intervals').append(b);
 });
 $('back').onclick = () => history.back();
+document.querySelector('#mktCard .top').onclick = () => openDetail('BTC');
 addEventListener('popstate', () => { closeDetail(); closeSettings(); });
 $('dEdit').onclick = () => edit(current);
 $('eye').onclick = () => { hidden = !hidden; write('hideAmounts', hidden); render(); };
@@ -1140,17 +1216,17 @@ async function refresh() {
   if (busy || document.hidden) return;
   busy = true;
   try {
+    const chartJob = current ? updateChart() : loadMarketChart(); // the visible chart goes first
     const ok = await loadPrices();
-    await loadPrevClose();
-    await checkOrders();
-    await updateChart();
-    refreshAnalysis();
+    if (ok) pricesAt = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
+    render();
+    await chartJob;
+    if (!current) await loadRsiAll();
     if (Date.now() - coachAt > 60000) runCoach();
-    loadMarketChart();
+    refreshAnalysis().then(() => { if (!current) renderMood(); });
+    checkOrders();
     if (current) loadRsiTf();
     $('status').textContent = ok ? '' : 'Cannot get live prices. Check internet.';
-    if (ok) $('time').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka' });
-    render();
   } finally { busy = false; }
 }
 
