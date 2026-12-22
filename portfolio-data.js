@@ -14,3 +14,5 @@ BNB 0.01854324 511.61`;
 const OPEN_ORDERS = [];
 
 const BUY_FEE = 0.00075; // taken from the bought coin
+// Free USDT after selling everything (22 Dec 2026). Used only until an amount is saved on the phone.
+const START_CASH = 313;
