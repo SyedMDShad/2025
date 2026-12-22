@@ -35,7 +35,28 @@ object Updater {
         } finally { c.disconnect() }
     }
 
-    fun latest(): AppRelease? {
+    /** GitHub allows 60 checks an hour per network; when that is used up, read the SYED Store's own release list. */
+    fun latest(): AppRelease? = try { latestApi() } catch (e: Exception) { latestIndex() ?: throw e }
+
+    private fun latestIndex(): AppRelease? {
+        val arr = JSONArray(get("https://raw.githubusercontent.com/SyedMDShad/2025/store-index/index.json"))
+        var best: AppRelease? = null
+        for (i in 0 until arr.length()) {
+            val r = arr.getJSONObject(i)
+            val tag = r.optString("tag_name")
+            if (!tag.startsWith(TAG_PREFIX)) continue
+            val n = tag.removePrefix(TAG_PREFIX).toIntOrNull() ?: continue
+            val assets = r.optJSONArray("assets") ?: continue
+            for (j in 0 until assets.length()) {
+                val a = assets.getJSONObject(j)
+                if (a.optString("name").endsWith(".apk") && (best == null || n > best.build))
+                    best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+            }
+        }
+        return best
+    }
+
+    private fun latestApi(): AppRelease? {
         var best: AppRelease? = null
         for (page in 1..3) {
             val arr = JSONArray(get(RELEASES_API + page))
