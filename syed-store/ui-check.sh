@@ -81,7 +81,8 @@ up; shot 02_apps_more
 for i in 1 2 3 4 5 6 7; do up; done
 shot 03_apps_end
 check "row shows update date and time" "Updated .*[AP]M"
-down
+# The list is long now: scroll all the way back to the search box.
+for i in 1 2 3 4 5 6 7 8 9 10; do has "Search apps" && break; down; done
 
 # Search
 type_in "Search apps" "gold"
