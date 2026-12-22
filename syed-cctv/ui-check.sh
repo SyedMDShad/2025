@@ -39,7 +39,6 @@ shot 01_home_empty
 check "home opens" "Add your recorder"
 tap "Find on this Wi-Fi"; sleep 6; shot 02_add
 check "add page" "Add recorder"
-tap "Continue"; back
 back
 tap "Settings"; shot 03_settings
 check "settings" "Recorders"

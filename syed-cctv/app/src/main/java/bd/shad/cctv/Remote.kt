@@ -327,7 +327,7 @@ object Signal {
                         val o = Crypto.open(keys, text) ?: return@listen
                         if (o.optString("from") == "r" && o.optString("t") == want && o.optString("id") == id) got.offer(o)
                     }
-                }.onFailure { ready.countDown(); Thread.sleep(1500) }
+                }.onFailure { ready.countDown(); try { Thread.sleep(1500) } catch (_: InterruptedException) { return@Thread } }
             }
         }.apply { isDaemon = true; start() }
         try {
