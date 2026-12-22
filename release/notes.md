@@ -1,8 +1,10 @@
-SYED Privacy 1.1
+SYED Internet & Privacy 2.0
 
-- New Data use page: how much each app downloaded and uploaded, for today, yesterday, 7 days and 30 days, with Wi-Fi and mobile apart.
-- Live speed with a smooth chart, and which app uploaded most in the last minute or so.
-- Alert when an app uploads while it is not on screen (from 512 KB, 1 MB, 5 MB or 20 MB).
-- Optional live watch that shows the speed in a notification and checks every minute.
-- Touch an app to see its last 14 days.
-- Camera, mic and file alerts and all history are kept.
+- SYED Internet is now inside this app: data use tables and charts, network details, top speed, speed test, DNS changer and band page. Its saved speed tests and top speeds come over by themselves.
+- See which app is using data right now, how fast, and if it is in the background.
+- Internet speed meter in the status bar: download, upload, mobile and Wi-Fi data today, and the app that is uploading.
+- Every section can be hidden or shown by touching its headline.
+- Camera, mic and file use of everyday apps is only written in the app. Only apps from outside the app stores make a notification. You can change this for each app in Settings.
+- The MacBook's data use comes in by itself once a day (needs SyedPlus 10.9.1), shown apart from the phone's.
+- Hide any app's data from Settings.
+- All your earlier history and settings are kept.
