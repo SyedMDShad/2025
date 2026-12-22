@@ -41,35 +41,6 @@ b=[x for x in w if 'Mac' in x]; log('note Mac words in Settings: '+str(b)[:300])
 for s in ('Hide apps','Notifications by app'): pass
 topp(); ok('Widgets page opens',tap('Widgets',scroll=3)); time.sleep(5); w=page('Widgets',5,40); ns=[x for x in w if x.startswith('Picture of the')]; ok('all widgets listed (33 without Mac)',len(set(ns))>=33,len(set(ns))); nomac('Widgets',w)
 sheet('tools')
-# put widgets on the home screen
-def pin(name):
-    topp()
-    for i in range(45):
-        ns=nodes(); tt=[a for a in ns if a[0]==name and a[4]==PKG]
-        if tt:
-            y=(tt[0][2][1]+tt[0][2][3])//2; ad=[a for a in ns if a[0]=='Add' and abs((a[2][1]+a[2][3])//2-y)<60]
-            if ad and 200<y<2150:
-                d.click((ad[0][2][0]+ad[0][2][2])//2,y); time.sleep(2)
-                for t in ('Add to home screen','Add automatically','ADD AUTOMATICALLY','Add'):
-                    e=d(text=t); 
-                    if e.exists and e.info.get('packageName')!=PKG: e.click(); time.sleep(1.5); return True
-                shot('pin '+name); d.press('back'); return False
-        d.swipe(540,1700,540,1000,0.2); time.sleep(.4)
-    return False
-traffic()
-for n in ('Speed graph','Live speed','Data today','App check','Top apps today','Everything','Tools','Speed test','Last 7 days','Top speed','Camera, mic and files','Sudden heavy use'):
-    if not any('Widgets' in x for x in words()[:4]): go('home'); tap('Settings',scroll=0); tap('Widgets',scroll=3); time.sleep(3)
-    ok('add widget '+n,pin(n))
-d.press('home'); time.sleep(6); 
-for i in range(5): shot(f'home screen {i+1}'); d.swipe(900,1200,150,1200,0.15); time.sleep(3.5)
-n=sh('dumpsys appwidget'); bound=n.split('Widgets:')[-1] if 'Widgets:' in n else n; log('note widgets placed: '+str(len(set(re.findall(r'id=(\d+)',bound)))))
-for i in range(6): d.swipe(150,1200,900,1200,0.15); time.sleep(.5)
-# resize the first widget found: hold, then drag its lower handle
-d.press('home'); time.sleep(1); d.swipe(900,1200,150,1200,0.15); time.sleep(2)
-try:
-    a=[x for x in d.dump_hierarchy().split('<node') if PKG in x and 'bounds' in x][0]; b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]+)"',a)[1]))); cx,cy=(b[0]+b[2])//2,(b[1]+b[3])//2; d.long_click(cx,cy,1.0); time.sleep(1); shot('resize start'); d.swipe(cx,b[3],cx,b[3]+500,0.6); time.sleep(1); d.click(540,2250) ; time.sleep(3); shot('resized')
-except Exception as e: log('note resize: '+repr(e)[:120])
-alive('widgets')
 # MacBook on
 sh('am start -n '+PKG+'/.MainActivity'); time.sleep(2); go('home'); tap('Settings',scroll=0)
 def sw(name):

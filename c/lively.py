@@ -69,7 +69,7 @@ def play():
         if any('Sorted by' in x for x in words()): break
         sh('input swipe 540 1600 540 700 500'); time.sleep(.5)
     l=[a for a in nodes() if re.match(r'(Google|YouTube|Torch Pro|Chrome|Android)',a[0]) and a[2][1]>500]
-    if l: x,y=mid(l[0][2]); sh(f'input tap {x} {y}'); time.sleep(5); sh('input keyevent 4'); time.sleep(4)
+    if l: x,y=mid(l[0][2]); sh(f'input tap {x} {y}'); time.sleep(5); w=words(); i=w.index('Downloaded today') if 'Downloaded today' in w else 0; ok('the app page shows today',any(re.search(r'\d (MB|GB)',x) for x in w[i:i+8]),w[i:i+8]); sh('input keyevent 4'); time.sleep(4)
 film('classic',play)
 # animations off
 sh('settings put global animator_duration_scale 0'); style(3,'chalk',1); launch(); time.sleep(3); 

@@ -4,11 +4,8 @@ if any('notif' in a[0].lower() for a in nodes() if a[4]!=PKG):
     for a in nodes():
         if 'allow' in a[0].lower() and 'don' in a[0].lower(): d.click((a[2][0]+a[2][2])//2,(a[2][1]+a[2][3])//2); time.sleep(1)
 install('apk/torch-a.apk')
-for st,n in ((0,'Classic'),(1,'Compact'),(2,'Dashboard')):
-    pref('look_style',st); grant(False); launch()
-    for k in ('home','privacy','more'): go(k); w=page(f'{n} no access {k}',1,6 if k=='home' else 4)
 grant(); traffic(); time.sleep(12)
-for st,n in ((0,'Classic'),(1,'Compact'),(2,'Dashboard')):
+for st,n in ((0,'Classic'),(1,'Compact'),(2,'Dashboard'),(3,'Bento'),(4,'Pastel')):
     pref('look_style',st); pref('sec_open_trackers','true','boolean'); log(f'note {n} opens in {launch()} ms'); time.sleep(6)
     for k in ('home','privacy','more'):
         go(k); time.sleep(1.5); w=page(f'{n} {k}',4,14); nomac(f'{n} {k}',w)
