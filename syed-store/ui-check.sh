@@ -88,7 +88,8 @@ for i in 1 2 3 4 5 6 7 8 9 10; do has "Search apps" && break; down; done
 type_in "Search apps" "gold"
 shot 04_search
 check "search finds Gold" "SYED Gold"
-tap "Search apps" last; adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DEL; done; hidekb
+hidekb
+# Keep the search: with 50+ apps, Gold is far down the full list.
 
 # Detail page
 tap "SYED Gold"; sleep 3; shot 10_detail
