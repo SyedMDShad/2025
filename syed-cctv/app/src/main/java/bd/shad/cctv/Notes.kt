@@ -99,6 +99,7 @@ object Notes {
         val js = Downloads.jobs.filter { it.id in n.jobs }
         if (js.isEmpty()) return if (n.done) "Done" else "Pending"
         return when {
+            js.all { it.state == "done" } && js.any { it.dest == "drive" && it.up != "done" } -> "Uploading"
             js.all { it.state == "done" } -> "Done"
             js.any { it.state == "run" || it.state == "convert" } -> "Downloading"
             js.any { it.state == "fail" } -> "Failed"
@@ -112,7 +113,7 @@ object Notes {
         // A failed or paused earlier try is cleared first, so a note is downloaded once.
         n.jobs.forEach { id -> Downloads.jobs.firstOrNull { it.id == id }?.let { if (it.state != "done") Downloads.remove(id) } }
         val mins = java.time.Duration.between(n.fromT, n.toT).toMinutes()
-        val ids = Downloads.add(ctx, site, n.ch, n.fromT, n.toT, if (mins <= 180) 180 else 60)
+        val ids = Downloads.add(ctx, site, n.ch, n.fromT, n.toT, if (mins <= 180) 180 else 60, Drive.defaultDest(ctx))
         put(n.copy(jobs = ids, done = false))
     }
 
@@ -131,7 +132,10 @@ fun NotesScreen() {
             RoundIcon(Icons.Rounded.Add, "Add a time", { adding = true }, tint = Lime)
         }
         val waiting = Notes.pending()
+        var dest by remember { mutableStateOf(Drive.defaultDest(ctx)) }
         if (waiting.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 16.dp)) { DestPick(dest) { dest = it; Drive.setDefaultDest(ctx, it) } }
+            Gap(10)
             SignalButton("Download all ${waiting.size}", Modifier.fillMaxWidth().padding(horizontal = 16.dp), icon = Icons.Rounded.CloudDownload) {
                 waiting.forEach { Notes.download(ctx, it) }
             }

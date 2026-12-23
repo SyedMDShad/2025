@@ -364,6 +364,7 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
         est = if (b == null) "Size not known yet" else if (b < 1024) "No recording in this time" else "About ${DownloadService.mb(b)}"
     }
     var folder by remember { mutableStateOf(Downloads.folderName(ctx)) }
+    var dest by remember { mutableStateOf(Drive.defaultDest(ctx)) }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { u ->
         if (u != null) {
             runCatching { ctx.contentResolver.takePersistableUriPermission(u, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
@@ -402,7 +403,9 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
                 Gap(6)
                 Text(est, color = Lime, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Gap(12)
-                Text("Save to", color = InkSoft, fontSize = 13.sp)
+                DestPick(dest) { dest = it; Drive.setDefaultDest(ctx, it) }
+                Gap(12)
+                Text(if (dest == "drive") "Kept on the phone until uploaded, in" else "Save to", color = InkSoft, fontSize = 13.sp)
                 Text(folder, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Gap(6)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -415,7 +418,7 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
             }
         },
         confirmButton = { TextButton(enabled = mins in 1..(24 * 60), onClick = {
-            Downloads.add(ctx, site, ch, from, to, if (mins <= 180) 180 else 60); onClose(); Nav.go(Page.Downloads)
+            Downloads.add(ctx, site, ch, from, to, if (mins <= 180) 180 else 60, dest); onClose(); Nav.go(Page.Downloads)
         }) { Text("Download", color = Lime) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = InkSoft) } })
 }
@@ -567,5 +570,28 @@ fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+/** Phone or Google Drive, picked before a download starts. */
+@Composable
+fun DestPick(dest: String, onPick: (String) -> Unit) {
+    val ctx = LocalContext.current
+    Text("Where should it go?", color = InkSoft, fontSize = 13.sp)
+    Gap(6)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((l, v) in listOf("Phone" to "phone", "Google Drive" to "drive")) {
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (dest == v) Lime else GlassFill2)
+                .clickable { onPick(v) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(l, color = if (dest == v) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        }
+    }
+    if (dest == "drive") {
+        Gap(6)
+        InfoLine(if (Drive.connected(ctx)) "Downloads to the phone in 30-minute pieces, uploads each by itself, then removes it from the phone." +
+            (if (Drive.wifiOnly(ctx)) " Uploads only on Wi-Fi." else "")
+            else "Google Drive isn't connected yet (Settings). Until then the clip stays on the phone and waits.", if (Drive.connected(ctx)) InkSoft else Amber)
     }
 }

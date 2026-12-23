@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Close
@@ -128,6 +129,9 @@ fun SettingsScreen(update: UpdateState) {
                     GhostButton("Check permissions again", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) { flow = true }
                 }
             }
+
+            SectionTitle("Google Drive")
+            DriveSettings()
 
             SectionTitle("Saved recorder passwords")
             Glass(Modifier.fillMaxWidth()) {
@@ -349,8 +353,21 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
             "convert" -> { Gap(10); LinearProgressIndicator(progress = { j.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan) }
             "done" -> {
                 if (j.err.isNotEmpty()) { Gap(6); InfoLine(j.err, Amber) }
+                if (j.dest == "drive") {
+                    Gap(8)
+                    when (j.up) {
+                        "done" -> InfoLine("On Google Drive (SYED CCTV folder). Removed from the phone.", Lime)
+                        "run" -> { LinearProgressIndicator(progress = { j.upPct.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan); Gap(4)
+                                   InfoLine("Uploading to Drive · ${(j.upPct * 100).toInt()}%") }
+                        "fail" -> { InfoLine(j.upErr.ifEmpty { "Upload failed" }, Amber); Gap(6)
+                                    GhostButton("Upload again", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) { Downloads.retryUpload(j.id, ctx) } }
+                        else -> InfoLine(j.upErr.ifEmpty { if (Drive.connected(ctx)) "Waiting to upload to Drive" else "Connect Google Drive in Settings to upload" }, Amber)
+                    }
+                }
+                if (j.dest == "drive" && j.up == "done") return@Glass
                 Gap(10)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (j.dest != "drive") GhostButton("Drive", Modifier.weight(1f), Icons.Rounded.CloudUpload) { Drive.shareToDriveApp(ctx, Uri.parse(j.uri), j.file.endsWith(".mp4")) }
                     GhostButton("Play", Modifier.weight(1f), Icons.Rounded.Movie) {
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(j.uri), if (j.file.endsWith(".mp4")) "video/mp4" else "video/*")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -375,3 +392,54 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
 }
 
 
+
+
+@Composable
+private fun DriveSettings() {
+    val ctx = LocalContext.current
+    val act = ctx as? android.app.Activity
+    var connected by remember { mutableStateOf(Drive.connected(ctx)) }
+    var msg by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var wifiOnly by remember { mutableStateOf(Drive.wifiOnly(ctx)) }
+    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        connected = Drive.finishConnect(ctx, r.data)
+        msg = if (connected) "Connected. Clips sent to Drive go to the SYED CCTV folder." else "Not connected."
+        if (connected) DownloadService.start(ctx)
+    }
+    Glass(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (connected) "Connected" else "Not connected", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                InfoLine("The app can see only the files it puts in your Drive, nothing else.")
+            }
+            if (connected) Chip("On", Lime)
+        }
+        Gap(10)
+        if (!connected) SignalButton("Connect Google Drive", Modifier.fillMaxWidth(), busy = busy, icon = Icons.Rounded.CloudUpload) {
+            if (act == null) return@SignalButton
+            busy = true; msg = ""
+            Thread {
+                val r = runCatching { Drive.connect(act) }
+                act.runOnUiThread {
+                    busy = false
+                    r.onSuccess { pi ->
+                        if (pi == null) { connected = true; msg = "Connected."; DownloadService.start(ctx) }
+                        else runCatching { consent.launch(androidx.activity.result.IntentSenderRequest.Builder(pi.intentSender).build()) }
+                    }.onFailure { e -> msg = "Google said: " + (e.cause?.message ?: e.message ?: "no answer") + ". The one-time Google setup may not be done yet." }
+                }
+            }.start()
+        } else GhostButton("Disconnect", Modifier.fillMaxWidth(), Icons.Rounded.LinkOff, color = InkSoft) { Drive.disconnect(ctx); connected = false }
+        Gap(10)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Upload only on Wi-Fi", color = Ink, fontSize = 15.sp)
+                InfoLine("Off: also uses mobile data.")
+            }
+            Switch(wifiOnly, { v -> wifiOnly = v; Drive.setWifiOnly(ctx, v); if (!v) DownloadService.start(ctx) },
+                colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
+        }
+        if (msg.isNotEmpty()) { Gap(8); InfoLine(msg, if (connected) Lime else Amber) }
+    }
+}

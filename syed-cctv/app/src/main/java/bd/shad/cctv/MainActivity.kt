@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
         if (Store.shareOn.value) ShareService.start(this)
         Updater.schedule(this)
         if (Store.shareOn.value && KeepAlive.missing(this).isNotEmpty()) Nav.askKeepAlive.value = true
-        if (Downloads.jobs.any { it.state == "wait" }) DownloadService.start(this)
+        if (Downloads.jobs.any { it.state == "wait" } || (Downloads.uploadsWaiting() && Drive.connected(this))) DownloadService.start(this)
         handle(intent)
         setContent { CctvTheme { App(update) } }
     }

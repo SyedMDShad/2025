@@ -35,16 +35,22 @@ data class Job(
     val bytes: Long = 0, val total: Long = 0, val progress: Float = 0f,
     val uri: String = "", val file: String = "", val err: String = "",
     val info: String = "",
+    /** "phone" or "drive" */
+    val dest: String = "phone",
+    /** Drive upload: "" none, "wait", "run", "done", "fail" */
+    val up: String = "", val upErr: String = "", val upSession: String = "", val upPct: Float = 0f,
 ) {
     val fromT: LocalDateTime get() = LocalDateTime.parse(from)
     val toT: LocalDateTime get() = LocalDateTime.parse(to)
     fun json(): JSONObject = JSONObject().put("id", id).put("serial", serial).put("ch", ch).put("site", siteName).put("cam", camName)
         .put("from", from).put("to", to).put("state", state).put("bytes", bytes).put("total", total)
         .put("uri", uri).put("file", file).put("err", err)
+        .put("dest", dest).put("up", up).put("upErr", upErr).put("upSession", upSession)
     companion object {
         fun of(o: JSONObject) = Job(o.getString("id"), o.getString("serial"), o.getInt("ch"), o.optString("site"), o.optString("cam"),
             o.getString("from"), o.getString("to"), o.optString("state", "wait"), o.optLong("bytes"), o.optLong("total"), 0f,
-            o.optString("uri"), o.optString("file"), o.optString("err"))
+            o.optString("uri"), o.optString("file"), o.optString("err"), "",
+            o.optString("dest", "phone"), o.optString("up"), o.optString("upErr"), o.optString("upSession"))
     }
 }
 
@@ -62,6 +68,7 @@ object Downloads {
             for (i in 0 until a.length()) {
                 var j = Job.of(a.getJSONObject(i))
                 if (j.state == "run" || j.state == "convert") j = j.copy(state = "wait", bytes = 0, info = "")
+                if (j.up == "run") j = j.copy(up = "wait")
                 jobs += j
             }
         }
@@ -75,12 +82,14 @@ object Downloads {
     }
 
     /** Splits [from]..[to] into pieces of [pieceMin] minutes and queues them. */
-    fun add(ctx: Context, site: Site, ch: Int, from: LocalDateTime, to: LocalDateTime, pieceMin: Int): List<String> {
+    fun add(ctx: Context, site: Site, ch: Int, from: LocalDateTime, to: LocalDateTime, pieceMin0: Int, dest: String = Drive.defaultDest(ctx)): List<String> {
+        // For Drive, smaller pieces: each is uploaded and removed from the phone before the next one comes.
+        val pieceMin = if (dest == "drive") minOf(pieceMin0, 30) else pieceMin0
         var t = from
         val list = ArrayList<Job>()
         while (t.isBefore(to)) {
             val e = minOf(t.plusMinutes(pieceMin.toLong()), to)
-            list += Job(UUID.randomUUID().toString(), site.serial, ch, site.name, site.camName(ch), t.toString(), e.toString())
+            list += Job(UUID.randomUUID().toString(), site.serial, ch, site.name, site.camName(ch), t.toString(), e.toString(), dest = dest)
             t = e
         }
         main.post {
@@ -134,7 +143,15 @@ object Downloads {
     fun clearDone() = main.post { jobs.removeAll { it.state == "done" }; save() }
 
     /** A download is running or waiting. */
-    fun busy(): Boolean = jobs.toList().any { it.state == "run" || it.state == "wait" || it.state == "convert" }
+    fun busy(): Boolean = jobs.toList().any { it.state == "run" || it.state == "wait" || it.state == "convert" || it.up == "run" }
+
+    /** A finished Drive clip still to upload, when the network allows it now. */
+    fun nextUpload(ctx: Context): Job? = if (!Drive.connected(ctx) || !Drive.networkOk(ctx)) null
+        else jobs.toList().firstOrNull { it.state == "done" && it.dest == "drive" && it.up in setOf("", "wait") }
+
+    fun uploadsWaiting(): Boolean = jobs.toList().any { it.state == "done" && it.dest == "drive" && it.up in setOf("", "wait", "fail") }
+
+    fun retryUpload(id: String, ctx: Context) { update(id) { it.copy(up = "wait", upErr = "") }; main.post { DownloadService.start(ctx) } }
 
     fun next(): Job? = jobs.toList().firstOrNull { it.state == "wait" }
 }
@@ -172,7 +189,13 @@ class DownloadService : Service() {
         try {
             while (true) {
                 Thread.sleep(300)
+                val u = Downloads.nextUpload(this)
+                if (u != null) { runUpload(u); continue }
+                // With Drive chosen, the next piece waits until the last one has left the phone (it may be short of space).
                 val j = Downloads.next() ?: break
+                if (j.dest == "drive" && Downloads.jobs.toList().any { it.dest == "drive" && it.state == "done" && it.up in setOf("", "wait") && Drive.connected(this) }) {
+                    if (!Drive.networkOk(this)) { Thread.sleep(30_000); continue }
+                }
                 try { runJob(j) } catch (t: Throwable) {
                     Downloads.update(j.id) { it.copy(state = "fail", err = t.message ?: t.javaClass.simpleName, info = "") }
                 }
@@ -182,6 +205,28 @@ class DownloadService : Service() {
             runCatching { wake?.release() }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+        }
+    }
+
+    private fun runUpload(j: Job) {
+        Downloads.update(j.id) { it.copy(up = "run", upErr = "", upPct = 0f) }
+        var last = 0L
+        try {
+            Drive.upload(this, j, { done, total ->
+                val now = System.currentTimeMillis()
+                if (now - last > 700) {
+                    last = now
+                    val pct = done.toFloat() / total.coerceAtLeast(1)
+                    Downloads.update(j.id, false) { it.copy(upPct = pct) }
+                    nm().notify(ID, note("Uploading ${j.camName} to Drive  ${(pct * 100).toInt()}%", (pct * 100).toInt(), false))
+                }
+            }, { Downloads.ctl[j.id] == "cancel" })
+            Downloads.update(j.id) { it.copy(up = "done", upErr = "", upPct = 1f, upSession = "") }
+        } catch (w: Drive.Waiting) {
+            Downloads.update(j.id) { it.copy(up = "wait", upErr = w.message ?: "") }
+            Thread.sleep(15000)
+        } catch (t: Throwable) {
+            Downloads.update(j.id) { it.copy(up = "fail", upErr = t.message ?: "Upload failed") }
         }
     }
 
