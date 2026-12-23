@@ -1,10 +1,6 @@
-**New name**
-- The app is now called Internet & Privacy. It is the same app: all your data, boxes and settings stay.
-
-**Your 5 changes**
-- Two arrows is the first app icon. An icon you picked yourself stays.
-- Notifications show the icon you choose in Settings, App icon.
-- The status bar shows only the speeds: download on top, upload below.
-- Wi-Fi safety is now a line in the Network box, no longer a box of its own.
+- Network has a new design: the connection in use stands large, VPN and Wi-Fi safety are small signs under it, and Wi-Fi and every SIM have a card with signal bars. The one in use is dark.
+- The notification has one icon only. The app that uses the most internet right now stands in small text on top, with its speed.
+- The status bar shows one speed again, download and upload together.
+- Nothing else changed. All your data stays.
 
 Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
