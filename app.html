@@ -354,7 +354,6 @@ applyLook();
   <label class="setrow"><span>Check prices and send alerts</span><input type="checkbox" class="sw" id="bgOn"></label>
   <div id="bgMore"><div class="small">How many times a day</div><div class="chips" id="bgTimes"></div></div>
   <div class="small" id="bgHelp" style="margin-top:8px"></div>
-  <label class="setrow"><span>Show and use AI news</span><input type="checkbox" class="sw" id="newsOn"></label>
   </div>
 </section>
 <div id="ruleCards"></div>
@@ -422,14 +421,14 @@ applyLook();
 </div>
 <script src="portfolio-data.js?v=10"></script>
 <script src="signals.js?v=15"></script>
-<script src="coach.js?v=15"></script>
+<script src="coach.js?v=16"></script>
 <script src="chart-lib.js"></script>
 <script>
 const MARKETS = ['PAXG','BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','WIF','ARB'];
 const LOCAL_ICONS = ['BTC','ETH','SOL','XRP','BNB','LTC','LINK','ADA','DOGE','PEPE','SUI','DOT','ARB','PAXG','USDT'];
 const iconUrls = {};
 const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',XRP:'XRP',BNB:'BNB',LTC:'Litecoin',LINK:'ChainLink',ADA:'Cardano',DOGE:'Dogecoin',PEPE:'Pepe',SUI:'Sui',DOT:'Polkadot',WIF:'dogwifhat',ARB:'Arbitrum',USDT:'TetherUS',PAXG:'Gold (PAXG)'};
-const APP_VERSION = 17; // raise this (and ?v= below) after any change to this page or the data
+const APP_VERSION = 18; // raise this (and ?v= below) after any change to this page or the data
 async function checkVersion() {
   try {
     const html = await (await fetch('app.html', { cache: 'no-store' })).text();
@@ -684,7 +683,7 @@ function renderMoney() {
 }
 function button(label, cls, run) { const b = el('button', cls, label); b.type = 'button'; b.onclick = e => { e.stopPropagation(); run(); }; return b; }
 function renderCoach() {
-  const card = $('coachCard'), box = el('div'), { advice: a, config: c } = current_(), news = Coach.freshNews();
+  const card = $('coachCard'), box = el('div'), { advice: a, config: c } = current_();
   $('coachTitle').textContent = a.sells.length ? 'Sell now?' : 'Buy now?';
   $('updNow').textContent = manual === 'busy' ? 'Updating...' : 'Update now'; $('updNow').disabled = manual === 'busy';
   if (manual && manual !== 'busy') box.append(el('div', 'small ' + (manual === 'fail' ? 'down' : 'up'), manual === 'fail' ? 'Could not update. Check internet.' : manual));
@@ -710,8 +709,7 @@ function renderCoach() {
     }
     box.append(d);
   });
-  if (a.ready && a.stop && a.stop !== 'Bad news') box.append(el('div', 'small', a.stop));
-  if (news) { const r = kv('Market news', { bad: 'BAD', good: 'GOOD' }[news.level] || 'NORMAL', { bad: 'down', good: 'up' }[news.level] || 'warn'); r.style.borderTop = '1px solid var(--sep)'; box.append(r); }
+  if (a.ready && a.stop) box.append(el('div', 'small', a.stop));
   if (native && native.alertsState) { if (native.alertsState() !== 'on') box.append(button('Turn on phone alerts', 'primary wide', () => native.enableAlerts())); }
   else if (native) box.append(el('div', 'small', 'Phone alerts need the new app version. Open Settings and tap Check for update.'));
   // Buttons stay in place while nothing changed, so a tap is never lost
@@ -770,7 +768,7 @@ const PRESETS = {
 const RULES = [ // [title, items, folded]: item = [path, label] for a switch, [path, label, min, max] for a number
   ['My trades', Coach.MODES.map(m => [m + '.on', Coach.MODE_NAME[m]])],
   ['Phone alerts', [['alerts.buy', 'Buy'], ['alerts.sell', 'Sell with profit'], ['alerts.loss', 'Stop loss'], ['alerts.time', 'Time is over'], ['quiet', 'No buy alerts at night'], ['quietFrom', 'Night from (hour)', 0, 23], ['quietTo', 'Night until (hour)', 0, 23]]],
-  ['More settings', [['news', 'NO on bad news'], ['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'NO after losing % in one day', 1, 50], ['rest', 'NO for hours after a loss', 0, 168], ['fee', 'Binance fee, %', 0, 1]]]
+  ['More settings', [['trend', 'NO while a coin keeps falling'], ['provenOnly', 'NO if the one-year test lost money'], ['maxOpen', 'Open trades at one time', 1, 15], ['dayLoss', 'NO after losing % in one day', 1, 50], ['rest', 'NO for hours after a loss', 0, 168], ['fee', 'Binance fee, %', 0, 1]]]
 ];
 const getPath = (o, p) => p.split('.').reduce((x, k) => x[k], o);
 function setRule(p, v) { const c = Coach.config(), k = p.split('.'), last = k.pop(); getPathOwner(c, k)[last] = v; Coach.saveConfig(c); dirty(); drawPresets(); drawTest(); render(); }
@@ -786,14 +784,13 @@ function drawPresets() {
 const BG_TIMES = [[15, 96], [30, 48], [60, 24], [120, 12], [240, 6], [480, 3]]; // minutes, times a day
 function drawAuto() {
   const c = Coach.config(), last = Coach.lastBackground();
-  $('bgOn').checked = c.bgOn; $('newsOn').checked = c.showNews; $('bgMore').hidden = !c.bgOn; $('bgTimes').textContent = '';
+  $('bgOn').checked = c.bgOn; $('bgMore').hidden = !c.bgOn; $('bgTimes').textContent = '';
   BG_TIMES.forEach(([every, n]) => $('bgTimes').append(button(`${n}x`, c.bgEvery === every ? 'on' : '', () => { setRule('bgEvery', every); drawAuto(); })));
   const gap = c.bgEvery < 60 ? `${c.bgEvery} minutes` : c.bgEvery === 60 ? 'hour' : `${c.bgEvery / 60} hours`;
   $('bgHelp').textContent = !c.bgOn ? 'Off: no buy, sell or stop-loss alerts while the app is closed. Open the app and tap Update now.'
     : `About every ${gap}.` + (c.bgEvery > 60 ? ' A stop-loss alert can come late.' : '') + ` Last check: ${last ? new Date(last).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet'}.`;
 }
 $('bgOn').onchange = () => { setRule('bgOn', $('bgOn').checked); drawAuto(); };
-$('newsOn').onchange = () => setRule('showNews', $('newsOn').checked);
 function cardBox(key, title) {
   const outer = el('section', 'card glass'), head = el('div', 'ch'), body = el('div', 'cb'), chev = el('button', 'chev');
   outer.dataset.card = key; chev.setAttribute('aria-label', 'Fold ' + title); head.append(el('h3', '', title), chev); outer.append(head, body);

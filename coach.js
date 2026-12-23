@@ -7,9 +7,9 @@
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const DEFAULTS = Object.assign({}, S.DEFAULTS, {
     daily: { on: true }, swing: { on: true }, weekly: { on: true }, monthly: { on: true }, provenOnly: true,
-    maxOpen: 3, dayLoss: 3, rest: 12, news: true, off: ['PEPE', 'WIF'],
+    maxOpen: 3, dayLoss: 3, rest: 12, off: ['PEPE', 'WIF'],
     alerts: { buy: true, sell: true, loss: true, time: true }, quiet: true, quietFrom: 0, quietTo: 7,
-    showNews: true, bgOn: true, bgEvery: 15 // minutes between checks while the app is closed
+    bgOn: true, bgEvery: 15 // minutes between checks while the app is closed
   });
   const copy = o => JSON.parse(JSON.stringify(o));
   function config() {
@@ -58,7 +58,7 @@
 
   // ---- Market data ----
   // Candles are kept on the phone, so later checks download only the newest ones (saves mobile data)
-  const data = read('barsV1') || {}; let news = null, newsAt = 0, dataAt = 0;
+  const data = read('barsV1') || {}; let dataAt = 0;
   let changed = false;
   Object.values(data).forEach(d => { delete d.price; delete d.at; }); // old candles are fine, an old price is not
   async function load(coin) {
@@ -78,17 +78,12 @@
       d.days = list.slice(-30).map(k => [k[3], k[2]]); d.emas = S.emaList(list.map(k => k[4]), 50).slice(-11); d.dayAt = now;
     }
   }
-  async function loadNews(force) {
-    if (!force && Date.now() - newsAt < 600000) return;
-    try { news = await getJson('market-brief.json?t=' + (force ? Date.now() : Math.floor(Date.now() / 600000))); newsAt = Date.now(); } catch (e) { /* news is optional */ }
-  }
-  const freshNews = () => news && config().showNews && Date.now() - Date.parse(news.at) < DAY ? news : null;
   async function refresh(force) { // force: load everything again now
     const c = config();
     if (force) Object.values(data).forEach(d => { d.stale = true; });
     const need = [...new Set(['BTC', ...COINS.filter(x => !c.off.includes(x)), ...openTrades().map(t => t.coin)])];
     let ok = 0;
-    await Promise.all([loadNews(force), pool(need, 4, async x => { try { await load(x); ok++; } catch (e) { /* skipped until next time */ } })]);
+    await pool(need, 4, async x => { try { await load(x); ok++; } catch (e) { /* skipped until next time */ } });
     if (ok) { dataAt = Date.now(); if (changed) try { write('barsV1', data); changed = false; } catch (e) { console.warn(e); } }
     return ok > 0;
   }
@@ -113,8 +108,7 @@
     const [low, high] = range(d, mode); return S.plan(mode, Math.min(low, price), high, price);
   }
   function block(c) { // short reasons that turn every answer to NO
-    const n = freshNews(), m = money(), lost = closedTrades()[0];
-    if (c.news && n && n.level === 'bad') return 'Bad news';
+    const m = money(), lost = closedTrades()[0];
     if (openTrades().length >= c.maxOpen) return `${c.maxOpen} trades are open`;
     if (m > 0 && today() <= -m * c.dayLoss / 100) return 'Daily loss limit reached';
     if (lost && profit(lost, lost.sold) < 0 && Date.now() - lost.soldAt < c.rest * HOUR) return `Rest ${c.rest} hours after a loss`;
@@ -226,5 +220,5 @@
     KEYS.forEach(k => { if (o[k] !== null && o[k] !== undefined) write(k, o[k]); });
   }
   window.Coach = { COINS, MODES, MODE_NAME, tradePlan, failed, DEFAULTS, config, saveConfig, refresh, advice, coinSignal, messages, sendAlerts, sendWidget, background, lastBackground, trades, openTrades, closedTrades, profit, addTrade, closeTrade, deleteTrade,
-    cash, setCash, money, today, month, freshNews, test, testResult, backup, restore, num, usd, label, updatedAt: () => dataAt };
+    cash, setCash, money, today, month, test, testResult, backup, restore, num, usd, label, updatedAt: () => dataAt };
 })();
