@@ -30,7 +30,8 @@ object Groups {
     private val MED = listOf("prescription", "patient", "hospital", "clinic", "diagnostic", "pathology", "tablet", "capsule", "syrup", "dosage", "mbbs", "fcps", "haemoglobin", "hemoglobin", "blood group", "specimen", "ultrasonogram", "x-ray", "ecg", "radiology", "serum", "creatinine", "glucose", "medical college", "রোগী", "হাসপাতাল", "ডাক্তার", "ক্লিনিক", "ডায়াগনস্টিক", "প্রেসক্রিপশন", "চিকিৎস", "ঔষধ", "ওষুধ", "রক্তের", "ট্যাবলেট")
     private val PAPER = listOf("certificate", "invoice", "application", "agreement", "receipt", "statement", "memo", "ref:", "ref no", "signature", "to whom it may concern", "subject:", "dear sir", "examination", "registration no", "account no", "government of", "স্বাক্ষর", "বরাবর", "বিষয়", "তারিখ", "সনদ", "আবেদন", "রসিদ", "ঠিকানা", "মাদ্রাসা", "বিদ্যালয়", "প্রতিষ্ঠান", "জনাব")
     /** [t]: small letters, one space between words */
-    fun sort(t: String): List<String> { val out = ArrayList<String>(); fun has(vararg w: String) = w.any { it in t }; fun many(l: List<String>) = l.count { it in t }
+    fun sort(t: String): List<String> { val out = ArrayList<String>(); fun has(vararg w: String) = w.any { it in t }
+        fun many(l: List<String>) = l.count { it in t }
         val person = has("date of birth", "জন্ম তারিখ", "blood group", "father", "পিতা", "mother", "মাতা")
         if (Regex("p<[a-z]{3}[a-z<]{5}").containsMatchIn(t) || has("passport", "পাসপোর্ট") && has("nationality", "place of birth", "date of expiry", "issuing authority", "personal no", "জাতীয়তা")) out += "g:passport"
         else if (has("national id", "জাতীয় পরিচয়", "nid no", "nid card") && person || has("people's republic of bangladesh", "গণপ্রজাতন্ত্রী বাংলাদেশ") && has("id no", "nid", "আইডি") && person) out += "g:nid"
