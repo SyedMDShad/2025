@@ -35,6 +35,9 @@ abstract class Host : AppCompatActivity() {
     private var granted: (() -> Unit)? = null
     private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { val g = granted; granted = null; g?.invoke() }
     fun ask(i: android.content.Intent, then: (ActivityResult) -> Unit) { waiting = then; try { ask.launch(i) } catch (_: Exception) { waiting = null; toast("The phone could not open that") } }
+    private var sent: ((ActivityResult) -> Unit)? = null
+    private val sender = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r -> val w = sent; sent = null; w?.invoke(r) }
+    fun askSender(i: android.content.IntentSender, then: (ActivityResult) -> Unit) { sent = then; try { sender.launch(androidx.activity.result.IntentSenderRequest.Builder(i).build()) } catch (_: Exception) { sent = null; toast("The phone could not open that") } }
     fun askPerms(vararg p: String, then: () -> Unit) { granted = then; perms.launch(arrayOf(*p)) }
 
     override fun onCreate(b: Bundle?) {

@@ -50,6 +50,8 @@ object Lib {
     @Volatile var bin: List<Media> = emptyList(); private set
     @Volatile var ready = false; private set
     @Volatile var version = 0; private set
+    /** changes only when the pictures of the phone changed */
+    @Volatile var version0 = 0; private set
     private var raw: List<Media> = emptyList(); private var stamp = ""
     private val line = Executors.newSingleThreadExecutor(); private val ears = LinkedHashSet<() -> Unit>(); private var watching = false
     fun listen(f: () -> Unit) { ears += f }
@@ -60,7 +62,7 @@ object Lib {
         app.contentResolver.registerContentObserver(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), true, object : ContentObserver(mainHandler) { override fun onChange(self: Boolean) { mainHandler.removeCallbacks(later); if (App.visible) mainHandler.postDelayed(later, 700) }; private val later = Runnable { load(app) } }) }
     fun load(c: Context, force: Boolean = false, done: () -> Unit = {}) { val app = c.applicationContext
         line.execute { try { if (allowed(app)) { val now = try { MediaStore.getVersion(app) + MediaStore.getExternalVolumeNames(app).sorted().joinToString { "$it${MediaStore.getGeneration(app, it)}" } + Safe.allowed() } catch (_: Exception) { "" }
-                if (force || now.isEmpty() || now != stamp || !ready) { val a = Media.load(app.contentResolver, false); bin = Media.load(app.contentResolver, true).reversed(); raw = a.reversed(); stamp = now; build(); ready = true; version++; ui { ears.toList().forEach { it() } } } } } catch (_: Exception) { }
+                if (force || now.isEmpty() || now != stamp || !ready) { val a = Media.load(app.contentResolver, false); bin = Media.load(app.contentResolver, true).reversed(); raw = a.reversed(); stamp = now; build(); ready = true; version++; version0++; ui { ears.toList().forEach { it() } } } } } catch (_: Exception) { }
             ui { done() } } }
     fun sort() { line.execute { build(); version++; ui { ears.toList().forEach { it() } } } }
     private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
@@ -73,7 +75,7 @@ object Lib {
     fun shot(m: Media) = !m.video && (m.folder.contains("screenshot", true) || m.name.startsWith("screenshot", true))
     private fun find(key: String): Album? = when (key) { "favorites" -> Album(key, "Favorites", null, all.filter { it.favorite }); "photos" -> Album(key, "Photos", null, all.filter { !it.video }); "videos" -> Album(key, "Videos", null, all.filter { it.video }); "screenshots" -> Album(key, "Screenshots", null, all.filter { shot(it) })
         "home" -> { val s = Opt.homeShots; val v = Opt.homeVideos; val off = Opt.quietNames().mapNotNull { it.toLongOrNull() }.toSet(); Album(key, "All", null, if (s && v && off.isEmpty()) all else all.filter { it.bucket !in off && (v || !it.video) && (s || !shot(it)) }) }
-        "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> albums.firstOrNull { it.key == key } }
+        "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> if (key.startsWith("g:")) Groups.of(key)?.let { Album(key, it.name, null, Groups.list(key, all)) } else albums.firstOrNull { it.key == key } }
     /** everything but locked albums, also what is only left out of Photos */
     fun open(): List<Media> { val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
     /** a list in the order in which its page shows it */

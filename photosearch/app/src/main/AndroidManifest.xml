@@ -121,6 +121,20 @@
             </intent-filter>
         </activity>
         <activity android:name=".CutoutActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
+        <activity android:name=".FileActivity" android:exported="true" android:label="Gallery" android:windowSoftInputMode="stateHidden|adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
         <activity android:name=".LockActivity" android:exported="false" android:windowSoftInputMode="stateHidden" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".EditorActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".ToolActivity" android:exported="false" android:windowSoftInputMode="stateHidden|adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />

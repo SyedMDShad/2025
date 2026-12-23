@@ -289,6 +289,16 @@ public class Db extends SQLiteOpenHelper {
                 + " ORDER BY mtime DESC LIMIT 600", args.toArray(new String[0]));
     }
 
+    interface Words { void on(String uri, String text); }
+
+    /** The words of every picture that has some. */
+    void words(Words w) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT uri, text || ' ' || btext FROM docs WHERE gone=0 AND mime LIKE 'image/%'"
+                + " AND length(text) + length(btext) > 20", null)) {
+            while (c.moveToNext()) w.on(c.getString(0), c.getString(1));
+        }
+    }
+
     public String textOf(String uri) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT text, btext FROM docs WHERE uri=?", new String[]{uri})) {
             if (!c.moveToFirst()) return "";

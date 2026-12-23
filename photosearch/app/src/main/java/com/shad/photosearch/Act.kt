@@ -65,6 +65,9 @@ object Act {
     fun restore(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { Safe.restore(a, l, it) }, after) }
     fun favorite(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { val on = l.any { !it.favorite }; job(a, "Favorites", l.size, if (on) "in Favorites" else "out of Favorites", { Safe.favorite(a, l, on, it) }, after) }
     fun hide(a: Host, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Lock.guard(a) { told(a) { privateAlbum(a, "Hide in") { album -> job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, album, it) }, after) } } } }
+    /** pictures and videos first, then the other files that lie in the same folder; all into a private folder of the same name */
+    fun hideFolder(a: Host, x: Album, after: (Safe.Result) -> Unit) = ready(a) { Lock.guard(a) { told(a) { val o = x.dir?.let { Safe.others(it) } ?: emptyList(); val nm = Safe.cleanName(x.name).ifEmpty { "Private" }
+        Sheet(a, "Hide ${x.name}?", n(x.items.size) + (if (o.isEmpty()) "" else " and " + n(o.size, "other file")) + " leave every gallery and show only in Private.").apply { buttons("Hide") { job(a, "Hiding", x.items.size + o.size, "hidden", { step -> val r = Safe.hide(a, x.items, nm, step); if (o.isEmpty()) r else { val q = Safe.hideFiles(a, o, nm) { step(x.items.size + it) }; Safe.Result(r.done + q.done, r.failed + q.failed, r.why.ifEmpty { q.why }) } }, after); true } }.show() } } }
     private fun told(a: Activity, then: () -> Unit) = if (Opt.bool("told_hide", false)) then() else about(a, then)
     fun unhide(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { Safe.unhide(a, l, it) }, after) }
     fun put(a: Activity, l: List<Media>, move: Boolean, after: (Safe.Result) -> Unit) = ready(a) { chooseAlbum(a, if (move) "Move ${n(l.size)} to" else "Copy ${n(l.size)} to") { dir -> job(a, if (move) "Moving" else "Copying", l.size, if (move) "moved" else "copied", { if (move) Safe.move(a, l, dir, it) else Safe.copy(a, l, dir, it) }, after) } }
@@ -85,7 +88,7 @@ object Act {
     fun rename(a: Activity, m: Media, after: (String) -> Unit) = ready(a) { askName(a, "Rename", m.name.substringBeforeLast('.'), "Name", "Rename") { t -> val app = a.applicationContext
         Safe.worker.execute { val w = try { Safe.rename(app, m, t) } catch (e: Exception) { "The name could not be changed" }; if (w != null) ui { android.widget.Toast.makeText(app, w, android.widget.Toast.LENGTH_LONG).show() } else Lib.load(app, true) { after(t + if ('.' in m.name) "." + m.name.substringAfterLast('.') else "") } }; null } }
     fun privateAlbum(a: Activity, title: String, then: (String) -> Unit) { val s = Sheet(a, title); s.row("lock", "Private") { then("Private") }; for (x in Safe.privateAlbums().keys) if (x.isNotEmpty() && x != "Private") s.row("folder", x) { then(x) }
-        s.row("plus", "New private album") { askName(a, "New private album", "", "Name", "Make") { t -> if (Safe.newPrivateAlbum(t)) { then(t); null } else "This album could not be made" } }; s.show() }
+        s.row("plus", "New private folder") { askName(a, "New private folder", "", "Name", "Make") { t -> if (Safe.newPrivateAlbum(t)) { then(t); null } else "This album could not be made" } }; s.show() }
 
     /** a list of albums with their covers, and one row to make a new album */
     fun chooseAlbum(a: Activity, title: String, then: (File) -> Unit) { val s = Sheet(a, title)
