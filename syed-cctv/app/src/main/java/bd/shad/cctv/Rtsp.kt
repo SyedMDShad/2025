@@ -19,13 +19,15 @@ class AccessUnit(val nals: List<ByteArray>, val ts: Long)
  * H.264 and H.265 (with or without parameter sets in the SDP). Fewer surprises than a general player.
  */
 class RtspSession(private val url: String, private val factory: SocketFactory, private val remote: Boolean) {
+    companion object { private val authCache = java.util.concurrent.ConcurrentHashMap<String, Auth>() }
     private val uri = Uri.parse(url)
     private val user = uri.userInfo?.substringBefore(':') ?: ""
     private val pass = uri.userInfo?.substringAfter(':', "") ?: ""
     private val host = uri.host ?: ""
     private val port = if (uri.port > 0) uri.port else 554
     private val reqUrl = "rtsp://$host:$port${uri.encodedPath ?: "/"}" + (uri.encodedQuery?.let { "?$it" } ?: "")
-    private val auth = Auth(user, pass)
+    // Shared per recorder, so the login challenge is learned once and each new video stream starts one trip sooner.
+    private val auth = authCache.getOrPut("$host:$port|$user|${pass.hashCode()}") { Auth(user, pass) }
     private var sock: Socket? = null
     private lateinit var inp: DataInputStream
     private lateinit var out: OutputStream

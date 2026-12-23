@@ -28,6 +28,8 @@ class SnapState {
 
 object Snap {
     private val pathOk = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val gates = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.Semaphore>()
+    fun gate(serial: String, remote: Boolean) = gates.getOrPut(serial + remote) { java.util.concurrent.Semaphore(if (remote) 2 else 4) }
 
     fun fetch(site: Site, ep: Endpoint, auth: Auth, ch: Int, maxW: Int): Bitmap {
         val key = site.serial + ch
@@ -59,10 +61,12 @@ object Snap {
 fun rememberSnaps(site: Site, ep: Endpoint, ch: Int, everyMs: Long, maxW: Int = 640): SnapState {
     val st = remember(site.serial, ch, ep) { SnapState() }
     LaunchedEffect(site.serial, ch, ep, site.passEnc) {
-        val auth = Auth(site.user, site.pass)
+        val auth = Conn.auth(site)
         var fails = 0
         while (isActive) {
-            val r = withContext(Dispatchers.IO) { runCatching { Snap.fetch(site, ep, auth, ch, maxW) } }
+            // A few pictures at a time per recorder, so tiles don't block each other or the live video.
+            val gate = Snap.gate(site.serial, ep.remote)
+            val r = withContext(Dispatchers.IO) { gate.acquire(); try { runCatching { Snap.fetch(site, ep, auth, ch, maxW) } } finally { gate.release() } }
             r.onSuccess { st.bmp = it; st.error = null; fails = 0 }
                 .onFailure { fails++; st.error = if (it is Dvr.LoginError) "Login refused" else "No picture" }
             if (r.exceptionOrNull() is Dvr.LoginError) break // never hammer a recorder with a refused login

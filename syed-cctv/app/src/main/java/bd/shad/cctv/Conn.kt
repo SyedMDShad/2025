@@ -13,6 +13,16 @@ object Conn {
         Net.wifiFactory().createSocket().use { it.connect(InetSocketAddress(ip, port), ms) }; true
     }.getOrDefault(false)
 
+    @Volatile private var sadpAt = 0L
+    @Volatile private var sadpList: List<Found> = emptyList()
+    /** One Wi-Fi search shared by all recorders being looked up at the same time (was one per recorder). */
+    @Synchronized private fun sadp(ctx: Context): List<Found> {
+        if (System.currentTimeMillis() - sadpAt < 20_000) return sadpList
+        sadpList = runCatching { Sadp.probe(ctx, 2200) }.getOrDefault(emptyList())
+        sadpAt = System.currentTimeMillis()
+        return sadpList
+    }
+
     fun local(site: Site) = Endpoint(site.ip, site.http, site.rtsp, Net.wifiFactory(), false)
 
     /** Blocking. Returns null when the recorder can't be reached right now. */
@@ -22,7 +32,7 @@ object Conn {
             val fresh = (okLocal[serial] ?: 0) > System.currentTimeMillis() - 20_000
             if (fresh || reach(site.ip, site.http)) { okLocal[serial] = System.currentTimeMillis(); return local(site) }
             // The recorder may have a new address on this Wi-Fi.
-            val f = Sadp.probe(ctx, 2200).firstOrNull { it.serial == serial }
+            val f = sadp(ctx).firstOrNull { it.serial == serial }
             if (f != null) {
                 Store.updateSite(serial) { it.copy(ip = f.ip, http = f.http) }
                 okLocal[serial] = System.currentTimeMillis()
@@ -36,7 +46,11 @@ object Conn {
 
     fun forget(serial: String) { okLocal.remove(serial); Remote.drop(serial) }
 
-    fun dvr(site: Site, ep: Endpoint) = Dvr(ep, Auth(site.user, site.pass))
+    // One login helper per recorder: the recorder's login challenge is learned once and reused, so each request
+    // needs one trip instead of two (much quicker from afar).
+    private val auths = ConcurrentHashMap<String, Auth>()
+    fun auth(site: Site): Auth = auths.getOrPut(site.serial + "|" + site.user + "|" + site.pass.hashCode()) { Auth(site.user, site.pass) }
+    fun dvr(site: Site, ep: Endpoint) = Dvr(ep, auth(site))
 
     private fun ui(s: String) = Uri.encode(s)
 

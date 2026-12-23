@@ -345,7 +345,7 @@ private fun OfflineCard(site: Site, r: Reach?) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CamTile(site: Site, ep: Endpoint, cam: Cam, modifier: Modifier) {
-    val snaps = rememberSnaps(site, ep, cam.ch, if (ep.remote) 3000 else 1500)
+    val snaps = rememberSnaps(site, ep, cam.ch, if (ep.remote) 4000 else 1500)
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(18.dp)
     val ok = snaps.bmp != null

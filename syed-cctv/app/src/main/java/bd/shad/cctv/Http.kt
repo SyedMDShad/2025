@@ -141,10 +141,13 @@ object Http {
     fun call(ep: Endpoint, auth: Auth, method: String, path: String, body: ByteArray? = null,
              ctype: String = "application/xml; charset=UTF-8", timeoutMs: Int = 20000, extra: String? = null): HttpResp {
         val hadChallenge = auth.hasChallenge()
+        val before = auth.learnedAt
         val r = raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs, extra)
         if (r.code != 401) return r
         val wa = r.headers["www-authenticate"]
         val stale = wa?.any { it.contains("stale=\"true\"", true) || it.contains("stale=true", true) } == true
+        // Another request learned a newer challenge meanwhile (the login helper is shared): just ask again with it.
+        if (hadChallenge && auth.learnedAt != before) { r.close(); return raw(ep, method, path, auth.header(method, path), body, ctype, timeoutMs, extra) }
         // A fresh challenge that is refused means the password itself is wrong. An old one may just have expired.
         if (hadChallenge && !stale && System.currentTimeMillis() - auth.learnedAt < 20_000) return r
         r.close()
