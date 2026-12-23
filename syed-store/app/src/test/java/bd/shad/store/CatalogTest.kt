@@ -54,7 +54,7 @@ class CatalogTest {
     }
 
     @Test fun actions() {
-        val r = Release(5, "x-build-5", "u", "a.apk", 1, "", "", "")
+        val r = Release(5, "x-build-5", "u", "a.apk", 1, "", "")
         assertEquals(Action.INSTALL, actionFor(r, null))
         assertEquals(Action.UPDATE, actionFor(r, 4))
         assertEquals(Action.OPEN, actionFor(r, 5))
@@ -67,13 +67,50 @@ class CatalogTest {
         assertTrue(out.all { it.latest == null })
     }
 
-    @Test fun indexGivesWhatsNewAndMergesWithOldPages() {
+    @Test fun numbersComeFromTheListAndAreNeverUsedTwice() {
+        val live = catalog.apps.filter { !it.pkg.startsWith("removed.") }
+        assertTrue(live.filter { it.no == 0 }.toString(), live.all { it.no > 0 && it.cat.isNotEmpty() })
+        assertEquals(live.size, live.map { it.no }.toSet().size)
+        assertEquals(1, live.first { it.id == SELF_ID }.no)
+        assertEquals(16, live.first { it.id == "gold" }.no)
+    }
+
+    /** A list without the newer fields, and one with things in it that this version does not know. */
+    @Test fun otherListsStillRead() {
+        val c = CatalogParser.parseCatalog("""{"version":9,"later":{"a":1},"apps":[{"id":"a","pkg":"p.a","tag":"a-build-","x":[1]},7,{"id":"b"}]}""")
+        assertEquals(1, c.apps.size); assertEquals(0, c.apps[0].no); assertEquals("a", c.apps[0].name)
+    }
+
+    @Test fun roundedSizeGivesWayToTheTrueOne() {
+        val web = """[{"tag_name":"gold-build-7","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1048576,"exact":false,"browser_download_url":"https://x/g"}]}]"""
+        val api = """[{"tag_name":"gold-build-7","name":"SYED Gold 1.0.7 · 17 Dec 2026","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1050001,"digest":"sha256:ab","browser_download_url":"https://x/g"}]}]"""
+        for (p in listOf(listOf(web, api), listOf(api, web))) {
+            val r = CatalogParser.group(catalog, p).first { it.app.id == "gold" }.latest!!
+            assertTrue(r.exact); assertEquals(1050001L, r.size); assertEquals("ab", r.sha256); assertEquals("1.0.7", r.version)
+        }
+    }
+
+    @Test fun notesAreOnlyWordsForPeople() {
+        assertEquals("• New look\n• Faster", Notes.clean("**SyedPlus 11.0**\n\n- New look\n- Faster\n\nDeveloped by Syed MD Shad / x", "SyedPlus").replace("\n\n", "\n"))
+        assertEquals("", Notes.clean("Android app. Developed by Syed MD Shad.", "System Tools"))
+        assertEquals("11.0", Notes.version("SyedPlus 11.0 · 23 Dec 2026", "", 29966288))
+        assertEquals("1.0.16", Notes.version("SYED Store 16", "Something is 2 times better", 16))
+    }
+
+    @Test fun boardKeepsWhatWasChosen() {
+        val l = Board.read("").toMutableList(); val x = l.removeAt(3); l.add(0, x.copy(tall = 2, on = false))
+        val back = Board.read(Board.write(l))
+        assertEquals(l, back); assertEquals(Board.ALL.size, Board.read("broken").size)
+        assertEquals(Board.ALL.size, Board.read("""[{"k":"done"},{"k":"gone"}]""").size)
+    }
+
+    @Test fun indexMergesWithOldPagesAndCommitTextIsNotShown() {
         val idx = """[{"tag_name":"gold-build-7","draft":false,"prerelease":false,"published_at":"2026-12-17T01:00:00Z","body":"",
             "target_commitish":"abc","whats_new":"Faster rates","assets":[{"name":"syed-gold.apk","size":5,"state":"uploaded","browser_download_url":"https://x/g"}]}]"""
         val old = "[" + rel("gold-build-6", "syed-gold.apk") + "," + rel("seba-build-12", "syed-seba.apk") + "]"
         val out = CatalogParser.group(catalog, listOf(old, idx)).associateBy { it.app.id }
         assertEquals(7, out["gold"]!!.latest!!.build)
-        assertEquals("Faster rates", out["gold"]!!.latest!!.notes)
+        assertEquals("", out["gold"]!!.latest!!.notes)
         assertEquals(12, out["seba"]!!.latest!!.build)
     }
 }

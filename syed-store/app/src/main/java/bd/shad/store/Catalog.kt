@@ -12,7 +12,14 @@ data class CatalogApp(
     val about: String = "",
     val group: String = GROUP_MAIN,
     val note: String = "",
-    val discovered: Boolean = false
+    val discovered: Boolean = false,
+    /** Its place in the owner's list of apps; 0 = it has none yet. */
+    val no: Int = 0,
+    val cat: String = "",
+    /** More words to find it by. */
+    val words: String = "",
+    /** What changed, by build, for builds that were published without notes. */
+    val news: Map<Int, String> = emptyMap()
 )
 
 const val GROUP_MAIN = "main"
@@ -30,7 +37,10 @@ data class Release(
     val size: Long,
     val publishedAt: String,
     val notes: String,
-    val commit: String
+    val version: String = "1.0.$build",
+    /** False when the size was read from a web page, where it is rounded. */
+    val exact: Boolean = true,
+    val sha256: String? = null
 )
 
 data class StoreApp(val app: CatalogApp, val latest: Release?)
@@ -43,14 +53,18 @@ object CatalogParser {
         val arr = o.optJSONArray("apps") ?: JSONArray()
         val apps = ArrayList<CatalogApp>()
         for (i in 0 until arr.length()) {
-            val a = arr.getJSONObject(i)
+            val a = arr.optJSONObject(i) ?: continue
             val id = a.optString("id").trim()
             val pkg = a.optString("pkg").trim()
             val tag = a.optString("tag").trim()
             if (id.isEmpty() || pkg.isEmpty() || tag.isEmpty()) continue
             apps += CatalogApp(
                 id = id, name = a.optString("name", id), pkg = pkg, tag = tag,
-                about = a.optString("about"), group = a.optString("group", GROUP_MAIN), note = a.optString("note")
+                about = a.optString("about"), group = a.optString("group", GROUP_MAIN), note = a.optString("note"),
+                no = a.optInt("no", 0), cat = a.optString("cat").trim(), words = a.optString("words"),
+                news = a.optJSONObject("news")?.let { n ->
+                    n.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to n.optString(k) } }.toMap()
+                } ?: emptyMap()
             )
         }
         val ign = o.optJSONArray("ignore") ?: JSONArray()
@@ -87,18 +101,22 @@ object CatalogParser {
                     build = m.groupValues[2].toInt()
                 }
                 val apk = pickApk(r.optJSONArray("assets"), app.id) ?: continue
+                val n = build!!
+                val body = r.optString("body").takeIf { it != "null" }?.trim().orEmpty()
                 val rel = Release(
-                    build = build!!, tag = tag,
+                    build = n, tag = tag,
                     apkUrl = apk.optString("browser_download_url"), apkName = apk.optString("name"),
                     size = apk.optLong("size"), publishedAt = r.optString("published_at"),
-                    notes = (r.optString("body").takeIf { it != "null" }?.trim().orEmpty())
-                        .ifEmpty { r.optString("whats_new").trim() },
-                    commit = r.optString("target_commitish")
+                    // Only words written for people. The text of a commit is about the code, and once told of another app.
+                    notes = Notes.clean(body, app.name).ifEmpty { app.news[n].orEmpty() },
+                    version = Notes.version(r.optString("name").takeIf { it != "null" }.orEmpty(), body, n),
+                    exact = apk.optBoolean("exact", true),
+                    sha256 = apk.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
                 )
                 if (rel.apkUrl.isEmpty()) continue
                 if (app.discovered) found[app.id] = app
                 val old = best[app.id]
-                if (old == null || rel.build > old.build) best[app.id] = rel
+                if (old == null || rel.build > old.build || (rel.build == old.build && better(rel, old))) best[app.id] = rel
             }
         }
         val out = ArrayList<StoreApp>()
@@ -106,6 +124,9 @@ object CatalogParser {
         found.values.forEach { out += StoreApp(it, best[it.id]) }
         return out
     }
+
+    /** The same build read from two places: keep the one that says more about the file. */
+    private fun better(new: Release, old: Release) = (new.exact && !old.exact) || (new.exact == old.exact && new.sha256 != null && old.sha256 == null)
 
     private fun pickApk(assets: JSONArray?, id: String): JSONObject? {
         if (assets == null) return null

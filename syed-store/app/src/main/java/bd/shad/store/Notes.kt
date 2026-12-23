@@ -38,7 +38,7 @@ object Notes {
     fun version(title: String, body: String, build: Int): String {
         find(title)?.let { return it }
         val line = body.lines().firstOrNull { it.isNotBlank() }.orEmpty()
-        find(line.replace("*", "").replace("#", "").replace("`", ""))?.let { return it }
+        if (line.length < 48) find(line.replace("*", "").replace("#", "").replace("`", ""))?.let { return it }
         return if (build < 100000) "1.0.$build" else ""
     }
 

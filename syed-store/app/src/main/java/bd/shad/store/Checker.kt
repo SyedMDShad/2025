@@ -19,7 +19,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Looks for new builds twice a day and tells you when installed apps have updates. */
+/** Looks for new builds every six hours and tells you when installed apps have updates. */
 class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Prefs.init(applicationContext)
@@ -31,7 +31,8 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             val inst = Repo.installedInfo(pm, a.app.pkg)
             actionFor(a.latest, inst?.code) == Action.UPDATE
         }
-        if (Prefs.autoUpdate && ups.isNotEmpty()) ups = Installer.updateQuietly(applicationContext, ups)
+        Installer.init(applicationContext)
+        if (Prefs.autoUpdate && ups.isNotEmpty() && (Prefs.autoMobile || NetState.onWifi(applicationContext))) ups = Installer.updateQuietly(applicationContext, ups)
         Checker.notifyUpdates(applicationContext, ups)
         Checker.notifyNewApps(applicationContext, apps)
         return Result.success()
@@ -51,10 +52,15 @@ object Checker {
         val wm = WorkManager.getInstance(ctx)
         if (!Prefs.autoCheck) { wm.cancelUniqueWork("check"); return }
         val req = PeriodicWorkRequestBuilder<CheckWorker>(6, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
             .setInitialDelay(1, TimeUnit.HOURS)
             .build()
         wm.enqueueUniquePeriodicWork("check", ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
+    fun askNotify(ctx: Context) {
+        runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 ||

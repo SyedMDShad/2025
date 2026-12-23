@@ -33,7 +33,7 @@ object Prefs {
     private lateinit var p: SharedPreferences
     fun init(ctx: Context) { p = ctx.getSharedPreferences("store", Context.MODE_PRIVATE) }
     var theme: Int
-        get() = p.getInt("theme", 0)
+        get() = p.getInt("theme", 1)
         set(v) = p.edit().putInt("theme", v).apply()
     var autoCheck: Boolean
         get() = p.getBoolean("autoCheck", true)
@@ -48,13 +48,37 @@ object Prefs {
     var showOlder: Boolean
         get() = p.getBoolean("showOlder", true)
         set(v) = p.edit().putBoolean("showOlder", v).apply()
-    /** 0 = newest build first, 1 = A to Z */
+    /** 0 = newest build first, 1 = A to Z, 2 = by number */
     var sort: Int
-        get() = p.getInt("sort", 0)
+        get() = p.getInt("sort", 2)
         set(v) = p.edit().putInt("sort", v).apply()
     var askedNotify: Boolean
         get() = p.getBoolean("askedNotify", false)
         set(v) = p.edit().putBoolean("askedNotify", v).apply()
+    /** Automatic updates may use mobile data. */
+    var autoMobile: Boolean
+        get() = p.getBoolean("autoMobile", true)
+        set(v) = p.edit().putBoolean("autoMobile", v).apply()
+    var style: Int
+        get() = p.getInt("style", Style.PASTEL).takeIf { it in Style.LIST } ?: Style.PASTEL
+        set(v) = p.edit().putInt("style", v).apply()
+    var look: String
+        get() = p.getString("look", "pastel").takeIf { it in Looks.ids } ?: "pastel"
+        set(v) = p.edit().putString("look", v).apply()
+    var board: String
+        get() = p.getString("board", "") ?: ""
+        set(v) = p.edit().putString("board", v).apply()
+    /** The build of the Store that ran last, to write its own updates into the history. */
+    var lastBuild: Int
+        get() = p.getInt("lastBuild", 0)
+        set(v) = p.edit().putInt("lastBuild", v).apply()
+    /** A build Android would not install without a tap. It is not tried quietly again, so nothing is downloaded twice. */
+    fun needsTap(id: String): Int = p.getInt("tap_$id", 0)
+    fun setNeedsTap(id: String, build: Int) = p.edit().putInt("tap_$id", build).apply()
+    /** Starts of the screen that have not been seen to work yet. Written at once, because the next thing may be a crash. */
+    var starts: Int
+        get() = p.getInt("starts", 0)
+        set(v) { p.edit().putInt("starts", v).commit() }
     var lastCheck: Long
         get() = p.getLong("lastCheck", 0)
         set(v) = p.edit().putLong("lastCheck", v).apply()
@@ -63,8 +87,6 @@ object Prefs {
         set(v) = p.edit().putString("lastNotified", v).apply()
     fun etag(key: String): String? = p.getString("etag_$key", null)
     fun setEtag(key: String, v: String?) = p.edit().putString("etag_$key", v).apply()
-    fun whatsNew(tag: String): String? = p.getString("wn_$tag", null)
-    fun setWhatsNew(tag: String, v: String) = p.edit().putString("wn_$tag", v).apply()
 }
 
 data class Installed(val code: Long, val name: String)
@@ -92,6 +114,16 @@ object History {
 class NetError(msg: String) : Exception(msg)
 
 object Net {
+    fun bytes(url: String): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", "SYED-Store-Android")
+        try {
+            if (c.responseCode != 200) throw NetError("The server answered ${c.responseCode}.")
+            return c.inputStream.use { it.readBytes() }
+        } finally { c.disconnect() }
+    }
+
     class Resp(val code: Int, val body: String, val etag: String?)
 
     fun get(url: String, etag: String? = null): Resp {
@@ -105,7 +137,7 @@ object Net {
             if (code == 304) return Resp(304, "", etag)
             if (code == 403 || code == 429) {
                 if (c.getHeaderField("X-RateLimit-Remaining") == "0" || code == 429)
-                    throw NetError("GitHub has had too many checks from this network for now. Showing the saved list. Try again in a while.")
+                    throw NetError("Too many checks from this network for now. This is the saved list. Try again in a while.")
             }
             if (code != 200) throw NetError("The server answered $code. Try again later.")
             return Resp(code, c.inputStream.bufferedReader().use { it.readText() }, c.getHeaderField("ETag"))
@@ -127,6 +159,7 @@ object Repo {
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
+        Icons.init(app)
         Prefs.init(app)
         checkedAt = Prefs.lastCheck
         catalog = loadCatalog(app)
@@ -135,6 +168,12 @@ object Repo {
     }
 
     private fun cacheFile(ctx: Context, name: String) = File(ctx.filesDir, name)
+
+    /** Writes beside the file and then swaps, so a stop in the middle never leaves half a file. */
+    @Synchronized private fun save(ctx: Context, name: String, text: String) {
+        val f = cacheFile(ctx, name); val tmp = File(f.path + ".tmp")
+        tmp.writeText(text); tmp.renameTo(f)
+    }
 
     private fun loadCatalog(ctx: Context): Catalog {
         val saved = cacheFile(ctx, "catalog.json")
@@ -158,8 +197,7 @@ object Repo {
     private fun fetchIndex(ctx: Context): String? = runCatching {
         val body = runCatching { Net.get(INDEX_URL).body.also { JSONArray(it) } }.getOrElse { Net.get(INDEX_URL2).body }
         JSONArray(body) // check it reads before saving
-        val f = cacheFile(ctx, "index.json"); val tmp = File(f.path + ".tmp")
-        tmp.writeText(body); tmp.renameTo(f)
+        save(ctx, "index.json", body)
         body
     }.onFailure { Log.i(LOG, "release index not read: ${it.message}") }.getOrNull()
 
@@ -180,6 +218,7 @@ object Repo {
             val updated = Regex("<updated>([^<]+)</updated>").find(en)?.groupValues?.get(1) ?: ""
             val html = runCatching { Net.get("$WEB/releases/expanded_assets/$tag").body }.getOrNull() ?: continue
             val assets = JSONArray()
+            val sums = Regex("value=\"(sha256:[0-9a-f]{64})\"").findAll(html).map { it.groupValues[1] }.toList()
             val links = Regex("href=\"/SyedMDShad/2025/releases/download/${Regex.escape(tag)}/([^\"]+\\.apk)\"").findAll(html).toList()
             for (m in links) {
                 val name = m.groupValues[1]
@@ -188,7 +227,9 @@ object Repo {
                     val v = it.groupValues[1].toDoubleOrNull() ?: 0.0
                     (v * when (it.groupValues[2]) { "GB" -> 1 shl 30; "MB" -> 1 shl 20; "KB" -> 1 shl 10; else -> 1 }).toLong()
                 } ?: 0L
-                assets.put(JSONObject().put("name", name).put("size", size).put("state", "uploaded")
+                assets.put(JSONObject().put("name", name).put("size", size).put("exact", false).put("state", "uploaded")
+                    // With one file on the page there is no doubt which sum is its own.
+                    .apply { if (sums.size == 1 && links.size == 1) put("digest", sums[0]) }
                     .put("browser_download_url", "$WEB/releases/download/$tag/$name"))
             }
             if (assets.length() == 0) continue
@@ -200,8 +241,7 @@ object Repo {
 
     private fun savePages(ctx: Context, pages: List<String>) {
         val a = JSONArray(); pages.forEach { a.put(it) }
-        val f = cacheFile(ctx, "releases.json"); val tmp = File(f.path + ".tmp")
-        tmp.writeText(a.toString()); tmp.renameTo(f)
+        save(ctx, "releases.json", a.toString())
     }
 
     fun scanInstalled() {
@@ -223,8 +263,9 @@ object Repo {
             val body = runCatching { Net.get(CATALOG_URL).body.also { CatalogParser.parseCatalog(it) } }
                 .getOrElse { Net.get(CATALOG_URL2).body }
             CatalogParser.parseCatalog(body) // check it reads before saving
-            cacheFile(ctx, "catalog.json").writeText(body)
+            save(ctx, "catalog.json", body)
         }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
+        Icons.fetch(ctx)
         val cat = loadCatalog(ctx)
         val old = cachedPages(ctx)
         val pages = ArrayList<String>()
@@ -244,7 +285,7 @@ object Repo {
             if (idx == null && recent == null) throw e
             catalog = cat
             notice = if (recent != null) "" else
-                "GitHub is busy for this network, so this is the store's own list. The very newest builds may show a little later."
+                "The network is busy, so this is the Store's saved list. The very newest versions may show a little later."
             Log.i(LOG, "releases ok: from the store index and the web page (${e.message})")
             return CatalogParser.group(cat, old + listOfNotNull(idx, recent))
         }
@@ -260,27 +301,18 @@ object Repo {
         if (refreshing) return
         refreshing = true; error = ""
         val r = withContext(Dispatchers.IO) { runCatching { fetch(app) } }
-        r.onSuccess { apps = it; checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt; error = notice }
-            .onFailure { error = if (it is NetError) it.message ?: "" else "Could not reach GitHub. Check the internet and try again."; Log.w(LOG, "refresh failed", it) }
+        r.onSuccess { apps = it; Icons.changed(); checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt; error = notice }
+            .onFailure { error = if (it is NetError) it.message ?: "" else "No connection to the Store. Check the internet and try again."; Log.w(LOG, "refresh failed", it) }
         scanInstalled()
         refreshing = false
     }
 
-    /** The text of the commit a build was made from, used as "What's new" when the release has no notes. */
-    suspend fun whatsNew(rel: Release): String {
-        if (rel.notes.isNotBlank()) return rel.notes
-        Prefs.whatsNew(rel.tag)?.let { return it }
-        if (rel.commit.isBlank()) return ""
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val msg = JSONObject(Net.get("$API/commits/${rel.commit}").body).getJSONObject("commit").optString("message").trim()
-                val clean = msg.lines().filterNot { it.startsWith("Co-Authored-By", true) || it.startsWith("Signed-off-by", true) }
-                    .joinToString("\n").trim()
-                if (clean.isNotEmpty()) Prefs.setWhatsNew(rel.tag, clean)
-                clean
-            }.getOrDefault("")
-        }
-    }
+    /** The kinds that the list knows, the largest first, with how many apps each has. */
+    fun kinds(): List<Pair<String, Int>> = visible().filter { it.app.id != SELF_ID && it.app.cat.isNotEmpty() }
+        .groupingBy { it.app.cat }.eachCount().toList().sortedWith(compareBy({ -it.second }, { it.first }))
+
+    fun entry(a: StoreApp) = Entry(a.app.id, a.app.no, a.app.name, a.app.about, a.app.cat, a.app.words, a.latest?.publishedAt ?: "",
+        installed[a.app.pkg] != null, action(a) == Action.UPDATE)
 
     fun visible(): List<StoreApp> = apps.filter { it.latest != null || installed[it.app.pkg] != null }
     fun action(a: StoreApp): Action = actionFor(a.latest, installed[a.app.pkg]?.code)
