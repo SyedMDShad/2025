@@ -90,7 +90,7 @@ class LockActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (mode == "app") moveTaskToBack(true) else { setResult(RESULT_CANCELED); finish() } } })
         step = if (mode == "new") 1 else 0
         // private pictures from before, but no PIN: the app was removed and came back, so the phone's own lock must say yes first
-        if (mode == "new" && Safe.privateAlbums().values.any { it.isNotEmpty() } && Lock.canPhone(this)) { step = -1; phone("Your private pictures are still here") { step = 1; draw() } }
+        if (mode == "new" && Safe.privateAlbums().values.any { it.isNotEmpty() } && Lock.canPhone(this)) { step = -1; box.post { phone("Your private pictures are still here") { step = 1; draw() } } }
         draw() }
     override fun onResume() { super.onResume(); if (step == 0 && mode != "change" && Lock.finger && Lock.canFinger(this) && !asked) { asked = true; finger() } }
     private var asked = false
@@ -116,7 +116,7 @@ class LockActivity : AppCompatActivity() {
     private fun yes() { Lock.opened(mode != "app"); setResult(RESULT_OK); finish(); if (mode == "app") @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
     private fun finger() { if (step != 0) return
         try { BiometricPrompt.Builder(this).setTitle("Gallery").setSubtitle("Use your fingerprint or face").setNegativeButton("Use PIN", mainExecutor) { _, _ -> }.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
-            .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { yes() } }) } catch (_: Exception) { } }
+            .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { if (mode == "change") { typed = ""; step = 1; draw() } else yes() } }) } catch (_: Exception) { } }
     private fun phone(why: String, then: () -> Unit) { try { BiometricPrompt.Builder(this).setTitle(why).setSubtitle("Confirm with the lock of your phone").setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL or BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
         .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { then() }; override fun onAuthenticationError(code: Int, s: CharSequence?) { if (step < 0) { setResult(RESULT_CANCELED); finish() } } }) } catch (_: Exception) { if (step < 0) { setResult(RESULT_CANCELED); finish() } } }
     private fun reset() { if (!Lock.canPhone(this)) { draw("Set a screen lock on your phone first. Then you can make a new PIN here. No picture is lost."); return }; phone("Make a new PIN") { typed = ""; step = 1; draw() } }

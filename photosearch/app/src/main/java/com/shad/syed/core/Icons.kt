@@ -49,6 +49,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "expand" -> { ln(c, 4f, 9f, 4f, 4f); ln(c, 4f, 4f, 9f, 4f); ln(c, 20f, 9f, 20f, 4f); ln(c, 20f, 4f, 15f, 4f); ln(c, 4f, 15f, 4f, 20f); ln(c, 4f, 20f, 9f, 20f); ln(c, 20f, 15f, 20f, 20f); ln(c, 20f, 20f, 15f, 20f) }
             "keys" -> { rr(c, 3f, 5f, 10.5f, 11f, 1.5f); rr(c, 13.5f, 5f, 21f, 11f, 1.5f); rr(c, 3f, 14f, 21f, 19f, 1.5f) }
             "search" -> { c.drawCircle(10.5f, 10.5f, 6f, p); ln(c, 15f, 15f, 20f, 20f) }
+            "sort" -> { ln(c, 4.5f, 7f, 19.5f, 7f); ln(c, 4.5f, 12f, 14.5f, 12f); ln(c, 4.5f, 17f, 9.5f, 17f) }
             "list3" -> { ln(c, 5f, 8f, 19f, 8f); ln(c, 5f, 12f, 19f, 12f); ln(c, 5f, 16f, 19f, 16f) }
             "list" -> { ln(c, 5f, 7f, 19f, 7f); ln(c, 5f, 12f, 19f, 12f); ln(c, 5f, 17f, 19f, 17f) }
             "more" -> { for (y in listOf(6f, 12f, 18f)) c.drawCircle(12f, y, 1.7f, f) }

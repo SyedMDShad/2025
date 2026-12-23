@@ -32,43 +32,48 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.signature.ObjectKey
 import com.shad.syed.core.*
 import com.shad.syed.core.Ui
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** What the full screen page shows, handed over from the page before it. */
 object Viewing { const val NORMAL = 0; const val BIN = 1; const val PRIVATE = 2; const val PRIVATE_BIN = 3; const val OUTSIDE = 4
-    var list: List<Media> = emptyList(); var kind = NORMAL; /** the picture that was open last, so the grid can go there */ var last: Media? = null; /** start as a slideshow */ var show = false }
+    var list: List<Media> = emptyList(); var kind = NORMAL; /** the picture that was open last, so the grid can go there */ var last: Media? = null; /** start as a slideshow */ var show = false; /** from a locked place: closes as soon as that place locks again */ var secret = false }
 
 /** One picture or video in full size. Also opens what other apps hand over. */
 @OptIn(UnstableApi::class)
 class ViewerActivity : Host() {
     private var l = ArrayList<Media>(); private var kind = Viewing.NORMAL; private lateinit var pager: ViewPager2; private lateinit var top: LinearLayout; private lateinit var foot: LinearLayout; private lateinit var day: TextView; private lateinit var time: TextView; private var chrome = true
-    private var player: ExoPlayer? = null; private var playing: Page? = null; private var slides = false
+    private var player: ExoPlayer? = null; private var playing: Page? = null; private var slides = false; private var secret = false
     override fun home(): Screen = object : Screen { override val view = View(this@ViewerActivity) }
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b)
-        val out = intent.data; if (out != null) { l = arrayListOf(outside(out)); kind = l[0].let { if (it.path.isNotEmpty() && it.id > 0) Viewing.NORMAL else Viewing.OUTSIDE } } else { l = ArrayList(Viewing.list); kind = Viewing.kind }
+        val out = intent.data; if (out != null) { l = arrayListOf(outside(out)); kind = l[0].let { if (it.path.isNotEmpty() && it.id > 0) Viewing.NORMAL else Viewing.OUTSIDE } } else { l = ArrayList(Viewing.list); kind = Viewing.kind; secret = kind == Viewing.PRIVATE || kind == Viewing.PRIVATE_BIN || Viewing.secret }
         if (l.isEmpty()) { finish(); return }
-        if (kind == Viewing.PRIVATE || kind == Viewing.PRIVATE_BIN) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (secret) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (android.os.Build.VERSION.SDK_INT >= 34) window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_HDR
         val box = FrameLayout(this).apply { background = back }; pager = ViewPager2(this).apply { adapter = Pages(); offscreenPageLimit = 1; setPageTransformer(androidx.viewpager2.widget.MarginPageTransformer(Ui.dp(this@ViewerActivity, 14))) }; box.addView(pager, FrameLayout.LayoutParams(-1, -1))
         fun shade(up: Boolean) = GradientDrawable(if (up) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xB3000000.toInt(), 0x00000000))
         top = hbox(this).apply { background = shade(true) }; day = Ui.label(this, "", 16f, Color.WHITE, true); time = Ui.label(this, "", 12.5f, 0xFFDDDDDD.toInt()).apply { setPadding(0, Ui.dp(context, 3), 0, 0) }
-        top.addView(btn("back", "Back") { finish() }); top.addView(vbox(this).apply { addView(day); addView(time) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@ViewerActivity, 10) }); if (kind == Viewing.NORMAL) top.addView(btn("info", "Details") { details() })
+        top.addView(btn("back", "Back") { finish() }); top.addView(vbox(this).apply { addView(day); addView(time) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@ViewerActivity, 10) }); scanBtn = btn("code", "Scan text and codes") { slides = false; scanPicture(this, now) }; top.addView(scanBtn, LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)).apply { marginEnd = Ui.dp(this@ViewerActivity, 8) }); if (kind == Viewing.NORMAL) top.addView(btn("info", "Details") { details() })
         foot = hbox(this).apply { background = shade(false) }; box.addView(top, FrameLayout.LayoutParams(-1, -2, Gravity.TOP)); box.addView(foot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); setContentView(box)
         WindowCompat.getInsetsController(window, box).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false; systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
         ViewCompat.setOnApplyWindowInsetsListener(box) { _, w -> val s = w.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); val q = Ui.dp(this, 10); top.setPadding(s.left + q, s.top + q, s.right + q, Ui.dp(this, 30)); foot.setPadding(s.left + q, Ui.dp(this, 34), s.right + q, s.bottom + q); footH = s.bottom + Ui.dp(this, 70); w }
         val at = (b?.getInt("index") ?: intent.getIntExtra("index", 0)).coerceIn(0, l.size - 1); pager.setCurrentItem(at, false)
-        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() { override fun onPageSelected(i: Int) { stopVideo(); pager.post { if (!isDestroyed) { update(); if (slides) next() } } } }); update()
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() { override fun onPageSelected(i: Int) { stopVideo(); pager.post { if (!isDestroyed) { rested(i); update(); if (slides) next() } } } }); update()
+        if (b == null && intent.getBooleanExtra("scan", false) && !now.video) pager.post { scanPicture(this, now) }
         if (Viewing.show) { Viewing.show = false; slideshow() } }
     private val back = android.graphics.drawable.ColorDrawable(Color.BLACK)
-    private var footH = 0
+    private var footH = 0; private lateinit var scanBtn: View
+    /** a picture that was left while it was zoomed is whole again */
+    private fun rested(i: Int) { val r = pager.getChildAt(0) as? RecyclerView ?: return; for (k in listOf(i - 1, i + 1)) (r.findViewHolderForAdapterPosition(k) as? Page)?.pic?.reset() }
+    override fun onResume() { super.onResume(); if (secret && !Lock.openPrivate) finish() }
     override fun leave() = finish()
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); if (::pager.isInitialized) o.putInt("index", pager.currentItem) }
     private fun btn(icon: String, about: String, act: () -> Unit) = FrameLayout(this).apply { val s = Ui.dp(context, 46); layoutParams = LinearLayout.LayoutParams(s, s); background = Ui.roundBg(context, 0x33FFFFFF, 99, 0x22FFFFFF); addView(IconView(context, icon, Color.WHITE, 22), FrameLayout.LayoutParams(Ui.dp(context, 22), Ui.dp(context, 22), Gravity.CENTER)); contentDescription = about; isFocusable = true; Ui.pressable(this); setOnClickListener { act() } }
     private fun act(icon: String, name: String, f: () -> Unit) = foot.addView(vbox(this).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(context, 54); addView(IconView(context, icon, Color.WHITE, 23)); addView(Ui.label(context, name, 11f, Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(context, 5), 0, 0) }); isFocusable = true; Ui.pressable(this); setOnClickListener { slides = false; f() } }, LinearLayout.LayoutParams(0, -2, 1f))
     private val now get() = l[pager.currentItem.coerceIn(0, l.size - 1)]
-    private fun update() { if (l.isEmpty()) return; val m = now; Viewing.last = if (kind == Viewing.OUTSIDE) null else m; day.text = if (m.taken > 0) SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(Date(m.taken)) else m.name; time.text = (if (m.taken > 0) SimpleDateFormat("EEEE, h:mm a", Locale.ENGLISH).format(Date(m.taken)) else "") + if (l.size > 1) "  ·  ${pager.currentItem + 1} of ${l.size}" else ""; foot.removeAllViews()
+    private fun update() { if (l.isEmpty()) return; val m = now; Viewing.last = if (kind == Viewing.OUTSIDE) null else m; day.text = if (m.taken > 0) SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(Date(m.taken)) else m.name; time.text = (if (m.taken > 0) SimpleDateFormat("EEEE, h:mm a", Locale.ENGLISH).format(Date(m.taken)) else "") + if (l.size > 1) "  ·  ${pager.currentItem + 1} of ${l.size}" else ""; foot.removeAllViews(); scanBtn.visibility = if (m.video) View.GONE else View.VISIBLE
         when (kind) {
             Viewing.BIN -> { act("restore", "Bring back") { Act.restore(this, listOf(m)) { gone(it, m) } }; act("trash", "Delete for good") { Act.ready(this) { Act.erase(this, listOf(m), false) { gone(it, m) } } } }
             Viewing.PRIVATE -> { act("send", "Share") { Act.share(this, listOf(m)) }; act("restore", "Unhide") { Act.unhide(this, listOf(m)) { gone(it, m) } }; act("trash", "Delete") { Sheet(this, "Move to the private bin?").apply { buttons("Move to bin", true) { Act.job(this@ViewerActivity, "Moving", 1, "in the private bin", { Safe.privateTrash(listOf(m), it) }) { gone(it, m) }; true } }.show() } }
@@ -80,9 +85,9 @@ class ViewerActivity : Host() {
         else PhotoEditor.open(this, m.uri)
     private fun tool(m: Media, t: Int) = startActivity(Intent(this, ToolActivity::class.java).putExtra("tool", t).putParcelableArrayListExtra("uris", arrayListOf<Uri>(m.uri)))
     private fun more(m: Media) = Sheet(this, m.name, Tools.size(m.size)).apply { val a = this@ViewerActivity
-        if (!m.video) { row("image", "Set as profile picture") { Act.setAs(a, m) }; row("wall", "Set as wallpaper") { Sheet(a, "Set as wallpaper").apply { for ((i, s) in listOf("Home screen", "Lock screen", "Both").withIndex()) row(listOf("home", "lock", "phone")[i], s) { bg { val ok = Walls.put(a, m.uri, i); ui { a.toast(if (ok) "The wallpaper is set" else "That did not work") } } } }.show() }; row("intruder", "Remove the background") { CutoutActivity.open(a, m.uri) } }; row("folder", "Move to an album") { Act.put(a, listOf(m), true) { gone(it, m) } }; row("clone", "Copy to an album") { Act.put(a, listOf(m), false) { } }; row("doc", "Rename") { Act.rename(a, m) { Lib.byId(m.id)?.let { x -> val i = l.indexOf(m); if (i >= 0) { l[i] = x; update() } } } }
+        if (!m.video) { row("image", "Set as profile picture") { Act.setAs(a, m) }; row("wall", "Set as wallpaper") { Sheet(a, "Set as wallpaper").apply { for ((i, s) in listOf("Home screen", "Lock screen", "Both").withIndex()) row(listOf("home", "lock", "phone")[i], s) { bg { val ok = Walls.put(a, m.uri, i); ui { a.toast(if (ok) "The wallpaper is set" else "That did not work") } } } }.show() }; row("intruder", "Remove the background") { CutoutActivity.open(a, m.uri) } }; row("folder", "Move to an album") { Act.put(a, listOf(m), true) { gone(it, m) } }; row("clone", "Copy to an album") { Act.put(a, listOf(m), false) { } }; row("doc", "Rename") { Act.rename(a, m) { (Lib.byId(m.id) ?: Lib.byPath(File(File(m.path).parentFile, it).path))?.let { x -> val i = l.indexOf(m); if (i >= 0) { l[i] = x; update() } } } }
         row("lock", "Hide") { Act.hide(a, listOf(m)) { gone(it, m) } }
-        if (!m.video) row("code", "Find a QR code in it") { tool(m, Tools.SCAN) }; row("play", "Slideshow") { slideshow() }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, listOf(m)) }
+        if (!m.video) row("code", "Scan text, QR and barcode") { scanPicture(a, m) }; row("play", "Slideshow") { slideshow() }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, listOf(m)) }
         row("share", "Open with another app") { try { startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(m.uri, m.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(a, ViewerActivity::class.java)))) } catch (_: Exception) { toast("No app can open it") } } }.show().let { }
     private fun details() { val m = now; bg { val x = ArrayList<Pair<String, String>>(); x += "Name" to m.name; x += "Album" to (m.folder.ifEmpty { m.album }); x += "Size" to Tools.size(m.size) + if (m.width > 0) "  ·  ${m.width} × ${m.height}" else ""; if (m.video) x += "Length" to Media.clock(m.duration)
             if (!m.video) try { contentResolver.openInputStream(m.uri)?.use { val e = ExifInterface(it); fun g(k: String, n: String, f: (String) -> String = { s -> s }) = e.getAttribute(k)?.takeIf { s -> s.isNotBlank() }?.let { s -> x += n to f(s) }
@@ -113,7 +118,7 @@ class ViewerActivity : Host() {
         val pic = ZoomView(this@ViewerActivity); private val play = btn("play", "Play") { start() }; private var video: PlayerView? = null; private var m: Media? = null
         init { box.addView(pic, FrameLayout.LayoutParams(-1, -1)); val s = Ui.dp(box.context, 74); play.background = Ui.roundBg(box.context, 0x80000000.toInt(), 99, 0x66FFFFFF); box.addView(play, FrameLayout.LayoutParams(s, s, Gravity.CENTER)); pic.setActions({ bars(!chrome) }, { finish() }); pic.drag = java.util.function.Consumer { t -> back.alpha = (255 * (1 - t)).toInt(); val k = if (chrome) 1 - minOf(1f, t * 3) else 0f; top.alpha = k; foot.alpha = k } }
         fun bind(x: Media) { leave(); m = x; pic.contentDescription = x.name; play.visibility = if (x.video) View.VISIBLE else View.GONE
-            Glide.with(pic).load(x.uri).signature(x.key() as ObjectKey).override(3600, 3600).fitCenter().thumbnail(Glide.with(pic).load(x.thumb()).signature(x.key() as ObjectKey).override(512, 512).fitCenter()).into(pic) }
+            Glide.with(pic).load(x.full()).signature(x.key() as ObjectKey).override(3600, 3600).fitCenter().thumbnail(Glide.with(pic).load(x.thumb()).signature(x.key() as ObjectKey).override(512, 512).fitCenter()).into(pic) }
         @SuppressLint("ClickableViewAccessibility")
         fun start() { val x = m ?: return; if (!x.video) return; stopVideo(); val p = ExoPlayer.Builder(this@ViewerActivity).setHandleAudioBecomingNoisy(true).setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).setUsage(androidx.media3.common.C.USAGE_MEDIA).build(), true).setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000).build(); player = p; playing = this
             val v = PlayerView(this@ViewerActivity).apply { this.player = p; setShowNextButton(false); setShowPreviousButton(false); controllerShowTimeoutMs = 2500; setBackgroundColor(Color.BLACK); setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { s -> if (!slides && playing === this@Page) { val on = s == View.VISIBLE; if (on != chrome) bars(on) } }) }; video = v

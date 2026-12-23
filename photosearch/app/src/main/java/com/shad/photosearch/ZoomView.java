@@ -21,6 +21,9 @@ public class ZoomView extends ImageView {
     /** How far the picture was pulled down to close, 0 to 1. */
     java.util.function.Consumer<Float> drag;
     private Runnable tap, close;
+    private android.animation.ValueAnimator fling;
+    /** the picture already stands at its left or right edge, so the finger may go on to the next one */
+    private boolean atLeft, atRight, turning;
 
     public ZoomView(Context c) {
         super(c);
@@ -51,6 +54,22 @@ public class ZoomView extends ImageView {
                 }
                 return true;
             }
+
+            /** the picture glides on for a moment after the finger lets go */
+            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
+                if (zoom <= 1.01f || scaler.isInProgress()) return false;
+                fling = android.animation.ValueAnimator.ofFloat(1f, 0f);
+                fling.setDuration(420);
+                float[] last = {0f};
+                fling.addUpdateListener(q -> {
+                    float t = q.getAnimatedFraction(), way = 1f - (1f - t) * (1f - t) * (1f - t), step = (way - last[0]) * 0.14f;
+                    last[0] = way;
+                    matrix.postTranslate(vx * step, vy * step);
+                    keepInside();
+                });
+                fling.start();
+                return true;
+            }
         });
     }
 
@@ -60,6 +79,9 @@ public class ZoomView extends ImageView {
     }
 
     public float zoom() { return zoom; }
+
+    /** the whole picture again */
+    public void reset() { if (zoom > 1.001f) fit(); }
 
     private void scaleBy(float factor, float x, float y) {
         float next = Math.max(1f, Math.min(8f, zoom * factor));
@@ -123,10 +145,21 @@ public class ZoomView extends ImageView {
             startY = e.getRawY();
             startX = e.getRawX();
             closing = false;
+            turning = false;
+            if (fling != null) fling.cancel();
+            RectF r = new RectF(0, 0, getDrawable() == null ? 0 : getDrawable().getIntrinsicWidth(), 1);
+            matrix.mapRect(r);
+            atLeft = r.left > -2;
+            atRight = r.right < getWidth() + 2;
+        }
+        if (action == MotionEvent.ACTION_POINTER_DOWN) { atLeft = false; atRight = false; }
+        if (action == MotionEvent.ACTION_MOVE && zoom > 1.01f && !turning) {
+            float dx = e.getRawX() - startX, dy = e.getRawY() - startY;
+            turning = Math.abs(dx) > Ui.dp(getContext(), 10) && Math.abs(dx) > 2 * Math.abs(dy) && (dx > 0 ? atLeft : atRight);
         }
         // Stop the pager from swiping while zoomed or pinching.
         if (zoom > 1.01f || e.getPointerCount() > 1) {
-            getParent().requestDisallowInterceptTouchEvent(true);
+            getParent().requestDisallowInterceptTouchEvent(!turning);
         } else if (action == MotionEvent.ACTION_MOVE) {
             float down = e.getRawY() - startY;
             if (down > Ui.dp(getContext(), 24) || closing) {

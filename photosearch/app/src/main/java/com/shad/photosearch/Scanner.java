@@ -41,6 +41,7 @@ class Scanner {
         list.setOrientation(LinearLayout.VERTICAL);
         a.body.addView(list);
         showHistory();
+        if (a.getIntent().getBooleanExtra("camera", false)) { a.getIntent().removeExtra("camera"); camera(); }
     }
 
     private void camera() {
@@ -137,7 +138,7 @@ class Scanner {
         return c;
     }
 
-    private static String kind(String v, int type) {
+    static String kind(String v, int type) {
         if (v.startsWith("WIFI:")) return "Wi-Fi";
         if (v.startsWith("http://") || v.startsWith("https://")) return "Link";
         if (v.startsWith("tel:")) return "Phone";
@@ -147,7 +148,7 @@ class Scanner {
         return "Text";
     }
 
-    private static Intent openIntent(String v) {
+    static Intent openIntent(String v) {
         if (v.startsWith("http://") || v.startsWith("https://")) return new Intent(Intent.ACTION_VIEW, Uri.parse(v));
         if (v.startsWith("tel:")) return new Intent(Intent.ACTION_DIAL, Uri.parse(v));
         if (v.startsWith("mailto:")) return new Intent(Intent.ACTION_SENDTO, Uri.parse(v));

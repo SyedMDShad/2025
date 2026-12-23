@@ -72,7 +72,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "The big update. New look, new icon with 8 to choose from. Copy, move, rename, delete to a bin, hide and lock inside the app. New photo editor with filters. The full editor pack comes in the next update. New background remover. Auto wallpaper. Photos, videos and screenshots apart. It stays where you were. Your text index stays."
+          --notes "Fixes and first new parts. Biggest first with one tap. Choose whether screenshots and videos show under All. Scan button on every open photo: text, QR and barcode, English and Bengali. New clean-up page that keeps one of each duplicate. Swipe on while zoomed. Private pictures close by themselves and stay out of recent apps. Your text index and pictures stay."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

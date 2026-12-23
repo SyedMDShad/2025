@@ -81,8 +81,9 @@ object Act {
 
     fun askName(a: Activity, title: String, start: String, hint: String, ok: String, then: (String) -> String?) { val s = Sheet(a, title); val e = edit(a, hint, start).apply { imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE; filters = arrayOf(android.text.InputFilter.LengthFilter(100)) }; val err = Ui.label(a, "", 12.5f, Ui.bad); s.box.addView(e); s.box.addView(err)
         s.buttons(ok) { val t = Safe.cleanName(e.text.toString()); val w = if (t.isEmpty()) "Write a name" else then(t); if (w != null) err.text = w; w == null }; s.show(); e.requestFocus(); e.selectAll(); e.postDelayed({ a.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(e, 0) }, 200) }
-    fun rename(a: Activity, m: Media, after: () -> Unit) = ready(a) { askName(a, "Rename", m.name.substringBeforeLast('.'), "Name", "Rename") { t -> val app = a.applicationContext
-        Safe.worker.execute { val w = try { Safe.rename(app, m, t) } catch (e: Exception) { "The name could not be changed" }; if (w != null) ui { android.widget.Toast.makeText(app, w, android.widget.Toast.LENGTH_LONG).show() } else Lib.load(app, true) { after() } }; null } }
+    /** [after] gets the new file name */
+    fun rename(a: Activity, m: Media, after: (String) -> Unit) = ready(a) { askName(a, "Rename", m.name.substringBeforeLast('.'), "Name", "Rename") { t -> val app = a.applicationContext
+        Safe.worker.execute { val w = try { Safe.rename(app, m, t) } catch (e: Exception) { "The name could not be changed" }; if (w != null) ui { android.widget.Toast.makeText(app, w, android.widget.Toast.LENGTH_LONG).show() } else Lib.load(app, true) { after(t + if ('.' in m.name) "." + m.name.substringAfterLast('.') else "") } }; null } }
     fun privateAlbum(a: Activity, title: String, then: (String) -> Unit) { val s = Sheet(a, title); s.row("lock", "Private") { then("Private") }; for (x in Safe.privateAlbums().keys) if (x.isNotEmpty() && x != "Private") s.row("folder", x) { then(x) }
         s.row("plus", "New private album") { askName(a, "New private album", "", "Name", "Make") { t -> if (Safe.newPrivateAlbum(t)) { then(t); null } else "This album could not be made" } }; s.show() }
 

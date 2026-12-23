@@ -69,7 +69,10 @@ public final class Tools {
         Uri uri = r.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
         if (uri == null) throw new Exception("Could not make the new file");
         try (OutputStream out = r.openOutputStream(uri)) {
-            b.compress(png ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 95, out);
+            if (out == null || !b.compress(png ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 95, out)) throw new Exception("The picture could not be written");
+        } catch (Exception e) {
+            r.delete(uri, null, null);   // the new, unfinished file only
+            throw e;
         }
         v.clear();
         v.put(MediaStore.MediaColumns.IS_PENDING, 0);
@@ -93,6 +96,9 @@ public final class Tools {
             byte[] buf = new byte[1 << 16];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (Exception e) {
+            r.delete(uri, null, null);   // the new, unfinished file only
+            throw e;
         }
         v.clear();
         v.put(MediaStore.MediaColumns.IS_PENDING, 0);

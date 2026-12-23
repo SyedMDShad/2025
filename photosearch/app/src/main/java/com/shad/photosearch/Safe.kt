@@ -57,6 +57,8 @@ object Safe {
     fun erase(c: Context, l: List<Media>, step: (Int) -> Unit) = run(l, step) { m ->
         if (trashed(c, m.uri) != 1) error("This file is not in the bin")
         c.contentResolver.delete(m.uri, withTrash); trashed(c, m.uri) == -1 }
+    /** Files that are no pictures (installers and the like) have no bin; only after the user said yes. Returns how many are gone. */
+    fun eraseFiles(c: Context, l: List<File>): Int { val gone = l.filter { f -> f.isFile && try { f.delete() && !f.exists() } catch (_: Exception) { false } }; rescan(c, *gone.toTypedArray()); return gone.size }
     fun favorite(c: Context, l: List<Media>, on: Boolean, step: (Int) -> Unit = {}) = run(l, step) { m -> flag(c, m.uri, MediaStore.MediaColumns.IS_FAVORITE, on)
         val now = c.contentResolver.query(m.uri, arrayOf(MediaStore.MediaColumns.IS_FAVORITE), null, null, null)?.use { if (it.moveToFirst()) it.getInt(0) else -1 }; if (now == (if (on) 1 else 0)) { m.favorite = on; true } else false }
 

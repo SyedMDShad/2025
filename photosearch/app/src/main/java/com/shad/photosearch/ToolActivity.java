@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
-import android.content.IntentSender;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -24,7 +23,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.TextureView;
@@ -51,7 +49,7 @@ import java.util.concurrent.Executors;
 /** One screen that hosts each tool. Every tool writes a new file and leaves the original alone. */
 public class ToolActivity extends Activity {
 
-    static final int PICK = 10, DELETE = 11;
+    static final int PICK = 10;
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -70,7 +68,6 @@ public class ToolActivity extends Activity {
     final List<Uri> picked = new ArrayList<>();
     Photos photos;
     MediaTools media;
-    Cleaner cleaner;
     Scanner scanner;
 
     @Override protected void onCreate(Bundle b) {
@@ -145,8 +142,7 @@ public class ToolActivity extends Activity {
         switch (tool) {
             case Tools.ENHANCE: case Tools.BG: case Tools.COLLAGE: photos = new Photos(this); photos.start(); break;
             case Tools.SCAN: scanner = new Scanner(this); scanner.start(); break;
-            case Tools.VIDEO: case Tools.COMPRESS: case Tools.AUDIO: media = new MediaTools(this); media.start(); break;
-            default: cleaner = new Cleaner(this); cleaner.start(); break;
+            default: media = new MediaTools(this); media.start(); break;
         }
         ArrayList<Uri> given = getIntent().getParcelableArrayListExtra("uris");
         if (b == null && given != null && !given.isEmpty()) {
@@ -316,20 +312,8 @@ public class ToolActivity extends Activity {
         startActivityForResult(i, PICK);
     }
 
-    void askSystem(android.app.PendingIntent p) {
-        try {
-            startIntentSenderForResult(p.getIntentSender(), DELETE, null, 0, 0, 0);
-        } catch (IntentSender.SendIntentException e) {
-            toast("Could not ask: " + e.getMessage());
-        }
-    }
-
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == DELETE) {
-            if (cleaner != null) cleaner.afterDelete(result == RESULT_OK);
-            return;
-        }
         if (code != PICK || result != RESULT_OK || data == null) return;
         picked.clear();
         if (data.getClipData() != null) {

@@ -22,6 +22,9 @@ object Opt {
     var group get() = sp.getInt("group", 0); set(v) = sp.edit().putInt("group", v).apply()
     var columns get() = sp.getInt("columns", 4).coerceIn(2, 8); set(v) = sp.edit().putInt("columns", v).apply()
     var albumSort get() = sp.getInt("album_sort", 0); set(v) = sp.edit().putInt("album_sort", v).apply()
+    /** what the first page shows under All; the chips and Albums always have everything */
+    var homeShots get() = bool("home_shots", true); set(v) { set("home_shots", v); Lib.sort() }
+    var homeVideos get() = bool("home_videos", true); set(v) { set("home_videos", v); Lib.sort() }
     private fun names(k: String) = sp.getStringSet(k, emptySet()) ?: emptySet()
     private fun flip(k: String, x: String) { val s = names(k).toMutableSet(); if (!s.remove(x)) s += x; sp.edit().putStringSet(k, s).apply(); Lib.sort() }
     fun locked(k: String) = k in names("locked")
@@ -57,16 +60,20 @@ object Lib {
                 if (force || now.isEmpty() || now != stamp || !ready) { val a = Media.load(app.contentResolver, false); bin = Media.load(app.contentResolver, true).reversed(); raw = a.reversed(); stamp = now; build(); ready = true; version++; ui { ears.toList().forEach { it() } } } } } catch (_: Exception) { }
             ui { done() } } }
     fun sort() { line.execute { build(); version++; ui { ears.toList().forEach { it() } } } }
-    private fun build() { val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
+    private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
         val l = by.map { (k, v) -> val f = v[0]; Album(k.toString(), f.album, f.path.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }, v) }
         albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { it.items.size }; else -> l.sortedByDescending { it.items[0].taken } }
         val out = l.filter { it.locked || Opt.quiet(it.key) }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
     private val memo = java.util.concurrent.ConcurrentHashMap<String, Album>()
     /** the same list again as long as nothing changed, so a page knows that it has nothing to draw anew */
     fun album(key: String): Album? { val v = version; memo["$key#$v"]?.let { return it }; val x = find(key); if (memo.size > 40) memo.clear(); if (x != null) memo["$key#$v"] = x; return x }
-    private fun shot(m: Media) = !m.video && (m.folder.contains("screenshot", true) || m.name.startsWith("screenshot", true))
+    fun shot(m: Media) = !m.video && (m.folder.contains("screenshot", true) || m.name.startsWith("screenshot", true))
     private fun find(key: String): Album? = when (key) { "favorites" -> Album(key, "Favorites", null, all.filter { it.favorite }); "photos" -> Album(key, "Photos", null, all.filter { !it.video }); "videos" -> Album(key, "Videos", null, all.filter { it.video }); "screenshots" -> Album(key, "Screenshots", null, all.filter { shot(it) })
+        "home" -> { val s = Opt.homeShots; val v = Opt.homeVideos; Album(key, "All", null, if (s && v) all else all.filter { (v || !it.video) && (s || !shot(it)) }) }
         "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> albums.firstOrNull { it.key == key } }
+    /** everything but locked albums, also what is only left out of Photos */
+    fun open(): List<Media> { val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
+    fun byPath(p: String) = raw.firstOrNull { it.path == p }
     fun byId(id: Long) = raw.firstOrNull { it.id == id }
     fun size(l: List<Media>) = Tools.size(l.sumOf { it.size })
 }

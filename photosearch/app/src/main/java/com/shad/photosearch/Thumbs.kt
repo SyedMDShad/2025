@@ -29,6 +29,21 @@ class ThumbLoader(private val r: ContentResolver) : ModelLoader<Thumb, Bitmap> {
         override fun getDataClass() = Bitmap::class.java
         override fun getDataSource() = DataSource.LOCAL })
     class Factory(private val c: Context) : ModelLoaderFactory<Thumb, Bitmap> { override fun build(f: MultiModelLoaderFactory): ModelLoader<Thumb, Bitmap> = ThumbLoader(c.contentResolver); override fun teardown() {} }
-    companion object { fun plug(c: Context) { Glide.get(c).registry.prepend(Thumb::class.java, Bitmap::class.java, Factory(c.applicationContext)) } }
+    companion object { fun plug(c: Context) { Glide.get(c).registry.prepend(Thumb::class.java, Bitmap::class.java, Factory(c.applicationContext)).prepend(Heic::class.java, Bitmap::class.java, HeicLoader.Factory(c.applicationContext)) } }
 }
-fun Media.thumb(): Any = if (uri.scheme == "content" && uri.authority == "media") Thumb(uri, "$modified-$size") else uri
+/** An iPhone picture (HEIC). Android's own reader opens it, which also knows which way is up. */
+data class Heic(val uri: Uri, val stamp: String, val max: Int)
+class HeicLoader(private val c: Context) : ModelLoader<Heic, Bitmap> {
+    override fun handles(m: Heic) = true
+    override fun buildLoadData(m: Heic, w: Int, h: Int, o: Options) = ModelLoader.LoadData(ObjectKey("${m.uri}#${m.stamp}#${m.max}"), object : DataFetcher<Bitmap> {
+        override fun loadData(p: Priority, back: DataFetcher.DataCallback<in Bitmap>) { try { back.onDataReady(Tools.load(c, m.uri, m.max)) } catch (e: Throwable) { back.onLoadFailed(Exception(e)) } }
+        override fun cleanup() {}
+        override fun cancel() {}
+        override fun getDataClass() = Bitmap::class.java
+        override fun getDataSource() = DataSource.LOCAL })
+    class Factory(private val c: Context) : ModelLoaderFactory<Heic, Bitmap> { override fun build(f: MultiModelLoaderFactory): ModelLoader<Heic, Bitmap> = HeicLoader(c); override fun teardown() {} }
+}
+val Media.heic get() = !video && (mime.contains("heic") || mime.contains("heif") || name.endsWith(".heic", true) || name.endsWith(".heif", true))
+/** what to load for the full screen */
+fun Media.full(): Any = if (heic) Heic(uri, "$modified-$size", 3600) else uri
+fun Media.thumb(): Any = if (uri.scheme == "content" && uri.authority == "media") Thumb(uri, "$modified-$size") else if (heic) Heic(uri, "$modified-$size", 512) else uri

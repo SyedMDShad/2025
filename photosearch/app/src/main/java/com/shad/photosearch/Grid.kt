@@ -41,7 +41,7 @@ private class Square(c: Context) : FrameLayout(c) { override fun onMeasure(w: In
  * Pictures in squares with a headline for each day or month. Pinch for more or fewer columns, hold and drag to choose many, pull the handle at the right to run through the years.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class Grid(private val a: Host, private val heads: Boolean, private val topView: View? = null, private val open: (List<Media>, Int, View?) -> Unit) : FrameLayout(a) {
+class Grid(private val a: Host, var heads: Boolean, private val topView: View? = null, private val open: (List<Media>, Int, View?) -> Unit) : FrameLayout(a) {
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
@@ -80,27 +80,36 @@ class Grid(private val a: Host, private val heads: Boolean, private val topView:
     private fun reach() { val v = list.findChildViewUnder(px, py) ?: return; val i = list.getChildAdapterPosition(v); if (i < 0 || i == last) return; last = i; val r = minOf(from, i)..maxOf(from, i); chosen.clear(); chosen += before; for (k in r) (cells.getOrNull(k) as? Media)?.let { if (!adding) chosen -= it else if (limit == 0 || chosen.size < limit) chosen += it }; marks(); onChoose() }
     private fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
     fun choose(on: Boolean) { if (choosing == on && !on) return; choosing = on; chosen.clear(); marks(); onChoose() }
+    /** starts choosing with these already chosen */
+    fun preset(l: Collection<Media>) { chosen.clear(); chosen += l; choosing = true; marks(); onChoose() }
     fun chooseAll() { if (chosen.size == media.size) chosen.clear() else { chosen.clear(); chosen += media }; choosing = true; marks(); onChoose() }
     private fun tap(m: Media, v: View) { if (!choosing) { open(media, media.indexOf(m), v); return }
         if (limit == 1) { chosen.clear(); chosen += m } else if (!chosen.remove(m)) { if (limit > 0 && chosen.size >= limit) { a.toast("You can choose up to $limit"); return }; chosen += m }; marks(); onChoose() }
 
     /** where the page stands: the first picture on the screen and how far down it is; 0 = at the top */
-    fun place(): Pair<Long, Int> { val i = lm.findFirstVisibleItemPosition(); if (i <= 0 && (lm.findViewByPosition(0)?.top ?: 0) >= list.paddingTop - Ui.dp(a, 40) || cells.isEmpty()) return 0L to 0
+    fun place(cells: List<Any> = this.cells): Pair<Long, Int> { val i = lm.findFirstVisibleItemPosition(); if (i <= 0 && (lm.findViewByPosition(0)?.top ?: 0) >= list.paddingTop - Ui.dp(a, 40) || cells.isEmpty()) return 0L to 0
         for (k in maxOf(0, i) until minOf(cells.size, i + cols * 2 + 2)) { val m = cells[k] as? Media ?: continue; return m.id to (lm.findViewByPosition(k)?.top ?: 0) }; return 0L to 0 }
     fun goTo(id: Long, top: Int): Boolean { val i = cells.indexOfFirst { it is Media && it.id == id }; if (i < 0) return false; lm.scrollToPositionWithOffset(i, top - list.paddingTop - Ui.dp(a, 1) - 1); return true }
 
-    fun set(l: List<Media>, empty: String) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out.add(topView)
+    /** [redraw]: also the pictures that stay are drawn again, because their words change */
+    fun set(l: List<Media>, empty: String, redraw: Boolean = false) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out.add(topView)
         if (heads) { val cal = Calendar.getInstance(); val year = cal.get(Calendar.YEAR); val today = cal.get(Calendar.DAY_OF_YEAR); val month = Opt.group == 1; var key = -1L; var head: Head? = null
             for (m in l) { cal.timeInMillis = m.taken; val y = cal.get(Calendar.YEAR); val k = y * 1000L + if (month) cal.get(Calendar.MONTH) else cal.get(Calendar.DAY_OF_YEAR)
                 if (k != key) { key = k; val d = Date(m.taken); val ago = if (y == year) today - cal.get(Calendar.DAY_OF_YEAR) else 99
                     head = Head(k, if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d)); out.add(head) }
                 head!!.items += m; out.add(m) } } else out.addAll(l)
-        val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
+        val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(old); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
         cells = out; media = l
-        if (old.isEmpty() || out.size > 6000 || old.size > 6000) { ad.notifyDataSetChanged(); if (was.first != 0L) goTo(was.first, was.second) }
-        else DiffUtil.calculateDiff(object : DiffUtil.Callback() { override fun getOldListSize() = old.size; override fun getNewListSize() = out.size
-            override fun areItemsTheSame(x: Int, y: Int): Boolean { val p = old[x]; val q = out[y]; return p === q || p is Media && q is Media && p.id == q.id || p is Head && q is Head && p.key == q.key }
-            override fun areContentsTheSame(x: Int, y: Int): Boolean { val p = old[x]; val q = out[y]; return p === q || p is Media && q is Media && p.modified == q.modified && p.favorite == q.favorite && p.name == q.name || p is Head && q is Head && p.items.size == q.items.size && p.text == q.text } }, false).dispatchUpdatesTo(ad)
+        fun same(p: Any, q: Any) = p === q || p is Media && q is Media && p.id == q.id || p is Head && q is Head && p.key == q.key
+        fun equal(p: Any, q: Any) = p === q || p is Media && q is Media && p.modified == q.modified && p.favorite == q.favorite && p.name == q.name || p is Head && q is Head && p.items.size == q.items.size && p.text == q.text
+        // only the part that really changed is touched, so nothing blinks when a new picture comes in
+        val most = minOf(old.size, out.size); var head = 0; while (head < most && same(old[head], out[head])) head++; var tail = 0; while (tail < most - head && same(old[old.size - 1 - tail], out[out.size - 1 - tail])) tail++
+        val gone = old.size - head - tail; val fresh = out.size - head - tail
+        if (redraw || old.isEmpty() || gone + fresh > 900) { ad.notifyDataSetChanged(); if (was.first != 0L) goTo(was.first, was.second) }
+        else { if (gone + fresh > 0) { val x = old.subList(head, head + gone); val y = out.subList(head, head + fresh)
+                DiffUtil.calculateDiff(object : DiffUtil.Callback() { override fun getOldListSize() = gone; override fun getNewListSize() = fresh; override fun areItemsTheSame(i: Int, j: Int) = same(x[i], y[j]); override fun areContentsTheSame(i: Int, j: Int) = equal(x[i], y[j]) }, false).dispatchUpdatesTo(object : androidx.recyclerview.widget.ListUpdateCallback {
+                    override fun onInserted(p: Int, n: Int) = ad.notifyItemRangeInserted(p + head, n); override fun onRemoved(p: Int, n: Int) = ad.notifyItemRangeRemoved(p + head, n); override fun onMoved(p: Int, q: Int) = ad.notifyItemMoved(p + head, q + head); override fun onChanged(p: Int, n: Int, o: Any?) = ad.notifyItemRangeChanged(p + head, n) }) }
+            for (i in 0 until head) if (!equal(old[i], out[i])) ad.notifyItemChanged(i); for (i in 1..tail) if (!equal(old[old.size - i], out[out.size - i])) ad.notifyItemChanged(out.size - i) }
         if (choosing) onChoose() }
     fun top() { if (lm.findFirstVisibleItemPosition() > 60) list.scrollToPosition(40); list.smoothScrollToPosition(0) }
     fun showItem(m: Media) { val i = cells.indexOfFirst { it is Media && it.id == m.id }; if (i >= 0 && (i < lm.findFirstCompletelyVisibleItemPosition() || i > lm.findLastCompletelyVisibleItemPosition())) lm.scrollToPositionWithOffset(i, height / 3) }
