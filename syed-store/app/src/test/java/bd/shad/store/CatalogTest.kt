@@ -97,13 +97,6 @@ class CatalogTest {
         assertEquals("1.0.16", Notes.version("SYED Store 16", "Something is 2 times better", 16))
     }
 
-    @Test fun boardKeepsWhatWasChosen() {
-        val l = Board.read("").toMutableList(); val x = l.removeAt(3); l.add(0, x.copy(tall = 2, on = false))
-        val back = Board.read(Board.write(l))
-        assertEquals(l, back); assertEquals(Board.ALL.size, Board.read("broken").size)
-        assertEquals(Board.ALL.size, Board.read("""[{"k":"done"},{"k":"gone"}]""").size)
-    }
-
     @Test fun indexMergesWithOldPagesAndCommitTextIsNotShown() {
         val idx = """[{"tag_name":"gold-build-7","draft":false,"prerelease":false,"published_at":"2026-12-17T01:00:00Z","body":"",
             "target_commitish":"abc","whats_new":"Faster rates","assets":[{"name":"syed-gold.apk","size":5,"state":"uploaded","browser_download_url":"https://x/g"}]}]"""

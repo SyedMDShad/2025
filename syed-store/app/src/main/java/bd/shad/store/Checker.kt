@@ -32,7 +32,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             actionFor(a.latest, inst?.code) == Action.UPDATE
         }
         Installer.init(applicationContext)
-        if (Prefs.autoUpdate && ups.isNotEmpty() && (Prefs.autoMobile || NetState.onWifi(applicationContext))) ups = Installer.updateQuietly(applicationContext, ups)
+        if (Prefs.autoUpdate && ups.isNotEmpty()) ups = Installer.updateQuietly(applicationContext, ups)
         Checker.notifyUpdates(applicationContext, ups)
         Checker.notifyNewApps(applicationContext, apps)
         return Result.success()

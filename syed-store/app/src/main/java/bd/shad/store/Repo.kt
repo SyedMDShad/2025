@@ -33,7 +33,7 @@ object Prefs {
     private lateinit var p: SharedPreferences
     fun init(ctx: Context) { p = ctx.getSharedPreferences("store", Context.MODE_PRIVATE) }
     var theme: Int
-        get() = p.getInt("theme", 1)
+        get() = p.getInt("theme", 0)
         set(v) = p.edit().putInt("theme", v).apply()
     var autoCheck: Boolean
         get() = p.getBoolean("autoCheck", true)
@@ -48,26 +48,13 @@ object Prefs {
     var showOlder: Boolean
         get() = p.getBoolean("showOlder", true)
         set(v) = p.edit().putBoolean("showOlder", v).apply()
-    /** 0 = newest build first, 1 = A to Z, 2 = by number */
+    /** 0 = newest build first, 1 = A to Z */
     var sort: Int
-        get() = p.getInt("sort", 2)
+        get() = p.getInt("sort", 0).coerceIn(0, 1)
         set(v) = p.edit().putInt("sort", v).apply()
     var askedNotify: Boolean
         get() = p.getBoolean("askedNotify", false)
         set(v) = p.edit().putBoolean("askedNotify", v).apply()
-    /** Automatic updates may use mobile data. */
-    var autoMobile: Boolean
-        get() = p.getBoolean("autoMobile", true)
-        set(v) = p.edit().putBoolean("autoMobile", v).apply()
-    var style: Int
-        get() = p.getInt("style", Style.PASTEL).takeIf { it in Style.LIST } ?: Style.PASTEL
-        set(v) = p.edit().putInt("style", v).apply()
-    var look: String
-        get() = p.getString("look", "pastel").takeIf { it in Looks.ids } ?: "pastel"
-        set(v) = p.edit().putString("look", v).apply()
-    var board: String
-        get() = p.getString("board", "") ?: ""
-        set(v) = p.edit().putString("board", v).apply()
     /** The build of the Store that ran last, to write its own updates into the history. */
     var lastBuild: Int
         get() = p.getInt("lastBuild", 0)
@@ -159,7 +146,6 @@ object Repo {
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
-        Icons.init(app)
         Prefs.init(app)
         checkedAt = Prefs.lastCheck
         catalog = loadCatalog(app)
@@ -265,7 +251,6 @@ object Repo {
             CatalogParser.parseCatalog(body) // check it reads before saving
             save(ctx, "catalog.json", body)
         }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
-        Icons.fetch(ctx)
         val cat = loadCatalog(ctx)
         val old = cachedPages(ctx)
         val pages = ArrayList<String>()
@@ -301,18 +286,14 @@ object Repo {
         if (refreshing) return
         refreshing = true; error = ""
         val r = withContext(Dispatchers.IO) { runCatching { fetch(app) } }
-        r.onSuccess { apps = it; Icons.changed(); checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt; error = notice }
+        r.onSuccess { apps = it; checkedAt = System.currentTimeMillis(); Prefs.lastCheck = checkedAt; error = notice }
             .onFailure { error = if (it is NetError) it.message ?: "" else "No connection to the Store. Check the internet and try again."; Log.w(LOG, "refresh failed", it) }
         scanInstalled()
         refreshing = false
     }
 
-    /** The kinds that the list knows, the largest first, with how many apps each has. */
-    fun kinds(): List<Pair<String, Int>> = visible().filter { it.app.id != SELF_ID && it.app.cat.isNotEmpty() }
-        .groupingBy { it.app.cat }.eachCount().toList().sortedWith(compareBy({ -it.second }, { it.first }))
-
-    fun entry(a: StoreApp) = Entry(a.app.id, a.app.no, a.app.name, a.app.about, a.app.cat, a.app.words, a.latest?.publishedAt ?: "",
-        installed[a.app.pkg] != null, action(a) == Action.UPDATE)
+    /** Only notes that were written for people; an old commit text once told of another app. */
+    fun whatsNew(rel: Release): String = rel.notes
 
     fun visible(): List<StoreApp> = apps.filter { it.latest != null || installed[it.app.pkg] != null }
     fun action(a: StoreApp): Action = actionFor(a.latest, installed[a.app.pkg]?.code)

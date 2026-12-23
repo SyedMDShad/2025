@@ -132,7 +132,8 @@ object Installer {
         }
     }
 
-    fun cancelAll() { jobs.keys.toList().forEach { if (jobs[it] !is JobState.Failed) cancel(it) } }
+    /** "Stop after this one": the app being worked on is finished, the line behind it is dropped. */
+    fun cancelAll() { queue.forEach { jobs.remove(it.app.id) }; queue.clear() }
 
     private suspend fun one(item: StoreApp) {
         val rel = item.latest ?: return
@@ -242,7 +243,7 @@ object Installer {
 
     /** Quiet updates while the store is open. They go on when you leave its screen. */
     fun quietNow() {
-        if (!Prefs.autoUpdate || busy || !(Prefs.autoMobile || NetState.onWifi(app))) return
+        if (!Prefs.autoUpdate || busy) return
         // SYED Store itself waits for the background check, so it does not close while you use it.
         val ups = Repo.updates().filter { it.app.id != SELF_ID && jobs[it.app.id] == null }
         if (ups.any { quietly(it) }) scope.launch { updateQuietly(app, ups); Repo.scanInstalled() }

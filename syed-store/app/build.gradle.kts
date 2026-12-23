@@ -52,16 +52,7 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-        unitTests.isIncludeAndroidResources = true
-        unitTests.all {
-            it.maxHeapSize = "3g"
-            it.systemProperty("robolectric.graphicsMode", "NATIVE")
-            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
-            it.systemProperty("roborazzi.test.record", "true")
-        }
-    }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -78,12 +69,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     testImplementation("junit:junit:4.13.2")
-    // Draws the real pages on the build computer, with no emulator.
-    testImplementation(bom)
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test.ext:junit:1.2.1")
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
     testImplementation("org.json:json:20240303")
 }
