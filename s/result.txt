@@ -1,0 +1,20 @@
+PASS install
+note traffic: 
+PASS add widget Speed graph
+PASS add widget Live speed
+PASS add widget Data today
+PASS add widget App check
+PASS add widget Top apps today
+PASS add widget Everything
+PASS add widget Tools
+PASS add widget Speed test
+PASS add widget Last 7 days
+PASS add widget Top speed
+PASS add widget Camera, mic and files
+PASS add widget Sudden heavy use
+note widgets placed: 12
+note launcher frames in 20 s: Total frames rendered: 766 -> Total frames rendered: 766
+note cpu: 4801 u0_a192      20   0  13G 210M 103M S  7.6   5.3   3:05.33 bd.shad.privacy
+ 8327 root         20   0  10G 3.5M 2.8M S  0.0   0.0   0:00.00 grep bd.shad.privacy
+ 8324 root         20   0  10G 3.4M 
+DONE home
