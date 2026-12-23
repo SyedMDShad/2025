@@ -18,7 +18,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-interface Screen { val view: View; fun start() {}; fun stop() {}; fun onBack(): Boolean = false; /** buttons at the right of the headline */ fun head(box: LinearLayout) {} ; val title: String get() = "" }
+interface Screen { val view: View; fun start() {}; fun stop() {}; fun onBack(): Boolean = false; /** buttons at the right of the headline */ fun head(box: LinearLayout) {} ; val title: String get() = ""; /** a name by which the page can be opened again, or nothing */ val tag: String get() = "" }
 
 /** One window: a headline with buttons, and a stack of pages below it. */
 abstract class Host : AppCompatActivity() {

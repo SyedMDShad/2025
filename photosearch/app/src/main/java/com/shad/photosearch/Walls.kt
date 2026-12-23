@@ -35,7 +35,7 @@ class WallTick : BroadcastReceiver() { override fun onReceive(c: Context, i: Int
 class WallBoot : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; Api.init(c); Walls.schedule(c) } }
 
 class WallPage(private val a: MainActivity) : Screen {
-    private val box = vbox(a); override val view: View = scroll(a, box)
+    private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Wallpaper"; override val tag = "wall"
     private fun left(ms: Long): String { val m = maxOf(0L, ms / 60_000); return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min" }
     override fun start() { box.removeAllViews(); val on = Walls.on
         box.addView(Ui.card(a).apply { gravity = Gravity.CENTER_HORIZONTAL; addView(Ui.label(a, if (on) "Next picture in" else "Automatic change", 14f, Ui.muted)); addView(Ui.bigNum(a, if (on) left(Walls.next() - System.currentTimeMillis()) else "Off", 38f, if (on) Ui.text else Ui.muted).apply { setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 14)) })

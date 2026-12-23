@@ -30,8 +30,11 @@ open class MainActivity : Host() {
         val labels = listOf("image" to "Photos", "folder" to "Albums", "search" to "Search", "wand" to "Tools"); val f = FloatBar(this, labels, now, frame) { tab(it) }; bar = f
         root.addView(f, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); insets(); changed()
         if (Opt.bool("go_look", false)) { Opt.set("go_look", false); open("Settings", SettingsPage(this)); open("Appearance", LookPage(this)) }
+        else b?.getStringArrayList("pages")?.forEach { t -> again(t)?.let { open(it.title, it) } }
         if (!Lib.allowed(this)) askPictures() }
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now) }
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
+    /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
+    private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
     override fun insets() { val f = bar ?: return; (f.layoutParams as? FrameLayout.LayoutParams)?.let { val m = Ui.dp(this, 22); it.setMargins(m, 0, m, bottomInset + Ui.dp(this, 12)); f.layoutParams = it } }
     /** the bar shows only on the four pages, and not while pictures are being chosen */
     override fun changed() { val f = bar ?: return; val show = depth == 1 && !choosing(); f.visibility = if (show) View.VISIBLE else View.GONE }
@@ -72,7 +75,7 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
         if (l !== shown || h != how) { shown = l; how = h; grid.columnsNow(); grid.set(if (ordered && !Opt.newest) l.reversed() else l, if (Lib.ready || kind != Viewing.NORMAL) nothing else if (Lib.allowed(a)) "Looking for your pictures…" else ""); placed() }; if (!choosing) a.headline(name(), sub(l)) }
     open fun placed() {}
     private fun chosen() { val c = grid.chosen.size; if (choosing) a.headline(if (c == 0) "Choose" else "$c chosen", if (c == 0) "Touch, or pull a finger across" else Lib.size(grid.chosen.toList())) else a.headline(name(), sub(grid.media))
-        if (choosing && bar.visibility != View.VISIBLE) { bar.removeAllViews(); for (t in todos()) bar.addView(vbox(a).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(a, 54); isFocusable = true; Ui.pressable(this); addView(IconView(a, t.icon, if (t.icon == "trash") Ui.bad else Ui.text, 21)); addView(Ui.label(a, t.name, 11f, if (t.icon == "trash") Ui.bad else Ui.text).apply { maxLines = 1; setPadding(0, Ui.dp(a, 5), 0, 0) }); setOnClickListener { val l = grid.chosen.toList(); if (l.isEmpty()) a.toast("Choose pictures first") else t.act(l) } }, LinearLayout.LayoutParams(0, -2, 1f))
+        if (choosing && bar.visibility != View.VISIBLE) { bar.removeAllViews(); for (t in todos()) bar.addView(vbox(a).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(a, 54); isFocusable = true; Ui.pressable(this); addView(IconView(a, t.icon, if (t.icon == "trash") Ui.bad else Ui.text, 21)); addView(Ui.label(a, t.name, 11f, if (t.icon == "trash") Ui.bad else Ui.text).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(a, 5), 0, 0) }); setOnClickListener { val l = grid.chosen.toList(); if (l.isEmpty()) a.toast("Choose pictures first") else t.act(l) } }, LinearLayout.LayoutParams(0, -2, 1f))
             (bar.layoutParams as FrameLayout.LayoutParams).apply { val m = Ui.dp(a, 14); setMargins(m, 0, m, a.bottomInset + Ui.dp(a, 12)) }; bar.visibility = View.VISIBLE; bar.translationY = Ui.dp(a, 90).toFloat(); bar.animate().translationY(0f).setDuration(200).start() }
         else if (!choosing) bar.visibility = View.GONE
         a.changed() }
@@ -97,7 +100,7 @@ class NeedCard(private val a: MainActivity) : LinearLayout(a) {
 }
 
 class PhotosTab private constructor(a: MainActivity, private val need: NeedCard, private val chips: LinearLayout) : GridPage(a, "Photos", true, need, Viewing.NORMAL, android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(chips) }) {
-    constructor(a: MainActivity) : this(a, NeedCard(a), hbox(a).apply { val q = Ui.dp(a, 14); setPadding(q, 0, q, 0) })
+    constructor(a: MainActivity) : this(a, NeedCard(a), hbox(a).apply { val q = Ui.dp(a, 14); setPadding(q, Ui.dp(a, 4), q, 0) })
     private val keys = listOf("all" to "All", "photos" to "Photos", "videos" to "Videos", "screenshots" to "Screenshots", "favorites" to "Favorites")
     private var key = Api.sp.getString("at_filter", "all").takeIf { k -> keys.any { it.first == k } } ?: "all"
     /** where the owner was when the app was closed; used once, when the pictures are there */
@@ -115,6 +118,7 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
 }
 
 class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPage(a, name, key != "favorites") {
+    override val tag = "album:$key:$name"
     override fun list() = Lib.album(key)?.items ?: emptyList()
     override fun start() { if (Lib.album(key)?.locked == true && !Lock.openPrivate) { mainHandler.post { if (a.page === this) a.pop() }; return }; super.start() }
     override fun more(box: LinearLayout) { box.addView(IconBtn(a, "check", "Choose pictures") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(IconBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@IconBtn) }) }
@@ -131,6 +135,7 @@ class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPa
 }
 
 class BinPage(a: MainActivity) : GridPage(a, "Bin", false, null, Viewing.BIN) {
+    override val tag = "bin"
     init { grid.label = { m -> val d = ((m.expires - System.currentTimeMillis() / 1000 + 86399) / 86400).toInt(); if (m.expires <= 0) "" else if (d <= 1) "Last day" else "$d days" } }
     override fun list() = Lib.bin
     override val nothing = "The bin is empty"
