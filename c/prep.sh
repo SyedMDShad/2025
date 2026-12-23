@@ -37,3 +37,7 @@ im=Image.effect_noise((1600,1200),70).convert('RGB'); g={piexif.GPSIFD.GPSLatitu
 im.save('apk/gps.jpg',quality=92,exif=piexif.dump({'0th':{piexif.ImageIFD.Make:b'TestMaker'},'GPS':g}))
 P
 ls -l apk
+# draws every widget in many sizes, from inside a copy of the app that is signed with the same throwaway key
+mkdir -p u/o; javac -source 11 -target 11 -nowarn -cp $J -d u/o c/wt/bd/shad/shots/R.java 2>&1 | grep error || true
+$BT/d8 --lib $J --output u/ $(find u/o -name '*.class'); $BT/aapt2 link -I $J --manifest c/wt/AndroidManifest.xml -o u/u.apk; (cd u && zip -q u.apk classes.dex)
+$BT/zipalign -f 4 u/u.apk u/z.apk; $BT/apksigner sign --ks t/a.jks --ks-pass pass:android --out apk/shots.apk u/z.apk; $BT/apksigner sign --ks t/a.jks --ks-pass pass:android --out apk/new-t.apk apk/new.apk; ls apk

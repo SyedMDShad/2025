@@ -23,6 +23,8 @@ d.press('home'); time.sleep(6);
 for i in range(5): shot(f'home screen {i+1}'); d.swipe(900,1200,150,1200,0.15); time.sleep(3.5)
 n=sh('dumpsys appwidget'); bound=n.split('Widgets:')[-1] if 'Widgets:' in n else n; log('note widgets placed: '+str(len(set(re.findall(r'id=(\d+)',bound)))))
 for i in range(6): d.swipe(150,1200,900,1200,0.15); time.sleep(.5)
+# how often a live widget is redrawn against the status bar meter
+sh('logcat -c'); a=sh('dumpsys gfxinfo com.google.android.apps.nexuslauncher | grep -i "total frames"'); time.sleep(20); b=sh('dumpsys gfxinfo com.google.android.apps.nexuslauncher | grep -i "total frames"'); log('note launcher frames in 20 s: '+a.strip()+' -> '+b.strip()); log('note cpu: '+sh('top -b -n 1 -d 5 | grep '+PKG).strip()[:200])
 # resize the first widget found: hold, then drag its lower handle
 d.press('home'); time.sleep(1); d.swipe(900,1200,150,1200,0.15); time.sleep(2)
 try:
@@ -30,6 +32,6 @@ try:
 except Exception as e: log('note resize: '+repr(e)[:120])
 alive('widgets')
 
-pref('look_style',3); pref('look_id','chalk','string'); pref('look_mode',1); launch(); time.sleep(5); d.press('home'); time.sleep(5)
+pref('look_style',2); pref('look_id','chalk','string'); pref('look_mode',2); launch(); time.sleep(5); d.press('home'); time.sleep(5)
 for i in range(3): shot(f'home in Chalk {i+1}'); d.swipe(900,1200,150,1200,0.15); time.sleep(2)
 alive('widgets again'); sheet('home')
