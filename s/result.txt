@@ -1,0 +1,21 @@
+PASS install
+PASS install helper
+note traffic: 
+INSTRUMENTATION_RESULT: log=widgets 34
+INSTRUMENTATION_CODE: -1
+
+PASS widgets drawn 4pastel1 | 34
+INSTRUMENTATION_RESULT: log=widgets 34
+INSTRUMENTATION_CODE: -1
+
+PASS widgets drawn 3pastel1 | 34
+INSTRUMENTATION_RESULT: log=widgets 34
+INSTRUMENTATION_CODE: -1
+
+PASS widgets drawn 2midnight2 | 34
+INSTRUMENTATION_RESULT: log=widgets 34
+INSTRUMENTATION_CODE: -1
+
+PASS widgets drawn 4glass2 | 34
+FAIL no crash: at the end | not running
+DONE widgets

@@ -1,0 +1,30 @@
+=== at the end
+
+966   548  6448 E ActivityManager: full avg10=0.15 avg60=0.10 avg300=0.03 total=375722
+12-23 13:04:46.966   548  6448 E ActivityManager: ----- End output from /proc/pressure/memory -----
+12-23 13:04:46.966   548  6448 E ActivityManager: ----- Output from /proc/pressure/cpu -----
+12-23 13:04:46.966   548  6448 E ActivityManager: some avg10=36.58 avg60=43.84 avg300=18.21 total=66411600
+12-23 13:04:46.966   548  6448 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-23 13:04:46.966   548  6448 E ActivityManager: ----- End output from /proc/pressure/cpu -----
+12-23 13:04:46.966   548  6448 E ActivityManager: ----- Output from /proc/pressure/io -----
+12-23 13:04:46.966   548  6448 E ActivityManager: some avg10=6.63 avg60=9.64 avg300=4.38 total=16792745
+12-23 13:04:46.966   548  6448 E ActivityManager: full avg10=1.72 avg60=2.02 avg300=0.89 total=3988204
+12-23 13:04:46.966   548  6448 E ActivityManager: ----- End output from /proc/pressure/io -----
+12-23 13:04:46.966   548  6448 E ActivityManager: 
+12-23 13:04:46.966   548  6448 E ActivityManager: CPU usage from 10289ms to 9ms ago (2026-12-23 13:04:32.232 to 2026-12-23 13:04:42.512):
+12-23 13:04:46.966   548  6448 E ActivityManager:   65% 5775/com.google.android.gms.persistent: 39% user + 25% kernel / faults: 162348 minor
+12-23 13:04:46.966   548  6448 E ActivityManager:   36% 548/system_server: 21% user + 15% kernel / faults: 57926 minor 1 major
+12-23 13:04:46.966   548  6448 E ActivityManager:   16% 1874/com.google.android.googlequicksearchbox:search: 11% user + 4.9% kernel / faults: 12118 minor
+12-23 13:04:46.966   548  6448 E ActivityManager:   7.9% 5861/com.google.android.gms: 5.5% user + 2.4% kernel / faults: 13704 minor 2 major
+12-23 13:04:46.966   548  6448 E ActivityManager:   7% 407/android.hardware.graphics.composer3-service.ranchu: 0.2% user + 6.7% kernel
+12-23 13:04:46.966   548  6448 E ActivityManager:   6.3% 913/com.android.systemui: 2.7% user + 3.6% kernel / faults: 3247 minor 4 major
+12-23 13:04:46.966   548  6448 E ActivityManager:   5.3% 466/logcat: 0.3% user + 4.9% kernel
+12-23 13:04:46.966   548  6448 E ActivityManager:   3.7% 425/surfaceflinger: 0.5% user + 3.2% kernel / faults: 33 minor
+12-23 13:04:46.966   548  6448 E ActivityManager:   3% 49/kworker/3:1-mm_percpu_wq: 0% user + 3% kernel
+12-23 13:04:46.966   548  6448 E ActivityManager:   2.7% 1707/com.google.android.apps.wellbeing: 1.7% user + 0.9% kernel / faults: 9182 minor 2 major
+12-23 13:04:46.966   548  6448 E ActivityManager: 62% TOTAL: 28% user + 27% kernel + 3% iowait + 2.2% irq + 1.2% softirq
+12-23 13:04:46.966   548  6448 E ActivityManager: CPU usage from 134833ms to 134833ms ago (1970-01-01 00:00:00.000 to 1970-01-01 00:00:00.000) with 0% awake:
+12-23 13:04:46.966   548  6448 E ActivityManager: 0% TOTAL: 0% user + 0% kernel
+12-23 13:05:05.380   548  1828 E ActivityManager: Unable to freeze binder for 7285: -11
+12-23 13:05:26.662   548  1854 E ActivityManager: Unable to freeze binder for 7497: -11
+
