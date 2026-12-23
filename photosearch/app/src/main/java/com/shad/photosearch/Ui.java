@@ -2,7 +2,6 @@ package com.shad.photosearch;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -20,40 +19,41 @@ import android.widget.TextView;
 public final class Ui {
 
     /** SYED Gallery's own "aurora" palette: violet into sky blue. */
-    public static final int BLUE = 0xFF7B5CFF, SKY = 0xFF2EC5F0, PINK = 0xFFFF5FA2, RED = 0xFFFF4D67, GREEN = 0xFF2BD98A;
+    public static int BLUE = 0xFF2F7D46, SKY = 0xFF1D5FC4, RED = 0xFFFF4D67;
+    private static int fill1 = BLUE, fill2 = SKY, bgc = 0xFFFBF7EE, fgc = 0xFF14181C, greyc = 0xFF5B6784, cardc = 0xFFFFFFFF, linec = 0x1A000000;
+    public static int ON = Color.WHITE;
+    private static boolean isDark;
+
+    /** The tool pages wear the style that was chosen for the whole app. */
+    public static void look(boolean dark, int bg, int fg, int grey, int card, int line, int accent, int accent2, int f1, int f2, int on, int bad) {
+        isDark = dark; bgc = bg; fgc = fg; greyc = grey; cardc = card; linec = line; BLUE = accent; SKY = accent2; fill1 = f1; fill2 = f2; ON = on; RED = bad;
+    }
 
     private Ui() { }
 
-    public static boolean dark(Context c) {
-        return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-    }
+    public static boolean dark(Context c) { return isDark; }
 
-    public static int bg(Context c) { return dark(c) ? 0xFF09080F : 0xFFF6F5FC; }
+    public static int bg(Context c) { return bgc; }
 
-    public static int fg(Context c) { return dark(c) ? Color.WHITE : Color.BLACK; }
+    public static int fg(Context c) { return fgc; }
 
-    public static int grey(Context c) { return dark(c) ? 0xFF9A98AE : 0xFF77758A; }
+    public static int grey(Context c) { return greyc; }
 
-    public static int card(Context c) { return dark(c) ? 0xFF17151F : 0xFFFFFFFF; }
+    public static int card(Context c) { return cardc; }
 
-    public static int line(Context c) { return dark(c) ? 0x26FFFFFF : 0x1A2B1B66; }
+    public static int line(Context c) { return linec; }
 
-    public static int glass(Context c) { return dark(c) ? 0xA6141220 : 0xB8FFFFFF; }
+    public static int glass(Context c) { return (bgc & 0xFFFFFF) | 0xD0000000; }
 
     /** The violet-to-sky gradient used for highlights. */
     public static GradientDrawable aurora(float radius) {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{BLUE, SKY});
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{fill1, fill2});
         d.setCornerRadius(radius);
         return d;
     }
 
     /** Soft glow painted behind every screen. */
-    public static android.graphics.drawable.Drawable backdrop(Context c) {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, dark(c)
-                ? new int[]{0xFF15102A, 0xFF09080F, 0xFF09080F} : new int[]{0xFFEDE8FF, 0xFFF6F5FC, 0xFFF6F5FC});
-        return d;
-    }
+    public static android.graphics.drawable.Drawable backdrop(Context c) { return new com.shad.syed.core.Ui.Backdrop(); }
 
     /** A rounded card with a fine edge line, like frosted iOS panels. */
     public static GradientDrawable panel(Context c, float radius) {
@@ -62,24 +62,7 @@ public final class Ui {
         return d;
     }
 
-    /** Paints text with the aurora gradient. */
-    public static void shine(TextView t) {
-        t.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-            String last = null;
-            @Override public boolean onPreDraw() {
-                int now = t.getWidth();
-                String txt = t.getText().toString();
-                if (now > 0 && !txt.equals(last)) {
-                    last = txt;
-                    float tw = Math.min(now, t.getPaint().measureText(t.getText().toString()));
-                    t.getPaint().setShader(new android.graphics.LinearGradient(0, 0, Math.max(1, tw), 0,
-                            BLUE, SKY, android.graphics.Shader.TileMode.CLAMP));
-                    t.invalidate();
-                }
-                return true;
-            }
-        });
-    }
+    public static void shine(TextView t) { }
 
     public static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
@@ -101,9 +84,9 @@ public final class Ui {
 
     /** Small rounded capsule button, as used in the top bars. */
     public static TextView pill(Context c, String label, View.OnClickListener click) {
-        TextView t = text(c, label, 15, dark(c) ? 0xFFC9BDFF : BLUE, true);
-        GradientDrawable g = round(dark(c) ? 0x337B5CFF : 0x1F7B5CFF, dp(c, 20));
-        g.setStroke(Math.max(1, dp(c, 0.7f)), 0x407B5CFF);
+        TextView t = text(c, label, 15, BLUE, true);
+        GradientDrawable g = round((BLUE & 0xFFFFFF) | 0x26000000, dp(c, 20));
+        g.setStroke(Math.max(1, dp(c, 0.7f)), (BLUE & 0xFFFFFF) | 0x40000000);
         t.setBackground(g);
         t.setPadding(dp(c, 14), dp(c, 7), dp(c, 14), dp(c, 7));
         t.setOnClickListener(click);

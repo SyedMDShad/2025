@@ -16,18 +16,17 @@ public class Media {
     public long id, taken, modified, size, duration, bucket;
     public int width, height;
     public boolean video, favorite;
-    public String name, folder, album, mime;
+    public String name = "", folder = "", album = "", mime = "", path = "";
+    /** When Android removes it from the bin, in seconds. */
+    public long expires;
     public Uri uri;
-
-    /** The list the full screen viewer is currently paging through. */
-    public static List<Media> viewing = new ArrayList<>();
 
     /** Oldest first, the way the library is shown. */
     public static List<Media> load(ContentResolver resolver, boolean trashed) {
         List<Media> out = new ArrayList<>();
         String[] columns = {"_id", "media_type", "mime_type", "_display_name", "relative_path", "bucket_id",
                 "bucket_display_name", "datetaken", "date_modified", "_size", "width", "height", "duration",
-                "is_favorite"};
+                "is_favorite", "_data", "date_expires"};
         Bundle args = new Bundle();
         args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "media_type IN (1,3)");
         if (trashed) args.putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY);
@@ -49,6 +48,9 @@ public class Media {
                 m.height = c.getInt(11);
                 m.duration = c.getLong(12);
                 m.favorite = c.getInt(13) == 1;
+                m.path = c.getString(14) == null ? "" : c.getString(14);
+                m.expires = c.getLong(15);
+                if (m.mime == null) m.mime = m.video ? "video/*" : "image/*";
                 m.uri = ContentUris.withAppendedId(m.video
                         ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
                         : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), m.id);
