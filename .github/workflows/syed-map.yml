@@ -2,7 +2,7 @@ name: Build SYED Map APK
 
 on:
   push:
-    branches: [map]
+    branches: [map, map-dev, 'map-dev-*']
     paths:
       - 'syed-map/**'
       - '.github/workflows/syed-map.yml'
@@ -95,8 +95,10 @@ jobs:
           name: syed-map-apk
           path: syed-map/syed-map.apk
 
+  # Helper branches (map-dev-*) only build. map-dev also runs on the emulator. Only map is released.
   ui-check:
     needs: build
+    if: github.ref == 'refs/heads/map' || github.ref == 'refs/heads/map-dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -139,6 +141,7 @@ jobs:
 
   release:
     needs: [build, ui-check]
+    if: github.ref == 'refs/heads/map'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
