@@ -340,7 +340,7 @@
     },
     {
       "id": "privacy",
-      "name": "SYED Internet & Privacy",
+      "name": "Internet & Privacy",
       "pkg": "bd.shad.privacy",
       "tag": "privacy-build-",
       "about": "Which app uses data right now, internet speed meter, data use, and apps that used the camera, mic or files."
