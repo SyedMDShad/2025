@@ -1,0 +1,27 @@
+PASS install SYED Internet 1.0
+note Internet files: profileInstalled profileinstaller_profileWrittenFor_lastUpdateTime.dat speedtests-copy.json speedtests.json usage-backup.json usage.json
+PASS install p11
+note p11 opens in 1897 ms
+note p11 files: 
+note log now: {"items": [{"t": 1796303025448, "k": "camera", "p": "com.android.chrome", "x": "Keptmark camera used by Chrome"}]}
+PASS update p11 to new
+note new opens in 1666 ms after the update
+PASS all kept data still there after p11 | 1 files
+PASS planted log line kept
+PASS settings kept after p11
+note files after: appdays-2026-12.json appnames.json peaks.json privacylog.json speedtests.json usage.json
+PASS SYED Internet speed test came over | {"items":[{"t":1797253425448,"d":91.5,"u":22.5,"p":18}]}
+PASS install p21
+note p21 opens in 1842 ms
+note p21 files: peaks.json privacylog.json speedtests.json usage.json
+note log now: {"items": [{"t": 1796303025448, "k": "camera", "p": "com.android.chrome", "x": "Keptmark camera used by Chrome"}, {"t": 1798031118032, "k": "access", "x": "Join
+PASS update p21 to new
+note new opens in 1895 ms after the update
+PASS all kept data still there after p21 | 4 files
+PASS planted log line kept
+PASS settings kept after p21
+note look: ['<string name="look_id">pastel', '<int name="look_mode" value="1" />\n    ', '<int name="look_style" value="4" />\n    ']
+PASS old usage day kept
+PASS no MacBook text: More after 2.1 with old Mac data
+PASS Android accepts every class of the app | Success 
+DONE update
