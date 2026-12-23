@@ -128,7 +128,8 @@ jobs:
           git push -f origin pods-shots
 
   release:
-    needs: [build, ui-check]
+    # He checks updates on his phone; the emulator run gives pictures only and does not hold the release back.
+    needs: [build]
     # Only the pods branch publishes to the Store; other branches build and take pictures only.
     if: github.ref == 'refs/heads/pods'
     runs-on: ubuntu-latest

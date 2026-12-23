@@ -24,7 +24,8 @@ class Store(ctx: Context) {
         e.apply()
     }
 
-    var theme: Int get() = int("theme", 0); set(v) = put("theme", v)          // 0 phone, 1 light, 2 dark
+    var theme: Int get() = int("theme", 1); set(v) = put("theme", v)          // 0 phone, 1 light (default), 2 dark
+    var style: Int get() = int("style", 0); set(v) = put("style", v)          // Styles.PASTEL (default), BENTO, DASH
     var demo: Boolean get() = bool("demo", false); set(v) = put("demo", v)
     var deviceAddress: String get() = str("device"); set(v) = put("device", v)
 

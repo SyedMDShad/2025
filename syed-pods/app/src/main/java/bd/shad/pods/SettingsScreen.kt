@@ -14,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -21,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () -> Unit, openFind: () -> Unit) {
+fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, style: Int, setStyle: (Int) -> Unit, askPerms: () -> Unit, openFind: () -> Unit) {
     val ctx = LocalContext.current
     val s by PodsHub.state.collectAsState()
     val st = remember { Store(ctx) }
@@ -114,11 +117,22 @@ fun SettingsScreen(tick: Int, theme: Int, setTheme: (Int) -> Unit, askPerms: () 
                 PodsHub.setDemo(ctx, it)
                 if (!it) { PodsService.start(ctx); PodsService.instance?.leaveDemo() }
             }
-            Hairline(); Spacer(Modifier.height(10.dp))
-            Small("Theme")
+        }
+
+        Label("Appearance")
+        Pane(pad = 16.dp) {
+            Small("Style")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Styles.NAMES.forEachIndexed { i, n -> StyleTile(i, n, Styles.ABOUT[i], i == style, P.dark, Modifier.weight(1f)) { setStyle(i) } }
+            }
+            Spacer(Modifier.height(14.dp))
+            Small("Light or dark")
             Spacer(Modifier.height(6.dp))
-            Pills(listOf("Phone", "Light", "Dark"), theme) { setTheme(it) }
-            Spacer(Modifier.height(6.dp))
+            // stored as 0 phone, 1 light, 2 dark; shown Light, Dark, Phone
+            val order = listOf(1, 2, 0)
+            Pills(listOf("Light", "Dark", "Phone"), order.indexOf(theme).coerceAtLeast(0)) { setTheme(order[it]) }
+            Spacer(Modifier.height(4.dp))
         }
 
         Label("App update")
@@ -217,4 +231,35 @@ private fun DevicePicker(onDone: () -> Unit) {
         st.deviceAddress = if (i == 0) "" else devices[i - 1].address
         PodsService.instance?.refind()
     }, onDismiss = onDone)
+}
+
+
+/** A small drawing of one style, in the colours it would use, to pick from. */
+@Composable
+private fun StyleTile(style: Int, name: String, about: String, on: Boolean, dark: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val l = podsColors(style, dark)
+    val c = P
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+        .border(if (on) 2.dp else 1.dp, if (on) c.mint else c.track, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+        .clickable(onClick = onClick).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(70.dp)) {
+            val r = androidx.compose.ui.geometry.CornerRadius(10f, 10f)
+            drawRoundRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(l.bg, l.bg2)), cornerRadius = androidx.compose.ui.geometry.CornerRadius(14f, 14f))
+            val w = size.width; val h = size.height; val m = 6f
+            fun box(x: Float, y: Float, x2: Float, y2: Float, i: Int?) {
+                drawRoundRect(l.block(i), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(x2 - x, y2 - y), r)
+                if (l.edgeW > 0.dp) drawRoundRect(l.edge, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(x2 - x, y2 - y), r,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+            }
+            box(m, m, w - m, h * 0.55f, 0)
+            box(m, h * 0.55f + m, w / 2 - m / 2, h - m, 1)
+            box(w / 2 + m / 2, h * 0.55f + m, w - m, h - m, 2)
+            drawRoundRect(if (style == Styles.DASH) l.mint else l.text, androidx.compose.ui.geometry.Offset(m * 2.5f, m * 2.4f),
+                androidx.compose.ui.geometry.Size(w * (if (style == Styles.DASH) 0.45f else 0.35f), if (style == Styles.DASH) 9f else 6f), r)
+            drawRoundRect(l.fill, androidx.compose.ui.geometry.Offset(w - m * 2.5f - 22f, h * 0.55f - m - 12f), androidx.compose.ui.geometry.Size(22f, 9f), r)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(name, color = c.text, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Text(about, color = c.sub, fontSize = 10.sp, maxLines = 1)
+    }
 }

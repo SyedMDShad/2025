@@ -85,7 +85,7 @@ fun BattTile(label: String, b: Batt, artSize: Dp, art: @Composable (Modifier) ->
                     androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "bolt")
                 Icon(Icons.Filled.Bolt, null, tint = c.mint.copy(alpha = a), modifier = Modifier.size(16.dp))
             }
-            Text(b.level?.let { "$it%" } ?: "–", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(b.level?.let { "$it%" } ?: "–", color = c.text, fontSize = if (c.style == Styles.DASH) 26.sp else 20.sp, fontWeight = if (c.style == Styles.DASH) FontWeight.Bold else FontWeight.SemiBold)
         }
         Text(label, color = c.sub, fontSize = 13.sp)
         // An old reading stays visible, with the time the AirPods last sent it.

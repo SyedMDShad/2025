@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -31,43 +33,69 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
-/** SYED Pods look: mint and jade on pine black (dark) or pearl (light), frosted panes with a silver edge. */
+/**
+ * The house look of SYED Internet & Privacy, three styles with light and dark:
+ * Pastel (soft colour blocks, the default), Bento (clean tiles, black buttons) and Dashboard (quiet tiles, big numbers).
+ * Colour values come from that app's kit, with its Emerald colour as this app's accent.
+ */
+object Styles {
+    const val PASTEL = 0; const val BENTO = 1; const val DASH = 2
+    val NAMES = listOf("Pastel", "Bento", "Dashboard")
+    val ABOUT = listOf("Colour blocks", "Clean tiles", "Big numbers")
+}
+
 data class PodsColors(
     val dark: Boolean,
+    val style: Int,
     val bg: Color, val bg2: Color,
     val text: Color, val sub: Color, val faint: Color,
-    val pane: Color, val edge: Color,
+    val pane: Color, val edge: Color, val edgeW: Dp, val radius: Dp,
     val mint: Color, val jade: Color, val deep: Color,
+    val fill: Color, val onFill: Color,
     val warn: Color, val bad: Color,
-    val track: Color
-)
+    val track: Color,
+    val blocks: List<Color>, val glow: Boolean
+) {
+    /** Pastel: the soft block colour of pane number [i]; other styles use the plain card. */
+    fun block(i: Int?): Color = if (style == Styles.PASTEL && i != null) blocks[((i % blocks.size) + blocks.size) % blocks.size] else pane
+}
 
-val DarkPods = PodsColors(
-    dark = true,
-    bg = Color(0xFF05110E), bg2 = Color(0xFF0B1E19),
-    text = Color(0xFFEAF6F1), sub = Color(0xFFA7BDB5), faint = Color(0xFF6E857D),
-    pane = Color(0x14FFFFFF), edge = Color(0x26DDF5EC),
-    mint = Color(0xFF3FE0B0), jade = Color(0xFF12B886), deep = Color(0xFF0A7F63),
-    warn = Color(0xFFF2C14E), bad = Color(0xFFFF6B6B),
-    track = Color(0x22FFFFFF)
-)
+private fun mix(top: Color, alpha: Float, under: Color) = Color(
+    top.red * alpha + under.red * (1 - alpha), top.green * alpha + under.green * (1 - alpha), top.blue * alpha + under.blue * (1 - alpha), 1f)
 
-val LightPods = PodsColors(
-    dark = false,
-    bg = Color(0xFFF6FAF8), bg2 = Color(0xFFE6F1EC),
-    text = Color(0xFF0D211B), sub = Color(0xFF4D6660), faint = Color(0xFF8AA19A),
-    pane = Color(0xC7FFFFFF), edge = Color(0x1A0D3A2E),
-    mint = Color(0xFF12B886), jade = Color(0xFF0E9F74), deep = Color(0xFF0A7F63),
-    warn = Color(0xFFC98A00), bad = Color(0xFFD63B3B),
-    track = Color(0x140D3A2E)
-)
+fun podsColors(style: Int, dark: Boolean): PodsColors {
+    val accD = Color(0xFF4FE0A6); val accL = Color(0xFF047857)
+    val warnD = Color(0xFFFBBF24); val warnL = Color(0xFFA15C07); val badD = Color(0xFFFB7A7A); val badL = Color(0xFFC62828)
+    return when (style) {
+        Styles.BENTO -> if (dark) PodsColors(true, style, mix(accD, 0.05f, Color(0xFF08090B)), mix(accD, 0.08f, Color(0xFF0B0C0F)),
+            Color(0xFFF6F6F8), Color(0xFFA9ACB6), Color(0xFF6F727B), mix(accD, 0.06f, Color(0xFF17181C)), Color(0x12FFFFFF), 1.dp, 24.dp,
+            accD, Color(0xFF0A7A55), Color(0xFF0A7A55), Color(0xFFF6F6F8), Color(0xFF111215), warnD, badD, Color(0x1FFFFFFF), emptyList(), false)
+        else PodsColors(false, style, mix(accL, 0.03f, Color(0xFFF2F2F4)), mix(accL, 0.05f, Color(0xFFEEEEF1)),
+            Color(0xFF111214), Color(0xFF5F626B), Color(0xFF8E9199), Color.White, Color(0x0A000000), 1.dp, 24.dp,
+            accL, Color(0xFF0A7A55), Color(0xFF0A7A55), Color(0xFF111214), Color.White, warnL, badL, Color(0x14000000), emptyList(), false)
+        Styles.DASH -> if (dark) PodsColors(true, style, Color(0xFF04140E), Color(0xFF08241A),
+            Color(0xFFECFDF5), Color(0xFF94BFAC), Color(0xFF5F8576), Color(0xFF0D2B20), Color(0xFF1C4A38), 1.dp, 18.dp,
+            accD, Color(0xFF0A7A55), Color(0xFF0A7A55), Color(0xFF0A7A55), Color.White, warnD, badD, Color(0xFF1F4A3A), emptyList(), true)
+        else PodsColors(false, style, Color(0xFFF2FBF6), Color(0xFFE0F5EA),
+            Color(0xFF06281C), Color(0xFF48695B), Color(0xFF7D978C), Color.White, Color(0xFFCBE8DA), 1.dp, 18.dp,
+            accL, Color(0xFF0A7A55), Color(0xFF0A7A55), Color(0xFF0A7A55), Color.White, warnL, badL, Color(0x1A06281C), emptyList(), true)
+        else -> if (dark) PodsColors(true, Styles.PASTEL, mix(accD, 0.04f, Color(0xFF0F1211)), mix(accD, 0.06f, Color(0xFF111514)),
+            Color(0xFFF3F7F4), Color(0xFFBCC7C2), Color(0xFF7F8B86), Color(0xFF1C201F), Color.Transparent, 0.dp, 26.dp,
+            accD, Color(0xFF0A7A55), Color(0xFF0A7A55), accD, Color(0xFF101512), warnD, badD, Color(0x26FFFFFF),
+            listOf(mix(accD, 0.25f, Color(0xFF1C201F)), Color(0xFF1E3350), Color(0xFF42381C), Color(0xFF342A50), Color(0xFF4A2C22), Color(0xFF1B4039), Color(0xFF482636)), false)
+        else PodsColors(false, Styles.PASTEL, mix(accL, 0.04f, Color(0xFFF8F8F5)), mix(accL, 0.06f, Color(0xFFF4F4F0)),
+            Color(0xFF13201C), Color(0xFF495652), Color(0xFF7C8884), Color.White, Color.Transparent, 0.dp, 26.dp,
+            accL, Color(0xFF0A7A55), Color(0xFF0A7A55), Color(0xFF12241F), Color.White, warnL, badL, Color(0x1A13201C),
+            listOf(Color(0xFFCDEFAE), Color(0xFFC6DEFC), Color(0xFFFAE4A0), Color(0xFFDFD4FC), Color(0xFFFFD0B8), Color(0xFFBDEBDE), Color(0xFFFBD1E1)), false)
+    }
+}
 
-val LocalPods = staticCompositionLocalOf { DarkPods }
+val LocalPods = staticCompositionLocalOf { podsColors(Styles.PASTEL, false) }
 val P: PodsColors @Composable get() = LocalPods.current
 
 @Composable
-fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) DarkPods else LightPods
+fun PodsTheme(dark: Boolean, style: Int = Styles.PASTEL, content: @Composable () -> Unit) {
+    val c = podsColors(style, dark)
     val scheme = if (dark) darkColorScheme(primary = c.mint, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
     else lightColorScheme(primary = c.mint, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
     CompositionLocalProvider(LocalPods provides c) { MaterialTheme(colorScheme = scheme, content = content) }
@@ -85,7 +113,7 @@ fun levelColor(c: PodsColors, level: Int?, charging: Boolean = false): Color = w
 fun Backdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = P
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.bg2, c.bg, c.bg)))) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (c.glow) Canvas(Modifier.fillMaxSize()) {
             drawCircle(Brush.radialGradient(listOf(c.mint.copy(alpha = if (c.dark) 0.20f else 0.18f), Color.Transparent),
                 center = Offset(size.width * 0.15f, size.height * 0.05f), radius = size.width * 0.9f),
                 radius = size.width * 0.9f, center = Offset(size.width * 0.15f, size.height * 0.05f))
@@ -97,17 +125,27 @@ fun Backdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
     }
 }
 
+/**
+ * A card. In Pastel, [block] gives it one of the soft colour blocks. Like SYED Internet & Privacy, a card
+ * rises and fades in once when it first appears, and a tappable card sinks a little while pressed.
+ */
 @Composable
-fun Pane(modifier: Modifier = Modifier, pad: Dp = 18.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Pane(modifier: Modifier = Modifier, pad: Dp = 18.dp, block: Int? = null, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val c = P
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(c.radius)
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val sc by animateFloatAsState(if (pressed) 0.975f else 1f, tween(140), label = "press")
     Column(
         modifier
             .fillMaxWidth()
+            .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 28f; scaleX = sc; scaleY = sc }
             .clip(shape)
-            .background(c.pane)
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(c.edge, c.edge.copy(alpha = c.edge.alpha * 0.3f)))), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .background(c.block(block))
+            .then(if (c.edgeW > 0.dp) Modifier.border(c.edgeW, c.edge, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(interactionSource = press, indication = androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
             .padding(pad),
         content = content
     )
@@ -136,13 +174,13 @@ fun Small(text: String, modifier: Modifier = Modifier, color: Color = P.sub, cen
 fun MintSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = P
     val x by animateDpAsState(if (on) 20.dp else 0.dp, tween(180), label = "x")
-    val bg by animateColorAsState(if (on) c.jade else c.track, tween(180), label = "bg")
+    val bg by animateColorAsState(if (on) (if (c.style == Styles.BENTO) c.fill else c.jade) else c.track, tween(180), label = "bg")
     Box(
         Modifier.size(50.dp, 30.dp).clip(CircleShape).background(bg)
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!on) }
             .padding(3.dp)
     ) {
-        Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(if (enabled) Color.White else Color(0xFFCCCCCC)))
+        Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(if (!enabled) Color(0xFFCCCCCC) else if (on && c.style == Styles.BENTO) c.onFill else Color.White))
     }
 }
 
@@ -185,21 +223,21 @@ fun MintButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
     val c = P
     Box(
         modifier.height(50.dp).clip(RoundedCornerShape(25.dp))
-            .background(if (enabled) Brush.horizontalGradient(listOf(c.mint, c.jade)) else Brush.horizontalGradient(listOf(c.track, c.track)))
+            .background(if (enabled) c.fill else c.track)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (enabled) Color(0xFF032119) else c.faint, fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+    ) { Text(text, color = if (enabled) c.onFill else c.faint, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1) }
 }
 
 @Composable
 fun QuietButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val c = P
     Box(
-        modifier.height(46.dp).clip(RoundedCornerShape(23.dp)).background(c.mint.copy(alpha = 0.13f))
-            .border(1.dp, c.mint.copy(alpha = 0.25f), RoundedCornerShape(23.dp))
+        modifier.height(46.dp).clip(RoundedCornerShape(23.dp)).background(if (c.style == Styles.BENTO) c.track else c.mint.copy(alpha = 0.13f))
+            .border(1.dp, if (c.style == Styles.BENTO) Color.Transparent else c.mint.copy(alpha = 0.25f), RoundedCornerShape(23.dp))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (enabled) c.mint else c.faint, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+    ) { Text(text, color = if (!enabled) c.faint else if (c.style == Styles.BENTO) c.text else c.mint, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1) }
 }
 
 /** Pill selector. */
@@ -232,7 +270,7 @@ fun MintSlider(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int 
 fun ChoiceDialog(title: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val c = P
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(if (c.dark) Color(0xFF10231E) else Color.White).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(if (c.dark) c.bg2 else Color.White).padding(20.dp)) {
             Text(title, color = c.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 10.dp))
             options.forEachIndexed { i, o ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPick(i); onDismiss() }.padding(vertical = 12.dp, horizontal = 6.dp),
@@ -252,7 +290,7 @@ fun ChoiceDialog(title: String, options: List<String>, selected: Int, onPick: (I
 fun InfoDialog(title: String, text: String, button: String = "OK", onDismiss: () -> Unit, onConfirm: (() -> Unit)? = null, content: (@Composable ColumnScope.() -> Unit)? = null) {
     val c = P
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(if (c.dark) Color(0xFF10231E) else Color.White).padding(22.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(if (c.dark) c.bg2 else Color.White).padding(22.dp)) {
             Text(title, color = c.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             if (text.isNotBlank()) Small(text)

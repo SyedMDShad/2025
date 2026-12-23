@@ -88,8 +88,9 @@ class MainActivity : ComponentActivity() {
         PodsService.start(this)
         setContent {
             var theme by remember { mutableIntStateOf(store.theme) }
+            var style by remember { mutableIntStateOf(store.style) }
             val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-            PodsTheme(dark) { App(theme) { theme = it; store.theme = it } }
+            PodsTheme(dark, style) { App(theme, { theme = it; store.theme = it }, style) { style = it; store.style = it } }
         }
     }
 
@@ -118,7 +119,7 @@ fun rememberResumeTick(): Int {
 }
 
 @Composable
-fun App(theme: Int, setTheme: (Int) -> Unit) {
+fun App(theme: Int, setTheme: (Int) -> Unit, style: Int, setStyle: (Int) -> Unit) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var finding by rememberSaveable { mutableStateOf(false) }
@@ -142,7 +143,7 @@ fun App(theme: Int, setTheme: (Int) -> Unit) {
                 Tab.HOME -> HomeScreen(tick, askPerms, { finding = true }) { tab = it }
                 Tab.CONTROLS -> ControlsScreen()
                 Tab.BATTERY -> BatteryScreen()
-                Tab.SETTINGS -> SettingsScreen(tick, theme, setTheme, askPerms) { finding = true }
+                Tab.SETTINGS -> SettingsScreen(tick, theme, setTheme, style, setStyle, askPerms) { finding = true }
             }
         }
         // Soft fades so scrolled content never shows under the clock or behind the tab bar.
@@ -160,7 +161,7 @@ fun TabBar(current: Tab, modifier: Modifier, onPick: (Tab) -> Unit) {
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                .background(if (c.dark) Color(0xFF0C1D18) else Color(0xFFFFFFFF))
+                .background(if (c.dark) c.bg2 else Color(0xFFFFFFFF))
                 .border(1.dp, c.edge, RoundedCornerShape(30.dp))
                 .padding(6.dp)
         ) {
