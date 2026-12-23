@@ -30,6 +30,8 @@ d.press('home'); time.sleep(1); d.swipe(900,1200,150,1200,0.15); time.sleep(2)
 try:
     a=[x for x in d.dump_hierarchy().split('<node') if PKG in x and 'bounds' in x][0]; b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]+)"',a)[1]))); cx,cy=(b[0]+b[2])//2,(b[1]+b[3])//2; d.long_click(cx,cy,1.0); time.sleep(1); shot('resize start'); d.swipe(cx,b[3],cx,b[3]+500,0.6); time.sleep(1); d.click(540,2250) ; time.sleep(3); shot('resized')
 except Exception as e: log('note resize: '+repr(e)[:120])
+d.press('home'); time.sleep(1); d.swipe(900,1200,150,1200,0.15); time.sleep(3)
+for i in range(6): shot(f'follow {i+1}'); time.sleep(.7)
 alive('widgets')
 
 pref('look_style',2); pref('look_id','chalk','string'); pref('look_mode',2); launch(); time.sleep(5); d.press('home'); time.sleep(5)

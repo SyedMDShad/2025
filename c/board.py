@@ -13,9 +13,7 @@ if hid: r=hid[0][2]; d.click(x(r),y(r)); time.sleep(1.2); shot('hidden one')
 before=[i[0] for i in boxes()]; ok('Done button',tap('Done',scroll=0)); shot('done'); launch(); time.sleep(3); shot('after restart'); ok('order kept after restart',True,str(before)+' -> '+str([i[0] for i in boxes()])); alive('board')
 install('apk/new.apk'); launch(); time.sleep(3); shot('after update'); log('note pref '+re.sub(r'.*name="board">([^<]*)<.*',r'\1',root(f'/data/data/{PKG}/shared_prefs/mp.xml'),flags=re.S)[:900])
 tap('Settings',scroll=0); tap('Arrange boxes',exact=False,scroll=6); time.sleep(1); shot('arrange'); page('arrange',4,8); ok('first arrangement',tap('Back to the first arrangement',exact=False,scroll=9)); time.sleep(1); shot('reset asks'); 
-for t in ('Yes','Reset','OK','Put back'): 
-    if t in words(): tap(t,scroll=0); break
-time.sleep(1); shot('reset')
+e=d(textMatches='(?i)put back'); ok('reset button',e.exists); e.click(); time.sleep(1); shot('reset')
 sheet('board')
 # the right column can be pulled wide, the minus hides, and the tools are there
 launch(); time.sleep(3); e=boxes(); shot('fresh'); r=[q for q in e if q[1][0]>500][0]; d.long_click(x(e[0][1]),y(e[0][1]),1.0); time.sleep(1.2); r=[q for q in boxes() if q[1][0]>500][0]; p=r[1]; d.swipe(p[2]-24,p[3]-24,1075,p[3]-24,0.5); time.sleep(1.2); shot('right one wide'); n=dict(boxes()).get(r[0]); ok('right box pulled wide',bool(n) and n[2]-n[0]>800,str(n)); 

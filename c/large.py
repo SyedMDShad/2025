@@ -14,5 +14,5 @@ def into(k,nm):
         if b: d.click((b[0]+b[2])//2,b[1]+50); time.sleep(1.8); return 'Back' in words()
         sh('input swipe 540 1500 540 1050 350'); time.sleep(.5)
     return False
-pref('look_style',4); pref('look_id','pastel','string'); pref('look_mode',1); sh('settings put system font_scale 1.3'); launch(); time.sleep(3); walk('large text',4); sett(); page('large settings',2); tap('Arrange boxes',exact=False); page('large arrange',2); into('home','Mobile data'); page('large mobile',3); sh('settings put system font_scale 1.0')
+pref('look_style',4); pref('look_id','pastel','string'); pref('look_mode',1); sh('settings put system font_scale 1.3'); launch(); time.sleep(3); walk('large text',4); sett(); page('large settings',2); tap('Arrange boxes',exact=False); page('large arrange',2); into('home','Data today'); tap('Mobile data',scroll=3); page('large mobile',3); sh('settings put system font_scale 1.0')
 sheet('large')

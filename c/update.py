@@ -14,6 +14,7 @@ for old in ('p11','p21'):
     f=files(); log(f'note {old} files: '+' '.join(sorted(f)))
     plant('privacylog',{'items':[{'t':now-86400000*20,'k':'camera','p':'com.android.chrome','x':'Keptmark camera used by Chrome'}]+(json.loads(f['privacylog.json'])['items'] if 'privacylog.json' in f else [])})
     if old=='p21': plant('usage',{'phone':{'2026-08-05':[111000000,222000000,0],**(json.loads(f['usage.json']).get('phone',{}) if 'usage.json' in f else {})},'mac':{'2026-08-05':333000000}})
+    if old=='p21': pref('look_id','gold','string'); pref('look_mode',2); pref('look_style',0)
     launch(); time.sleep(3); sh('am force-stop '+PKG); b=files(); pb=root(f'/data/data/{PKG}/shared_prefs/mp.xml'); log('note log now: '+b.get('privacylog.json','-')[:160])
     ok(f'update {old} to new',install('apk/new.apk')==True); t=launch(); log(f'note new opens in {t} ms after the update'); alive('open after update'); time.sleep(8); shot('new after '+old); sh('input keyevent 3'); time.sleep(1); sh('am force-stop '+PKG); a=files(); pa=root(f'/data/data/{PKG}/shared_prefs/mp.xml')
     lost=[]
@@ -26,6 +27,7 @@ for old in ('p11','p21'):
     ok(f'all kept data still there after {old}',not lost,lost if lost else f'{len(b)} files')
     ok('planted log line kept','Keptmark' in a.get('privacylog.json','')+''.join(a.values()))
     miss=[k for k in re.findall(r'name="([^"]+)"',pb) if f'name="{k}"' not in pa]; ok(f'settings kept after {old}',not miss,miss if miss else '')
+    if old=='p21': log('note look: '+str(re.findall(r'<[^>]*name="look_[^>]*>[^<]*',pa)))
     if old=='p21': u=json.loads(a['usage.json']); ok('old usage day kept',u['phone'].get('2026-08-05',[0])[0]==111000000 and u['mac'].get('2026-08-05')==333000000)
     if old=='p11': log('note files after: '+' '.join(sorted(a))); ok('SYED Internet speed test came over','91.5' in a.get('speedtests.json',''),a.get('speedtests.json','-')[:120])
     sh('am start -n '+PKG+'/.MainActivity'); time.sleep(3); go('more'); w=page('More after '+old,1); 
