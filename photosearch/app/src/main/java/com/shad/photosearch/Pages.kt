@@ -40,7 +40,7 @@ open class MainActivity : Host() {
     override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
-    private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "clean" -> CleanPage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
+    private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "clean" -> CleanPage(this); t == "home" -> HomePage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
     override fun insets() { val f = bar ?: return; (f.layoutParams as? FrameLayout.LayoutParams)?.let { val m = Ui.dp(this, 22); it.setMargins(m, 0, m, bottomInset + Ui.dp(this, 12)); f.layoutParams = it } }
     /** the bar shows only on the four pages, and not while pictures are being chosen */
     override fun changed() { val f = bar ?: return; val show = depth == 1 && !choosing(); f.visibility = if (show) View.VISIBLE else View.GONE
@@ -148,8 +148,7 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
     override fun placed() { filters(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; if (!grid.goTo(b.first, b.second)) Api.sp.getLong("at_taken", 0).let { if (it > 0 && !bySize) grid.jump(it, it + 1) } } }
     override fun start() { need.draw(); super.start(); filters() }
     override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, top) = grid.place(); Api.sp.edit().putString("at_filter", key).putLong("at_id", id).putInt("at_top", top).putBoolean("at_size", bySize).putLong("at_taken", grid.media.firstOrNull { it.id == id }?.taken ?: 0).apply() }; super.stop() }
-    override fun orders() = Sheet(a, "Order and view").apply { orderRows(this); box.addView(Ui.label(a, "Show under All", 13f, Ui.muted, true).apply { setPadding(0, Ui.dp(a, 14), 0, Ui.dp(a, 4)) })
-        box.addView(optRow(a, "Screenshots", "", SwitchView(a, Opt.homeShots) { Opt.homeShots = it })); box.addView(optRow(a, "Videos", "", SwitchView(a, Opt.homeVideos) { Opt.homeVideos = it })) }.show()
+    override fun orders() = Sheet(a, "Order and view").apply { orderRows(this); row("folder", "Choose folders", "Turn any folder on or off here") { a.open("Photos page", HomePage(a)) } }.show()
     override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "code", "Scan") { scanSheet(a) }); box.addView(NamedBtn(a, "calendar", "Date") { dates() }); box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
 }
 
@@ -163,13 +162,13 @@ class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPa
     var back: Pair<Long, Int>? = null
     override fun placed() { val b = back ?: return; if (grid.media.isEmpty()) return; back = null; grid.goTo(b.first, b.second) }
     override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, t) = grid.place(); Api.sp.edit().putString("pg_key", key).putLong("pg_id", id).putInt("pg_top", t).apply() }; super.stop() }
-    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "calendar", "Date") { dates() }); box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(NamedBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@IconBtn) }) }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "calendar", "Date") { dates() }); box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(NamedBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@NamedBtn) }) }
     companion object {
         fun open(a: MainActivity, x: Album) { if (x.locked) Lock.guard(a) { a.open(x.name, AlbumPage(a, x.key, x.name)) } else a.open(x.name, AlbumPage(a, x.key, x.name)) }
         fun menu(a: MainActivity, x: Album) = Sheet(a, x.name, "${n(x.items.size)}, ${Lib.size(x.items)}").apply {
             row("play", "Slideshow") { Viewing.show = true; a.view(x.items, 0) }
             if (x.locked) row("lock", "Take the lock off") { Lock.guard(a) { Opt.lockFlip(x.key); a.toast("${x.name} is open again") } } else row("lock", "Lock this album", "Other gallery apps still see it") { Lock.guard(a) { Opt.lockFlip(x.key); a.toast("${x.name} is locked") } }
-            row(if (Opt.quiet(x.key)) "check" else "moon", if (Opt.quiet(x.key)) "Show in Photos again" else "Leave out of Photos") { Opt.quietFlip(x.key) }
+            row(if (Opt.quiet(x.key)) "check" else "moon", if (Opt.quiet(x.key)) "Show on the Photos page" else "Hide from the Photos page") { Opt.quietFlip(x.key) }
             row("wall", "Use for the wallpaper") { Walls.album(x.key, x.name); a.open("Wallpaper", WallPage(a)) }
             row("lock", "Hide all pictures") { Act.hide(a, x.items) { if (a.depth > 1) a.pop() } }
             row("trash", "Delete the album", "To the bin", Ui.bad) { Act.trash(a, x.items) { if (a.depth > 1) a.pop() } } }.show()
@@ -277,6 +276,18 @@ class ArrangePage(private val a: MainActivity, private var p: String) : Screen {
     init { val q = Ui.dp(a, 14); box.setPadding(q, 0, q, 0); box.addView(SegControl(a, listOf("folder" to "Albums", "wand" to "Tools"), if (p == "albums") 0 else 1) { i -> p = if (i == 0) "albums" else "tools"; l = ArrayList(Boxes.places(p)); ad.notifyDataSetChanged() }); box.addView(Ui.label(a, "Pull the lines to move a box.", 12.5f, Ui.muted).apply { setPadding(Ui.dp(a, 4), Ui.dp(a, 12), 0, Ui.dp(a, 12)) })
         list.layoutManager = LinearLayoutManager(a); list.adapter = ad; list.clipToPadding = false; list.setPadding(0, 0, 0, Ui.dp(a, 60)); touch.attachToRecyclerView(list); box.addView(list, LinearLayout.LayoutParams(-1, 0, 1f)) }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "restore", "Reset") { Boxes.reset(p); l = ArrayList(Boxes.places(p)); ad.notifyDataSetChanged() }) }
+}
+
+/** What shows under All on the first page. Nothing is moved or deleted here. */
+class HomePage(private val a: MainActivity) : Screen {
+    private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Photos page"; override val tag = "home"; private val ear: () -> Unit = { if (box.childCount == 0) draw() }
+    private fun card() = Ui.card(a).apply { val p = Ui.dp(a, 16); setPadding(p, Ui.dp(a, 6), p, Ui.dp(a, 6)); box.addView(this) }
+    private fun draw() { box.removeAllViews(); box.addView(Ui.label(a, "What is off here stays in Albums, in search and on the phone.", 13f, Ui.muted).apply { setLineSpacing(0f, 1.15f); setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 6), Ui.dp(a, 12)) })
+        card().apply { addView(optRow(a, "All videos", "", SwitchView(a, Opt.homeVideos) { Opt.homeVideos = it })); addView(optRow(a, "All screenshots", "", SwitchView(a, Opt.homeShots) { Opt.homeShots = it })) }
+        val l = Lib.albums.filter { !it.locked }.sortedByDescending { it.items.size }; if (l.isEmpty()) return
+        card().apply { for (x in l) addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(cover(a, x.items.firstOrNull(), 48)); addView(vbox(a).apply { addView(Ui.label(a, x.name, 15f, Ui.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }); addView(Ui.label(a, "%,d".format(java.util.Locale.ENGLISH, x.items.size), 12f, Ui.muted).apply { setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = Ui.dp(a, 10) }); addView(SwitchView(a, !Opt.quiet(x.key)) { on -> if (on == Opt.quiet(x.key)) Opt.quietFlip(x.key) }) }) } }
+    override fun start() { Lib.listen(ear); if (box.childCount < 3) draw() }
+    override fun stop() = Lib.unlisten(ear)
 }
 
 class AlbumsTab(private val a: MainActivity) : Screen {
