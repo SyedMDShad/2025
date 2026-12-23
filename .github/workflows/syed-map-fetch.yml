@@ -1,0 +1,37 @@
+name: Fetch raw map data for SYED Map helpers
+
+# Puts the raw OpenStreetMap file and the coast shapes into the "map-work" prerelease, for testing.
+on:
+  push:
+    branches: [map-dev-data]
+    paths: ['.github/workflows/syed-map-fetch.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -e
+          gh release view map-work --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create map-work --repo "$REPO" --prerelease --title "SYED Map working files" \
+              --notes "Raw data for building SYED Map. © OpenStreetMap contributors, ODbL."
+          curl -fsSL --retry 5 https://download.geofabrik.de/asia/bangladesh-latest.osm.pbf -o bd.pbf
+          ls -la bd.pbf
+          split -b 1900M -d bd.pbf bd.pbf.part
+          if [ "$(ls bd.pbf.part* | wc -l)" = 1 ]; then rm bd.pbf.part*; gh release upload map-work --repo "$REPO" --clobber bd.pbf
+          else gh release upload map-work --repo "$REPO" --clobber bd.pbf.part*; fi
+      - run: |
+          set -e
+          sudo apt-get update -q && sudo apt-get install -y -q gdal-bin
+          curl -fsSL --retry 5 https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip -o land.zip
+          unzip -q land.zip
+          ogr2ogr -f GPKG -clipsrc 87.8 20.3 92.9 26.9 land.gpkg land-polygons-split-4326/land_polygons.shp -nlt PROMOTE_TO_MULTI
+          ls -la land.gpkg
+          gh release upload map-work --repo "$REPO" --clobber land.gpkg
