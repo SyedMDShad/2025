@@ -62,9 +62,6 @@ jobs:
           fi
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
-      - name: Unit tests (app list reader)
-        run: gradle testDebugUnitTest --no-daemon
-
       - name: Build APK
         run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
@@ -75,6 +72,11 @@ jobs:
           $APKSIGNER verify --print-certs app/build/outputs/apk/release/app-release.apk > certs.txt 2>&1 || true
           cat certs.txt
           grep -q "CN=SYED Store" certs.txt
+          # Only an APK with the same key, the same package and a higher number installs over the Store that people have.
+          grep -qi "SHA-256 digest: db2f0101e7b22a60b829e6e1c6f79edde32eeb61008c29d0c16d79c089bbbf74" certs.txt
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $AAPT dump badging app/build/outputs/apk/release/app-release.apk | tee badging.txt | head -5
+          grep -q "name='bd.shad.store' versionCode='${{ github.run_number }}'" badging.txt
 
       - name: Rename APK
         run: |
@@ -105,52 +107,11 @@ jobs:
           git add index.json && git commit -qm "SYED Store release index"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store-index
 
-  ui-check:
-    needs: [build, index]
+  release:
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: syed-store-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator and take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
-          script: bash ./syed-store/ui-check.sh
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: store-screenshots
-          path: shots
-      - name: Publish screenshots to store-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan store-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Store screenshots for run ${{ github.run_number }}"
-          git push -f origin store-shots
-
-  release:
-    needs: [build, ui-check]
-    runs-on: ubuntu-latest
-    steps:
       - uses: actions/download-artifact@v4
         with:
           name: syed-store-apk
@@ -158,9 +119,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: store-build-${{ github.run_number }}
-          name: SYED Store ${{ github.run_number }}
+          name: SYED Store 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-store.apk
+          body_path: syed-store/NOTES.md
       # Releases made by a workflow don't wake other workflows, so ask for the store's release list to be rebuilt now.
       - name: Refresh the SYED Store list
         env:

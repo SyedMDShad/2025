@@ -4,7 +4,7 @@ name: SYED Store icons
 # so the Store can show icons of apps that are not installed.
 on:
   push:
-    branches: [store, store-icons-dev]
+    branches: [store]
     paths:
       - 'syed-store/app/src/main/assets/catalog.json'
       - 'syed-store/tools/store-icons.py'
