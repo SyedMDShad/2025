@@ -111,6 +111,8 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
                     override fun onInserted(p: Int, n: Int) = ad.notifyItemRangeInserted(p + head, n); override fun onRemoved(p: Int, n: Int) = ad.notifyItemRangeRemoved(p + head, n); override fun onMoved(p: Int, q: Int) = ad.notifyItemMoved(p + head, q + head); override fun onChanged(p: Int, n: Int, o: Any?) = ad.notifyItemRangeChanged(p + head, n) }) }
             for (i in 0 until head) if (!equal(old[i], out[i])) ad.notifyItemChanged(i); for (i in 1..tail) if (!equal(old[old.size - i], out[out.size - i])) ad.notifyItemChanged(out.size - i) }
         if (choosing) onChoose() }
+    /** to the first picture between two moments, or to the nearest one after them */
+    fun jump(from: Long, to: Long) { val a0 = media.firstOrNull() ?: return; val newest = a0.taken >= media.last().taken; var i = cells.indexOfFirst { it is Media && if (newest) it.taken < to else it.taken >= from }; if (i < 0) i = cells.size - 1; if (i > 0 && cells[i - 1] is Head) i--; list.stopScroll(); lm.scrollToPositionWithOffset(i, 0); slider.moved(true) }
     fun top() { if (lm.findFirstVisibleItemPosition() > 60) list.scrollToPosition(40); list.smoothScrollToPosition(0) }
     fun showItem(m: Media) { val i = cells.indexOfFirst { it is Media && it.id == m.id }; if (i >= 0 && (i < lm.findFirstCompletelyVisibleItemPosition() || i > lm.findLastCompletelyVisibleItemPosition())) lm.scrollToPositionWithOffset(i, height / 3) }
 

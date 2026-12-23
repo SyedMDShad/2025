@@ -73,6 +73,8 @@ object Lib {
         "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> albums.firstOrNull { it.key == key } }
     /** everything but locked albums, also what is only left out of Photos */
     fun open(): List<Media> { val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
+    /** a list in the order in which its page shows it */
+    fun ordered(key: String, big: Boolean): List<Media> { val l = album(key)?.items ?: return emptyList(); return if (big) l.sortedByDescending { it.size } else if (!Opt.newest) l.reversed() else l }
     fun byPath(p: String) = raw.firstOrNull { it.path == p }
     fun byId(id: Long) = raw.firstOrNull { it.id == id }
     fun size(l: List<Media>) = Tools.size(l.sumOf { it.size })

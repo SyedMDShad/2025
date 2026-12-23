@@ -26,12 +26,18 @@ open class MainActivity : Host() {
         override fun start() { if (cur.view.parent !== box) { box.removeAllViews(); (cur.view.parent as? ViewGroup)?.removeView(cur.view); box.addView(cur.view, FrameLayout.LayoutParams(-1, -1)) }; cur.start() }
         override fun stop() = cur.stop(); override fun onBack() = cur.onBack(); override fun head(box: LinearLayout) = cur.head(box) }
     private fun tab(i: Int) { val t = stack[0].second as Tabs; if (i == now) { (t.cur as? PhotosTab)?.grid?.top(); return }; t.stop(); now = i; t.start(); headline(); t.cur.view.apply { alpha = 0f; animate().alpha(1f).setDuration(160).start() }; changed() }
-    override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); look = AppTheme.look?.key ?: ""; now = b?.getInt("tab") ?: 0; super.onCreate(b); Lib.watch(this)
+    override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); look = AppTheme.look?.key ?: ""; now = b?.getInt("tab") ?: if (fresh()) Api.sp.getInt("was_tab", 0).coerceIn(0, 3) else 0; super.onCreate(b); Lib.watch(this)
         val labels = listOf("image" to "Photos", "folder" to "Albums", "search" to "Search", "wand" to "Tools"); val f = FloatBar(this, labels, now, frame) { tab(it) }; bar = f
         root.addView(f, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); insets(); changed()
         if (Opt.bool("go_look", false)) { Opt.set("go_look", false); open("Settings", SettingsPage(this)); open("Appearance", LookPage(this)) }
-        else b?.getStringArrayList("pages")?.forEach { t -> again(t)?.let { open(it.title, it) } }
+        else { val again = b?.getStringArrayList("pages") ?: if (fresh()) ArrayList((Api.sp.getString("was_pages", "") ?: "").split("\n").filter { it.isNotEmpty() }) else null
+            again?.forEach { t -> again(t)?.let { if (it is AlbumPage && it.spot == Api.sp.getString("pg_key", "")) it.back = Api.sp.getLong("pg_id", 0) to Api.sp.getInt("pg_top", 0); open(it.title, it) } }
+            // a picture was open when Android closed the app: the same one opens again
+            if (b == null && fresh() && Viewing.kept() != null) startActivity(Intent(this, ViewerActivity::class.java).putExtra("again", true)) }
         if (!Lib.allowed(this)) askPictures() }
+    /** closed by the phone, not long ago, and not by the owner */
+    private fun fresh() = intent?.action == Intent.ACTION_MAIN && Opt.bool("stay", true) && System.currentTimeMillis() - Api.sp.getLong("was_at", 0) < 12 * 3_600_000L
+    override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
     private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "clean" -> CleanPage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
@@ -48,7 +54,7 @@ open class MainActivity : Host() {
     override fun onStop() { super.onStop(); Indexer.stop(Indexer.OPEN) }
     override fun leave() { if (now != 0) { bar?.select(0); tab(0) } else moveTaskToBack(true) }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this); if ((AppTheme.look?.key ?: "") != look) recreate() }
-    fun view(l: List<Media>, i: Int, kind: Int = Viewing.NORMAL, from: View? = null) { Viewing.list = l; Viewing.kind = kind; Viewing.last = null; Viewing.secret = (page as? Hidden)?.secret == true; startActivity(Intent(this, ViewerActivity::class.java).putExtra("index", i), from?.let { android.app.ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }) }
+    fun view(l: List<Media>, i: Int, kind: Int = Viewing.NORMAL, from: View? = null, spot: String? = null) { Viewing.spot = if (Viewing.show) null else spot; Viewing.big = (page as? Tabs)?.let { (it.cur as? GridPage)?.bySize } ?: (page as? GridPage)?.bySize ?: false; Viewing.list = l; Viewing.kind = kind; Viewing.last = null; Viewing.secret = (page as? Hidden)?.secret == true; startActivity(Intent(this, ViewerActivity::class.java).putExtra("index", i), from?.let { android.app.ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }) }
 }
 
 /** the real window; .MainActivity in the manifest is only its name for the home screen */
@@ -62,10 +68,12 @@ class Todo(val icon: String, val name: String, val act: (List<Media>) -> Unit)
 /** A page of pictures with a bar of things to do for the chosen ones. */
 abstract class GridPage(protected val a: MainActivity, override val title: String, heads: Boolean, top: View? = null, private val kind: Int = Viewing.NORMAL, fixed: View? = null) : Screen, Chooser {
     private val box = FrameLayout(a); override val view: View = if (fixed == null) box else vbox(a).apply { addView(fixed); addView(box, LinearLayout.LayoutParams(-1, 0, 1f)) }
-    val grid: Grid = Grid(a, heads, top) { l, i, v -> opened(); a.view(l, i, kind, v) }
+    val grid: Grid = Grid(a, heads, top) { l, i, v -> opened(); a.view(l, i, kind, v, spot) }
+    /** the name under which this list can be found again after Android closed the app; null = not */
+    open val spot: String? get() = null
     private val days = heads
     /** the biggest files first, with the size on each */
-    var bySize = false; set(v) { if (field == v) return; field = v; draw(); grid.list.scrollToPosition(0); a.headline(); if (choosing) chosen() }
+    var bySize = false; set(v) { if (field == v) return; field = v; if (!on) return; draw(); grid.list.scrollToPosition(0); a.headline(); if (choosing) chosen() }
     open fun opened() {}
     private val bar = hbox(a).apply { val q = Ui.dp(a, 6); setPadding(q, q, q, q); background = Ui.roundBg(a, AppTheme.look?.let { Look.over(it.track, it.solid) } ?: Ui.bg1, 28); elevation = Ui.dp(a, 10).toFloat(); visibility = View.GONE; isClickable = true }
     override val choosing get() = grid.choosing
@@ -88,10 +96,21 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
             (bar.layoutParams as FrameLayout.LayoutParams).apply { val m = Ui.dp(a, 14); setMargins(m, 0, m, a.bottomInset + Ui.dp(a, 12)) }; bar.visibility = View.VISIBLE; bar.translationY = Ui.dp(a, 90).toFloat(); bar.animate().translationY(0f).setDuration(200).start() }
         else if (!choosing) bar.visibility = View.GONE
         a.changed() }
+    /** year, then month, then day; each step can already be the place to go to */
+    protected fun dates() { val l = grid.media; if (l.isEmpty()) return; val s = Sheet(a, "Go to a date"); val years = flow(a); val months = flow(a); val days = flow(a); val go = vbox(a); val c = java.util.Calendar.getInstance()
+        class At(val y: Int, val m: Int, val d: Int); val all = l.map { c.timeInMillis = it.taken; At(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)) }; var y = -1; var m = -1; val names = java.text.DateFormatSymbols(java.util.Locale.ENGLISH).months
+        fun jump(yy: Int, mm: Int, dd: Int) { c.clear(); c.set(yy, maxOf(0, mm), maxOf(1, dd)); val from = c.timeInMillis; c.add(if (dd > 0) java.util.Calendar.DAY_OF_MONTH else if (mm >= 0) java.util.Calendar.MONTH else java.util.Calendar.YEAR, 1); val to = c.timeInMillis; s.close(); bySize = false; grid.jump(from, to) }
+        fun head(t: String) = Ui.label(a, t, 13f, Ui.muted, true).apply { setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 4)) }
+        fun draw() { years.removeAllViews(); months.removeAllViews(); days.removeAllViews(); go.removeAllViews()
+            for ((k, v) in all.groupingBy { it.y }.eachCount().toSortedMap(reverseOrder())) years.addView(Ui.chip(a, "$k  ·  $v", k == y) { y = k; m = -1; draw() })
+            if (y > 0) for ((k, v) in all.filter { it.y == y }.groupingBy { it.m }.eachCount().toSortedMap()) months.addView(Ui.chip(a, "${names[k].take(3)}  ·  $v", k == m) { m = k; draw() })
+            if (y > 0 && m >= 0) for ((k, v) in all.filter { it.y == y && it.m == m }.groupingBy { it.d }.eachCount().toSortedMap()) days.addView(Ui.chip(a, "$k", false) { jump(y, m, k) }.apply { contentDescription = "$k ${names[m]}, $v" })
+            if (y > 0) go.addView(Ui.button(a, "Go to " + (if (m >= 0) names[m] + " " else "") + y) { jump(y, m, 0) }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 14) } }) }
+        s.box.addView(head("Year")); s.box.addView(years); s.box.addView(months); s.box.addView(days); s.box.addView(go); draw(); s.show() }
     protected open fun orders() = Sheet(a, "Order").apply { orderRows(this) }.show()
     protected fun orderRows(s: Sheet) { fun ic(on: Boolean, i: String) = if (on) "check" else i
         s.row(ic(bySize, "sort"), "Biggest first", "To free up space quickly") { bySize = true }; s.row(ic(!bySize && Opt.newest, "clock"), "Newest first") { bySize = false; if (!Opt.newest) { Opt.newest = true; Lib.sort() } }; s.row(ic(!bySize && !Opt.newest, "calendar"), "Oldest first") { bySize = false; if (Opt.newest) { Opt.newest = false; Lib.sort() } } }
-    override fun head(box: LinearLayout) { if (choosing) { if (ordered) box.addView(IconBtn(a, "sort", "Biggest first", if (bySize) Ui.accent else Ui.text) { bySize = !bySize }); box.addView(IconBtn(a, "check", "Choose all") { grid.chooseAll() }); box.addView(IconBtn(a, "close", "Stop choosing") { grid.choose(false) }) } else more(box) }
+    override fun head(box: LinearLayout) { if (choosing) { if (ordered) box.addView(NamedBtn(a, "sort", "Biggest", if (bySize) Ui.accent else Ui.text) { bySize = !bySize }); box.addView(NamedBtn(a, "select", "All", about = "Choose all") { grid.chooseAll() }); box.addView(NamedBtn(a, "close", "Cancel") { grid.choose(false) }) } else more(box) }
     override fun onBack(): Boolean { if (choosing) { grid.choose(false); return true }; return false }
     override fun start() { on = true; Lib.listen(ear); draw(); Viewing.last?.let { grid.showItem(it); Viewing.last = null } }
     override fun stop() { on = false; Lib.unlisten(ear) }
@@ -117,6 +136,8 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
     private var key = Api.sp.getString("at_filter", "home").takeIf { k -> keys.any { it.first == k } } ?: "home"
     /** where the owner was when the app was closed; used once, when the pictures are there */
     private var back = if (Opt.bool("stay", true)) Api.sp.getLong("at_id", 0) to Api.sp.getInt("at_top", 0) else 0L to 0
+    override val spot get() = key
+    init { bySize = Opt.bool("stay", true) && Opt.bool("at_size", false) }
     override fun list() = Lib.album(key)?.items ?: emptyList()
     override val nothing = "Nothing here"
     override fun sub(l: List<Media>) = ""
@@ -124,12 +145,12 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
     private fun filters() { if (seen == Lib.version && big == bySize && chips.childCount > 0) return; seen = Lib.version; big = bySize; chips.removeAllViews(); for ((k, n) in keys) { val c = Lib.album(k)?.items?.size ?: 0; if (c == 0 && k != "home" && k != key) continue
         chips.addView(Ui.chip(a, "$n  ${"%,d".format(java.util.Locale.ENGLISH, c)}", k == key) { if (k == key) grid.top() else { key = k; seen = -1; back = 0L to 0; draw(); filters(); grid.list.scrollToPosition(0) } }) }
         chips.addView(Ui.chip(a, "Biggest first", bySize) { bySize = !bySize; seen = -1; filters() }, 1) }
-    override fun placed() { filters(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; grid.goTo(b.first, b.second) } }
+    override fun placed() { filters(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; if (!grid.goTo(b.first, b.second)) Api.sp.getLong("at_taken", 0).let { if (it > 0 && !bySize) grid.jump(it, it + 1) } } }
     override fun start() { need.draw(); super.start(); filters() }
-    override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, top) = grid.place(); Api.sp.edit().putString("at_filter", key).putLong("at_id", id).putInt("at_top", top).apply() }; super.stop() }
+    override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, top) = grid.place(); Api.sp.edit().putString("at_filter", key).putLong("at_id", id).putInt("at_top", top).putBoolean("at_size", bySize).putLong("at_taken", grid.media.firstOrNull { it.id == id }?.taken ?: 0).apply() }; super.stop() }
     override fun orders() = Sheet(a, "Order and view").apply { orderRows(this); box.addView(Ui.label(a, "Show under All", 13f, Ui.muted, true).apply { setPadding(0, Ui.dp(a, 14), 0, Ui.dp(a, 4)) })
         box.addView(optRow(a, "Screenshots", "", SwitchView(a, Opt.homeShots) { Opt.homeShots = it })); box.addView(optRow(a, "Videos", "", SwitchView(a, Opt.homeVideos) { Opt.homeVideos = it })) }.show()
-    override fun more(box: LinearLayout) { box.addView(IconBtn(a, "code", "Scan") { scanSheet(a) }); box.addView(IconBtn(a, "sort", "Order and view") { orders() }); box.addView(IconBtn(a, "check", "Choose pictures") { grid.choose(true) }); box.addView(IconBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "code", "Scan") { scanSheet(a) }); box.addView(NamedBtn(a, "calendar", "Date") { dates() }); box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
 }
 
 class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPage(a, name, key != "favorites"), Hidden {
@@ -137,7 +158,12 @@ class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPa
     override val tag = "album:$key:$name"
     override fun list() = Lib.album(key)?.items ?: emptyList()
     override fun start() { if (Lib.album(key)?.locked == true && !Lock.openPrivate) { mainHandler.post { if (a.page === this) a.pop() }; return }; super.start() }
-    override fun more(box: LinearLayout) { box.addView(IconBtn(a, "sort", "Order") { orders() }); box.addView(IconBtn(a, "check", "Choose pictures") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(IconBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@IconBtn) }) }
+    override val spot get() = key
+    /** set when Android had closed the app: the picture to come back to */
+    var back: Pair<Long, Int>? = null
+    override fun placed() { val b = back ?: return; if (grid.media.isEmpty()) return; back = null; grid.goTo(b.first, b.second) }
+    override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, t) = grid.place(); Api.sp.edit().putString("pg_key", key).putLong("pg_id", id).putInt("pg_top", t).apply() }; super.stop() }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "calendar", "Date") { dates() }); box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(NamedBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@IconBtn) }) }
     companion object {
         fun open(a: MainActivity, x: Album) { if (x.locked) Lock.guard(a) { a.open(x.name, AlbumPage(a, x.key, x.name)) } else a.open(x.name, AlbumPage(a, x.key, x.name)) }
         fun menu(a: MainActivity, x: Album) = Sheet(a, x.name, "${n(x.items.size)}, ${Lib.size(x.items)}").apply {
@@ -158,14 +184,14 @@ class BinPage(a: MainActivity) : GridPage(a, "Bin", false, null, Viewing.BIN) {
     override val ordered = false
     override fun sub(l: List<Media>) = if (l.isEmpty()) "" else "${n(l.size)}, ${Lib.size(l)}"
     override fun todos() = listOf(Todo("restore", "Bring back") { l -> Act.restore(a, l) { grid.choose(false) } }, Todo("trash", "Delete for good") { l -> Act.ready(a) { Act.erase(a, l, false) { grid.choose(false) } } })
-    override fun more(box: LinearLayout) { if (Lib.bin.isNotEmpty()) { box.addView(IconBtn(a, "check", "Choose") { grid.choose(true) }); box.addView(IconBtn(a, "trash", "Empty the bin", Ui.bad) { Act.ready(a) { Act.erase(a, Lib.bin, false) {} } }) } }
+    override fun more(box: LinearLayout) { if (Lib.bin.isNotEmpty()) { box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); box.addView(NamedBtn(a, "trash", "Empty", Ui.bad) { Act.ready(a) { Act.erase(a, Lib.bin, false) {} } }) } }
 }
 
 // ───────────── Private ─────────────
 
 class PrivatePage(private val a: MainActivity) : Screen, Hidden {
     private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Private"
-    override fun head(box: LinearLayout) { box.addView(IconBtn(a, "info", "Good to know") { about(a) }); box.addView(IconBtn(a, "plus", "New private album") { Act.askName(a, "New private album", "", "Name", "Make") { t -> if (Safe.allowed() && Safe.newPrivateAlbum(t)) { draw(); null } else "This album could not be made" } }) }
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "info", "About") { about(a) }); box.addView(NamedBtn(a, "plus", "New") { Act.askName(a, "New private album", "", "Name", "Make") { t -> if (Safe.allowed() && Safe.newPrivateAlbum(t)) { draw(); null } else "This album could not be made" } }) }
     private fun draw() { bg { val l = Safe.privateAlbums(); val b = Safe.privateBin(); ui { box.removeAllViews()
         if (!Safe.allowed()) { box.addView(Ui.card(a).apply { addView(Ui.label(a, "All files access is off, so the private pictures cannot be shown. They are safe.", 14f, Ui.text).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) }); addView(Ui.button(a, "Allow") { Act.ready(a) { } }) }); return@ui }
         if (l.values.all { it.isEmpty() }) box.addView(Ui.card(a).apply { addView(Ui.title(a, "Nothing is hidden yet")); addView(Ui.label(a, "Choose pictures, then More, then Hide.", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f) }) })
@@ -185,7 +211,7 @@ class PrivateAlbum(a: MainActivity, private val k: String) : GridPage(a, k.ifEmp
         Todo("trash", "Delete") { x -> Sheet(a, "Move ${n(x.size)} to the private bin?", "They stay there until you empty it.").apply { buttons("Move to bin", true) { Act.job(a, "Moving to the private bin", x.size, "in the private bin", { Safe.privateTrash(x, it) }) { end() }; true } }.show() })
     private fun end() { grid.choose(false); load() }
     private fun load() { bg { val x = Safe.privateAlbums()[k] ?: emptyList(); ui { l = x; draw() } } }
-    override fun more(box: LinearLayout) { box.addView(IconBtn(a, "check", "Choose") { grid.choose(true) }) }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }) }
     override fun start() { if (!Lock.openPrivate) { mainHandler.post { a.popTo(1) }; return }; super.start(); load() }
 }
 class PrivateBin(a: MainActivity) : GridPage(a, "Private bin", false, null, Viewing.PRIVATE_BIN), Hidden {
@@ -195,7 +221,7 @@ class PrivateBin(a: MainActivity) : GridPage(a, "Private bin", false, null, View
     override fun todos() = listOf(Todo("restore", "Bring back") { x -> Act.privateAlbum(a, "Bring back to") { t -> Act.job(a, "Bringing back", x.size, "back", { Safe.privateMove(x, t, it) }) { end() } } }, Todo("trash", "Delete for good") { x -> Act.erase(a, x, true) { end() } })
     private fun end() { grid.choose(false); load() }
     private fun load() { bg { val x = Safe.privateBin(); ui { l = x; draw() } } }
-    override fun more(box: LinearLayout) { box.addView(IconBtn(a, "check", "Choose") { grid.choose(true) }) }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }) }
     override fun start() { if (!Lock.openPrivate) { mainHandler.post { a.popTo(1) }; return }; super.start(); load() }
 }
 
@@ -250,7 +276,7 @@ class ArrangePage(private val a: MainActivity, private var p: String) : Screen {
             h.box.addView(FrameLayout(a).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 44)); contentDescription = "Hold and move"; addView(IconView(a, "list3", Ui.muted, 22), FrameLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22), Gravity.CENTER)); setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) touch.startDrag(h); false } }) } }
     init { val q = Ui.dp(a, 14); box.setPadding(q, 0, q, 0); box.addView(SegControl(a, listOf("folder" to "Albums", "wand" to "Tools"), if (p == "albums") 0 else 1) { i -> p = if (i == 0) "albums" else "tools"; l = ArrayList(Boxes.places(p)); ad.notifyDataSetChanged() }); box.addView(Ui.label(a, "Pull the lines to move a box.", 12.5f, Ui.muted).apply { setPadding(Ui.dp(a, 4), Ui.dp(a, 12), 0, Ui.dp(a, 12)) })
         list.layoutManager = LinearLayoutManager(a); list.adapter = ad; list.clipToPadding = false; list.setPadding(0, 0, 0, Ui.dp(a, 60)); touch.attachToRecyclerView(list); box.addView(list, LinearLayout.LayoutParams(-1, 0, 1f)) }
-    override fun head(box: LinearLayout) { box.addView(IconBtn(a, "restore", "As it was at first") { Boxes.reset(p); l = ArrayList(Boxes.places(p)); ad.notifyDataSetChanged() }) }
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "restore", "Reset") { Boxes.reset(p); l = ArrayList(Boxes.places(p)); ad.notifyDataSetChanged() }) }
 }
 
 class AlbumsTab(private val a: MainActivity) : Screen {
@@ -265,14 +291,14 @@ class AlbumsTab(private val a: MainActivity) : Screen {
         override fun onBindViewHolder(h: H, i: Int) { if (i == 0) return; val x = l[i - 1]; val k = x.locked; if (k) { h.pic!!.show(null); h.pic.background = Ui.roundBg(a, Ui.track, 0, 0) } else { h.pic!!.background = null; h.pic.show(x.items[0]) }; h.lock!!.visibility = if (k) View.VISIBLE else View.GONE; h.name!!.text = x.name; h.num!!.text = if (k) "Locked" else "%,d".format(java.util.Locale.ENGLISH, x.items.size); h.v.setOnClickListener { AlbumPage.open(a, x) }; h.v.setOnLongClickListener { if (x.locked) Lock.guard(a) { AlbumPage.menu(a, x) } else AlbumPage.menu(a, x); true } } }
     init { list.layoutManager = GridLayoutManager(a, cols).apply { spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (i == 0) cols else 1 } }; list.adapter = ad; list.itemAnimator = null; list.clipToPadding = false; val q = Ui.dp(a, 11); list.setPadding(q, 0, q, Ui.dp(a, 120)); list.overScrollMode = View.OVER_SCROLL_NEVER }
     private fun draw() { l = Lib.albums; top.removeAllViews(); top.addView(boxGrid(a, "albums")); top.addView(hbox(a).apply { setPadding(Ui.dp(a, 6), Ui.dp(a, 16), 0, Ui.dp(a, 8)); addView(Ui.label(a, "On this phone", 18f, Ui.text, true).apply { typeface = Ui.head }, LinearLayout.LayoutParams(0, -2, 1f)); addView(Ui.chip(a, listOf("Newest", "Name", "Largest")[Opt.albumSort.coerceIn(0, 2)], false) { Opt.albumSort = (Opt.albumSort + 1) % 3; Lib.sort() }) }); ad.notifyDataSetChanged(); a.headline(title, if (l.isEmpty()) "" else n(l.size, "album")) }
-    override fun head(box: LinearLayout) { box.addView(IconBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
     override fun start() { Lib.listen(ear); draw() }
     override fun stop() = Lib.unlisten(ear)
 }
 
 class ToolsTab(private val a: MainActivity) : Screen {
     private val box = vbox(a); override val view: View = scroll(a, box).apply { setPadding(paddingLeft - Ui.dp(a, 4), paddingTop, paddingRight - Ui.dp(a, 4), Ui.dp(a, 120)) }; override val title = "Tools"
-    override fun head(box: LinearLayout) { box.addView(IconBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
     override fun start() { box.removeAllViews(); box.addView(boxGrid(a, "tools")); a.headline(title) }
 }
 
@@ -294,7 +320,7 @@ class SearchTab(private val a: MainActivity) : Screen, Chooser {
     private fun papers() { top.removeAllViews(); for (x in docs.take(60)) top.addView(hbox(a).apply { background = Ui.cardBg(a); val p = Ui.dp(a, 12); setPadding(p, p, p, p); addView(iconTile(a, "doc", Ui.accent, 38)); addView(vbox(a).apply { addView(Ui.label(a, x.name, 14f, Ui.text, true).apply { maxLines = 2 }); addView(Ui.label(a, x.folder, 12f, Ui.muted).apply { maxLines = 1; setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { Opt.remember(field.text.toString()); try { a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(x.uri), x.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (_: Exception) { a.toast("No app can open this file") } } }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(Ui.dp(a, 4), 0, Ui.dp(a, 4), Ui.dp(a, 8)) }) }
     private fun recent() { top.removeAllViews(); val l = Opt.recent(); if (l.isEmpty()) return; top.addView(hbox(a).apply { setPadding(Ui.dp(a, 6), Ui.dp(a, 8), 0, Ui.dp(a, 6)); addView(Ui.label(a, "Searched before", 14f, Ui.text, true), LinearLayout.LayoutParams(0, -2, 1f)); addView(Ui.chip(a, "Clear all", false) { Opt.forget(); recent() }) }); top.addView(flow(a).apply { setPadding(Ui.dp(a, 4), 0, 0, 0); for (s in l) addView(hbox(a).apply { background = Ui.roundBg(a, Ui.track, 99, 0); layoutParams = android.view.ViewGroup.MarginLayoutParams(-2, -2).apply { setMargins(0, 0, Ui.dp(a, 8), Ui.dp(a, 8)) }; addView(Ui.label(a, s, 13.5f, Ui.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = Ui.dp(a, 230); setPadding(Ui.dp(a, 15), Ui.dp(a, 13), Ui.dp(a, 4), Ui.dp(a, 13)); setOnClickListener { field.setText(s); field.setSelection(s.length) } }); addView(FrameLayout(a).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(a, 36), Ui.dp(a, 42)); contentDescription = "Forget $s"; addView(IconView(a, "close", Ui.muted, 13), FrameLayout.LayoutParams(Ui.dp(a, 13), Ui.dp(a, 13), Gravity.CENTER)); setOnClickListener { Opt.forget(s); recent() } }) }) }) }
     private val tick: Runnable = object : Runnable { override fun run() { bg { val d = Db.get(a.applicationContext); val done = d.count("en<>0 AND gone=0"); val all = d.count("gone=0"); val slow = d.count("en<>0 AND bn=0 AND gone=0"); ui { state.text = if (Indexer.status.isNotEmpty()) Indexer.status else if (all == 0 || done >= all && slow == 0) "" else "$done of $all read" } }; mainHandler.postDelayed(this, 2500) } }
-    override fun head(box: LinearLayout) { if (choosing) page.head(box) else box.addView(IconBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
+    override fun head(box: LinearLayout) { if (choosing) page.head(box) else box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
     override fun onBack(): Boolean { if (page.onBack()) return true; if (field.text.isNotEmpty()) { field.setText(""); return true }; return false }
     override fun start() { page.start(); Lib.listen(ear); find(); mainHandler.post(tick) }
     override fun stop() { page.stop(); Lib.unlisten(ear); mainHandler.removeCallbacks(tick) }

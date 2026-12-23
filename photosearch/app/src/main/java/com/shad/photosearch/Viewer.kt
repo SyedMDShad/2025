@@ -39,7 +39,12 @@ import java.util.Locale
 
 /** What the full screen page shows, handed over from the page before it. */
 object Viewing { const val NORMAL = 0; const val BIN = 1; const val PRIVATE = 2; const val PRIVATE_BIN = 3; const val OUTSIDE = 4
-    var list: List<Media> = emptyList(); var kind = NORMAL; /** the picture that was open last, so the grid can go there */ var last: Media? = null; /** start as a slideshow */ var show = false; /** from a locked place: closes as soon as that place locks again */ var secret = false }
+    var list: List<Media> = emptyList(); var kind = NORMAL; /** the picture that was open last, so the grid can go there */ var last: Media? = null; /** start as a slideshow */ var show = false; /** from a locked place: closes as soon as that place locks again */ var secret = false; /** the list it came from, so that it can be made again */ var spot: String? = null; var big = false
+    fun keep(m: Media) { val s = spot; if (s == null || kind != NORMAL || secret) forget() else Api.sp.edit().putString("view_was", "$s\n$big\n${m.id}").apply() }
+    fun forget() = Api.sp.edit().remove("view_was").apply()
+    fun kept() = Api.sp.getString("view_was", null)?.split("\n")?.takeIf { it.size == 3 && Opt.bool("stay", true) }
+    /** the list and the place in it; only once the pictures are loaded */
+    fun bring(): Int { val (s, b, id) = kept() ?: return -1; if (Lib.album(s)?.locked == true) return -1; val l = Lib.ordered(s, b == "true"); val i = l.indexOfFirst { it.id.toString() == id }; if (i < 0) return -1; list = l; kind = NORMAL; secret = false; spot = s; big = b == "true"; return i } }
 
 /** One picture or video in full size. Also opens what other apps hand over. */
 @OptIn(UnstableApi::class)
@@ -48,7 +53,9 @@ class ViewerActivity : Host() {
     private var player: ExoPlayer? = null; private var playing: Page? = null; private var slides = false; private var secret = false
     override fun home(): Screen = object : Screen { override val view = View(this@ViewerActivity) }
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b)
-        val out = intent.data; if (out != null) { l = arrayListOf(outside(out)); kind = l[0].let { if (it.path.isNotEmpty() && it.id > 0) Viewing.NORMAL else Viewing.OUTSIDE } } else { l = ArrayList(Viewing.list); kind = Viewing.kind; secret = kind == Viewing.PRIVATE || kind == Viewing.PRIVATE_BIN || Viewing.secret }
+        val out = intent.data
+        if (out == null && Viewing.list.isEmpty() && Viewing.kept() != null) { setContentView(View(this).apply { background = back }); Lib.load(this) { if (!isDestroyed) { val i = Viewing.bring(); if (i < 0) { Viewing.forget(); finish() } else { intent.putExtra("index", i); recreate() } } }; return }
+        if (out != null) { l = arrayListOf(outside(out)); kind = l[0].let { if (it.path.isNotEmpty() && it.id > 0) Viewing.NORMAL else Viewing.OUTSIDE } } else { l = ArrayList(Viewing.list); kind = Viewing.kind; secret = kind == Viewing.PRIVATE || kind == Viewing.PRIVATE_BIN || Viewing.secret }
         if (l.isEmpty()) { finish(); return }
         if (secret) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (android.os.Build.VERSION.SDK_INT >= 34) window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_HDR
@@ -59,7 +66,7 @@ class ViewerActivity : Host() {
         foot = hbox(this).apply { background = shade(false) }; box.addView(top, FrameLayout.LayoutParams(-1, -2, Gravity.TOP)); box.addView(foot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); setContentView(box)
         WindowCompat.getInsetsController(window, box).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false; systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
         ViewCompat.setOnApplyWindowInsetsListener(box) { _, w -> val s = w.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); val q = Ui.dp(this, 10); top.setPadding(s.left + q, s.top + q, s.right + q, Ui.dp(this, 30)); foot.setPadding(s.left + q, Ui.dp(this, 34), s.right + q, s.bottom + q); footH = s.bottom + Ui.dp(this, 70); w }
-        val at = (b?.getInt("index") ?: intent.getIntExtra("index", 0)).coerceIn(0, l.size - 1); pager.setCurrentItem(at, false)
+        val at = ((b?.getInt("index", -1) ?: -1).takeIf { it >= 0 } ?: intent.getIntExtra("index", 0)).coerceIn(0, l.size - 1); pager.setCurrentItem(at, false)
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() { override fun onPageSelected(i: Int) { stopVideo(); pager.post { if (!isDestroyed) { rested(i); update(); if (slides) next() } } } }); update()
         if (b == null && intent.getBooleanExtra("scan", false) && !now.video) pager.post { scanPicture(this, now) }
         if (Viewing.show) { Viewing.show = false; slideshow() } }
@@ -72,8 +79,8 @@ class ViewerActivity : Host() {
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); if (::pager.isInitialized) o.putInt("index", pager.currentItem) }
     private fun btn(icon: String, about: String, act: () -> Unit) = FrameLayout(this).apply { val s = Ui.dp(context, 46); layoutParams = LinearLayout.LayoutParams(s, s); background = Ui.roundBg(context, 0x33FFFFFF, 99, 0x22FFFFFF); addView(IconView(context, icon, Color.WHITE, 22), FrameLayout.LayoutParams(Ui.dp(context, 22), Ui.dp(context, 22), Gravity.CENTER)); contentDescription = about; isFocusable = true; Ui.pressable(this); setOnClickListener { act() } }
     private fun act(icon: String, name: String, f: () -> Unit) = foot.addView(vbox(this).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(context, 54); addView(IconView(context, icon, Color.WHITE, 23)); addView(Ui.label(context, name, 11f, Color.WHITE).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(context, 5), 0, 0) }); isFocusable = true; Ui.pressable(this); setOnClickListener { slides = false; f() } }, LinearLayout.LayoutParams(0, -2, 1f))
-    private val now get() = l[pager.currentItem.coerceIn(0, l.size - 1)]
-    private fun update() { if (l.isEmpty()) return; val m = now; Viewing.last = if (kind == Viewing.OUTSIDE) null else m; day.text = if (m.taken > 0) SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(Date(m.taken)) else m.name; time.text = (if (m.taken > 0) SimpleDateFormat("EEEE, h:mm a", Locale.ENGLISH).format(Date(m.taken)) else "") + if (l.size > 1) "  ·  ${pager.currentItem + 1} of ${l.size}" else ""; foot.removeAllViews(); scanBtn.visibility = if (m.video) View.GONE else View.VISIBLE
+    private val now get() = l[if (::pager.isInitialized) pager.currentItem.coerceIn(0, l.size - 1) else 0]
+    private fun update() { if (l.isEmpty()) return; val m = now; Viewing.last = if (kind == Viewing.OUTSIDE) null else m; if (kind == Viewing.NORMAL && intent.data == null) Viewing.keep(m); day.text = if (m.taken > 0) SimpleDateFormat("d MMMM yyyy", Locale.ENGLISH).format(Date(m.taken)) else m.name; time.text = (if (m.taken > 0) SimpleDateFormat("EEEE, h:mm a", Locale.ENGLISH).format(Date(m.taken)) else "") + if (l.size > 1) "  ·  ${pager.currentItem + 1} of ${l.size}" else ""; foot.removeAllViews(); scanBtn.visibility = if (m.video) View.GONE else View.VISIBLE
         when (kind) {
             Viewing.BIN -> { act("restore", "Bring back") { Act.restore(this, listOf(m)) { gone(it, m) } }; act("trash", "Delete for good") { Act.ready(this) { Act.erase(this, listOf(m), false) { gone(it, m) } } } }
             Viewing.PRIVATE -> { act("send", "Share") { Act.share(this, listOf(m)) }; act("restore", "Unhide") { Act.unhide(this, listOf(m)) { gone(it, m) } }; act("trash", "Delete") { Sheet(this, "Move to the private bin?").apply { buttons("Move to bin", true) { Act.job(this@ViewerActivity, "Moving", 1, "in the private bin", { Safe.privateTrash(listOf(m), it) }) { gone(it, m) }; true } }.show() } }
@@ -111,6 +118,8 @@ class ViewerActivity : Host() {
     // ── pages ──
     private fun holder() = ((pager.getChildAt(0) as? RecyclerView)?.findViewHolderForAdapterPosition(pager.currentItem) as? Page)
     private fun stopVideo() { playing?.leave(); playing = null; player?.release(); player = null; if (!slides) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    /** closed by the owner: nothing to come back to, but the page behind stands at this picture */
+    override fun finish() { if (l.isNotEmpty() && intent.data == null && kind == Viewing.NORMAL) { Viewing.forget(); if (!secret && Viewing.spot == Api.sp.getString("at_filter", "")) Api.sp.edit().putLong("at_id", now.id).putInt("at_top", 0).apply() }; super.finish() }
     override fun onPause() { super.onPause(); player?.pause(); slides = false }
     override fun onDestroy() { super.onDestroy(); mainHandler.removeCallbacks(turn); player?.release(); player = null }
 
