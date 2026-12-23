@@ -386,6 +386,13 @@
       "pkg": "bd.shad.lock",
       "tag": "lock-build-",
       "about": "Lock apps, Kids mode and intruder photos. Shared with SyedPlus."
+    },
+    {
+      "id": "flash",
+      "name": "SYED Flashlight",
+      "pkg": "bd.shad.flash",
+      "tag": "flash-build-",
+      "about": "Full control of the torch brightness, widgets, quick panel button and side button shortcut."
     }
   ]
 }
