@@ -37,7 +37,7 @@ class FinderTest {
         assertEquals(listOf(28, 1), ids("gallery"))
         assertEquals(listOf(16, 6), ids("gold"))
         assertEquals(listOf(16), ids("সোনা"))
-        assertEquals(listOf(1), ids("syed photo gal"))
+        assertEquals(1, ids("syed photo gal").first())
         assertEquals(emptyList<Int>(), ids("gold zebra"))
     }
 

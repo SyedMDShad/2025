@@ -97,10 +97,10 @@ private fun Tile(p: Place, go: Go, modifier: Modifier) {
     val h = (if (p.wide) 148 else 172) + p.tall * 56
     val shape = RoundedCornerShape(l.radius.dp)
     Box(modifier.heightIn(min = h.dp).combinedClickable(remember { MutableInteractionSource() }, null, onLongClickLabel = "Arrange boxes", onLongClick = { go.open("board") }, onClick = touch).surface(shape, fill)) {
-        if (pas) Art(k, if (p.wide) 62.dp else 40.dp, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp))
+        if (pas) Art(k, if (p.wide) 58.dp else 38.dp, Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp))
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             // The quiet style names the box in grey, the others in black.
-            T(p.box.name, 13.5.sp, if (style == Style.DASH) l.muted.c else l.text.c, true, Modifier.padding(end = if (pas) (if (p.wide) 66.dp else 34.dp) else 0.dp), lines = if (pas && !p.wide) 2 else 1)
+            T(p.box.name, 13.5.sp, if (style == Style.DASH) l.muted.c else l.text.c, true, Modifier.padding(end = if (pas) (if (p.wide) 66.dp else 40.dp) else 0.dp), lines = if (pas && !p.wide) 2 else 1)
             Spacer(Modifier.height(6.dp))
             when (k) {
                 "updates" -> Updates(p, go, deep, back)
@@ -108,6 +108,7 @@ private fun Tile(p: Place, go: Go, modifier: Modifier) {
                 "fresh" -> { val f = Repo.visible().filter { System.currentTimeMillis() - it.at < WEEK && it.app.id != SELF_ID }.sortedByDescending { it.at }
                     Roll("${f.size}", 30.sp); Muted(if (f.size == 1) "new version" else "new versions"); Spacer(Modifier.height(10.dp)); IconsRow(f.take(if (p.wide) 6 else 3), f.size, "fresh", go) }
                 "latest" -> { val f = Repo.visible().filter { it.latest != null && it.app.id != SELF_ID }.sortedByDescending { it.at }.take(3 + p.tall)
+                    if (pas && p.wide) Spacer(Modifier.height(26.dp))   // room for the drawing
                     if (f.isEmpty()) Muted("Nothing here yet"); f.forEach { Small(it, p.wide, go) } }
                 "kinds" -> Kinds(go)
                 "missing" -> { val f = Repo.visible().filter { Repo.installed[it.app.pkg] == null }.sortedByDescending { it.at }
@@ -173,7 +174,7 @@ private fun Small(s: StoreApp, wide: Boolean, go: Go) {
     Row(Modifier.fillMaxWidth().press { go.app(s.app.id, "latest") }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         AppIcon(s.app, 34.dp, Modifier.fly("latest-${s.app.id}")); Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) { T(s.shortName(), 14.sp, bold = true, lines = 1); if (!wide) Muted(Fmt.day(s.at), 11.5.sp) }
-        if (wide) { Muted(s.latest!!.label() + "  ·  " + Fmt.day(s.at), 12.5.sp) }
+        if (wide) { Muted(listOf(s.latest!!.version, Fmt.day(s.at)).filter { it.isNotEmpty() }.joinToString("  ·  "), 12.5.sp) }
     }
 }
 

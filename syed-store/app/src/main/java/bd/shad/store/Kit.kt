@@ -296,7 +296,7 @@ fun Ring(part: Float, color: Color, back: Color, size: Dp, stroke: Dp = 9.dp, co
 @Composable
 fun AppIcon(a: CatalogApp, size: Dp, modifier: Modifier = Modifier) {
     val inst = Repo.installed[a.pkg]
-    val bmp = remember(a.id, inst?.code, Icons.version) { Icons.load(a, inst != null)?.asImageBitmap() }
+    val bmp = remember(a.id, inst?.code, Icons.version) { Icons.get(a, inst?.code)?.asImageBitmap() }
     val shape = RoundedCornerShape(size * 0.27f)
     if (bmp != null) Image(bmp, null, modifier.size(size).clip(shape))
     else Box(modifier.size(size).clip(shape).background(Blocks.fill(a.id.hashCode(), look.dark).c), Alignment.Center) {

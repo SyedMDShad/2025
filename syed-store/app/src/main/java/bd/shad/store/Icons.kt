@@ -33,6 +33,10 @@ object Icons {
 
     fun changed() { version++ }
 
+    private val kept = HashMap<String, Bitmap>()
+    /** From memory when it was drawn before, so a long list scrolls without reading files again. */
+    fun get(a: CatalogApp, code: Long?): Bitmap? { val k = "${a.id}|$code|$version"; return kept[k] ?: load(a, code != null)?.also { if (kept.size > 200) kept.clear(); kept[k] = it } }
+
     /** Blocking, and never a reason for a check to fail. */
     fun fetch(ctx: Context) {
         runCatching {
@@ -53,7 +57,7 @@ object Icons {
     }
 
     /** What is on the phone shows its own icon, everything else the published one. Null = none is known. */
-    fun load(a: CatalogApp, installed: Boolean): Bitmap? {
+    private fun load(a: CatalogApp, installed: Boolean): Bitmap? {
         if (installed) runCatching { app.packageManager.getApplicationIcon(a.pkg).toBitmap(192, 192) }.getOrNull()?.let { return it }
         dir.listFiles()?.firstOrNull { it.name.startsWith(a.id + "-") }?.let { f -> BitmapFactory.decodeFile(f.path)?.let { return it } }
         return runCatching { app.assets.open("icons/${a.id}.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull()

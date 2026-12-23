@@ -77,10 +77,10 @@ fun AppRow(s: StoreApp, from: String, go: Go, news: Boolean = false) {
                             Action.OPEN -> inst?.label() ?: ""
                             else -> rel?.label() ?: "Not built yet"
                         }
-                        val size = if (Repo.action(s) == Action.OPEN) "" else Fmt.size(rel?.size ?: 0)
+                        val size = if (Repo.action(s) == Action.OPEN) Fmt.day(s.at) else Fmt.size(rel?.size ?: 0)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (s.app.no > 0) { T("No. ${s.app.no}", 12.sp, look.accent.c, true, lines = 1); Muted("  ·  ", 12.sp) }
-                            Muted(listOf(v, size, Fmt.day(s.at)).filter { it.isNotEmpty() }.joinToString("  ·  "), 12.sp, lines = 1)
+                            if (s.app.no > 0) { T("No. ${s.app.no}", 12.sp, look.accent.c, true, lines = 1); Muted(" · ", 12.sp) }
+                            Muted(listOf(v, size).filter { it.isNotEmpty() }.distinct().joinToString(" · "), 12.sp, lines = 1)
                         }
                     }
                 }

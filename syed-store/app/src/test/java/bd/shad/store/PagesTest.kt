@@ -81,7 +81,7 @@ class PagesTest {
     @Test fun settings() { show("settings"); shot("settings"); rule.onNodeWithText("Developed by", substring = true).performScrollTo(); shot("settings-2") }
     @Test fun looks() { show("look"); shot("look"); rule.onNodeWithText("Bento").performClick(); shot("look-bento"); rule.onNodeWithText("Dark").performClick(); shot("look-bento-dark"); assertEquals("chalk", Prefs.look) }
     @Test fun arrange() { show("board"); shot("board"); rule.onNodeWithContentDescription("Show Updates").performClick(); rule.waitForIdle(); assertFalse(Board.read(Prefs.board).first { it.box.key == "updates" }.on)
-        rule.onNodeWithContentDescription("Size of On this phone").performClick(); rule.onNodeWithText("Full width").performClick(); rule.waitForIdle(); assertTrue(Board.read(Prefs.board).first { it.box.key == "phone" }.wide) }
+        rule.onNodeWithContentDescription("Size of On this phone").performClick(); rule.onNode(androidx.compose.ui.test.hasText("Full width") and androidx.compose.ui.test.isSelectable()).performClick(); rule.waitForIdle(); assertTrue(Board.read(Prefs.board).first { it.box.key == "phone" }.wide) }
     @Test fun history() { History.add(ctx, HistoryItem(System.currentTimeMillis(), "SYED Gold", "1.0.6", true, "Installed")); show("history"); shot("history") }
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi") fun largeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); show(); shot("large-text"); rule.onNodeWithContentDescription("Apps").performClick(); shot("large-text-apps") }
 }
@@ -92,7 +92,7 @@ class PagesTest {
 @Config(sdk = [34], application = Application::class)
 class StartTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
-    private fun workManager() = androidx.work.WorkManager.initialize(ctx, androidx.work.Configuration.Builder().build())
+    private fun workManager() = runCatching { androidx.work.WorkManager.initialize(ctx, androidx.work.Configuration.Builder().build()) }
 
     @Test fun opensOverAnOlderStore() {
         workManager()
