@@ -75,10 +75,11 @@ fun CaseArt(modifier: Modifier, open: Boolean = false, light: Color = Color(0xFF
 fun BattTile(label: String, b: Batt, artSize: Dp, art: @Composable (Modifier) -> Unit) {
     val c = P
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Ring(b.level, b.charging, artSize + 26.dp, 4.dp) { art(Modifier.size(artSize)) }
+        val now = System.currentTimeMillis()
+        Ring(b.level, b.chargingNow(now), artSize + 26.dp, 4.dp) { art(Modifier.size(artSize)) }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (b.charging) {
+            if (b.chargingNow(now)) {
                 val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "bolt")
                 val a by inf.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(
                     androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "bolt")
@@ -87,6 +88,8 @@ fun BattTile(label: String, b: Batt, artSize: Dp, art: @Composable (Modifier) ->
             Text(b.level?.let { "$it%" } ?: "–", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
         Text(label, color = c.sub, fontSize = 13.sp)
+        // An old reading stays visible, with the time the AirPods last sent it.
+        if (b.known && !b.fresh(now) && b.at > 0) Text(PodsHub.ago(b.at, now), color = c.faint, fontSize = 11.sp)
     }
 }
 

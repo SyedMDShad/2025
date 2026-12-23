@@ -29,6 +29,8 @@ import java.util.UUID
 /** Runs in the background: watches the AirPods, keeps the control channel, alerts, popup and button actions. */
 class PodsService : Service() {
     companion object {
+        /** Set by the app's screen while it is on top, so the scan can be quick only then. */
+        @Volatile var uiVisible = false
         @Volatile var running = false
         @Volatile var instance: PodsService? = null
 
@@ -82,9 +84,7 @@ class PodsService : Service() {
         }
         adapter = getSystemService(BluetoothManager::class.java)?.adapter
         if (store.demo) PodsHub.setDemo(this, true)
-        else PodsHub.loadLast(this)?.let { (m, _, model) ->
-            if (!PodsHub.state.value.hasData) PodsHub.update { it.copy(model = model.ifBlank { it.model }) }
-        }
+        else PodsHub.restoreLast(this)
         registerReceivers()
         startScan()
         findConnected()
@@ -104,6 +104,11 @@ class PodsService : Service() {
     }
 
     private var lastSpotSave = 0L
+    private var lidOpenedAt = 0L
+    private var lastRestart = 0L
+
+    /** The app's screen came to the front or went away. */
+    fun onUiVisible(v: Boolean) { uiVisible = v; startScan() }
 
     /** Every 20 seconds: make sure the scan is running and the connection state is right, and note where the AirPods are. */
     private suspend fun watchdog() {
@@ -114,8 +119,12 @@ class PodsService : Service() {
             if (!a.isEnabled) continue
             val s = PodsHub.state.value
             // Phones sometimes stop a long scan quietly; restart it if nothing came for two minutes.
-            if (System.currentTimeMillis() - s.nearbySeen > 120_000) { ble?.stop(); startScan() }
+            if (System.currentTimeMillis() - s.nearbySeen > 120_000 && System.currentTimeMillis() - lastRestart > 300_000) {
+                lastRestart = System.currentTimeMillis(); ble?.stop(); startScan()
+            } else if (uiVisible || lidOpenedAt > 0) startScan()   // mode may need to change (lid popup window over)
             checkLinkState()
+            // Nothing new may arrive (case closed): touch the state so the notification and widget show the reading's time.
+            PodsHub.update { it }
             if ((s.connected || s.nearby) && System.currentTimeMillis() - lastSpotSave > 180_000) {
                 lastSpotSave = System.currentTimeMillis()
                 Locator.capture(this, if (s.connected) "connected" else "nearby")
@@ -200,8 +209,14 @@ class PodsService : Service() {
         val a = adapter ?: return
         if (!a.isEnabled || !hasScan()) return
         if (ble == null) ble = BleWatch(a, store) { ad, mine -> scope.launch { onAd(ad, mine) } }
+        // Fastest scan only while someone looks at the app or the case was just opened; otherwise a gentle scan saves battery.
         val screenOn = getSystemService(PowerManager::class.java)?.isInteractive ?: true
-        ble?.start(fast = screenOn)
+        val quick = uiVisible || ble?.finding == true || System.currentTimeMillis() - lidOpenedAt < 60_000
+        ble?.start(when {
+            !screenOn -> android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER
+            quick -> android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY
+            else -> android.bluetooth.le.ScanSettings.SCAN_MODE_BALANCED
+        })
     }
 
     @SuppressLint("MissingPermission")
@@ -294,7 +309,7 @@ class PodsService : Service() {
     fun refind() { device = null; link?.close(); link = null; PodsHub.sender = null; findConnected() }
 
     /** The Find screen asks for the fastest scan and to follow a weak signal. */
-    fun setFinding(on: Boolean) { ble?.finding = on; if (on) ble?.start(fast = true, force = false) else startScan() }
+    fun setFinding(on: Boolean) { ble?.finding = on; startScan() }
 
     fun leaveDemo() { PodsHub.update { PodsState() }; startScan(); findConnected() }
 
@@ -303,10 +318,11 @@ class PodsService : Service() {
         val m = Aap.parse(p) ?: return
         when (m) {
             is Aap.Msg.Battery -> PodsHub.update { s ->
+                val now = System.currentTimeMillis()
                 s.copy(
-                    left = m.left?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging) } ?: s.left,
-                    right = m.right?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging) } ?: s.right,
-                    case = m.case?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging) } ?: s.case,
+                    left = m.left?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging, now) } ?: s.left,
+                    right = m.right?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging, now) } ?: s.right,
+                    case = m.case?.takeIf { it.connected && it.level != null }?.let { Batt(it.level, it.charging, now) } ?: s.case,
                     exact = true
                 )
             }
@@ -341,7 +357,11 @@ class PodsService : Service() {
     private fun onAd(ad: ProxAd, mine: Boolean) {
         val s = PodsHub.state.value
         if (s.demo) return
-        val useBatt = !(s.full && s.exact)   // the control channel is better when it is open
+        // The control channel is better while it is open, but only for parts it has read recently:
+        // with the case closed it stops sending the case, while the broadcast may still carry it.
+        val chan = s.full && s.exact
+        fun pick(old: Batt, lv: Int?, ch: Boolean): Batt =
+            if (lv == null) old else if (chan && old.fresh(ad.time)) old else Batt(lv, ch, ad.time)
         val fresh = ad.time - s.nearbySeen < 8_000 && s.rssi != 0
         val rs = if (fresh) (s.rssi * 0.6 + ad.rssi * 0.4).toInt() else ad.rssi
         val lIn = ad.leftCharging || (ad.bothInCase && !ad.leftInEar)
@@ -349,10 +369,10 @@ class PodsService : Service() {
         PodsHub.update {
             it.copy(
                 model = if (it.info.modelNumber.isBlank()) Proximity.modelName(ad.modelId) else it.model,
-                left = if (useBatt && ad.left != null) Batt(ad.left, ad.leftCharging) else it.left,
-                right = if (useBatt && ad.right != null) Batt(ad.right, ad.rightCharging) else it.right,
-                case = if (useBatt && ad.case != null) Batt(ad.case, ad.caseCharging) else it.case,
-                exact = if (useBatt) ad.exact else it.exact,
+                left = pick(it.left, ad.left, ad.leftCharging),
+                right = pick(it.right, ad.right, ad.rightCharging),
+                case = pick(it.case, ad.case, ad.caseCharging),
+                exact = if (chan) it.exact else ad.exact,
                 leftInEar = ad.leftInEar,
                 rightInEar = ad.rightInEar,
                 lidOpen = ad.lidOpen,
@@ -362,7 +382,7 @@ class PodsService : Service() {
             )
         }
         if (!s.full) onEar((if (ad.leftInEar) 1 else 0) + (if (ad.rightInEar) 1 else 0))
-        if (ad.lidOpen && !lastLid) onLidOpened()
+        if (ad.lidOpen && !lastLid) { lidOpenedAt = System.currentTimeMillis(); onLidOpened(); startScan() }
         lastLid = ad.lidOpen
     }
 
@@ -413,6 +433,7 @@ class PodsService : Service() {
         if (s.demo || !s.hasData) return
         fun check(key: String, name: String, b: Batt, on: Boolean, levels: List<Int>) {
             val lv = b.level ?: return
+            if (!b.fresh()) return      // never warn from an old reading kept on screen
             if (b.charging) {
                 if (lv >= 100 && store.fullAlert && alerted[key] != 100) { alerted[key] = 100; Notifier.alert(this, key.hashCode() and 0xFF, "$name fully charged", "$name is at 100%.") }
                 if (lv > (levels.maxOrNull() ?: 0) + 5) alerted.remove(key)

@@ -14,7 +14,11 @@ object History {
 
     fun add(ctx: Context, s: PodsState) {
         if (s.demo || !s.hasData || !Store(ctx).history) return
-        val p = Point(System.currentTimeMillis(), s.left.level ?: -1, s.right.level ?: -1, s.case.level ?: -1)
+        // Only readings the AirPods sent just now: an old value kept on screen is not a new point in the chart.
+        val now = System.currentTimeMillis()
+        fun v(b: Batt) = if (b.fresh(now)) b.level ?: -1 else -1
+        val p = Point(now, v(s.left), v(s.right), v(s.case))
+        if (p.l < 0 && p.r < 0 && p.c < 0) return
         val l = last
         if (l != null && l.l == p.l && l.r == p.r && l.c == p.c && p.t - l.t < 30 * 60_000) return
         last = p

@@ -23,7 +23,7 @@ class PodsWidget : AppWidgetProvider() {
             val s = PodsHub.state.value
             val v = RemoteViews(ctx.packageName, R.layout.widget_pods)
             fun put(text: Int, bar: Int, b: Batt) {
-                v.setTextViewText(text, b.level?.let { "$it%" + if (b.charging) " ⚡" else "" } ?: "–")
+                v.setTextViewText(text, b.level?.let { "$it%" + if (b.chargingNow()) " ⚡" else if (!b.fresh() && b.at > 0) " · " + PodsHub.clock(b.at) else "" } ?: "–")
                 v.setProgressBar(bar, 100, b.level ?: 0, false)
             }
             put(R.id.w_left, R.id.w_left_bar, s.left)

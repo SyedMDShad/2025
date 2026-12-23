@@ -6,8 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 
-data class Batt(val level: Int? = null, val charging: Boolean = false) {
+/** One battery reading. [at] is when the AirPods last sent this value; 0 means never. */
+data class Batt(val level: Int? = null, val charging: Boolean = false, val at: Long = 0L) {
     val known get() = level != null
+    /** Read in the last 90 seconds. Older values are kept and shown with their time. */
+    fun fresh(now: Long = System.currentTimeMillis()) = at > 0 && now - at < PodsHub.FRESH_MS
+    /** Charging is only claimed while the reading is fresh; an old "charging" may have stopped since. */
+    fun chargingNow(now: Long = System.currentTimeMillis()) = charging && fresh(now)
 }
 
 enum class Link { NONE, CONNECTING, READY, BLOCKED }
@@ -41,13 +46,27 @@ data class PodsState(
 ) {
     val hasData get() = left.known || right.known || case.known
     val nearby get() = System.currentTimeMillis() - nearbySeen < 60_000
-    val anyCharging get() = left.charging || right.charging || case.charging
+    val anyCharging get() = left.chargingNow() || right.chargingNow() || case.chargingNow()
     val full get() = link == Link.READY
     val minBud: Int? get() = listOfNotNull(left.level, right.level).minOrNull()
 }
 
 /** One shared state for the service, the screens, the widget and the tile. */
 object PodsHub {
+    const val FRESH_MS = 90_000L
+    /** Demo readings never grow old. */
+    const val DEMO_AT = Long.MAX_VALUE / 4
+
+    /** "just now", "4 min ago", "2 h ago", "3 days ago" for a reading time; "" if never read. */
+    fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
+        if (at <= 0) return ""
+        val s = ((now - at) / 1000).coerceAtLeast(0)
+        return when { s < 60 -> "just now"; s < 3600 -> "${s / 60} min ago"; s < 86_400 -> "${s / 3600} h ago"; else -> "${s / 86_400} days ago" }
+    }
+
+    /** Clock time of a reading, for places that are not redrawn every minute (notification, widget). */
+    fun clock(at: Long): String = if (at <= 0) "" else java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(at))
+
     private val _s = MutableStateFlow(PodsState())
     val state: StateFlow<PodsState> = _s
 
@@ -106,7 +125,7 @@ object PodsHub {
     fun demoState(): PodsState = PodsState(
         demo = true, deviceName = "Saad's AirPods Pro", deviceAddress = "DEMO", connected = true,
         link = Link.READY, linkNote = "Demo mode", model = "AirPods Pro 2 (USB-C)",
-        left = Batt(82, false), right = Batt(79, false), case = Batt(64, true), exact = true,
+        left = Batt(82, false, DEMO_AT), right = Batt(79, false, DEMO_AT), case = Batt(64, true, DEMO_AT), exact = true,
         leftInEar = true, rightInEar = true, lidOpen = false, nearbySeen = System.currentTimeMillis(), rssi = -52,
         mode = Aap.MODE_ADAPTIVE,
         controls = mapOf(Aap.Id.CONVERSATION to 1, Aap.Id.PERSONAL_VOLUME to 1, Aap.Id.ADAPTIVE_LEVEL to 50,
@@ -126,9 +145,22 @@ object PodsHub {
         val s = _s.value
         if (s.demo || !s.hasData) return
         val o = JSONObject()
-        s.left.level?.let { o.put("l", it) }; s.right.level?.let { o.put("r", it) }; s.case.level?.let { o.put("c", it) }
+        s.left.level?.let { o.put("l", it); o.put("lt", s.left.at) }; s.right.level?.let { o.put("r", it); o.put("rt", s.right.at) }
+        s.case.level?.let { o.put("c", it); o.put("ct", s.case.at) }
         o.put("t", System.currentTimeMillis()); o.put("m", s.model); o.put("n", s.deviceName)
         Store(ctx).lastBattery = o.toString()
+    }
+
+    /** The last saved reading, put back on screen after a restart, each part with its own time. */
+    fun restoreLast(ctx: Context) {
+        if (_s.value.demo || _s.value.hasData) return
+        runCatching {
+            val o = JSONObject(Store(ctx).lastBattery)
+            val t = o.getLong("t")
+            fun b(k: String) = if (o.has(k)) Batt(o.getInt(k), false, o.optLong(k + "t", t).let { if (it <= 0) t else it }) else Batt()
+            update { it.copy(left = b("l"), right = b("r"), case = b("c"), model = o.optString("m").ifBlank { it.model },
+                deviceName = it.deviceName.ifBlank { o.optString("n") }) }
+        }
     }
 
     fun loadLast(ctx: Context): Triple<Map<String, Int>, Long, String>? = runCatching {

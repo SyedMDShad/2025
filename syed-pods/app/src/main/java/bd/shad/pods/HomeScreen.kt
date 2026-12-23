@@ -100,6 +100,7 @@ fun HomeScreen(tick: Int, askPerms: () -> Unit, openFind: () -> Unit, goTo: (Tab
                 }
                 Spacer(Modifier.height(10.dp))
                 LiveLine(s)
+                CaseNote(s)
             }
             Spacer(Modifier.height(12.dp))
             NoisePane(s)
@@ -149,6 +150,15 @@ fun LiveLine(s: PodsState) {
         }
         Small(what, color = if (live) P.sub else P.faint)
     }
+}
+
+/** Says plainly when the case's number is old, and why: the case only reports with its lid open. */
+@Composable
+fun CaseNote(s: PodsState) {
+    val now = System.currentTimeMillis()
+    if (s.demo || !s.case.known || s.case.fresh(now) || s.case.at <= 0) return
+    Spacer(Modifier.height(6.dp))
+    Small("Case read ${PodsHub.ago(s.case.at, now)}. The case only sends its charge while its lid is open with an AirPod inside, so open the lid to see it live.", color = P.faint)
 }
 
 @Composable

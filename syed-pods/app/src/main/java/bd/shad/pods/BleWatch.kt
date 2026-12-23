@@ -13,7 +13,7 @@ import android.bluetooth.le.ScanSettings
  */
 class BleWatch(private val adapter: BluetoothAdapter, private val store: Store, private val onAd: (ProxAd, Boolean) -> Unit) {
     private var running = false
-    private var fastMode = false
+    private var scanMode = -99
     private val seen = HashMap<String, ProxAd>()
     /** The broadcast address we last took as ours. AirPods keep one address for about 15 minutes. */
     private var locked: String? = null
@@ -54,20 +54,26 @@ class BleWatch(private val adapter: BluetoothAdapter, private val store: Store, 
         onAd(ad, mine)
     }
 
+    private val starts = ArrayDeque<Long>()
+
+    /** [mode] is one of ScanSettings.SCAN_MODE_*. */
     @SuppressLint("MissingPermission")
-    fun start(fast: Boolean, force: Boolean = false) {
-        if (running && fast == fastMode && !force) return
+    fun start(mode: Int, force: Boolean = false) {
+        if (running && mode == scanMode && !force) return
+        // Android blocks an app that starts scanning more than 5 times in 30 seconds; stay well under that.
+        val now = System.currentTimeMillis()
+        while (starts.isNotEmpty() && now - starts.first() > 30_000) starts.removeFirst()
+        if (starts.size >= 3 && running) return
         if (running) stop()
-        fastMode = fast
+        scanMode = mode
         val scanner = adapter.bluetoothLeScanner ?: return
-        val mask = ByteArray(27); mask[0] = -1; mask[1] = -1
-        val want = ByteArray(27); want[0] = 7; want[1] = 25
-        val filter = ScanFilter.Builder().setManufacturerData(76, want, mask).build()
+        // Match on the first two bytes only (type 0x07, length 0x19); a longer filter drops shorter broadcasts.
+        val filter = ScanFilter.Builder().setManufacturerData(76, byteArrayOf(7, 25), byteArrayOf(-1, -1)).build()
         val settings = ScanSettings.Builder()
-            .setScanMode(if (fast) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_LOW_POWER)
+            .setScanMode(mode)
             .setReportDelay(0)
             .build()
-        try { scanner.startScan(listOf(filter), settings, cb); running = true } catch (t: Throwable) {
+        try { scanner.startScan(listOf(filter), settings, cb); running = true; starts.addLast(now) } catch (t: Throwable) {
             PodsHub.note("Could not start Bluetooth scan: ${t.javaClass.simpleName}")
         }
     }

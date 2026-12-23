@@ -93,6 +93,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() { super.onResume(); PodsService.uiVisible = true; PodsService.instance?.onUiVisible(true) }
+    override fun onPause() { PodsService.uiVisible = false; PodsService.instance?.onUiVisible(false); super.onPause() }
+
     private fun restoreInfo(store: Store) {
         val parts = store.lastInfo.split("\u0001")
         if (parts.size == 7 && PodsHub.state.value.info.modelNumber.isBlank() && !store.demo) {

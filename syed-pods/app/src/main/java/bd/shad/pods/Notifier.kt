@@ -49,7 +49,8 @@ object Notifier {
         PendingIntent.getBroadcast(ctx, code, Intent(ctx, ActionReceiver::class.java).setAction(what),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    fun pct(b: Batt) = b.level?.let { "$it%" + if (b.charging) "⚡" else "" } ?: "–"
+    /** "64%⚡" while fresh; an older reading carries the time it was read: "64% (2:15 PM)". */
+    fun pct(b: Batt) = b.level?.let { "$it%" + if (b.chargingNow()) "⚡" else if (!b.fresh() && b.at > 0) " (${PodsHub.clock(b.at)})" else "" } ?: "–"
 
     fun summary(s: PodsState): String {
         if (!s.hasData) return if (s.connected) "Reading battery…" else "Not connected"
