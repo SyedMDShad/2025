@@ -24,12 +24,12 @@ object Look {
     var style by mutableIntStateOf(PASTEL)
     var mode by mutableIntStateOf(LIGHT)
 
-    fun load(ctx: Context) { style = Torch.prefs.getInt("look_style", PASTEL); mode = Torch.prefs.getInt("look_mode", LIGHT) }
+    fun load() { style = Torch.prefs.getInt("look_style", PASTEL); mode = Torch.prefs.getInt("look_mode", LIGHT) }
     fun set(s: Int = style, m: Int = mode) { style = s; mode = m; Torch.prefs.edit().putInt("look_style", s).putInt("look_mode", m).apply() }
 
     private fun c(v: Long) = Color(v)
 
-    fun pal(ctx: Context): Pal {
+    fun pal(ctx: Context, mode: Int = this.mode): Pal {
         val dark = when (mode) { LIGHT -> false; DARK -> true; else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES }
         return when (style) {
             BENTO -> if (dark) Pal(c(0xFF0C0C0D), c(0xFF1A1A1C), c(0xFF2C2C30), c(0xFFF7F7F8), c(0xFFA6A6AD), c(0xFF4ADE80), c(0xFFF7F7F8), c(0xFF111113), c(0xFF2C2C30), c(0xFFFFC24D), 26, 22, false, true)

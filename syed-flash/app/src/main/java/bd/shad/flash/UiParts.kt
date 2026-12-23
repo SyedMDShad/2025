@@ -45,7 +45,7 @@ fun Card(p: Pal, title: String? = null, modifier: Modifier = Modifier, content: 
 }
 
 @Composable
-fun Chip(p: Pal, text: String, on: Boolean, modifier: Modifier = Modifier, click: () -> Unit) {
+fun Chip(p: Pal, text: String, on: Boolean, modifier: Modifier = Modifier, side: Int = 6, click: () -> Unit) {
     val bg by animateColorAsState(if (on) p.fill else p.track, label = "chip")
     val fg by animateColorAsState(if (on) p.onFill else p.text, label = "chipText")
     val src = remember { MutableInteractionSource() }
@@ -53,7 +53,7 @@ fun Chip(p: Pal, text: String, on: Boolean, modifier: Modifier = Modifier, click
     val s by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "press")
     Box(
         modifier.scale(s).clip(RoundedCornerShape(99.dp)).background(bg)
-            .clickable(src, null) { click() }.padding(horizontal = 14.dp, vertical = 10.dp),
+            .clickable(src, null) { click() }.padding(horizontal = side.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) { Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false) }
 }

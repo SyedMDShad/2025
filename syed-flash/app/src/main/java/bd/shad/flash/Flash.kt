@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.widget.Toast
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -13,8 +14,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Torch.init(this)
+        Look.load()
         Torch.onChange { Flash.sync(); Widgets.updateAll(this) }
-        TileHelper.listen(this)
     }
 }
 
@@ -42,7 +43,11 @@ object Flash {
     private val _lit = MutableStateFlow(false)
     /** True while the LED is on, blinking included. */
     val lit: StateFlow<Boolean> = _lit
-    fun sync() { _lit.value = isLit() }
+    fun sync() {
+        _lit.value = isLit()
+        // Something else put the light out (the camera, the phone's own button): the timer ends with it.
+        if (!isLit()) stopTimer()
+    }
 
     /** Picks a mode; it only lights up if the light is already on. */
     fun pick(ctx: Context, m: Mode) { if (isLit()) on(ctx, m) else _mode.value = m }
@@ -53,8 +58,9 @@ object Flash {
         Torch.init(ctx); appCtx = ctx.applicationContext
         stopBlink()
         _mode.value = m
-        val ok = if (m == Mode.STEADY) Torch.turnOn() else { startBlink(m); true }
-        if (ok) { keepAlive(ctx); armTimer() }
+        val ok = if (!Torch.ready()) false else if (m == Mode.STEADY) Torch.turnOn() else { startBlink(m); true }
+        if (ok) { armTimer(); keepAlive(ctx) }
+        else Toast.makeText(ctx.applicationContext, if (Torch.hasFlash) "The flash is busy. Close the camera and try again." else "No flashlight found on this phone.", Toast.LENGTH_SHORT).show()
         return ok
     }
 
@@ -62,13 +68,15 @@ object Flash {
         Torch.init(ctx)
         stopBlink(); Torch.turnOff()
         _mode.value = Mode.STEADY
-        main.removeCallbacks(timerEnd); _offAt.value = 0
-        ctx.applicationContext.stopService(Intent(ctx, TorchService::class.java))
+        stopTimer()
+        // TorchService sees that the light is out and ends itself. Stopping it from here could hit it before it has started.
     }
+
+    private fun stopTimer() { main.removeCallbacks(timerEnd); _offAt.value = 0 }
 
     fun setTimer(min: Int) {
         Torch.prefs.edit().putInt("timer_min", min).apply()
-        if (isLit()) armTimer()
+        if (isLit()) { armTimer(); Torch.tellNow() }
     }
 
     fun setStrobe(hz: Int) { Torch.prefs.edit().putInt("strobe_hz", hz.coerceIn(1, 15)).apply() }
@@ -95,9 +103,10 @@ object Flash {
         blink.post(object : Runnable {
             var i = 0
             override fun run() {
-                if (gen != generation) return
-                val lit = i % 2 == 0
-                if (lit) Torch.light(Torch.level.value) else Torch.dark()
+                synchronized(lock) {
+                    if (gen != generation) return
+                    if (i % 2 == 0) Torch.light(Torch.level.value) else Torch.dark()
+                }
                 val wait = if (m == Mode.SOS) sos[i % sos.size] * 200L else (500L / strobeHz)
                 i++
                 blink.postDelayed(this, wait)
@@ -106,12 +115,13 @@ object Flash {
         Torch.tellNow()
     }
 
+    /** Keeps a flash that is just starting from lighting the LED after it was switched off. */
+    private val lock = Any()
     @Volatile private var generation = 0
     private fun stopBlink() {
         if (!Torch.blinking) return
-        generation++
+        synchronized(lock) { generation++; Torch.dark() }
         blink.removeCallbacksAndMessages(null)
         Torch.blinking = false
-        Torch.dark()
     }
 }

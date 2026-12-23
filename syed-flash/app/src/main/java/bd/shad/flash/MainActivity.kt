@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +56,7 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Torch.init(this); Look.load(this)
+        Torch.init(this)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             && !Torch.prefs.getBoolean("asked_notif", false)) {
             Torch.prefs.edit().putBoolean("asked_notif", true).apply()
@@ -87,7 +88,7 @@ class MainActivity : ComponentActivity() {
 private fun Header(p: Pal, title: String, action: String, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = p.text, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-        Chip(p, action, false) { click() }
+        Chip(p, action, false, side = 16) { click() }
     }
 }
 
@@ -98,10 +99,10 @@ fun Home(p: Pal, openSettings: () -> Unit) {
     val level by Torch.level.collectAsStateWithLifecycle()
     val mode by Flash.mode.collectAsStateWithLifecycle()
     val offAt by Flash.offAt.collectAsStateWithLifecycle()
-    var tick by remember { mutableStateOf(0) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var timer by remember { mutableIntStateOf(Flash.timerMin) }
     var hz by remember { mutableIntStateOf(Flash.strobeHz) }
-    LaunchedEffect(offAt) { while (offAt > 0) { delay(1000); tick++ } }
+    LaunchedEffect(offAt) { while (offAt > 0) { now = SystemClock.elapsedRealtime(); delay(500) } }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().padding(horizontal = 18.dp)
@@ -120,11 +121,10 @@ fun Home(p: Pal, openSettings: () -> Unit) {
         Card(p) {
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                 PowerButton(p, lit) {
-                    if (!Torch.hasFlash) return@PowerButton
                     if (lit) Flash.off(ctx) else Flash.on(ctx, mode)
                 }
             }
-            val left = if (offAt > 0) ((offAt - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0) + tick * 0 else -1
+            val left = if (offAt > 0) ((offAt - now + 999) / 1000).coerceAtLeast(0L) else -1L
             Text(
                 when {
                     !Torch.hasFlash -> "No flashlight found on this phone."
@@ -145,7 +145,7 @@ fun Home(p: Pal, openSettings: () -> Unit) {
             }
             if (Torch.maxLevel > 1) {
                 var drag by remember(level) { mutableFloatStateOf(level.toFloat()) }
-                FlashSlider(p, drag, 1f..Torch.maxLevel.toFloat(), (Torch.maxLevel - 2).coerceAtLeast(0)) {
+                FlashSlider(p, drag, 1f..Torch.maxLevel.toFloat(), if (Torch.maxLevel in 3..20) Torch.maxLevel - 2 else 0) {
                     drag = it; val l = Math.round(it); if (l != Torch.level.value) Torch.setLevel(l)
                 }
                 val presets = listOf("Low" to 1, "Half" to (Torch.maxLevel + 1) / 2, "High" to (Torch.maxLevel * 3 + 3) / 4, "Max" to Torch.maxLevel).distinctBy { it.second }

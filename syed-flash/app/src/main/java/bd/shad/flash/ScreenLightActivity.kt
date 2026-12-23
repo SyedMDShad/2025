@@ -50,7 +50,7 @@ class ScreenLightActivity : ComponentActivity() {
                 window.attributes = window.attributes.apply { screenBrightness = bright.coerceIn(0.02f, 1f) }
             }
             val c by animateColorAsState(Color(colours[col].second), tween(300), label = "light")
-            val p = Look.pal(this).copy(dark = false)
+            val p = Look.pal(this, Look.LIGHT)
             Box(Modifier.fillMaxSize().background(c).clickable(remember { MutableInteractionSource() }, null) { show = !show }) {
                 AnimatedVisibility(show, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
                     Column(

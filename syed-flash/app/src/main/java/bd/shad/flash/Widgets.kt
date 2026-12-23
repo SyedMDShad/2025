@@ -63,7 +63,6 @@ object Widgets {
             v.setOnClickPendingIntent(R.id.toggle, pi(ctx, TOGGLE, 4))
             runCatching { m.updateAppWidget(small, v) }
         }
-        TileHelper.refresh(ctx)
     }
 
     private fun paint(v: RemoteViews, lit: Boolean) {
@@ -74,21 +73,19 @@ object Widgets {
 
 /** The Quick Settings tile in the pull-down panel. Long press opens the app. */
 class FlashTile : TileService() {
-    override fun onStartListening() { Torch.init(this); paint() }
+    private val watch: () -> Unit = { paint() }
+    override fun onStartListening() { Torch.init(this); Torch.removeListener(watch); Torch.onChange(watch); paint() }
+    override fun onStopListening() { Torch.removeListener(watch) }
     override fun onTileAdded() { Torch.init(this); paint() }
     override fun onClick() { Torch.init(this); Flash.toggle(this); paint() }
-    fun paint() {
+    override fun onDestroy() { Torch.removeListener(watch); super.onDestroy() }
+    private fun paint() {
         val t = qsTile ?: return
         t.state = if (Flash.isLit()) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         t.label = "SYED Torch"
         if (android.os.Build.VERSION.SDK_INT >= 29) t.subtitle = if (Torch.maxLevel > 1) "Level ${Torch.level.value}" else null
         t.updateTile()
     }
-}
-
-object TileHelper {
-    fun listen(ctx: Context) { refresh(ctx) }
-    fun refresh(ctx: Context) { runCatching { TileService.requestListeningState(ctx, ComponentName(ctx, FlashTile::class.java)) } }
 }
 
 /** Picked for the side key double press: switches the light and closes at once. */
