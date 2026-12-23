@@ -257,14 +257,14 @@ fun SettingsPage(p: Pal, back: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
 
-        Card(p, "SIDE KEY DOUBLE PRESS") {
-            Text("Make a double press of the side key switch the light on and off:", color = p.text, fontSize = 14.sp)
+        Card(p, "SIDE BUTTON DOUBLE PRESS") {
+            Text("Make a double press of the side button switch the light on and off:", color = p.text, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             listOf(
                 "Open the phone's Settings.",
-                "Tap Advanced features, then Side key.",
-                "Turn on Double press and pick Open app.",
-                "Choose SYED Torch from the list.",
+                "Tap Advanced features, then Side button (or Side key).",
+                "Tap Double press and turn it on.",
+                "Pick SYED Torch as the app to open.",
             ).forEachIndexed { i, s -> Text("${i + 1}. $s", color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 2.dp)) }
             Spacer(Modifier.height(6.dp))
             Text("SYED Torch turns the light on at your level, or off, and closes at once.", color = p.muted, fontSize = 13.sp)
