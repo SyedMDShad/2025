@@ -1,0 +1,212 @@
+{
+ "icons": {
+  "alarm": {
+   "h": "780b8b7998",
+   "tag": "alarm-build-29963447"
+  },
+  "antitheft": {
+   "h": "de5a116430",
+   "tag": "antitheft-build-29963490"
+  },
+  "autodial": {
+   "h": "1fd4e750e1",
+   "tag": "autodial-build-29963490"
+  },
+  "bazar": {
+   "h": "e1c2745fdb",
+   "tag": "bazar-build-12"
+  },
+  "browser": {
+   "h": "613b5a1fb5",
+   "tag": "browser-build-7"
+  },
+  "build": {
+   "h": "92ab4941c6",
+   "tag": "build-build-2"
+  },
+  "cam": {
+   "h": "537661f059",
+   "tag": "cam-build-4"
+  },
+  "camfinder": {
+   "h": "f30714205b",
+   "tag": "camfinder-build-29963490"
+  },
+  "cctv": {
+   "h": "08e33f0b70",
+   "tag": "cctv-build-16"
+  },
+  "cloud": {
+   "h": "793d3beeea",
+   "tag": "cloud-build-4"
+  },
+  "compass": {
+   "h": "1cc186b8c9",
+   "tag": "compass-build-29963490"
+  },
+  "downloader": {
+   "h": "42c685cb04",
+   "tag": "downloader-build-29963490"
+  },
+  "drop": {
+   "h": "bfdd0b8bfb",
+   "tag": "drop-build-29963447"
+  },
+  "flash": {
+   "h": "f0e462f496",
+   "tag": "flash-build-3"
+  },
+  "floorplan": {
+   "h": "24a31b0930",
+   "tag": "floorplan-build-4"
+  },
+  "gallery": {
+   "h": "8cc44b18fd",
+   "tag": "photosearch-v1.0.21"
+  },
+  "gold": {
+   "h": "2a9b70bebd",
+   "tag": "gold-build-6"
+  },
+  "health": {
+   "h": "62bfee852c",
+   "tag": "health-build-3"
+  },
+  "islam": {
+   "h": "80c703d3c8",
+   "tag": "islam-build-7"
+  },
+  "kitchen": {
+   "h": "a5da3afa2c",
+   "tag": "kitchen-build-15"
+  },
+  "launcher": {
+   "h": "cfc2928429",
+   "tag": "launcher-build-5"
+  },
+  "live": {
+   "h": "38ee974956",
+   "tag": "live-build-4"
+  },
+  "loanbook": {
+   "h": "795da016ad",
+   "tag": "loanbook-build-3"
+  },
+  "lock": {
+   "h": "41b58adeb4",
+   "tag": "lock-build-29963490"
+  },
+  "madrasa": {
+   "h": "57c3b94f42",
+   "tag": "madrasa-build-4"
+  },
+  "map": {
+   "h": "41a8ec5444",
+   "tag": "map-build-7"
+  },
+  "missedcall": {
+   "h": "7dde42b747",
+   "tag": "missedcall-build-29963490"
+  },
+  "moving": {
+   "h": "f04a1992f6",
+   "tag": "moving-build-3"
+  },
+  "nesco": {
+   "h": "5f791e23c9",
+   "tag": "nesco-build-19"
+  },
+  "noise": {
+   "h": "7e84712419",
+   "tag": "noise-build-29963490"
+  },
+  "noiseclean": {
+   "h": "ee77fdd3cf",
+   "tag": "noiseclean-build-29963490"
+  },
+  "notes": {
+   "h": "cff13aa511",
+   "tag": "notes-build-29963447"
+  },
+  "notiflog": {
+   "h": "01e27043aa",
+   "tag": "notiflog-build-29963490"
+  },
+  "pdf": {
+   "h": "57e45c4fee",
+   "tag": "pdf-build-2"
+  },
+  "phonecare": {
+   "h": "438a488cf7",
+   "tag": "phonecare-build-29963490"
+  },
+  "pods": {
+   "h": "88c3387ae1",
+   "tag": "pods-build-6"
+  },
+  "print": {
+   "h": "21e950ff37",
+   "tag": "print-build-29963490"
+  },
+  "privacy": {
+   "h": "1f383b3f54",
+   "tag": "privacy-build-29967717"
+  },
+  "recorder": {
+   "h": "40ef287337",
+   "tag": "recorder-build-29964930"
+  },
+  "seba": {
+   "h": "c26f629f16",
+   "tag": "seba-build-12"
+  },
+  "silent": {
+   "h": "9a81b6e1c1",
+   "tag": "silent-build-29963447"
+  },
+  "sleep": {
+   "h": "b32ebd0d3c",
+   "tag": "sleep-build-3"
+  },
+  "speedmeter": {
+   "h": "20be06f2b3",
+   "tag": "speedmeter-build-29963490"
+  },
+  "speedtest": {
+   "h": "ab94c25878",
+   "tag": "speedtest-build-29963490"
+  },
+  "sports": {
+   "h": "543777a08f",
+   "tag": "sports-build-6"
+  },
+  "steps": {
+   "h": "44596abd44",
+   "tag": "steps-build-29963490"
+  },
+  "store": {
+   "h": "24515d9397",
+   "tag": "store-build-15"
+  },
+  "syedplus": {
+   "h": "0f7c565ab3",
+   "tag": "syedplus-build-29967770"
+  },
+  "tax": {
+   "h": "bcab9a3f19",
+   "tag": "tax-build-4"
+  },
+  "voice": {
+   "h": "12e1e059cf",
+   "tag": "voice-build-5"
+  },
+  "wallpaper": {
+   "h": "61856b3cda",
+   "tag": "wallpaper-build-29963447"
+  },
+  "weather": {
+   "h": "9432786a1a",
+   "tag": "weather-build-29963490"
+  }
+ }
+}
