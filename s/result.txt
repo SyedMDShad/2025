@@ -1,0 +1,20 @@
+PASS install
+note traffic: 
+PASS home: Live speed opens
+PASS home: Top speed opens
+PASS home: Data today opens
+PASS home: Sudden heavy use opens
+PASS home: Background upload opens
+PASS home: This month opens
+PASS home: Top apps today opens
+PASS more: Network opens
+PASS more: Hotspot data opens
+PASS more: Last 7 days opens
+PASS Mobile data opens
+FAIL period Week
+FAIL period Month
+FAIL period Year
+PASS period All time
+PASS Wi-Fi opens
+PASS an app opens
+DONE pages
