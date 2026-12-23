@@ -17,11 +17,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
       - name: Compile
-        run: gradle compileDebugKotlin --no-daemon -q 2>&1 | grep -E "^e:|FAILED|error|BUILD" | head -80 > /tmp/log.txt; test ${PIPESTATUS[0]} -eq 0
+        run: gradle compileDebugUnitTestKotlin --no-daemon > /tmp/c.txt 2>&1; R=$?; grep -E '^e:|FAILED|went wrong|Could not' -A2 /tmp/c.txt | head -60 > /tmp/log.txt; exit $R
+        shell: bash {0}
       - name: Tests and pictures
         run: gradle testDebugUnitTest --no-daemon --continue > /tmp/t.txt 2>&1; R=$?; tail -c 9000 /tmp/t.txt | tee -a /tmp/log.txt; exit $R
+        shell: bash {0}
       - name: Release build
         run: gradle assembleRelease --no-daemon -PverCode=9 > /tmp/r.txt 2>&1; R=$?; tail -c 3000 /tmp/r.txt >> /tmp/log.txt; ls -la app/build/outputs/apk/release >> /tmp/log.txt; exit $R
+        shell: bash {0}
       - name: Hand over
         if: always()
         run: |
