@@ -192,5 +192,7 @@ class PsWriter(private val out: OutputStream, private val hevc: Boolean) {
         b.writeTo(out); written += b.size()
     }
 
+    fun flush() = out.flush()
+
     companion object { private val SC = byteArrayOf(0, 0, 0, 1) }
 }

@@ -75,7 +75,7 @@ object Downloads {
     }
 
     /** Splits [from]..[to] into pieces of [pieceMin] minutes and queues them. */
-    fun add(ctx: Context, site: Site, ch: Int, from: LocalDateTime, to: LocalDateTime, pieceMin: Int) {
+    fun add(ctx: Context, site: Site, ch: Int, from: LocalDateTime, to: LocalDateTime, pieceMin: Int): List<String> {
         var t = from
         val list = ArrayList<Job>()
         while (t.isBefore(to)) {
@@ -88,6 +88,7 @@ object Downloads {
             save()
             DownloadService.start(ctx)
         }
+        return list.map { it.id }
     }
 
     /** Requests to the running download: "pause" or "cancel". */
@@ -251,6 +252,13 @@ class DownloadService : Service() {
      */
     private fun piece(dvr: Dvr, j: Job, sg: Seg, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
         checkCtl(j)
+        // This recorder is known to send whole files only: go straight to its playback stream.
+        if (Store.dlMode(j.serial) == "rtsp") {
+            val site = Store.site(j.serial) ?: throw IOException("Recorder removed")
+            try { rtspPiece(site, dvr.ep, j, a, b, out); return }
+            catch (e: Stop) { throw e } catch (e: Dvr.LoginError) { throw e }
+            catch (e: Throwable) { Store.setDlMode(j.serial, "") } // try the other ways below once more
+        }
         val mins = secs(a, b) / 60.0
         val expect = (mins * 60 + 30).toLong() shl 20 // about 8 Mbit/s, more than these recorders record
         val size = sg.size
@@ -260,7 +268,7 @@ class DownloadService : Service() {
         if (!whole) {
             val guard = if (size > 0) minOf(expect * 3, size * 9 / 10) else expect * 3
             val got = copyPlain(o.resp, j, out, guard)
-            if (got) return
+            if (got) { Store.setDlMode(j.serial, "clip"); return }
             // It kept sending past what this time could hold: it is the whole file after all.
         } else o.resp.close()
         val startSec = secs(sg.start, a)
@@ -287,6 +295,79 @@ class DownloadService : Service() {
      */
     private fun rtspPiece(site: Site, ep: Endpoint, j: Job, a: LocalDateTime, b: LocalDateTime, out: java.io.OutputStream) {
         val dur = secs(a, b)
+        // Longer clips are fetched as a few pieces at the same time, then joined in order. Fewer pieces from far away.
+        val k = when { dur < 150 -> 1; ep.remote -> 2; else -> 3 }.coerceAtMost(((dur / 60).toInt()).coerceAtLeast(1))
+        val parts = (0 until k).map { i ->
+            val pa = a.plusNanos((dur * i / k * 1e9).toLong()).withNano(0)
+            val pb = if (i == k - 1) b else a.plusNanos((dur * (i + 1) / k * 1e9).toLong()).withNano(0)
+            Triple(i, pa, pb)
+        }
+        val done = DoubleArray(k)
+        val bytes = LongArray(k)
+        val files = Array(k) { File(filesDir, "dl/${j.id}-p$it.ps") }
+        val errors = arrayOfNulls<Throwable>(k)
+        val fmt = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
+        val t0 = System.currentTimeMillis()
+        val ui = Thread {
+            try {
+                while (!Thread.currentThread().isInterrupted) {
+                    Thread.sleep(800)
+                    val got = done.sum()
+                    val el = ((System.currentTimeMillis() - t0) / 1000.0).coerceAtLeast(1.0)
+                    val speed = got / el
+                    val left = if (speed > 0.05) ((dur - got) / speed).toLong().coerceAtLeast(0) else -1
+                    val info = (if (got <= 0) "Starting" else "%.1fx speed".format(speed)) +
+                        (if (left >= 0 && got > 0) " · " + leftText(left) + " left" else "") +
+                        (if (k > 1) " · $k pieces at once" else "")
+                    val prog = (got / dur).toFloat().coerceIn(0f, 1f)
+                    Downloads.update(j.id, false) { it.copy(bytes = bytes.sum(), total = 0, progress = prog, info = info) }
+                    nm().notify(ID, note("${j.camName}  ${fmt.format(a)}  $info", (prog * 100).toInt(), false))
+                }
+            } catch (_: InterruptedException) {}
+        }.apply { isDaemon = true; start() }
+        try {
+            val workers = parts.map { (i, pa, pb) ->
+                Thread {
+                    for (attempt in 1..3) {
+                        try {
+                            if (attempt > 1) Thread.sleep(2500L * attempt) // the recorder may be busy with the other pieces
+                            done[i] = 0.0; bytes[i] = 0
+                            rtspPart(site, ep, j, pa, pb, (secs(a, pa) * 90000).toLong(), files[i]) { d, by -> done[i] = d; bytes[i] = by }
+                            errors[i] = null
+                            return@Thread
+                        } catch (e: Stop) { errors[i] = e; return@Thread }
+                        catch (e: Throwable) { errors[i] = e }
+                    }
+                }.apply { start() }
+            }
+            workers.forEach { it.join() }
+            errors.firstOrNull { it is Stop }?.let { throw it }
+            errors.firstOrNull { it != null }?.let { e ->
+                if (e is NeedFallback && k == 1) throw e
+                throw if (e is IOException) e else IOException(e.message ?: "Couldn't download")
+            }
+            for (f in files) if (f.exists()) f.inputStream().use { it.copyTo(out, 256 * 1024) }
+            if (k == 1 && (files[0].length() < 4096)) throw IOException("No recording in this time")
+            Store.setDlMode(site.serial, "rtsp")
+        } finally {
+            ui.interrupt()
+            files.forEach { it.delete() }
+        }
+    }
+
+    private fun leftText(s: Long) = when {
+        s < 60 -> "${s}s"
+        s < 3600 -> "${s / 60} min"
+        else -> "${s / 3600} h ${(s % 3600) / 60} min"
+    }
+
+    /**
+     * One piece from the recorder's playback stream, which starts exactly at [a]. The video is the recorder's own
+     * (no re-encoding), wrapped into MPEG-PS like a downloaded file. [ptsOffset] places it after the pieces before it.
+     */
+    private fun rtspPart(site: Site, ep: Endpoint, j: Job, a: LocalDateTime, b: LocalDateTime, ptsOffset: Long, file: File,
+                         onProgress: (Double, Long) -> Unit) {
+        val dur = secs(a, b)
         val url = Conn.playbackUrl(site, ep, j.ch, a, b, hd = true)
         var sess: RtspSession? = null
         var lastErr: Throwable? = null
@@ -295,40 +376,32 @@ class DownloadService : Service() {
             val r = RtspSession(url, ep.factory, ep.remote)
             try { r.open(mode); sess = r; break } catch (e: Throwable) { lastErr = e; r.close() }
         }
-        val rs = sess ?: throw (if (lastErr?.message?.contains("No video at this time") == true) IOException("No recording in this time") else NeedFallback())
-        val tmp = File(filesDir, "dl/${j.id}-rtsp.ps")
-        val fmt = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
+        val rs = sess ?: throw (if (lastErr?.message?.contains("No video at this time") == true) IOException("No recording in this time")
+                                else lastErr as? IOException ?: NeedFallback())
         var got = 0.0
         try {
-            FileOutputStream(tmp).use { o ->
-                val ps = PsWriter(o, rs.hevc)
+            FileOutputStream(file).use { o ->
+                val ps = PsWriter(java.io.BufferedOutputStream(o, 256 * 1024), rs.hevc)
                 for (p in rs.sdpParams) ps.param(p)
-                var base = -1L; var prev = -1L; var wrap = 0L
-                val t0 = System.currentTimeMillis(); var lastUi = 0L
-                while (true) {
-                    checkCtl(j)
-                    val au = try { rs.next() } catch (e: IOException) { if (got >= dur - 6) break else throw e }
-                    var ts = au.ts + wrap
-                    if (prev >= 0 && ts < prev - (1L shl 31)) { wrap += 1L shl 32; ts += 1L shl 32 }
-                    prev = ts
-                    if (base < 0) base = ts
-                    got = (ts - base) / 90000.0
-                    if (got > dur + 0.5) break
-                    ps.au(au.nals, ts - base)
-                    val now = System.currentTimeMillis()
-                    if (now - lastUi > 700) {
-                        lastUi = now
-                        val speed = got / ((now - t0) / 1000.0).coerceAtLeast(0.5)
-                        val info = "Saving · up to ${fmt.format(a.plusNanos((got * 1e9).toLong()))}" +
-                            if (speed > 1.6) " · ${"%.0f".format(speed)}x speed" else " · normal speed"
-                        Downloads.update(j.id, false) { it.copy(bytes = ps.written, total = 0, progress = (got / dur).toFloat().coerceIn(0f, 1f), info = info) }
-                        nm().notify(ID, note("${j.camName}  $info", ((got / dur) * 100).toInt(), false))
+                var base = -1L; var prev = -1L; var wrap = 0L; var lastUi = 0L
+                try {
+                    while (true) {
+                        checkCtl(j)
+                        val au = try { rs.next() } catch (e: IOException) { if (got >= dur - 6) break else throw e }
+                        var ts = au.ts + wrap
+                        if (prev >= 0 && ts < prev - (1L shl 31)) { wrap += 1L shl 32; ts += 1L shl 32 }
+                        prev = ts
+                        if (base < 0) base = ts
+                        got = (ts - base) / 90000.0
+                        if (got > dur + 0.3) break
+                        ps.au(au.nals, ts - base + ptsOffset)
+                        val now = System.currentTimeMillis()
+                        if (now - lastUi > 500) { lastUi = now; onProgress(got.coerceAtMost(dur), ps.written) }
                     }
-                }
+                } finally { ps.flush() }
+                onProgress(dur, ps.written)
             }
-            if (got < 1 && tmp.length() < 4096) throw IOException("No recording in this time")
-            tmp.inputStream().use { it.copyTo(out, 256 * 1024) }
-        } finally { rs.close(); tmp.delete() }
+        } finally { rs.close() }
     }
 
     /** Copies a clip the recorder already cut. False if it grew past [guard] (then nothing is kept). */

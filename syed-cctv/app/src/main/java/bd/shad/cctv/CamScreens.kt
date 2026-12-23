@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -80,9 +81,9 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private val HM = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
+internal val HM = DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
 private val HMS = DateTimeFormatter.ofPattern("h:mm:ss a", java.util.Locale.US)
-private val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", java.util.Locale.US)
+internal val DAY = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", java.util.Locale.US)
 private val H12 = DateTimeFormatter.ofPattern("h a", java.util.Locale.US)
 
 /** Gets the way to a recorder for a page, waiting if needed. */
@@ -173,6 +174,7 @@ fun PlaybackScreen(serial: String, ch: Int) {
     var playFrom by remember { mutableStateOf<LocalDateTime?>(null) }
     var pickDay by remember { mutableStateOf(false) }
     var dl by remember { mutableStateOf(false) }
+    var saveNote by remember { mutableStateOf(false) }
     var minuteDrag by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(ep, day) {
@@ -292,13 +294,20 @@ fun PlaybackScreen(serial: String, ch: Int) {
                 }
             }
             Gap(12)
-            SignalButton("Download a clip", Modifier.fillMaxWidth(), enabled = ep != null, icon = Icons.Rounded.CloudDownload) { dl = true }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SignalButton("Download", Modifier.weight(1f), enabled = ep != null, icon = Icons.Rounded.CloudDownload) { dl = true }
+                GhostButton("Save time", Modifier.weight(1f), Icons.Rounded.Bookmark) { saveNote = true }
+            }
             Gap(30)
         }
     }
 
     if (pickDay) RecCalendar(site, ch, day, { day = it; pickDay = false }) { pickDay = false }
     if (dl) DownloadDialog(site, ch, day, at) { dl = false }
+    if (saveNote) {
+        val f = if (at.toLocalDate() == day) at.withSecond(0).withNano(0) else day.atTime(12, 0)
+        NoteEditor(null, TimeNote("", serial, ch, f.toString(), f.plusMinutes(10).toString())) { saveNote = false }
+    }
 }
 
 @Composable
@@ -498,7 +507,7 @@ private val estLock = kotlinx.coroutines.sync.Mutex()
 
 /** A simple 12-hour time picker made of taps (no keyboard): hour, minutes, AM or PM. */
 @Composable
-private fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
+fun TimePick(t: LocalTime, onChange: (LocalTime) -> Unit) {
     val pm = t.hour >= 12
     val h12 = if (t.hour % 12 == 0) 12 else t.hour % 12
     fun set(h: Int = h12, m: Int = t.minute, p: Boolean = pm) {

@@ -134,6 +134,10 @@ object Store {
 
     /** "Run 24 hours": keep the app alive in the background and wake it on a schedule. */
     val keepAlive = mutableStateOf(false)
+    /** How a recorder gives downloads, learned once: "clip", "rtsp" or "" (not known yet). */
+    fun dlMode(serial: String): String = p.getString("dlmode_$serial", "") ?: ""
+    fun setDlMode(serial: String, m: String) { p.edit().putString("dlmode_$serial", m).apply() }
+
     fun wakeMinutes(): Int = p.getInt("wake_min", 15)
     fun setWakeMinutes(m: Int) { p.edit().putInt("wake_min", m).apply() }
     fun setKeepAlive(on: Boolean) { keepAlive.value = on; p.edit().putBoolean("keep_alive", on).apply() }

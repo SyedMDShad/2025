@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -78,6 +79,7 @@ sealed class Page {
     object Add : Page()
     object Settings : Page()
     object Downloads : Page()
+    object Notes : Page()
     object Share : Page()
     object AddRemote : Page()
     data class Live(val serial: String, val ch: Int) : Page()
@@ -116,7 +118,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Net.init(this); Store.init(this); Downloads.init(this)
+        Net.init(this); Store.init(this); Downloads.init(this); Notes.init(this)
         enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -185,6 +187,7 @@ fun App(update: UpdateState) {
                 Page.Add -> AddScreen()
                 Page.Settings -> SettingsScreen(update)
                 Page.Downloads -> DownloadsScreen()
+                Page.Notes -> NotesScreen()
                 Page.Share -> ShareScreen()
                 Page.AddRemote -> AddRemoteScreen()
                 is Page.Live -> LiveScreen(p.serial, p.ch)
@@ -231,6 +234,13 @@ fun HomeScreen(update: UpdateState) {
     Column(Modifier.fillMaxSize()) {
         TopBar("SYED CCTV", sub = if (Store.sites.isEmpty()) "Your recorders, live" else "${Store.sites.size} recorder${if (Store.sites.size > 1) "s" else ""}" +
             if (running > 0) " · $running downloading" else "") {
+            Box {
+                val waiting = Notes.pending().size
+                RoundIcon(Icons.Rounded.Bookmark, "Saved times", { Nav.go(Page.Notes) }, tint = if (waiting > 0) Amber else Ink)
+                if (waiting > 0) Box(Modifier.size(18.dp).clip(CircleShape).background(Amber).align(Alignment.TopEnd), contentAlignment = Alignment.Center) {
+                    Text("$waiting", color = Night, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             RoundIcon(Icons.Rounded.CloudDownload, "Downloads", { Nav.go(Page.Downloads) }, tint = if (running > 0) Lime else Ink)
             Box {
                 RoundIcon(Icons.Rounded.Settings, "Settings", { Nav.go(Page.Settings) })
