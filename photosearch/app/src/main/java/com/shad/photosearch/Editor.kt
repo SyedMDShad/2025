@@ -1,0 +1,214 @@
+package com.shad.photosearch
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.*
+import android.hardware.HardwareBuffer
+import android.media.ImageReader
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.RequiresApi
+import com.shad.syed.core.*
+import com.shad.syed.core.Ui
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/** All settings of one edit. A copy of it is one step of undo. */
+class Edit {
+    val v = FloatArray(LAST); var filter = 0; var strength = 1f
+    /** quarter turns, fine turn in degrees, mirrored */
+    var turn = 0; var tilt = 0f; var flip = false
+    /** the cut, as parts of the turned picture */
+    val cut = RectF(0f, 0f, 1f, 1f)
+    val marks = ArrayList<Ink>()
+    fun copy() = Edit().also { System.arraycopy(v, 0, it.v, 0, v.size); it.filter = filter; it.strength = strength; it.turn = turn; it.tilt = tilt; it.flip = flip; it.cut.set(cut); it.marks += marks }
+    fun same(o: Edit) = v.contentEquals(o.v) && filter == o.filter && strength == o.strength && turn == o.turn && tilt == o.tilt && flip == o.flip && cut == o.cut && marks == o.marks
+    companion object { const val EXPOSURE = 0; const val BRILLIANCE = 1; const val HIGH = 2; const val SHADOW = 3; const val CONTRAST = 4; const val BRIGHT = 5; const val BLACK = 6; const val SAT = 7; const val VIB = 8; const val WARM = 9; const val TINT = 10; const val SHARP = 11; const val CLEAR = 12; const val SMOOTH = 13; const val VIGN = 14; const val GRAIN = 15; const val LAST = 16
+        val NAMES = listOf("Exposure", "Brilliance", "Highlights", "Shadows", "Contrast", "Brightness", "Black point", "Saturation", "Vibrance", "Warmth", "Tint", "Sharpness", "Definition", "Noise", "Vignette", "Grain")
+        /** these only go one way */
+        val UP = setOf(SHARP, SMOOTH, GRAIN) }
+}
+/** one thing drawn on the picture; all measures are parts of the picture's width */
+class Ink(val kind: Int, val col: Int, val size: Float, val pts: ArrayList<PointF> = ArrayList(), var text: String = "", var x: Float = 0.5f, var y: Float = 0.5f) { companion object { const val PEN = 0; const val MARKER = 1; const val BLUR = 2; const val TEXT = 3; const val ARROW = 4; const val BOX = 5 } }
+
+class Look2(val name: String, val sat: Float = 1f, val con: Float = 0f, val warm: Float = 0f, val tint: Float = 0f, val fade: Float = 0f, val low: Int = 0x808080, val high: Int = 0x808080, val expo: Float = 0f)
+val FILTERS = listOf(Look2("Original"), Look2("Vivid", 1.32f, 0.10f), Look2("Vivid warm", 1.28f, 0.10f, 0.16f), Look2("Vivid cool", 1.25f, 0.10f, -0.16f), Look2("Soft", 0.92f, -0.10f, 0.04f, 0f, 0.05f, 0x86808A, 0x8A8480), Look2("Golden", 1.08f, 0.04f, 0.24f, 0.02f, 0.03f, 0x80787A, 0x8E8674), Look2("Film", 0.88f, 0.05f, 0.06f, 0.02f, 0.09f, 0x74828C, 0x8E867A), Look2("Teal", 1.05f, 0.08f, 0f, 0f, 0.02f, 0x6A858E, 0x92847A), Look2("Rose", 1.02f, 0f, 0.05f, 0.12f, 0.04f, 0x867A86, 0x8E8084), Look2("Night", 0.85f, 0.12f, -0.2f, 0f, 0.02f, 0x707A92, 0x7E828C), Look2("Fade", 0.75f, -0.14f, 0.02f, 0f, 0.13f, 0x848484, 0x828080), Look2("Mono", 0f, 0.04f), Look2("Silver", 0f, -0.05f, 0f, 0f, 0.05f, 0x828282, 0x868686, 0.04f), Look2("Noir", 0f, 0.28f, 0f, 0f, 0f, 0x7A7A7A, 0x848484))
+
+/** The colour work, done by the graphics chip: the picture on the screen and the saved file go through exactly the same code. */
+@RequiresApi(33)
+class Paintbox {
+    private val sh = RuntimeShader(CODE)
+    fun set(e: Edit, pic: Shader, blur: Shader, w: Float, h: Float, px: Float) { val v = e.v; val f = FILTERS[e.filter]; val s = e.strength
+        sh.setInputShader("pic", pic); sh.setInputShader("blurred", blur); sh.setFloatUniform("size", w, h); sh.setFloatUniform("px", px)
+        sh.setFloatUniform("light", v[0] + f.expo * s, v[1], v[2], v[3]); sh.setFloatUniform("tone", v[4] + f.con * s * 1.6f, v[5], v[6], f.fade * s); sh.setFloatUniform("colour", (1 + (f.sat - 1) * s) * (1 + v[7]), v[8], v[9] + f.warm * s * 2, v[10] + f.tint * s * 2); sh.setFloatUniform("detail", v[11], v[12], v[13], v[14]); sh.setFloatUniform("grain", v[15])
+        fun c(n: String, k: Int) = sh.setFloatUniform(n, (((k shr 16) and 255) / 255f - 0.502f) * s, (((k shr 8) and 255) / 255f - 0.502f) * s, ((k and 255) / 255f - 0.502f) * s); c("low", f.low); c("high", f.high) }
+    val shader: Shader get() = sh
+    companion object { const val CODE = """
+uniform shader pic; uniform shader blurred; uniform float2 size; uniform float px;
+uniform float4 light; uniform float4 tone; uniform float4 colour; uniform float4 detail; uniform float grain; uniform float3 low; uniform float3 high;
+float luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+half4 main(float2 p) {
+    half4 src = pic.eval(p); float3 c = float3(src.rgb); float a = float(src.a);
+    if (detail.z > 0.0) { float3 sum = c; float n = 1.0;
+        for (int y = -2; y <= 2; y++) { for (int x = -2; x <= 2; x++) { float3 q = float3(pic.eval(p + float2(float(x), float(y)) * px * 1.3).rgb); float3 d = q - c; float w = exp(-dot(d, d) * 60.0); sum += q * w; n += w; } }
+        c = mix(c, sum / n, detail.z); }
+    if (detail.x > 0.0) { float3 around = float3(pic.eval(p + float2(px, 0.0)).rgb + pic.eval(p - float2(px, 0.0)).rgb + pic.eval(p + float2(0.0, px)).rgb + pic.eval(p - float2(0.0, px)).rgb) * 0.25; float d = luma(c) - luma(around); c += clamp(d * detail.x * 2.6, -0.16, 0.16); }
+    float3 wide = float3(blurred.eval(p).rgb); float lw = luma(wide);
+    if (detail.y != 0.0) { float l0 = luma(c); c += (l0 - lw) * detail.y * 0.75 * (1.0 - abs(l0 * 2.0 - 1.0) * 0.6); }
+    c = clamp(c, 0.0, 1.0);
+    c *= exp2(light.x * 1.5);
+    float sh = 1.0 - smoothstep(0.0, 0.55, lw); float hi = smoothstep(0.45, 1.0, lw);
+    float up = light.w * 0.75 + light.y * 0.45; float dn = light.z * 0.6 - light.y * 0.28;
+    c *= 1.0 + up * sh * 1.1; c += (up > 0.0 ? up * sh * 0.05 : 0.0);
+    c = dn < 0.0 ? c * (1.0 + dn * hi * 0.55) : c + (1.0 - clamp(c, 0.0, 1.0)) * dn * hi * 0.6;
+    c = max(c, 0.0); c = c / (1.0 + max(c - 0.9, 0.0) * 0.55);
+    if (tone.y != 0.0) c = pow(max(c, 0.0001), float3(exp2(-tone.y * 0.9)));
+    c = (c - tone.z * 0.16) / (1.0 - tone.z * 0.16);
+    float k = tone.x; if (k != 0.0) { float3 z = clamp(c, 0.0, 1.0); c = k > 0.0 ? mix(z, z * z * (3.0 - 2.0 * z), min(k, 1.0)) : mix(z, 0.5 + (z - 0.5) * 0.55, -k); }
+    c = clamp(c, 0.0, 1.0);
+    c.r += colour.z * 0.10; c.b -= colour.z * 0.12; c.g += colour.z * 0.012; c.g -= colour.w * 0.07; c.r += colour.w * 0.03; c.b += colour.w * 0.035;
+    float l = luma(c); float mx = max(c.r, max(c.g, c.b)); float mn = min(c.r, min(c.g, c.b)); float s0 = mx - mn;
+    c = mix(float3(l), c, colour.x); c = mix(float3(luma(c)), c, 1.0 + colour.y * (1.0 - s0) * 0.9);
+    float t = clamp(luma(c), 0.0, 1.0); c += low * (1.0 - t) * 1.2 + high * t * 1.2; c = mix(c, float3(0.5) + (c - 0.5) * 0.82 + 0.03, clamp(tone.w * 5.0, 0.0, 1.0));
+    float2 q = p / size - 0.5; float r = dot(q, q) * 2.0; if (detail.w != 0.0) c = detail.w > 0.0 ? c * (1.0 - detail.w * smoothstep(0.15, 1.0, r) * 0.95) : mix(c, float3(1.0), -detail.w * smoothstep(0.2, 1.0, r) * 0.8);
+    if (grain > 0.0) { float2 g = floor(p / (px * 1.4)); float n = fract(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453) - 0.5; c += n * grain * 0.22 * (1.0 - abs(l * 2.0 - 1.0) * 0.5); }
+    return half4(half3(clamp(c, 0.0, 1.0)) * half(a), half(a));
+}""" }
+}
+
+/** Draws the edited picture into any box. */
+@RequiresApi(33)
+class Darkroom(val pic: Bitmap) {
+    private val box = Paintbox(); private val shader = BitmapShader(pic, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+    /** a small, softened copy: it tells light places from dark ones */
+    private val soft: Bitmap; private val softShader: BitmapShader; private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private var tiny: Bitmap
+    init { var b = Bitmap.createScaledBitmap(pic, max(1, 96 * pic.width / max(pic.width, pic.height)), max(1, 96 * pic.height / max(pic.width, pic.height)), true); b = blur(blur(b)); soft = b; softShader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR; setLocalMatrix(Matrix().apply { setScale(pic.width / b.width.toFloat(), pic.height / b.height.toFloat()) }) }; val k = max(1, max(pic.width, pic.height) / 44); tiny = Bitmap.createScaledBitmap(pic, max(1, pic.width / k), max(1, pic.height / k), true) }
+    private fun blur(b: Bitmap): Bitmap { val w = b.width; val h = b.height; val s = IntArray(w * h); b.getPixels(s, 0, w, 0, 0, w, h); val o = IntArray(w * h); for (y in 0 until h) for (x in 0 until w) { var r = 0; var g = 0; var bl = 0; var n = 0; for (yy in max(0, y - 2)..min(h - 1, y + 2)) for (xx in max(0, x - 2)..min(w - 1, x + 2)) { val c = s[yy * w + xx]; r += (c shr 16) and 255; g += (c shr 8) and 255; bl += c and 255; n++ }; o[y * w + x] = Color.rgb(r / n, g / n, bl / n) }; return Bitmap.createBitmap(o, w, h, Bitmap.Config.ARGB_8888) }
+    /** the size after the quarter turns */
+    fun turned(e: Edit) = if (e.turn % 2 == 0) pic.width.toFloat() to pic.height.toFloat() else pic.height.toFloat() to pic.width.toFloat()
+    /** from the picture to its turned, tilted place; the tilt zooms in so that no corner is empty */
+    fun matrix(e: Edit): Matrix { val (w, h) = turned(e); val m = Matrix(); m.postTranslate(-pic.width / 2f, -pic.height / 2f); if (e.flip) m.postScale(-1f, 1f); m.postRotate(90f * e.turn); if (e.tilt != 0f) { val r = Math.toRadians(abs(e.tilt).toDouble()); val z = max((w * Math.cos(r) + h * Math.sin(r)) / w, (w * Math.sin(r) + h * Math.cos(r)) / h).toFloat(); m.postScale(z, z); m.postRotate(e.tilt) }; m.postTranslate(w / 2, h / 2); return m }
+    /** the whole turned picture, one unit of the canvas is one pixel of it */
+    fun draw(c: Canvas, e: Edit, plain: Boolean = false) { val (w, h) = turned(e); c.save(); c.clipRect(0f, 0f, w, h); c.save(); c.concat(matrix(e)); if (plain) { p.shader = shader } else { box.set(e, shader, softShader, pic.width.toFloat(), pic.height.toFloat(), max(1f, max(pic.width, pic.height) / 2400f)); p.shader = box.shader }; p.color = Color.BLACK; c.drawRect(0f, 0f, pic.width.toFloat(), pic.height.toFloat(), p); p.shader = null; c.restore(); if (!plain) for (i in e.marks) ink(c, i, w, h, e); c.restore() }
+    private val ip = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private fun ink(c: Canvas, i: Ink, w: Float, h: Float, e: Edit) { ip.reset(); ip.flags = Paint.ANTI_ALIAS_FLAG; ip.strokeCap = Paint.Cap.ROUND; ip.strokeJoin = Paint.Join.ROUND; ip.color = i.col; ip.style = Paint.Style.STROKE; ip.strokeWidth = i.size * w
+        if (i.kind == Ink.TEXT) { ip.style = Paint.Style.FILL; ip.textSize = i.size * w; ip.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); ip.textAlign = Paint.Align.CENTER; ip.setShadowLayer(i.size * w * 0.12f, 0f, i.size * w * 0.03f, 0x80000000.toInt()); i.text.split("\n").forEachIndexed { k, s -> c.drawText(s, i.x * w, i.y * h + k * i.size * w * 1.2f, ip) }; return }
+        if (i.pts.isEmpty()) return; val a = i.pts.first(); val z = i.pts.last()
+        when (i.kind) { Ink.BOX -> c.drawRoundRect(RectF(min(a.x, z.x) * w, min(a.y, z.y) * h, max(a.x, z.x) * w, max(a.y, z.y) * h), ip.strokeWidth, ip.strokeWidth, ip)
+            Ink.ARROW -> { val x = z.x * w; val y = z.y * h; c.drawLine(a.x * w, a.y * h, x, y, ip); val an = Math.atan2((y - a.y * h).toDouble(), (x - a.x * w).toDouble()); val r = ip.strokeWidth * 4; for (s in listOf(2.6, -2.6)) c.drawLine(x, y, (x + r * Math.cos(an + s)).toFloat(), (y + r * Math.sin(an + s)).toFloat(), ip) }
+            else -> { val path = Path(); path.moveTo(a.x * w, a.y * h); for (k in 1 until i.pts.size) { val q = i.pts[k - 1]; val r = i.pts[k]; path.quadTo(q.x * w, q.y * h, (q.x + r.x) / 2 * w, (q.y + r.y) / 2 * h) }; path.lineTo(z.x * w + 0.1f, z.y * h)
+                if (i.kind == Ink.MARKER) { ip.alpha = 110; ip.strokeCap = Paint.Cap.SQUARE }
+                if (i.kind == Ink.BLUR) { val s = BitmapShader(tiny, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_NEAREST; val m = Matrix(); m.setScale(pic.width / tiny.width.toFloat(), pic.height / tiny.height.toFloat()); m.postConcat(matrix(e)); setLocalMatrix(m) }; ip.color = Color.BLACK; ip.shader = s }
+                c.drawPath(path, ip); ip.shader = null } } }
+    /** the finished file, drawn by the graphics chip */
+    fun render(e: Edit): Bitmap { val (tw, th) = turned(e); val w = max(1, (tw * e.cut.width()).toInt()); val h = max(1, (th * e.cut.height()).toInt())
+        val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 1, HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_CPU_READ_OFTEN); val hr = HardwareRenderer(); val node = RenderNode("out").apply { setPosition(0, 0, w, h) }
+        try { hr.setSurface(reader.surface); hr.setContentRoot(node); hr.setLightSourceAlpha(0f, 0f); val c = node.beginRecording(); c.translate(-tw * e.cut.left, -th * e.cut.top); draw(c, e); node.endRecording()
+            hr.createRenderRequest().setWaitForPresent(true).syncAndDraw(); val im = reader.acquireNextImage() ?: error("The phone could not draw this picture")
+            im.use { i -> i.hardwareBuffer!!.use { hb -> val hw = Bitmap.wrapHardwareBuffer(hb, ColorSpace.get(ColorSpace.Named.SRGB)) ?: error("The phone could not draw this picture"); return hw.copy(Bitmap.Config.ARGB_8888, false) } } } finally { hr.destroy(); node.discardDisplayList(); reader.close() } }
+    /** better light and colour, measured from the picture itself */
+    fun auto(e: Edit) { val b = Bitmap.createScaledBitmap(pic, 128, 128, true); val px = IntArray(128 * 128); b.getPixels(px, 0, 128, 0, 0, 128, 128); val hist = IntArray(256); var sat = 0.0; var r0 = 0.0; var g0 = 0.0; var b0 = 0.0
+        for (c in px) { val r = (c shr 16) and 255; val g = (c shr 8) and 255; val bl = c and 255; hist[(0.2126 * r + 0.7152 * g + 0.0722 * bl).toInt().coerceIn(0, 255)]++; sat += (max(r, max(g, bl)) - min(r, min(g, bl))) / 255.0; r0 += r; g0 += g; b0 += bl }
+        fun at(q: Double): Float { var s = 0; val n = (px.size * q).toInt(); for (i in 0..255) { s += hist[i]; if (s >= n) return i / 255f }; return 1f }
+        val lo = at(0.02); val mid = at(0.5); val hi = at(0.98); sat /= px.size; val v = e.v
+        v[Edit.EXPOSURE] = ((0.93f - hi) * 0.5f).coerceIn(-0.1f, 0.35f); v[Edit.BRIGHT] = ((0.46f - mid) * 0.75f).coerceIn(-0.18f, 0.35f); v[Edit.SHADOW] = ((0.30f - at(0.2)) * 0.9f).coerceIn(0f, 0.4f); v[Edit.HIGH] = if (hi > 0.96f) -0.28f else 0f; v[Edit.BLACK] = (lo * 1.3f).coerceIn(0f, 0.45f); v[Edit.CONTRAST] = (0.12f + (0.75f - (hi - lo)) * 0.4f).coerceIn(0.05f, 0.35f)
+        v[Edit.VIB] = (0.34f - sat.toFloat() * 0.6f).coerceIn(0.05f, 0.32f); v[Edit.SHARP] = 0.22f; v[Edit.CLEAR] = 0.14f; val gray = (r0 + b0) / 2; if (gray > 0) v[Edit.WARM] = (((b0 - r0) / gray).toFloat() * 0.35f).coerceIn(-0.12f, 0.12f) }
+}
+
+/** The picture on the page: pinch and move, hold to see the original, the frame for the cut, and the finger that draws. */
+@RequiresApi(33) @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class Stage(c: Context, private val room: Darkroom, private val a: PhotoEditor) : View(c) {
+    var cropping = false; set(v) { field = v; zoom = 1f; mx = 0f; my = 0f; invalidate() }
+    var drawing = -1; var ratio = 0f; private val d = resources.displayMetrics.density; private var plain = false; private var zoom = 1f; private var mx = 0f; private var my = 0f; private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var now: Ink? = null
+    private val pinch = ScaleGestureDetector(c, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { override fun onScale(g: ScaleGestureDetector): Boolean { if (cropping) return true; val z = (zoom * g.scaleFactor).coerceIn(1f, 8f); val k = z / zoom; mx = (mx - (g.focusX - width / 2f)) * k + (g.focusX - width / 2f); my = (my - (g.focusY - height / 2f)) * k + (g.focusY - height / 2f); zoom = z; if (z == 1f) { mx = 0f; my = 0f }; invalidate(); return true } })
+    /** the part that shows: all of it while cutting, else only the cut */
+    private fun place(): Triple<Float, Float, Float> { val (w, h) = room.turned(a.e); val r = if (cropping) RectF(0f, 0f, 1f, 1f) else a.e.cut; val m = 22 * d; val s = min((width - 2 * m) / (w * r.width()), (height - 2 * m) / (h * r.height())) * zoom; return Triple(s, width / 2f + mx - w * r.centerX() * s, height / 2f + my - h * r.centerY() * s) }
+    override fun onDraw(cv: Canvas) { val (s, x, y) = place(); val (w, h) = room.turned(a.e); val r = a.e.cut; cv.save(); cv.translate(x, y); cv.scale(s, s); if (!cropping) cv.clipRect(w * r.left, h * r.top, w * r.right, h * r.bottom); room.draw(cv, a.e, plain); cv.restore()
+        if (cropping) { val q = RectF(x + w * s * r.left, y + h * s * r.top, x + w * s * r.right, y + h * s * r.bottom); p.style = Paint.Style.FILL; p.color = 0xA6000000.toInt(); cv.save(); cv.clipOutRect(q); cv.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p); cv.restore(); p.style = Paint.Style.STROKE; p.color = 0x88FFFFFF.toInt(); p.strokeWidth = d
+            for (k in 1..2) { cv.drawLine(q.left + q.width() * k / 3, q.top, q.left + q.width() * k / 3, q.bottom, p); cv.drawLine(q.left, q.top + q.height() * k / 3, q.right, q.top + q.height() * k / 3, p) }; p.color = Color.WHITE; p.strokeWidth = 1.5f * d; cv.drawRect(q, p); p.strokeWidth = 4 * d; p.strokeCap = Paint.Cap.ROUND; val g = 20 * d
+            for ((cx, sx) in listOf(q.left to 1, q.right to -1)) for ((cy, sy) in listOf(q.top to 1, q.bottom to -1)) { cv.drawLine(cx, cy, cx + g * sx, cy, p); cv.drawLine(cx, cy, cx, cy + g * sy, p) } } }
+    private var grab = 0; private var lx = 0f; private var ly = 0f; private var many = false; private val hold = Runnable { plain = true; invalidate() }; private var moveText: Ink? = null
+    override fun onTouchEvent(e: MotionEvent): Boolean { pinch.onTouchEvent(e); val (s, x, y) = place(); val (w, h) = room.turned(a.e); val u = (e.x - x) / (w * s); val v = (e.y - y) / (h * s); val r = a.e.cut
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { many = false; lx = e.x; ly = e.y; if (cropping) { a.mark(); val t = 34 * d; fun near(p: Float, q: Float) = abs(p - q) < t; val L = x + w * s * r.left; val R = x + w * s * r.right; val T = y + h * s * r.top; val B = y + h * s * r.bottom; grab = (if (near(e.x, L)) 1 else if (near(e.x, R)) 2 else 0) or (if (near(e.y, T)) 4 else if (near(e.y, B)) 8 else 0); if (grab == 0 && e.x in L..R && e.y in T..B) grab = 16 }
+                else if (drawing >= 0) { if (drawing == Ink.TEXT) { moveText = a.e.marks.lastOrNull { it.kind == Ink.TEXT && abs(it.y * h - v * h - it.size * w * 0.35f) < it.size * w * 1.1f && abs(it.x - u) < max(0.12f, it.size * it.text.length * 0.32f) }; if (moveText == null) a.askText(u, v) else a.mark() } else { a.mark(); now = Ink(drawing, a.inkCol, a.inkSize / zoom * if (drawing == Ink.BLUR) 3.2f else if (drawing == Ink.MARKER) 2.4f else 1f).apply { pts += PointF(u, v) }; a.e.marks += now!! } }
+                else postDelayed(hold, 260) }
+            MotionEvent.ACTION_POINTER_DOWN -> { many = true; removeCallbacks(hold); plain = false; now?.let { a.e.marks -= it }; now = null; grab = 0 }
+            MotionEvent.ACTION_POINTER_UP -> { val k = if (e.actionIndex == 0) 1 else 0; lx = e.getX(k); ly = e.getY(k); return true }
+            MotionEvent.ACTION_MOVE -> { val dx = e.x - lx; val dy = e.y - ly; if (many) { if (!cropping && zoom > 1f && !pinch.isInProgress) { mx += dx; my += dy } } else if (cropping) cut(dx / (w * s), dy / (h * s), w / h) else if (moveText != null) { moveText!!.x += dx / (w * s); moveText!!.y += dy / (h * s) } else if (now != null) now!!.pts += PointF(u, v) else if (drawing < 0) { if (abs(dx) + abs(dy) > 8 * d) removeCallbacks(hold); if (zoom > 1f && !plain) { mx += dx; my += dy } }; lx = e.x; ly = e.y }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold); plain = false; if (now != null || moveText != null || cropping && grab != 0) a.changed(); now = null; moveText = null; grab = 0 } }
+        invalidate(); return true }
+    private fun cut(dx: Float, dy: Float, shape: Float) { val r = a.e.cut; if (grab == 0) return; val m = 0.06f; if (grab == 16) { val x = dx.coerceIn(-r.left, 1 - r.right); val y = dy.coerceIn(-r.top, 1 - r.bottom); r.offset(x, y); return }
+        if (grab and 1 != 0) r.left = (r.left + dx).coerceIn(0f, r.right - m); if (grab and 2 != 0) r.right = (r.right + dx).coerceIn(r.left + m, 1f); if (grab and 4 != 0) r.top = (r.top + dy).coerceIn(0f, r.bottom - m); if (grab and 8 != 0) r.bottom = (r.bottom + dy).coerceIn(r.top + m, 1f)
+        if (ratio > 0f) { val k = ratio / shape; if (grab and 3 != 0) { var hh = r.width() / k; val up = grab and 4 != 0; val most = if (up) r.bottom else 1 - r.top; if (hh > most) { hh = most; val ww = hh * k; if (grab and 1 != 0) r.left = r.right - ww else r.right = r.left + ww }; if (up) r.top = r.bottom - hh else r.bottom = r.top + hh } else { var ww = r.height() * k; val most = 1 - r.left; if (ww > most) { ww = most; val hh = ww / k; if (grab and 4 != 0) r.top = r.bottom - hh else r.bottom = r.top + hh }; r.right = r.left + ww } } }
+    /** the largest cut of this shape in the middle; 0 = free */
+    fun shape(k: Float) { ratio = k; if (k <= 0f) return; val (w, h) = room.turned(a.e); val q = k / (w / h); val r = a.e.cut; if (q >= 1) r.set(0f, 0.5f - 0.5f / q, 1f, 0.5f + 0.5f / q) else r.set(0.5f - q / 2, 0f, 0.5f + q / 2, 1f); invalidate() }
+}
+
+/** A scale that is pulled left and right, with its zero in the middle or at the left. */
+@SuppressLint("ClickableViewAccessibility", "ViewConstructor")
+class Dial(c: Context, private val both: Boolean, start: Float, private val begin: () -> Unit, private val end: () -> Unit, private val move: (Float) -> Unit) : View(c) {
+    private var v = start; private val d = resources.displayMetrics.density; private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) }; private var lx = 0f
+    init { layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(c, 58)) }
+    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { lx = e.x; begin(); parent.requestDisallowInterceptTouchEvent(true) }; MotionEvent.ACTION_MOVE -> { val o = v; v = (v - (e.x - lx) / (width * 0.62f)).coerceIn(if (both) -1f else 0f, 1f); lx = e.x; if (abs(v) < 0.015f && abs(o) >= 0.015f) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); move(if (abs(v) < 0.012f) 0f else v); invalidate() }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> end() }; return true }
+    override fun onDraw(cv: Canvas) { val mid = width / 2f; val gap = width * 0.62f / 50; val y = 40 * d; for (k in (if (both) -50 else 0)..50) { val x = mid + (k / 50f - v) * 50 * gap; if (x < 0 || x > width) continue; val big = k % 10 == 0; val fade = (1 - abs(x - mid) / mid).coerceIn(0f, 1f); p.color = Color.argb(((if (big) 230 else 120) * fade).toInt(), 255, 255, 255); p.strokeWidth = (if (big) 1.8f else 1.2f) * d; cv.drawLine(x, y, x, y + (if (big) 13 else 9) * d, p); if (k == 0) cv.drawCircle(x, y - 6 * d, 2.2f * d, p) }
+        p.color = 0xFFB7F34D.toInt(); p.strokeWidth = 2.6f * d; cv.drawLine(mid, y - 4 * d, mid, y + 16 * d, p); p.textSize = 15 * d; cv.drawText((v * 100).toInt().toString(), mid, 20 * d, p) }
+}
+
+@SuppressLint("NewApi")
+class PhotoEditor : Host() {
+    lateinit var e: Edit; private var room: Darkroom? = null; private lateinit var stage: Stage; private lateinit var src: Uri; private lateinit var panel: FrameLayout; private lateinit var modes: LinearLayout; private lateinit var undoBtn: View; private lateinit var redoBtn: View; private lateinit var saveBtn: View; private var mode = 0; private var tool = Edit.EXPOSURE; private val back = ArrayList<Edit>(); private val fore = ArrayList<Edit>(); private var before: Edit? = null; var inkCol = 0xFFFF3B30.toInt(); var inkSize = 0.012f; private var inkKind = Ink.PEN; private var thumbs: List<Bitmap> = emptyList(); private lateinit var hold: FrameLayout
+    override fun home(): Screen = object : Screen { override val view = View(this@PhotoEditor) }
+    private fun white(s: String, z: Float, bold: Boolean = false) = Ui.label(this, s, z, Color.WHITE, bold)
+    private fun round(icon: String, about: String, f: () -> Unit) = FrameLayout(this).apply { val s = Ui.dp(context, 44); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(context, 8) }; background = Ui.roundBg(context, 0xFF26282C.toInt(), 99, 0); addView(IconView(context, icon, Color.WHITE, 21), FrameLayout.LayoutParams(Ui.dp(context, 21), Ui.dp(context, 21), Gravity.CENTER)); contentDescription = about; Ui.pressable(this); setOnClickListener { f() } }
+    override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b); src = intent.data ?: run { finish(); return }; e = Edit()
+        val box = vbox(this).apply { setBackgroundColor(0xFF0E0F11.toInt()) }; val top = hbox(this).apply { val q = Ui.dp(context, 12); setPadding(q, Ui.dp(context, 6), q, Ui.dp(context, 6)) }
+        top.addView(round("close", "Close") { quit() }); top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)); undoBtn = round("back", "Undo") { step(back, fore) }; redoBtn = round("back", "Redo") { step(fore, back) }.apply { rotation = 180f }; top.addView(undoBtn); top.addView(redoBtn); top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        saveBtn = white("Save", 15f, true).apply { setTextColor(0xFF15210A.toInt()); background = Ui.roundBg(context, 0xFFB7F34D.toInt(), 99, 0); val h = Ui.dp(context, 20); val v = Ui.dp(context, 12); setPadding(h, v, h, v); Ui.pressable(this); setOnClickListener { save() } }; top.addView(saveBtn); box.addView(top)
+        hold = FrameLayout(this); box.addView(hold, LinearLayout.LayoutParams(-1, 0, 1f)); panel = FrameLayout(this); box.addView(panel, LinearLayout.LayoutParams(-1, Ui.dp(this, 142))); modes = hbox(this); box.addView(modes, LinearLayout.LayoutParams(-1, Ui.dp(this, 60))); setContentView(box)
+        androidx.core.view.WindowCompat.getInsetsController(window, box).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(box) { v, i -> val s = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); i }
+        hold.addView(android.widget.ProgressBar(this), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        bg { val p = try { Tools.load(this, src, 2400) } catch (_: Exception) { null }; val r = p?.let { Darkroom(it.copy(Bitmap.Config.ARGB_8888, false)) }; ui { if (r == null) { toast("This picture cannot be edited"); finish() } else if (!isDestroyed) { room = r; if (intent.getBooleanExtra("auto", false)) { mark(); r.auto(e); changed() }; stage = Stage(this, r, this); hold.removeAllViews(); hold.addView(stage, FrameLayout.LayoutParams(-1, -1)); show(0) } } } }
+    override fun leave() = quit()
+    private fun quit() { if (back.isEmpty()) finish() else Sheet(this, "Leave without saving?").apply { buttons("Leave", true, "Stay") { finish(); true } }.show() }
+
+    // ── undo ──
+    fun mark() { if (before == null) before = e.copy() }
+    fun changed() { val o = before; before = null; if (o != null && !o.same(e)) { back += o; if (back.size > 60) back.removeAt(0); fore.clear() }; dim() }
+    private fun step(from: ArrayList<Edit>, to: ArrayList<Edit>) { if (from.isEmpty()) return; to += e.copy(); e = from.removeAt(from.size - 1); dim(); show(mode); stage.invalidate() }
+    private fun dim() { undoBtn.alpha = if (back.isEmpty()) 0.35f else 1f; redoBtn.alpha = if (fore.isEmpty()) 0.35f else 1f }
+
+    // ── the four pages ──
+    private fun show(m: Int) { mode = m; dim(); modes.removeAllViews(); for ((i, x) in listOf("tools" to "Adjust", "wand" to "Filters", "expand" to "Crop", "edit" to "Draw").withIndex()) modes.addView(vbox(this).apply { gravity = Gravity.CENTER; val c = if (i == m) 0xFFB7F34D.toInt() else 0xFFB8BBC2.toInt(); addView(IconView(context, x.first, c, 21)); addView(Ui.label(context, x.second, 11.5f, c, i == m).apply { setPadding(0, Ui.dp(context, 5), 0, 0) }); isFocusable = true; contentDescription = x.second; setOnClickListener { show(i) } }, LinearLayout.LayoutParams(0, -1, 1f))
+        stage.cropping = m == 2; stage.drawing = if (m == 3) inkKind else -1; panel.removeAllViews(); val p = vbox(this).apply { gravity = Gravity.BOTTOM }; panel.addView(p, FrameLayout.LayoutParams(-1, -1)); when (m) { 0 -> adjust(p); 1 -> filters(p); 2 -> crop(p); else -> draw(p) }; stage.invalidate() }
+    private fun strip(p: LinearLayout, at: Int = -1, fill: (LinearLayout) -> Unit) { val row = hbox(this).apply { val q = Ui.dp(context, 14); setPadding(q, 0, q, Ui.dp(context, 8)) }; fill(row); val s = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(row) }; p.addView(s); if (at >= 0) s.post { row.getChildAt(at)?.let { s.scrollTo(it.left - s.width / 2 + it.width / 2, 0) } } }
+    private fun chip(s: String, on: Boolean, f: () -> Unit): TextView = Ui.label(this, s, 13.5f, if (on) 0xFF15210A.toInt() else Color.WHITE, true).apply { background = Ui.roundBg(context, if (on) 0xFFB7F34D.toInt() else 0xFF26282C.toInt(), 99, 0); val h = Ui.dp(context, 15); val v = Ui.dp(context, 11); setPadding(h, v, h, v); layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = Ui.dp(context, 8) }; Ui.pressable(this); setOnClickListener { f() } }
+    private fun adjust(p: LinearLayout) { p.addView(Dial(this, tool !in Edit.UP, e.v[tool], { mark() }, { changed() }) { x -> e.v[tool] = x; stage.invalidate() }); strip(p, tool + 1) { r -> r.addView(chip("Auto", false) { mark(); room!!.auto(e); changed(); show(0) }); for ((i, n) in Edit.NAMES.withIndex()) r.addView(chip(if (e.v[i] != 0f) "$n •" else n, i == tool) { tool = i; show(0) }) } }
+    private fun filters(p: LinearLayout) { if (e.filter > 0) p.addView(Dial(this, false, e.strength, { mark() }, { changed() }) { x -> e.strength = x; stage.invalidate() })
+        if (thumbs.isEmpty()) { val r = room!!; val z = Ui.dp(this, 62); bg { val s = min(r.pic.width, r.pic.height); val q = Bitmap.createScaledBitmap(Bitmap.createBitmap(r.pic, (r.pic.width - s) / 2, (r.pic.height - s) / 2, s, s), z, z, true).copy(Bitmap.Config.ARGB_8888, false); val d = Darkroom(q); val l = FILTERS.indices.map { i -> try { d.render(Edit().apply { filter = i }) } catch (_: Throwable) { q } }; ui { thumbs = l; if (mode == 1 && !isDestroyed) show(1) } }; return }
+        strip(p, e.filter) { r -> for ((i, f) in FILTERS.withIndex()) r.addView(vbox(this).apply { gravity = Gravity.CENTER_HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = Ui.dp(context, 8) }; addView(android.widget.ImageView(context).apply { setImageBitmap(thumbs[i]); rounded(this, 14); if (i == e.filter) { foreground = GradientDrawableRing(Ui.dp(context, 14).toFloat(), Ui.dp(context, 3)) } }, LinearLayout.LayoutParams(Ui.dp(context, 62), Ui.dp(context, 62))); addView(Ui.label(context, f.name, 10.5f, if (i == e.filter) 0xFFB7F34D.toInt() else 0xFFB8BBC2.toInt()).apply { setPadding(0, Ui.dp(context, 5), 0, 0) }); isFocusable = true; contentDescription = "Filter ${f.name}"; setOnClickListener { mark(); e.filter = i; e.strength = 1f; changed(); show(1) } }) } }
+    private fun GradientDrawableRing(r: Float, w: Int) = android.graphics.drawable.GradientDrawable().apply { cornerRadius = r; setStroke(w, 0xFFB7F34D.toInt()) }
+    private fun crop(p: LinearLayout) { p.addView(Dial(this, true, e.tilt / 45f, { mark() }, { changed() }) { x -> e.tilt = x * 45f; stage.invalidate() }); strip(p) { r -> r.addView(round("rotate", "Turn") { mark(); e.turn = (e.turn + 1) % 4; e.cut.set(0f, 0f, 1f, 1f); if (stage.ratio > 0f) stage.shape(stage.ratio); changed(); stage.invalidate() }); r.addView(round("squeeze", "Mirror") { mark(); e.flip = !e.flip; changed(); stage.invalidate() })
+        val (w, h) = room!!.turned(e); for ((n, k) in listOf("Free" to 0f, "Original" to w / h, "1:1" to 1f, "4:5" to 0.8f, "3:4" to 0.75f, "9:16" to 9f / 16, "16:9" to 16f / 9, "4:3" to 4f / 3, "3:2" to 1.5f)) r.addView(chip(n, abs(stage.ratio - k) < 0.001f) { mark(); stage.shape(k); changed(); show(2) }); r.addView(chip("Reset", false) { mark(); e.cut.set(0f, 0f, 1f, 1f); e.tilt = 0f; e.turn = 0; e.flip = false; stage.ratio = 0f; changed(); show(2) }) } }
+    private fun draw(p: LinearLayout) { val cols = listOf(0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF0A84FF, 0xFFAF52DE, 0xFFFFFFFF, 0xFF000000).map { it.toInt() }
+        strip(p) { r -> for (c in cols) r.addView(View(this).apply { val s = Ui.dp(context, 34); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(context, 10) }; background = Ui.roundBg(context, c, 99, if (c == inkCol) 0xFFB7F34D.toInt() else 0x55FFFFFF).apply { setStroke(Ui.dp(context, if (c == inkCol) 3 else 1), if (c == inkCol) 0xFFB7F34D.toInt() else 0x55FFFFFF) }; setOnClickListener { inkCol = c; show(3) } }); for ((n, z) in listOf("Thin" to 0.006f, "Medium" to 0.012f, "Thick" to 0.024f)) r.addView(chip(n, inkSize == z) { inkSize = z; show(3) }) }
+        strip(p) { r -> for ((i, n) in listOf(Ink.PEN to "Pen", Ink.MARKER to "Marker", Ink.BLUR to "Hide with blocks", Ink.TEXT to "Text", Ink.ARROW to "Arrow", Ink.BOX to "Box")) r.addView(chip(n, inkKind == i) { inkKind = i; show(3); if (i == Ink.TEXT) askText(0.5f, 0.5f) }); if (e.marks.isNotEmpty()) r.addView(chip("Remove last", false) { mark(); e.marks.removeAt(e.marks.size - 1); changed(); show(3) }) } }
+    fun askText(x: Float, y: Float) { val s = Sheet(this, "Text"); val f = edit(this, "Write here").apply { isSingleLine = false; maxLines = 4 }; s.box.addView(f); s.buttons("Add") { val t = f.text.toString().trim(); if (t.isNotEmpty()) { mark(); e.marks += Ink(Ink.TEXT, inkCol, 0.06f * (inkSize / 0.012f).coerceIn(0.7f, 1.7f), text = t, x = x.coerceIn(0.1f, 0.9f), y = y.coerceIn(0.08f, 0.92f)); changed(); stage.invalidate() }; true }; s.show(); f.requestFocus(); f.postDelayed({ getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(f, 0) }, 200) }
+
+    /** The original is read again in full size, and a new file is written. The original is never touched. */
+    private fun save() { val r = room ?: return; if (before != null) changed(); val job = e.copy(); saveBtn.isEnabled = false; saveBtn.alpha = 0.5f; toast("Saving…")
+        bg { val u = try { val full = try { Tools.load(this, src, 8000).copy(Bitmap.Config.ARGB_8888, false) } catch (_: OutOfMemoryError) { Tools.load(this, src, 4096).copy(Bitmap.Config.ARGB_8888, false) }; val out = try { Darkroom(full).render(job) } catch (x: Throwable) { if (max(full.width, full.height) <= 4096) throw x; Darkroom(Tools.load(this, src, 4096).copy(Bitmap.Config.ARGB_8888, false)).render(job) }; Tools.saveImage(this, out, "Edited", false) } catch (x: Throwable) { android.util.Log.e("SyedGallery", "save", x); null }
+            ui { saveBtn.isEnabled = true; saveBtn.alpha = 1f; if (u == null) toast("It could not be saved") else { Lib.load(this, true); toast("Saved as a new photo"); setResult(RESULT_OK, android.content.Intent().setData(u)); if (intent.getBooleanExtra("open", true)) startActivity(android.content.Intent(this, ViewerActivity::class.java).setData(u)); finish() } } } }
+    companion object { fun open(c: Context, u: Uri, auto: Boolean = false) = c.startActivity(android.content.Intent(c, if (Build.VERSION.SDK_INT >= 33) PhotoEditor::class.java else EditorActivity::class.java).setData(u).putExtra("auto", auto)) }
+}

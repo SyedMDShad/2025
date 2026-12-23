@@ -30,7 +30,10 @@ import java.util.Locale
 
 fun Media.key(): Any = ObjectKey("$modified-$size")
 /** a picture that fills its box */
-fun ImageView.show(m: Media?) { if (m == null) { Glide.with(this).clear(this); setImageDrawable(null) } else Glide.with(this).load(m.uri).signature(m.key() as ObjectKey).downsample(DownsampleStrategy.CENTER_OUTSIDE).centerCrop().placeholder(android.graphics.drawable.ColorDrawable(Ui.track)).into(this) }
+fun ImageView.show(m: Media?, big: Boolean = false) { if (m == null) { Glide.with(this).clear(this); setImageDrawable(null); return }
+    val full = Glide.with(this).load(m.uri).signature(m.key() as ObjectKey).downsample(DownsampleStrategy.CENTER_OUTSIDE).centerCrop()
+    val small = Glide.with(this).load(m.thumb()).signature(m.key() as ObjectKey).centerCrop()
+    (if (big) full.thumbnail(small) else small.error(full)).placeholder(android.graphics.drawable.ColorDrawable(Ui.track)).into(this) }
 
 private class Square(c: Context) : FrameLayout(c) { override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, w) }
 
@@ -38,7 +41,7 @@ private class Square(c: Context) : FrameLayout(c) { override fun onMeasure(w: In
  * Pictures in squares with a headline for each day or month. Pinch for more or fewer columns, hold and drag to choose many, pull the handle at the right to run through the years.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class Grid(private val a: Host, private val heads: Boolean, private val topView: View? = null, private val open: (List<Media>, Int) -> Unit) : FrameLayout(a) {
+class Grid(private val a: Host, private val heads: Boolean, private val topView: View? = null, private val open: (List<Media>, Int, View?) -> Unit) : FrameLayout(a) {
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
@@ -57,24 +60,34 @@ class Grid(private val a: Host, private val heads: Boolean, private val topView:
         val pinch = ScaleGestureDetector(a, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { var z = 1f
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean { z = 1f; return true }
             override fun onScale(d: ScaleGestureDetector): Boolean { z *= d.scaleFactor; if (z > 1.28f) { columns(cols - 1); z = 1f } else if (z < 0.78f) { columns(cols + 1); z = 1f }; return true } })
+        pinch.isQuickScaleEnabled = false; val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop; var dx0 = 0f; var dy0 = 0f; var free = false
         list.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
             override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean { if (e.pointerCount > 1) { drag = false; pinch.onTouchEvent(e); return true }; pinch.onTouchEvent(e)
-                if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) drag = false; return drag && e.actionMasked == MotionEvent.ACTION_MOVE }
+                when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { dx0 = e.x; dy0 = e.y; free = true }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> drag = false
+                    // while choosing, a finger that goes sideways chooses all it touches
+                    MotionEvent.ACTION_MOVE -> if (!drag && free && choosing && limit != 1) { val x = kotlin.math.abs(e.x - dx0); val y = kotlin.math.abs(e.y - dy0); if (y > slop && y > x) free = false else if (x > slop) { val v = list.findChildViewUnder(dx0, dy0); val i = if (v == null) -1 else list.getChildAdapterPosition(v); val m = cells.getOrNull(i) as? Media; if (m != null) { before = LinkedHashSet(chosen); adding = m !in chosen; from = i; last = -1; drag = true; px = e.x; py = e.y; reach(); list.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } } } }
+                return drag && e.actionMasked == MotionEvent.ACTION_MOVE }
             override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) { pinch.onTouchEvent(e); if (!drag) return; when (e.actionMasked) { MotionEvent.ACTION_MOVE -> { px = e.x; py = e.y; reach(); val z = Ui.dp(a, 90); speed = if (py < z) -((z - py) / 7).toInt() else if (py > height - z) ((py - height + z) / 7).toInt() else 0; if (speed != 0 && !rolling) { rolling = true; post(roll) } }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { drag = false; speed = 0 } } } })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() { override fun onScrolled(r: RecyclerView, x: Int, y: Int) { slider.moved(y != 0) } })
     }
+    fun columnsNow() { if (Opt.columns != cols) columns(Opt.columns) }
     private fun columns(n: Int) { val k = n.coerceIn(2, 8); if (k == cols) return; val at = lm.findFirstCompletelyVisibleItemPosition(); cols = k; Opt.columns = k; lm.spanCount = k; list.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); ad.notifyDataSetChanged(); if (at > 0) lm.scrollToPositionWithOffset(at, 0) }
 
     // ── choose by holding and dragging ──
-    private var drag = false; private var px = 0f; private var py = 0f; private var from = -1; private var last = -1; private var before: Set<Media> = emptySet(); private var speed = 0; private var rolling = false
+    private var adding = true; private var drag = false; private var px = 0f; private var py = 0f; private var from = -1; private var last = -1; private var before: Set<Media> = emptySet(); private var speed = 0; private var rolling = false
     private val roll: Runnable = object : Runnable { override fun run() { if (!drag || speed == 0) { rolling = false; return }; list.scrollBy(0, speed); reach(); postOnAnimation(this) } }
-    private fun reach() { val v = list.findChildViewUnder(px, py) ?: return; val i = list.getChildAdapterPosition(v); if (i < 0 || i == last) return; last = i; val r = minOf(from, i)..maxOf(from, i); chosen.clear(); chosen += before; for (k in r) (cells.getOrNull(k) as? Media)?.let { if (limit == 0 || chosen.size < limit) chosen += it }; marks(); onChoose() }
+    private fun reach() { val v = list.findChildViewUnder(px, py) ?: return; val i = list.getChildAdapterPosition(v); if (i < 0 || i == last) return; last = i; val r = minOf(from, i)..maxOf(from, i); chosen.clear(); chosen += before; for (k in r) (cells.getOrNull(k) as? Media)?.let { if (!adding) chosen -= it else if (limit == 0 || chosen.size < limit) chosen += it }; marks(); onChoose() }
     private fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
     fun choose(on: Boolean) { if (choosing == on && !on) return; choosing = on; chosen.clear(); marks(); onChoose() }
     fun chooseAll() { if (chosen.size == media.size) chosen.clear() else { chosen.clear(); chosen += media }; choosing = true; marks(); onChoose() }
-    private fun tap(m: Media) { if (!choosing) { open(media, media.indexOf(m)); return }
+    private fun tap(m: Media, v: View) { if (!choosing) { open(media, media.indexOf(m), v); return }
         if (limit == 1) { chosen.clear(); chosen += m } else if (!chosen.remove(m)) { if (limit > 0 && chosen.size >= limit) { a.toast("You can choose up to $limit"); return }; chosen += m }; marks(); onChoose() }
+
+    /** where the page stands: the first picture on the screen and how far down it is; 0 = at the top */
+    fun place(): Pair<Long, Int> { val i = lm.findFirstVisibleItemPosition(); if (i <= 0 && (lm.findViewByPosition(0)?.top ?: 0) >= list.paddingTop - Ui.dp(a, 40) || cells.isEmpty()) return 0L to 0
+        for (k in maxOf(0, i) until minOf(cells.size, i + cols * 2 + 2)) { val m = cells[k] as? Media ?: continue; return m.id to (lm.findViewByPosition(k)?.top ?: 0) }; return 0L to 0 }
+    fun goTo(id: Long, top: Int): Boolean { val i = cells.indexOfFirst { it is Media && it.id == id }; if (i < 0) return false; lm.scrollToPositionWithOffset(i, top - list.paddingTop - Ui.dp(a, 1) - 1); return true }
 
     fun set(l: List<Media>, empty: String) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out += topView
         if (heads) { val cal = Calendar.getInstance(); val year = cal.get(Calendar.YEAR); val today = cal.get(Calendar.DAY_OF_YEAR); val month = Opt.group == 1; var key = -1L; var head: Head? = null
@@ -82,9 +95,9 @@ class Grid(private val a: Host, private val heads: Boolean, private val topView:
                 if (k != key) { key = k; val d = Date(m.taken); val ago = if (y == year) today - cal.get(Calendar.DAY_OF_YEAR) else 99
                     head = Head(k, if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d)); out += head }
                 head!!.items += m; out += m } } else out += l
-        val old = cells; val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
+        val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
         cells = out; media = l
-        if (old.isEmpty() || out.size > 6000 || old.size > 6000) { val at = lm.findFirstVisibleItemPosition(); val top = lm.findViewByPosition(at)?.top ?: 0; ad.notifyDataSetChanged(); if (at > 0) lm.scrollToPositionWithOffset(minOf(at, out.size - 1), top) }
+        if (old.isEmpty() || out.size > 6000 || old.size > 6000) { ad.notifyDataSetChanged(); if (was.first != 0L) goTo(was.first, was.second) }
         else DiffUtil.calculateDiff(object : DiffUtil.Callback() { override fun getOldListSize() = old.size; override fun getNewListSize() = out.size
             override fun areItemsTheSame(x: Int, y: Int): Boolean { val p = old[x]; val q = out[y]; return p === q || p is Media && q is Media && p.id == q.id || p is Head && q is Head && p.key == q.key }
             override fun areContentsTheSame(x: Int, y: Int): Boolean { val p = old[x]; val q = out[y]; return p === q || p is Media && q is Media && p.modified == q.modified && p.favorite == q.favorite && p.name == q.name || p is Head && q is Head && p.items.size == q.items.size && p.text == q.text } }, false).dispatchUpdatesTo(ad)
@@ -105,13 +118,13 @@ class Grid(private val a: Host, private val heads: Boolean, private val topView:
             val time = Ui.label(c, "", 11f, Color.WHITE, true).apply { setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt()) }; val heart = IconView(c, "hearton", Color.WHITE, 13); val mark = Mark(c); val g = Ui.dp(c, 1) + 1; val q = Ui.dp(c, 6)
             val box = Square(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(g, g, g, g) }; addView(pic, LayoutParams(-1, -1)); addView(time, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(q, q, q, q) }); addView(heart, LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.BOTTOM or Gravity.START).apply { setMargins(q, q, q, q) }); addView(mark, LayoutParams(-1, -1)) }
             val h = Cell(box, pic, time, heart, mark)
-            box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it) } }
-            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null || !canChoose || limit == 1) return@setOnLongClickListener false; choosing = true; before = LinkedHashSet(chosen); from = i; last = -1; drag = true; px = box.x + 5; py = box.y + 5; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); chosen += m; marks(); onChoose(); true }
+            box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it, box) } }
+            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null || !canChoose || limit == 1) return@setOnLongClickListener false; choosing = true; before = LinkedHashSet(chosen); adding = true; from = i; last = -1; drag = true; px = box.x + 5; py = box.y + 5; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); chosen += m; marks(); onChoose(); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) { when (val x = cells[i]) {
-            is Media -> { h as Cell; h.pic.show(x); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
+            is Media -> { h as Cell; h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
             is Head -> { h as Line; h.text.text = x.text; h.count.text = x.items.size.toString(); h.itemView.setOnClickListener { if (choosing && limit == 0) { if (chosen.containsAll(x.items)) chosen.removeAll(x.items.toSet()) else chosen += x.items; marks(); onChoose() } } }
             is View -> { val f = h.itemView as FrameLayout; if (x.parent !== f) { (x.parent as? ViewGroup)?.removeView(x); f.removeAllViews(); f.addView(x) } } } }
         override fun onViewRecycled(h: RecyclerView.ViewHolder) { if (h is Cell && !a.isDestroyed) Glide.with(h.pic).clear(h.pic) }

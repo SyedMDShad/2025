@@ -116,12 +116,14 @@ object Safe {
     /** file (its path inside the private folder) → where it came from and when it was taken. Only a help: the files themselves are the truth. */
     private fun readBook(): JSONObject { for (f in listOf(book, File(privateDir, "private-copy.json"))) try { if (f.isFile) return JSONObject(f.readText()) } catch (_: Exception) { }; return JSONObject() }
     private fun writeBook(o: JSONObject) { val s = o.toString(); val tmp = File(privateDir, "private.tmp"); FileOutputStream(tmp).use { it.write(s.toByteArray()); it.fd.sync() }; if (tmp.length() > 0) tmp.renameTo(book); try { File(privateDir, "private-copy.json").writeText(s) } catch (_: Exception) { } }
+    /** the files are the truth: a book that cannot be written never makes a finished move look like a failed one */
+    private fun noteBook(o: JSONObject) { try { writeBook(o) } catch (e: Exception) { Log.w(TAG, "book", e) } }
     private fun prepare() { folder(privateDir); val no = File(privateDir, ".nomedia"); if (!no.exists()) no.createNewFile(); if (!no.exists()) error("The private folder could not be made ready") }
     private fun key(f: File) = f.path.removePrefix(privateDir.path + "/")
 
     fun hide(c: Context, l: List<Media>, album: String, step: (Int) -> Unit): Result { prepare(); val touched = ArrayList<File>(); val o = readBook()
         val r = run(l, step) { m -> val src = File(m.path); val to = moveFile(src, File(privateDir, album))
-            o.put(key(to), JSONObject().put("from", src.parent).put("name", src.name).put("taken", m.taken).put("w", m.width).put("h", m.height).put("dur", m.duration).put("fav", m.favorite)); writeBook(o); touched += src; true }
+            o.put(key(to), JSONObject().put("from", src.parent).put("name", src.name).put("taken", m.taken).put("w", m.width).put("h", m.height).put("dur", m.duration).put("fav", m.favorite)); noteBook(o); touched += src; true }
         rescan(c, *touched.toTypedArray()); return r }
     private val PICS = setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "avif", "dng"); private val VIDS = setOf("mp4", "mkv", "mov", "3gp", "webm", "avi", "m4v", "ts", "mpg", "mpeg", "wmv", "flv")
     private fun toMedia(f: File, o: JSONObject): Media { val j = o.optJSONObject(key(f)) ?: JSONObject(); val ext = f.extension.lowercase(); val vid = ext in VIDS
@@ -144,12 +146,12 @@ object Safe {
         val r = run(l, step) { m -> val src = File(m.path); val j = o.optJSONObject(key(src)); val from = j?.optString("from").orEmpty(); val home = File(from).takeIf { from.startsWith(storage.path + "/") && !from.contains("/.") } ?: spare
             val name = j?.optString("name").orEmpty().ifEmpty { src.name }
             val to = try { moveFile(src, home, name) } catch (e: Exception) { if (home == spare || !src.isFile) throw e; moveFile(src, spare, name) }
-            if (j?.optBoolean("fav") == true) hearts += to to m.video; o.remove(key(src)); writeBook(o); made += to; true }
+            if (j?.optBoolean("fav") == true) hearts += to to m.video; made += to; o.remove(key(src)); noteBook(o); true }
         rescan(c, *made.toTypedArray()); for ((f, v) in hearts) try { uriOf(c, f, v)?.let { flag(c, it, MediaStore.MediaColumns.IS_FAVORITE, true) } } catch (_: Exception) { }
         return r }
-    private fun inside(l: List<Media>, dir: File, o: JSONObject, step: (Int) -> Unit) = run(l, step) { m -> val src = File(m.path); if (src.parentFile == dir) return@run true; val was = o.optJSONObject(key(src)); val to = moveFile(src, dir); if (was != null) { o.remove(key(src)); o.put(key(to), was) }; writeBook(o); true }
+    private fun inside(l: List<Media>, dir: File, o: JSONObject, step: (Int) -> Unit) = run(l, step) { m -> val src = File(m.path); if (src.parentFile == dir) return@run true; val was = o.optJSONObject(key(src)); val to = moveFile(src, dir); if (was != null) { o.remove(key(src)); o.put(key(to), was) }; noteBook(o); true }
     fun privateMove(l: List<Media>, album: String, step: (Int) -> Unit): Result { prepare(); return inside(l, File(privateDir, album), readBook(), step) }
     /** The bin of the private folder is emptied only by hand. */
     fun privateTrash(l: List<Media>, step: (Int) -> Unit): Result { prepare(); return inside(l, binDir, readBook(), step) }
-    fun privateErase(l: List<Media>, step: (Int) -> Unit): Result { val o = readBook(); val r = run(l, step) { m -> val f = File(m.path); if (f.parentFile != binDir) error("This file is not in the bin"); if (f.delete() || !f.exists()) { o.remove(key(f)); true } else false }; writeBook(o); return r }
+    fun privateErase(l: List<Media>, step: (Int) -> Unit): Result { val o = readBook(); val r = run(l, step) { m -> val f = File(m.path); if (f.parentFile != binDir) error("This file is not in the bin"); if (f.delete() || !f.exists()) { o.remove(key(f)); true } else false }; noteBook(o); return r }
 }

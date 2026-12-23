@@ -32,6 +32,7 @@ object Opt {
     fun anyLocked() = names("locked").isNotEmpty()
     fun recent(): List<String> = (sp.getString("recent", "") ?: "").split("\n").filter { it.isNotBlank() }
     fun remember(q: String) { val t = q.trim(); if (t.length < 2) return; sp.edit().putString("recent", (listOf(t) + recent().filter { !it.equals(t, true) }).take(10).joinToString("\n")).apply() }
+    fun forget(q: String) = sp.edit().putString("recent", recent().filter { it != q }.joinToString("\n")).apply()
     fun forget() = sp.edit().remove("recent").apply()
 }
 
@@ -60,7 +61,11 @@ object Lib {
         val l = by.map { (k, v) -> val f = v[0]; Album(k.toString(), f.album, f.path.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }, v) }
         albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { it.items.size }; else -> l.sortedByDescending { it.items[0].taken } }
         val out = l.filter { it.locked || Opt.quiet(it.key) }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
-    fun album(key: String): Album? = when (key) { "favorites" -> Album(key, "Favorites", null, all.filter { it.favorite }); "videos" -> Album(key, "Videos", null, all.filter { it.video }); "screenshots" -> Album(key, "Screenshots", null, all.filter { !it.video && it.folder.contains("screenshot", true) })
+    private val memo = java.util.concurrent.ConcurrentHashMap<String, Album>()
+    /** the same list again as long as nothing changed, so a page knows that it has nothing to draw anew */
+    fun album(key: String): Album? { val v = version; memo["$key#$v"]?.let { return it }; val x = find(key); if (memo.size > 40) memo.clear(); if (x != null) memo["$key#$v"] = x; return x }
+    private fun shot(m: Media) = !m.video && (m.folder.contains("screenshot", true) || m.name.startsWith("screenshot", true))
+    private fun find(key: String): Album? = when (key) { "favorites" -> Album(key, "Favorites", null, all.filter { it.favorite }); "photos" -> Album(key, "Photos", null, all.filter { !it.video }); "videos" -> Album(key, "Videos", null, all.filter { it.video }); "screenshots" -> Album(key, "Screenshots", null, all.filter { shot(it) })
         "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> albums.firstOrNull { it.key == key } }
     fun byId(id: Long) = raw.firstOrNull { it.id == id }
     fun size(l: List<Media>) = Tools.size(l.sumOf { it.size })

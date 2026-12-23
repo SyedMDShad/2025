@@ -21,12 +21,6 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-import com.google.android.gms.common.moduleinstall.ModuleInstall;
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -62,7 +56,7 @@ class Photos {
         a.setPrimary(null, null);
         int t = a.tool;
         if (t == Tools.COLLAGE) {
-            a.body.addView(a.note("Choose 2 to 9 photos. You can change the layout, shape, spacing and colour."));
+            a.body.addView(a.note("2 to 9 photos"));
             a.body.addView(a.bigButton("▦", "Choose photos", "From your gallery", Tools.COLORS[t], v -> a.pickMedia("image/*", 9)));
         } else {
             a.body.addView(a.note(t == Tools.ENHANCE
@@ -238,20 +232,7 @@ class Photos {
 
     // ---------------------------------------------------------------- Remove background
 
-    private void bgScreen() {
-        a.showBusy("Finding the subject…\nThe first time, the phone gets this tool ready. Keep the internet on.", -1);
-        SubjectSegmenter seg = SubjectSegmentation.getClient(
-                new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build());
-        ModuleInstall.getClient(a).installModules(ModuleInstallRequest.newBuilder().addApi(seg).build())
-                .addOnSuccessListener(r -> seg.process(InputImage.fromBitmap(original, 0))
-                        .addOnSuccessListener(res -> {
-                            cut = res.getForegroundBitmap();
-                            if (cut == null) { failBg("No person or object was found in this photo."); return; }
-                            showBg();
-                        })
-                        .addOnFailureListener(e -> failBg("Could not cut out: " + e.getMessage())))
-                .addOnFailureListener(e -> failBg("Could not get the tool ready: " + e.getMessage()));
-    }
+    private void bgScreen() { a.hideBusy(); }
 
     private void failBg(String why) {
         a.hideBusy();

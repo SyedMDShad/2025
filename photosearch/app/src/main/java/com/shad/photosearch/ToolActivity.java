@@ -100,7 +100,7 @@ public class ToolActivity extends Activity {
         root.addView(head, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         scroll.setOnScrollChangeListener((v, a, c, d, e) -> head.invalidate());
 
-        primary = Ui.text(this, "", 17, Color.WHITE, true);
+        primary = Ui.text(this, "", 17, Ui.ON, true);
         primary.setGravity(Gravity.CENTER);
         primary.setBackground(Ui.aurora(dp(26)));
         primary.setElevation(dp(8));
@@ -148,6 +148,11 @@ public class ToolActivity extends Activity {
             case Tools.VIDEO: case Tools.COMPRESS: case Tools.AUDIO: media = new MediaTools(this); media.start(); break;
             default: cleaner = new Cleaner(this); cleaner.start(); break;
         }
+        ArrayList<Uri> given = getIntent().getParcelableArrayListExtra("uris");
+        if (b == null && given != null && !given.isEmpty()) {
+            picked.addAll(given);
+            main.post(this::handOver);
+        }
     }
 
     // ---------------------------------------------------------------- shared building blocks
@@ -194,9 +199,9 @@ public class ToolActivity extends Activity {
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
         card.setBackground(Ui.panel(this, dp(22)));
         card.setElevation(dp(2));
-        TextView badge = Ui.text(this, symbol, 20, Color.WHITE, true);
+        TextView badge = Ui.text(this, symbol, 20, Ui.ON, true);
         badge.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        GradientDrawable g = Ui.aurora(0);
         g.setCornerRadius(dp(14));
         badge.setBackground(g);
         card.addView(badge, new LinearLayout.LayoutParams(dp(46), dp(46)));
@@ -204,7 +209,7 @@ public class ToolActivity extends Activity {
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(dp(14), 0, 0, 0);
         words.addView(Ui.text(this, name, 16, Ui.fg(this), true));
-        words.addView(Ui.text(this, about, 13, Ui.grey(this), false));
+        if (!about.isEmpty()) words.addView(Ui.text(this, about, 13, Ui.grey(this), false));
         card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         card.setOnClickListener(click);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -272,7 +277,7 @@ public class ToolActivity extends Activity {
 
     void paintChip(TextView t, boolean on) {
         t.setBackground(on ? Ui.aurora(dp(18)) : Ui.panel(this, dp(18)));
-        t.setTextColor(on ? Color.WHITE : Ui.fg(this));
+        t.setTextColor(on ? Ui.ON : Ui.fg(this));
     }
 
     TextView smallButton(String label, View.OnClickListener click) {
@@ -295,11 +300,10 @@ public class ToolActivity extends Activity {
         return v;
     }
 
-    /** Opens the system photo picker. */
+    /** Opens this app's own list of pictures. */
     void pickMedia(String type, int max) {
-        Intent i = new Intent(MediaStore.ACTION_PICK_IMAGES);
-        i.setType(type);
-        if (max > 1) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(max, MediaStore.getPickImagesMaxLimit()));
+        Intent i = new Intent(this, PickActivity.class).setType(type);
+        if (max > 1) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true).putExtra("max", max);
         startActivityForResult(i, PICK);
     }
 
@@ -338,6 +342,10 @@ public class ToolActivity extends Activity {
             try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
         }
         if (picked.isEmpty()) return;
+        handOver();
+    }
+
+    private void handOver() {
         if (photos != null) photos.picked(new ArrayList<>(picked));
         if (media != null) media.picked(new ArrayList<>(picked));
         if (scanner != null) scanner.picked(picked.get(0));
@@ -350,11 +358,12 @@ public class ToolActivity extends Activity {
 
     void saved(Uri uri, String what) {
         hideBusy();
-        new AlertDialog.Builder(this).setTitle("Saved").setMessage(what + " was saved as a new file in the \""
-                        + Tools.FOLDER + "\" album. The original is unchanged.")
+        new AlertDialog.Builder(this).setTitle("Saved as a new file")
                 .setPositiveButton("Open", (d, w) -> {
-                    Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, getContentResolver().getType(uri))
+                    String t = getContentResolver().getType(uri);
+                    Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, t)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (t != null && !t.startsWith("audio")) i.setClass(this, ViewerActivity.class);
                     try { startActivity(i); } catch (Exception e) { toast("No app can open it"); }
                 })
                 .setNegativeButton("Done", null).show();

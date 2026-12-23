@@ -48,7 +48,7 @@ fun n(k: Int, one: String = "item", many: String = one + "s") = "$k " + if (k ==
 object Act {
     /** The one permission that lets the app do everything itself, without a question of the phone each time. */
     fun ready(a: Activity, then: () -> Unit) { if (Safe.allowed()) { then(); return }
-        Sheet(a, "Allow all files access once", "Android asks for this from every gallery that deletes, moves, copies or hides pictures by itself. Turn on SYED Gallery on the next page and come back. Nothing leaves your phone: this app has no internet access.").apply { buttons("Open settings") { try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }; true } }.show() }
+        Sheet(a, "Allow all files access once", "Turn on SYED Gallery on the next page, then come back. It is needed to delete, move and hide pictures here.").apply { buttons("Open settings") { try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }; true } }.show() }
 
     /** Runs a file job with its progress on the screen, and tells how it ended. */
     fun job(a: Activity, name: String, count: Int, done: String, work: ((Int) -> Unit) -> Safe.Result, after: (Safe.Result) -> Unit) {
@@ -60,11 +60,12 @@ object Act {
                 else Sheet(a, if (r.done == 0) "That did not work" else "${r.done} $done, ${r.failed.size} not", "The files that failed are still in their place. " + r.why).apply { buttons("OK", no = "Close") { true } }.show()
                 after(r) } } }
 
-    fun trash(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Sheet(a, "Move ${n(l.size)} to the bin?", "${Lib.size(l)}. You can bring them back from the bin for 30 days. After that Android deletes them for good.").apply { buttons("Move to bin", true) { job(a, "Moving to the bin", l.size, "in the bin", { Safe.trash(a, l, it) }, after); true } }.show() }
-    fun erase(a: Activity, l: List<Media>, private: Boolean, after: (Safe.Result) -> Unit) = Sheet(a, "Delete ${n(l.size)} for good?", "${Lib.size(l)}. This cannot be undone. Nobody can bring them back.").apply { buttons("Delete for good", true) { job(a, "Deleting", l.size, "deleted", { if (private) Safe.privateErase(l, it) else Safe.erase(a, l, it) }, after); true } }.show()
+    fun trash(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Sheet(a, "Move ${n(l.size)} to the bin?", "You can bring them back for 30 days.").apply { buttons("Move to bin", true) { job(a, "Moving to the bin", l.size, "in the bin", { Safe.trash(a, l, it) }, after); true } }.show() }
+    fun erase(a: Activity, l: List<Media>, private: Boolean, after: (Safe.Result) -> Unit) = Sheet(a, "Delete ${n(l.size)} for good?", "This cannot be undone.").apply { buttons("Delete for good", true) { job(a, "Deleting", l.size, "deleted", { if (private) Safe.privateErase(l, it) else Safe.erase(a, l, it) }, after); true } }.show()
     fun restore(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { Safe.restore(a, l, it) }, after) }
     fun favorite(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { val on = l.any { !it.favorite }; job(a, "Favorites", l.size, if (on) "in Favorites" else "out of Favorites", { Safe.favorite(a, l, on, it) }, after) }
-    fun hide(a: Host, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Lock.guard(a) { privateAlbum(a, "Hide in which private album?") { album -> job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, album, it) }, after) } } }
+    fun hide(a: Host, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Lock.guard(a) { told(a) { privateAlbum(a, "Hide in") { album -> job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, album, it) }, after) } } } }
+    private fun told(a: Activity, then: () -> Unit) = if (Opt.bool("told_hide", false)) then() else about(a, then)
     fun unhide(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { Safe.unhide(a, l, it) }, after) }
     fun put(a: Activity, l: List<Media>, move: Boolean, after: (Safe.Result) -> Unit) = ready(a) { chooseAlbum(a, if (move) "Move ${n(l.size)} to" else "Copy ${n(l.size)} to") { dir -> job(a, if (move) "Moving" else "Copying", l.size, if (move) "moved" else "copied", { if (move) Safe.move(a, l, dir, it) else Safe.copy(a, l, dir, it) }, after) } }
 
@@ -75,17 +76,20 @@ object Act {
     const val PHOTOS = "com.google.android.apps.photos"
     fun toGoogle(a: Activity, l: List<Media>) { try { a.startActivity(send(a, l.take(500)).setPackage(PHOTOS)) } catch (_: Exception) { android.widget.Toast.makeText(a, "Google Photos is not on this phone", android.widget.Toast.LENGTH_LONG).show() } }
 
+    /** contact photo, WhatsApp profile and whatever else the phone's apps offer for a picture */
+    fun setAs(a: Activity, m: Media) { try { a.startActivity(Intent.createChooser(Intent(Intent.ACTION_ATTACH_DATA).addCategory(Intent.CATEGORY_DEFAULT).setDataAndType(shareUri(a, m), m.mime).putExtra("mimeType", m.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Use as")) } catch (_: Exception) { android.widget.Toast.makeText(a, "No app can take it", android.widget.Toast.LENGTH_SHORT).show() } }
+
     fun askName(a: Activity, title: String, start: String, hint: String, ok: String, then: (String) -> String?) { val s = Sheet(a, title); val e = edit(a, hint, start).apply { imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE; filters = arrayOf(android.text.InputFilter.LengthFilter(100)) }; val err = Ui.label(a, "", 12.5f, Ui.bad); s.box.addView(e); s.box.addView(err)
         s.buttons(ok) { val t = Safe.cleanName(e.text.toString()); val w = if (t.isEmpty()) "Write a name" else then(t); if (w != null) err.text = w; w == null }; s.show(); e.requestFocus(); e.selectAll(); e.postDelayed({ a.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(e, 0) }, 200) }
     fun rename(a: Activity, m: Media, after: () -> Unit) = ready(a) { askName(a, "Rename", m.name.substringBeforeLast('.'), "Name", "Rename") { t -> val app = a.applicationContext
         Safe.worker.execute { val w = try { Safe.rename(app, m, t) } catch (e: Exception) { "The name could not be changed" }; if (w != null) ui { android.widget.Toast.makeText(app, w, android.widget.Toast.LENGTH_LONG).show() } else Lib.load(app, true) { after() } }; null } }
-    fun privateAlbum(a: Activity, title: String, then: (String) -> Unit) { val s = Sheet(a, title); s.row("lock", "Private", "The first private album") { then("Private") }; for (x in Safe.privateAlbums().keys) if (x.isNotEmpty() && x != "Private") s.row("folder", x) { then(x) }
+    fun privateAlbum(a: Activity, title: String, then: (String) -> Unit) { val s = Sheet(a, title); s.row("lock", "Private") { then("Private") }; for (x in Safe.privateAlbums().keys) if (x.isNotEmpty() && x != "Private") s.row("folder", x) { then(x) }
         s.row("plus", "New private album") { askName(a, "New private album", "", "Name", "Make") { t -> if (Safe.newPrivateAlbum(t)) { then(t); null } else "This album could not be made" } }; s.show() }
 
     /** a list of albums with their covers, and one row to make a new album */
     fun chooseAlbum(a: Activity, title: String, then: (File) -> Unit) { val s = Sheet(a, title)
-        s.row("plus", "New album", "In the Pictures folder") { askName(a, "New album", "", "Name of the album", "Make") { t -> then(File(Safe.storage, "Pictures/$t")); null } }
-        for (x in Lib.albums) if (x.dir != null && !x.locked) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(cover(a, x.items.firstOrNull(), 54)); addView(vbox(a).apply { addView(Ui.label(a, x.name, 15.5f, Ui.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }); addView(Ui.label(a, "${x.items.size} · ${x.items[0].folder}", 12f, Ui.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close(); then(x.dir) } }); s.show() }
+        s.row("plus", "New album") { askName(a, "New album", "", "Name of the album", "Make") { t -> then(File(Safe.storage, "Pictures/$t")); null } }
+        for (x in Lib.albums) if (x.dir != null && !x.locked) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(cover(a, x.items.firstOrNull(), 54)); addView(vbox(a).apply { addView(Ui.label(a, x.name, 15.5f, Ui.text).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }); addView(Ui.label(a, "${x.items.size}", 12f, Ui.muted).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close(); then(x.dir) } }); s.show() }
 }
 
 /** a rounded picture of a fixed size */

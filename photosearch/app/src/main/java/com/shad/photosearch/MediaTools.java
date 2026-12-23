@@ -93,7 +93,6 @@ class MediaTools {
             a.body.addView(a.note("Join songs or recordings, cut the start and end, change the volume, or take the sound out of a video. Saved in Music / SYED Gallery."));
             a.body.addView(a.bigButton("♫", "Add audio or video files", "Pick one or many", Tools.COLORS[Tools.AUDIO], v -> a.pickAudio()));
         } else if (compress) {
-            a.body.addView(a.note("Makes videos much smaller so they are quick to send and take less space. A new copy is saved; the original stays."));
             a.body.addView(a.bigButton("⇲", "Choose videos", "One or many", Tools.COLORS[Tools.COMPRESS], v -> a.pickMedia("video/*", 50)));
         } else {
             a.body.addView(a.note("Join clips, cut each one, crop the shape, brighten, add skin glow and change the sound. No length limit. Saved as a new video."));

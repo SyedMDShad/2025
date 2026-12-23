@@ -17,7 +17,9 @@ public class ZoomView extends ImageView {
     private final GestureDetector gestures;
     private float zoom = 1f;
     private boolean closing;
-    private float startY;
+    private float startY, startX;
+    /** How far the picture was pulled down to close, 0 to 1. */
+    java.util.function.Consumer<Float> drag;
     private Runnable tap, close;
 
     public ZoomView(Context c) {
@@ -38,8 +40,7 @@ public class ZoomView extends ImageView {
             }
 
             @Override public boolean onDoubleTap(MotionEvent e) {
-                if (zoom > 1.05f) fit();
-                else scaleBy(3f, e.getX(), e.getY());
+                glide(zoom > 1.05f ? 1f : 3f, e.getX(), e.getY());
                 return true;
             }
 
@@ -67,6 +68,15 @@ public class ZoomView extends ImageView {
         keepInside();
     }
 
+    /** Zooms to a size in one soft movement. */
+    private void glide(float to, float x, float y) {
+        android.animation.ValueAnimator v = android.animation.ValueAnimator.ofFloat(zoom, to);
+        v.setDuration(230);
+        v.setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f));
+        v.addUpdateListener(q -> { scaleBy((float) q.getAnimatedValue() / zoom, x, y); if (to == 1f && q.getAnimatedFraction() >= 1f) fit(); });
+        v.start();
+    }
+
     private void fit() {
         Drawable d = getDrawable();
         if (d == null || getWidth() == 0 || d.getIntrinsicWidth() <= 0) return;
@@ -92,8 +102,15 @@ public class ZoomView extends ImageView {
     }
 
     @Override public void setImageDrawable(Drawable d) {
+        Drawable old = getDrawable();
         super.setImageDrawable(d);
-        if (scaler != null) fit();
+        if (scaler == null) return;
+        // The sharp picture takes the place of the small one while the finger zooms: the zoom stays.
+        if (zoom > 1.01f && old != null && d != null && old.getIntrinsicWidth() > 0 && d.getIntrinsicWidth() > 0
+                && Math.abs(old.getIntrinsicWidth() / (float) old.getIntrinsicHeight() - d.getIntrinsicWidth() / (float) d.getIntrinsicHeight()) < 0.02f) {
+            matrix.preScale(old.getIntrinsicWidth() / (float) d.getIntrinsicWidth(), old.getIntrinsicHeight() / (float) d.getIntrinsicHeight());
+            keepInside();
+        } else fit();
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { fit(); }
@@ -104,6 +121,7 @@ public class ZoomView extends ImageView {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             startY = e.getRawY();
+            startX = e.getRawX();
             closing = false;
         }
         // Stop the pager from swiping while zoomed or pinching.
@@ -114,12 +132,14 @@ public class ZoomView extends ImageView {
             if (down > Ui.dp(getContext(), 24) || closing) {
                 closing = true;
                 getParent().requestDisallowInterceptTouchEvent(true);
-                setTranslationY(Math.max(0, down));
+                float y = Math.max(0, down), k = 1 - Math.min(0.35f, y / Math.max(1, getHeight()) * 0.6f);
+                setTranslationY(y); setTranslationX(e.getRawX() - startX); setScaleX(k); setScaleY(k);
+                if (drag != null) drag.accept(Math.min(1f, y / (getHeight() * 0.5f)));
             }
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             if (closing && getTranslationY() > Ui.dp(getContext(), 120) && close != null) close.run();
-            else if (closing) animate().translationY(0).setDuration(150).start();
+            else if (closing) { animate().translationY(0).translationX(0).scaleX(1).scaleY(1).setDuration(200).start(); if (drag != null) drag.accept(0f); }
             closing = false;
         }
         return true;
