@@ -80,7 +80,7 @@ class LockActivity : AppCompatActivity() {
         val box = vbox(this).apply { gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL; background = Ui.background() }
         ViewCompat.setOnApplyWindowInsetsListener(box) { v, i -> val s = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsetsCompat.CONSUMED }
         box.addView(iconTile(this, "lock", Ui.accent, 64).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = 0 })
-        box.addView(Ui.label(this, "SYED Gallery", 22f, Ui.text, true).apply { typeface = Ui.head; setPadding(0, Ui.dp(this@LockActivity, 18), 0, Ui.dp(this@LockActivity, 8)) })
+        box.addView(Ui.label(this, "Gallery", 22f, Ui.text, true).apply { typeface = Ui.head; setPadding(0, Ui.dp(this@LockActivity, 18), 0, Ui.dp(this@LockActivity, 8)) })
         say = Ui.label(this, "", 14.5f, Ui.muted).apply { gravity = Gravity.CENTER; minLines = 2; setPadding(Ui.dp(this@LockActivity, 30), 0, Ui.dp(this@LockActivity, 30), Ui.dp(this@LockActivity, 8)) }; box.addView(say, LinearLayout.LayoutParams(-1, -2))
         dots = hbox(this).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(this@LockActivity, 34) }; box.addView(dots, LinearLayout.LayoutParams(-1, -2))
         val pad = vbox(this); for (r in listOf("123", "456", "789", "f0x")) pad.addView(hbox(this).apply { gravity = Gravity.CENTER; for (k in r) addView(keyView(k)) }); box.addView(pad, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@LockActivity, 14) })
@@ -115,7 +115,7 @@ class LockActivity : AppCompatActivity() {
         else -> if (typed == first) { busy = true; bg { Lock.set(first); ui { yes() } } } else { typed = ""; first = ""; step = 1; draw("The two were not the same. Choose again.") } } }
     private fun yes() { Lock.opened(mode != "app"); setResult(RESULT_OK); finish(); if (mode == "app") @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
     private fun finger() { if (step != 0) return
-        try { BiometricPrompt.Builder(this).setTitle("SYED Gallery").setSubtitle("Use your fingerprint or face").setNegativeButton("Use PIN", mainExecutor) { _, _ -> }.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
+        try { BiometricPrompt.Builder(this).setTitle("Gallery").setSubtitle("Use your fingerprint or face").setNegativeButton("Use PIN", mainExecutor) { _, _ -> }.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
             .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { yes() } }) } catch (_: Exception) { } }
     private fun phone(why: String, then: () -> Unit) { try { BiometricPrompt.Builder(this).setTitle(why).setSubtitle("Confirm with the lock of your phone").setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL or BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
         .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { then() }; override fun onAuthenticationError(code: Int, s: CharSequence?) { if (step < 0) { setResult(RESULT_CANCELED); finish() } } }) } catch (_: Exception) { if (step < 0) { setResult(RESULT_CANCELED); finish() } } }

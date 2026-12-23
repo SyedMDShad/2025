@@ -147,7 +147,7 @@ object Ui {
         text = s; textSize = 13f; setTextColor(if (on) onFill else Ui.text); gravity = Gravity.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         background = if (on) fillBg(c, k?.chip ?: 99) else glass(c, 99, k?.track ?: if (dark) 0x26FFFFFF else 0x18000000)
         val h = dp(c, 14); val v = dp(c, 8); setPadding(h, v, h, v); setOnClickListener { onClick() }; pressable(this); if (AppTheme.roomy) minHeight = dp(c, if (k == null) 40 else 44)
-        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { if (AppTheme.roomy) setMargins(0, 0, dp(c, 8), dp(c, 8)) else setMargins(0, dp(c, 3), dp(c, 8), dp(c, 6)) }
+        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { if (AppTheme.roomy) setMargins(0, dp(c, 4), dp(c, 8), dp(c, 4)) else setMargins(0, dp(c, 3), dp(c, 8), dp(c, 6)) }
     }
     fun row(c: Context, k: String, v: String): LinearLayout = LinearLayout(c).apply {
         orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(c, 7), 0, dp(c, 7))

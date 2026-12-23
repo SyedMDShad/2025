@@ -90,7 +90,7 @@ class MediaTools {
         a.body.removeAllViews();
         a.setPrimary(null, null);
         if (audio) {
-            a.body.addView(a.note("Join songs or recordings, cut the start and end, change the volume, or take the sound out of a video. Saved in Music / SYED Gallery."));
+            a.body.addView(a.note("Join, cut, change the volume, or take the sound out of a video."));
             a.body.addView(a.bigButton("♫", "Add audio or video files", "Pick one or many", Tools.COLORS[Tools.AUDIO], v -> a.pickAudio()));
         } else if (compress) {
             a.body.addView(a.bigButton("⇲", "Choose videos", "One or many", Tools.COLORS[Tools.COMPRESS], v -> a.pickMedia("video/*", 50)));

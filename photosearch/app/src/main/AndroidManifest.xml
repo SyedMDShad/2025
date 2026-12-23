@@ -29,7 +29,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_5"
         android:roundIcon="@mipmap/ic_5"
-        android:label="SYED Gallery"
+        android:label="Gallery"
         android:largeHeap="true"
         android:supportsRtl="false"
         android:theme="@style/Main">
@@ -95,7 +95,7 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
-        <activity android:name=".PickActivity" android:exported="true" android:label="SYED Gallery" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+        <activity android:name=".PickActivity" android:exported="true" android:label="Gallery" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.PICK" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -112,7 +112,7 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
-        <activity android:name=".PhotoEditor" android:exported="true" android:label="Edit in SYED Gallery" android:theme="@style/Dark" android:windowSoftInputMode="stateHidden|adjustPan" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+        <activity android:name=".PhotoEditor" android:exported="true" android:label="Edit in Gallery" android:theme="@style/Dark" android:windowSoftInputMode="stateHidden|adjustPan" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />

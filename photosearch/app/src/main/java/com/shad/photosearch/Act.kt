@@ -48,7 +48,7 @@ fun n(k: Int, one: String = "item", many: String = one + "s") = "$k " + if (k ==
 object Act {
     /** The one permission that lets the app do everything itself, without a question of the phone each time. */
     fun ready(a: Activity, then: () -> Unit) { if (Safe.allowed()) { then(); return }
-        Sheet(a, "Allow all files access once", "Turn on SYED Gallery on the next page, then come back. It is needed to delete, move and hide pictures here.").apply { buttons("Open settings") { try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }; true } }.show() }
+        Sheet(a, "Allow all files access once", "Turn on Gallery on the next page, then come back. It is needed to delete, move and hide pictures here.").apply { buttons("Open settings") { try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }; true } }.show() }
 
     /** Runs a file job with its progress on the screen, and tells how it ended. */
     fun job(a: Activity, name: String, count: Int, done: String, work: ((Int) -> Unit) -> Safe.Result, after: (Safe.Result) -> Unit) {

@@ -192,13 +192,14 @@ object Boxes {
     private fun album(id: String, name: String, icon: String) = Box(id, name, icon, "", { Lib.album(id)?.items?.size ?: 0 }, { Lib.album(id)?.items?.take(4) ?: emptyList() }) { a -> a.open(name, AlbumPage(a, id, name)) }
     val ALBUMS = listOf(album("favorites", "Favorites", "heart"), album("videos", "Videos", "video"), album("screenshots", "Screenshots", "phone"), album("camera", "Camera", "image"),
         Box("private", "Private", "lock", "") { a -> Act.ready(a) { Lock.guard(a) { a.open("Private", PrivatePage(a)) } } }, Box("bin", "Bin", "trash", "", { Lib.bin.size }) { a -> a.open("Bin", BinPage(a)) })
+    const val SOON = "Editor pack, coming in the next update"
     val TOOLS = listOf(Box("edit", "Edit a photo", "edit", "") { a -> Pick.one(a) { u -> PhotoEditor.open(a, u) } }, tool("video", "Edit a video", "cut", "", Tools.VIDEO), Box("enhance", "Enhance", "wand", "") { a -> Pick.one(a) { u -> PhotoEditor.open(a, u, true) } }, Box("bg", "Remove background", "intruder", "") { a -> Pick.one(a) { u -> CutoutActivity.open(a, u) } },
-        tool("collage", "Collage", "apps", "", Tools.COLLAGE), Box("wall", "Auto wallpaper", "wall", "") { a -> a.open("Wallpaper", WallPage(a)) }, tool("compress", "Make videos smaller", "squeeze", "", Tools.COMPRESS), tool("audio", "Audio editor", "noiseclean", "", Tools.AUDIO), tool("scan", "QR and barcode", "code", "", Tools.SCAN), tool("clean", "Clean up", "broom", "", Tools.CLEAN))
+        tool("collage", "Collage", "apps", "", Tools.COLLAGE), Box("wall", "Auto wallpaper", "wall", "") { a -> a.open("Wallpaper", WallPage(a)) }, tool("compress", "Make videos smaller", "squeeze", "", Tools.COMPRESS), tool("audio", "Audio editor", "noiseclean", "", Tools.AUDIO), tool("scan", "QR and barcode", "code", "", Tools.SCAN), tool("clean", "Clean up", "broom", "", Tools.CLEAN), Box("pack", "Editor pack", "lock", "Coming in the next update") { a -> a.toast(SOON) })
     fun all(p: String) = if (p == "albums") ALBUMS else TOOLS
     class Place(val box: Box, var wide: Boolean, var on: Boolean)
     /** the order, size and choice of the owner; a box that is new to them stands at the end */
     fun places(p: String): List<Place> { val s = (Api.sp.getString("boxes_$p", "") ?: "").split(",").mapNotNull { val x = it.split(":"); if (x.size == 3) x else null }; val by = all(p).associateBy { it.id }
-        return s.mapNotNull { x -> by[x[0]]?.let { Place(it, x[1] == "2", x[2] == "1") } } + all(p).filter { b -> s.none { it[0] == b.id } }.map { Place(it, false, true) } }
+        return s.mapNotNull { x -> by[x[0]]?.let { Place(it, x[1] == "2", x[2] == "1") } } + all(p).filter { b -> s.none { it[0] == b.id } }.map { Place(it, it.id == "pack", true) } }
     fun save(p: String, l: List<Place>) = Api.sp.edit().putString("boxes_$p", l.joinToString(",") { "${it.box.id}:${if (it.wide) 2 else 1}:${if (it.on) 1 else 0}" }).apply()
     fun reset(p: String) = Api.sp.edit().remove("boxes_$p").apply()
 }
