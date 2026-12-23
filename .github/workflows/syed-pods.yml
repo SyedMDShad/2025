@@ -129,6 +129,8 @@ jobs:
 
   release:
     needs: [build, ui-check]
+    # Only the pods branch publishes to the Store; other branches build and take pictures only.
+    if: github.ref == 'refs/heads/pods'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
