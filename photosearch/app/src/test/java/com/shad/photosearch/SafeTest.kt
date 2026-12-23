@@ -39,4 +39,19 @@ class SafeTest {
         val x = Safe.asMedia(Safe.privateDocs()); assertEquals(2, Safe.privateTrash(x, no).done); assertEquals(0, Safe.privateDocs().size); assertEquals(2, Safe.privateDocsBin().size); assertEquals(2, Safe.privateMove(Safe.asMedia(Safe.privateDocsBin()), "Home", no).done)
         assertEquals(2, Safe.unhide(c, Safe.asMedia(Safe.privateDocs()), no).done); assertEquals(1, Safe.unhide(c, Safe.privateAlbums()["Home"]!!, no).done); same(File(d, "a.jpg"), 11); same(File(d, "deed.pdf"), 12); same(File(d, "list.txt"), 13) }
     @Test fun groups() { assertEquals(listOf("g:nid"), Groups.sort("government of the people's republic of bangladesh national id card name saad father karim date of birth 1 jan 1990 id no 123")); assertEquals(listOf("g:passport"), Groups.sort("passport nationality bangladeshi place of birth nilphamari")); assertEquals(listOf("g:medical"), Groups.sort("city hospital patient name x tablet 1+0+1")); assertEquals(emptyList<String>(), Groups.sort("good morning friends")) }
+    /** everything that was read by the version before stays when the index gets its new column */
+    @Test fun oldIndex() { val f = c.getDatabasePath("old.db"); f.parentFile!!.mkdirs(); android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
+            d.execSQL("CREATE TABLE docs(id INTEGER PRIMARY KEY, uri TEXT UNIQUE, name TEXT, folder TEXT, mime TEXT, mtime INTEGER, size INTEGER, text TEXT DEFAULT '', btext TEXT DEFAULT '', en INTEGER DEFAULT 0, bn INTEGER DEFAULT 0, seen INTEGER DEFAULT 1, tries INTEGER DEFAULT 0, gone INTEGER DEFAULT 0, deep INTEGER DEFAULT 0, page INTEGER DEFAULT 0)")
+            d.execSQL("INSERT INTO docs(uri,name,folder,mime,mtime,size,text,en,bn) VALUES('content://media/1','a.jpg','DCIM','image/jpeg',5,9,'hello',1,1)"); d.version = 2 }
+        val d = Db(c, "old.db"); assertEquals("hello", d.textOf("content://media/1")); assertEquals(1, d.codesLeft(9).size); d.code(d.codesLeft(9)[0].id, 2); assertEquals(listOf("content://media/1"), d.withCode()); assertEquals(0, d.codesLeft(9).size); d.close() }
+    private fun le(k: Int) = java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(k).array()
+    private fun be(k: Int) = java.nio.ByteBuffer.allocate(4).putInt(k).array()
+    private fun look(b: ByteArray): Pair<Long, Long>? { val f = File(c.cacheDir, "m.jpg"); f.writeBytes(b); return java.io.FileInputStream(f).channel.use { Live.inside(it) } }
+    /** the film inside a motion photo is found where it really begins */
+    @Test fun livePhoto() { val film = ByteArray(5000); "0000ftypmp42".toByteArray().copyInto(film)
+        val jpg = byteArrayOf(-1, -40, -1, -31) + ByteArray(900); assertNull(look(jpg + film))
+        val g = jpg + "<Container:Item Item:Mime=\"video/mp4\" Item:Semantic=\"MotionPhoto\" Item:Length=\"5000\" Item:Padding=\"0\"/> Camera:MotionPhoto=\"1\"".toByteArray() + ByteArray(300); assertEquals(g.size.toLong() to 5000L, look(g + film))
+        val n = "MotionPhoto_Data".toByteArray(); val part = byteArrayOf(0, 0, 48, 10) + le(n.size) + n + film
+        assertEquals((jpg.size + 24).toLong() to 5000L, look(jpg + part + "SEFH".toByteArray() + le(106) + le(1) + byteArrayOf(0, 0, 48, 10) + le(part.size) + le(part.size) + le(24) + "SEFT".toByteArray()))
+        val h = be(16) + "ftypheic0000".toByteArray() + be(100) + "mdat".toByteArray() + ByteArray(92); assertEquals((h.size + 8).toLong() to 5000L, look(h + be(5008) + "mpvd".toByteArray() + film)) }
 }
