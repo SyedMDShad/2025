@@ -1,0 +1,40 @@
+PASS install
+note traffic: 
+note boxes [('Live speed', [39, 291, 1041, 1044]), ('Top speed', [39, 1072, 526, 1567]), ('Data today', [554, 1072, 1041, 1567]), ('Today', [39, 1595, 1041, 2146])]
+note edit words SYED Internet &amp; Privacy / Settings / Live speed, ↓ Download 1.0 MB/s, ↑ Upload 373 KB/s, Torch Pro ↓ 1.3 MB/s   ↑ 311 KB/s, Google Services Framework (+1 more) ↓ 18 KB/s   ↑ 21 KB/s / Top speed, Mbps, Mbps today 2.9, Today ↓ 2.9  ↑ 0.6, Month ↓ 2.9  ↑ 0.6, All time best ↓ 2.9  ↑ 0.6 / Data today, Total 77.5 MB, Mobile 3.4 MB, Wi-Fi 74.2 MB / Today, hour by hour, Total 102.6 MB / Sudden heavy use / Background upload / Hold a box and drag it. Pull its corner to change the size. / All boxes / Done
+note edit boxes [('Live speed', [64, 310, 1016, 1025]), ('Top speed', [51, 1084, 514, 1555]), ('Data today', [566, 1084, 1029, 1555]), ('Today', [64, 1609, 1016, 2132])]
+note small [('Top speed', [51, 1084, 514, 1555]), ('Data today', [566, 1084, 1029, 1555])]
+PASS drag swaps places | ['Live speed', 'Data today', 'Top speed', 'Today']
+note after resize [('Live speed', [64, 310, 1016, 1025]), ('Data today', [51, 1092, 514, 1862]), ('Top speed', [566, 1092, 1029, 1862]), ('Today', [64, 1924, 1016, 2272])]
+note after wide [('Live speed', [64, 310, 1016, 1025]), ('Data today', [64, 1091, 1016, 1829]), ('Top speed', [51, 1888, 514, 2272])]
+note hide []
+PASS Done button
+PASS order kept after restart | ['Live speed', 'Data today', 'Top speed'] -> ['Live speed', 'Data today', 'Top speed']
+note pref [{&quot;k&quot;:&quot;live&quot;,&quot;p&quot;:0,&quot;w&quot;:true,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;today&quot;,&quot;p&quot;:0,&quot;w&quot;:true,&quot;t&quot;:2,&quot;on&quot;:true},{&quot;k&quot;:&quot;top&quot;,&quot;p&quot;:0,&quot;w&quot;:false,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;hours&quot;,&quot;p&quot;:0,&quot;w&quot;:true,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;heavy&quot;,&quot;p&quot;:0,&quot;w&quot;:false,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;back&quot;,&quot;p&quot;:0,&quot;w&quot;:false,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;month&quot;,&quot;p&quot;:0,&quot;w&quot;:false,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;check&quot;,&quot;p&quot;:0,&quot;w&quot;:false,&quot;t&quot;:0,&quot;on&quot;:true},{&quot;k&quot;:&quot;apps&quot;,&quot;p&quot;:0,&quot;w&qu
+PASS first arrangement
+PASS reset button
+PASS right box pulled wide | [64, 1607, 1016, 2044]
+PASS minus hides | Live speed
+PASS tools box is there
+PASS one icon at first | ['bd.shad.privacy/.MainActivity']
+PASS pick Ribbon S
+PASS one icon: Ribbon S | ['bd.shad.privacy/.Icon20'] app stayed open
+PASS pick Ribbon M
+PASS one icon: Ribbon M | ['bd.shad.privacy/.IconM'] app stayed open
+PASS opens by its real name | Starting: Intent { cmp=bd.shad.privacy/.Main }
+
+PASS icon kept after an update | ['bd.shad.privacy/.IconM']
+PASS opens from the new icon
+PASS pick Glass boxes
+PASS one icon: Glass boxes | ['bd.shad.privacy/.Icon18'] app stayed open
+PASS pick Three shields
+PASS one icon: Three shields | ['bd.shad.privacy/.Icon19'] app stayed open
+PASS pick Guarded bars
+PASS one icon: Guarded bars | ['bd.shad.privacy/.Icon22'] app stayed open
+PASS pick Two arrows
+PASS one icon: Two arrows | ['bd.shad.privacy/.Icon23'] app stayed open
+PASS pick Glass cards
+PASS one icon: Glass cards | ['bd.shad.privacy/.Icon26'] app stayed open
+PASS pick Glass lock
+PASS one icon: Glass lock | ['bd.shad.privacy/.MainActivity'] app stayed open
+DONE board
