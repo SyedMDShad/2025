@@ -165,7 +165,7 @@ fun LookPage(ap: Appearance, onBack: () -> Unit) {
             Looks.ids.chunked(2).forEach { two ->
                 Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
                     two.forEach { id ->
-                        val l = remember(id, look.dark) { Looks.of(ctx, id, look.dark) }; val on = id == ap.id
+                        val dark = look.dark; val l = remember(id, dark) { Looks.of(ctx, id, dark) }; val on = id == ap.id
                         Column(Modifier.weight(1f).semantics { selected = on }.press(label = l.name) { ap.look(id) }) {
                             CompositionLocalProvider(LocalLook provides l) {
                                 Box(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(18.dp))) {
