@@ -101,11 +101,12 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard)
 
 class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPage(a, name, key != "favorites") {
     override fun list() = Lib.album(key)?.items ?: emptyList()
+    override fun start() { if (Lib.album(key)?.locked == true && !Lock.openPrivate) { mainHandler.post { if (a.page === this) a.pop() }; return }; super.start() }
     override fun more(box: LinearLayout) { box.addView(IconBtn(a, "check", "Choose pictures") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(IconBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@IconBtn) }) }
     companion object {
         fun open(a: MainActivity, x: Album) { if (x.locked) Lock.guard(a) { a.open(x.name, AlbumPage(a, x.key, x.name)) } else a.open(x.name, AlbumPage(a, x.key, x.name)) }
         fun menu(a: MainActivity, x: Album) = Sheet(a, x.name, "${n(x.items.size)}, ${Lib.size(x.items)}. ${x.items.firstOrNull()?.folder ?: ""}").apply {
-            row("play", "Slideshow") { a.view(x.items, 0); Viewing.show = true }
+            row("play", "Slideshow") { Viewing.show = true; a.view(x.items, 0) }
             if (x.locked) row("lock", "Take the lock off") { Lock.guard(a) { Opt.lockFlip(x.key); a.toast("${x.name} is open again") } } else row("lock", "Lock this album", "It asks for your PIN in this app and leaves Photos and Search. Other apps still see it.") { Lock.guard(a) { Opt.lockFlip(x.key); a.toast("${x.name} is locked") } }
             row(if (Opt.quiet(x.key)) "check" else "moon", if (Opt.quiet(x.key)) "Show in Photos again" else "Leave out of Photos", "The album stays in Albums.") { Opt.quietFlip(x.key) }
             row("wall", "Use for the wallpaper") { Walls.album(x.key, x.name); a.open("Wallpaper", WallPage(a)) }
