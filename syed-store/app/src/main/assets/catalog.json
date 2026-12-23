@@ -68,13 +68,11 @@
     },
     {
       "id": "pdf",
-      "name": "SYED PDF",
-      "pkg": "bd.shad.pdf",
-      "tag": "pdf-build-",
-      "about": "Scan papers with the camera and make, edit and share PDFs.",
-      "no": 11,
-      "cat": "Files",
-      "words": "pdf scan merge document পিডিএফ স্ক্যান কাগজ"
+      "name": "Removed",
+      "pkg": "removed.pdf",
+      "tag": "removed-pdf-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "browser",
@@ -310,10 +308,10 @@
       "name": "Gallery",
       "pkg": "com.shad.photosearch",
       "tag": "photosearch-v1.0.",
-      "about": "Your main gallery: albums, bin, hidden and locked pictures, photo editor with filters, background remover, auto wallpaper and text search inside photos.",
+      "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, groups for papers, and text search inside photos.",
       "no": 28,
       "cat": "Media",
-      "words": "gallery photo video editor গ্যালারি ছবি ভিডিও"
+      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও"
     },
     {
       "id": "hotspot",
