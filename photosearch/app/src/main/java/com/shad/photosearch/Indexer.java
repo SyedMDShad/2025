@@ -28,6 +28,8 @@ final class Indexer {
     static final int OPEN = 0, CHARGE = 1, FULL = 2;
     /** On battery, Bengali is read only when this few items wait for it. */
     static final int SMALL = 12;
+    /** On battery, codes are looked for only when this few pictures wait. */
+    static final int FEW = 60;
 
     static volatile boolean running;
     static volatile String status = "";
@@ -110,8 +112,42 @@ final class Indexer {
         Db db = Db.get(c);
         listIfChanged(c, db);
         db.giveUpOnBroken();
-        if (db.count(Db.WAITING) == 0) return true;
+        boolean text = db.count(Db.WAITING) > 0;
+        int codes = db.count(Db.CODES);
+        // The first look through a big gallery waits for the charger; a few new pictures are quick.
+        boolean look = codes > 0 && (run.mode != OPEN || codes <= FEW);
+        if (!text && !look) return true;
         try (Reader reader = new Reader(c)) {
+            if (text && !words(c, db, reader, run)) return false;
+            return !look || codes(c, db, reader, run);
+        }
+    }
+
+    private static boolean codes(Context c, Db db, Reader reader, Run run) {
+        int total = db.count(Db.CODES), done = 0;
+        while (true) {
+            List<Db.Doc> batch = db.codesLeft(50);
+            if (batch.isEmpty()) return true;
+            for (Db.Doc d : batch) {
+                if (!mayGoOn(c, run)) return false;
+                status = "Looking for codes " + (++done) + " of " + total;
+                // Written first, so a picture that brings the app down is not tried again.
+                db.code(d.id, 1);
+                try {
+                    if (reader.hasCode(Uri.parse(d.uri))) db.code(d.id, 2);
+                } catch (Throwable t) {
+                    if (!allowed(c)) {
+                        db.code(d.id, 0);
+                        return true;
+                    }
+                    Log.w("PhotoSearch", "no look at item " + d.id, t);
+                }
+            }
+        }
+    }
+
+    private static boolean words(Context c, Db db, Reader reader, Run run) {
+        {
             // Fast pass first so English words and numbers become searchable early.
             if (!pass(c, db, reader, run, false)) return false;
             int slow = db.count(Db.WAITING);

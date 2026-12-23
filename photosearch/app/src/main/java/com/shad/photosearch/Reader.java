@@ -36,6 +36,7 @@ public class Reader implements AutoCloseable {
     private final Context context;
     private final TextRecognizer latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
     private TessBaseAPI tess;
+    private com.google.mlkit.vision.barcode.BarcodeScanner codes;
 
     public Reader(Context c) { context = c.getApplicationContext(); }
 
@@ -58,6 +59,22 @@ public class Reader implements AutoCloseable {
         if (isImage(mime)) return bengali(load(uri, 2000));
         if (isPdf(mime)) return pdf(uri, true);
         return "";
+    }
+
+    /** Whether a QR or barcode is in the picture. Short bar patterns are often only stripes, so they do not count. */
+    boolean hasCode(Uri uri) throws Exception {
+        if (codes == null) codes = com.google.mlkit.vision.barcode.BarcodeScanning.getClient();
+        Bitmap b = load(uri, 1600);
+        try {
+            for (com.google.mlkit.vision.barcode.common.Barcode x : Tasks.await(codes.process(InputImage.fromBitmap(b, 0)), 30, TimeUnit.SECONDS)) {
+                String v = x.getRawValue();
+                boolean square = x.getFormat() == com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE;
+                if (v != null && (square ? !v.isEmpty() : v.length() >= 8)) return true;
+            }
+            return false;
+        } finally {
+            b.recycle();
+        }
     }
 
     String latin(Bitmap b) throws Exception {
@@ -180,6 +197,7 @@ public class Reader implements AutoCloseable {
 
     @Override public void close() {
         latin.close();
+        if (codes != null) codes.close();
         if (tess != null) tess.recycle();
         tess = null;
     }

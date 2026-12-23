@@ -29,7 +29,7 @@ public class Db extends SQLiteOpenHelper {
     private Db(Context c) { this(c, "index.db"); }
 
     Db(Context c, String file) {
-        super(c, file, null, 2);
+        super(c, file, null, 3);
         setWriteAheadLoggingEnabled(true);
     }
 
@@ -39,11 +39,35 @@ public class Db extends SQLiteOpenHelper {
                 + " mtime INTEGER, size INTEGER, text TEXT DEFAULT '', btext TEXT DEFAULT '',"
                 + " en INTEGER DEFAULT 0, bn INTEGER DEFAULT 0, seen INTEGER DEFAULT 1)");
         extra(d);
+        codes(d);
     }
 
-    /** Version 2 only adds columns: everything read before stays. */
+    /** Versions 2 and 3 only add columns: everything read before stays. */
     @Override public void onUpgrade(SQLiteDatabase d, int a, int b) {
         if (a < 2) extra(d);
+        if (a < 3) codes(d);
+    }
+
+    /** code: 0 = not looked yet, 1 = no QR or barcode in it, 2 = has one. */
+    private static void codes(SQLiteDatabase d) {
+        d.execSQL("ALTER TABLE docs ADD COLUMN code INTEGER DEFAULT 0");
+        d.execSQL("CREATE INDEX IF NOT EXISTS docs_code ON docs(code, mtime)");
+    }
+
+    static final String CODES = "code=0 AND gone=0 AND mime LIKE 'image/%'";
+
+    List<Doc> codesLeft(int limit) {
+        return read("SELECT id,uri,name,folder,mime,mtime,'' FROM docs WHERE " + CODES + " ORDER BY mtime DESC LIMIT " + limit, new String[0]);
+    }
+
+    void code(long id, int v) { getWritableDatabase().execSQL("UPDATE docs SET code=" + v + " WHERE id=" + id); }
+
+    List<String> withCode() {
+        List<String> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT uri FROM docs WHERE code=2 AND gone=0", null)) {
+            while (c.moveToNext()) out.add(c.getString(0));
+        }
+        return out;
     }
 
     private static void extra(SQLiteDatabase d) {
@@ -118,7 +142,7 @@ public class Db extends SQLiteOpenHelper {
         }
 
         private void copy(SQLiteDatabase d, long from, long to) {
-            d.execSQL("UPDATE docs SET (text,btext,en,bn,deep,page) = (SELECT text,btext,en,bn,deep,page FROM twins"
+            d.execSQL("UPDATE docs SET (text,btext,en,bn,deep,page,code) = (SELECT text,btext,en,bn,deep,page,code FROM twins"
                     + " WHERE twins.id=" + from + ") WHERE id=" + to);
         }
 
@@ -144,6 +168,7 @@ public class Db extends SQLiteOpenHelper {
                     v.put("tries", 0);
                     v.put("page", 0);
                     v.put("deep", 0);
+                    v.put("code", 0);
                 }
                 // A rebuilt media list can give this address to another picture that was read before.
                 Row other = changed ? twin(name, mime, mtime, size, r) : null;
@@ -190,9 +215,9 @@ public class Db extends SQLiteOpenHelper {
                 // Texts to be used again are set aside first, so no change can wipe one before it is copied.
                 if (!sources.isEmpty()) {
                     d.execSQL("DROP TABLE IF EXISTS temp.twins");
-                    d.execSQL("CREATE TEMP TABLE twins AS SELECT id,text,btext,en,bn,deep,page FROM docs WHERE 0");
+                    d.execSQL("CREATE TEMP TABLE twins AS SELECT id,text,btext,en,bn,deep,page,code FROM docs WHERE 0");
                     for (long id : sources) {
-                        d.execSQL("INSERT INTO twins SELECT id,text,btext,en,bn,deep,page FROM docs WHERE id=" + id);
+                        d.execSQL("INSERT INTO twins SELECT id,text,btext,en,bn,deep,page,code FROM docs WHERE id=" + id);
                     }
                     d.execSQL("CREATE INDEX temp.twins_id ON twins(id)");
                 }

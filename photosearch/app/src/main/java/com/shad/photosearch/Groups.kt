@@ -12,7 +12,7 @@ import com.shad.syed.core.Ui
  */
 object Groups {
     class G(val key: String, val name: String, val icon: String, /** by the words inside */ val words: Boolean)
-    val ALL = listOf(G("g:docs", "Documents", "doc", true), G("g:nid", "National ID", "notiflog", true), G("g:passport", "Passport", "vault", true), G("g:medical", "Medical", "plus", true), G("g:cctv", "CCTV", "video", false), G("g:records", "Screen recordings", "recorder", false))
+    val ALL = listOf(G("g:docs", "Documents", "doc", true), G("g:nid", "National ID", "notiflog", true), G("g:passport", "Passport", "vault", true), G("g:medical", "Medical", "plus", true), G("g:codes", "QR and barcodes", "code", false), G("g:cctv", "CCTV", "video", false), G("g:records", "Screen recordings", "recorder", false))
     fun of(k: String) = ALL.firstOrNull { it.key == k }
     private val sp get() = Api.sp
     private fun ids(k: String): Set<Long> = (sp.getStringSet(k, null) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
@@ -39,10 +39,10 @@ object Groups {
         val words = t.split(" ").count { it.length > 1 }; if (out.isEmpty() && words >= 25 && (many(PAPER) >= 2 || words >= 130)) out += "g:docs"
         return out }
     /** goes through the words that are there; no picture is opened for it */
-    fun look(c: Context) { val app = c.applicationContext; Notes.line.execute { try { val d = Db.get(app); val now = "${d.count("en<>0 AND gone=0")}#${d.count("bn<>0 AND gone=0")}#${Lib.version0}"; if (now == stamp || !Lib.ready) return@execute
+    fun look(c: Context) { val app = c.applicationContext; Notes.line.execute { try { val d = Db.get(app); val now = "${d.count("en<>0 AND gone=0")}#${d.count("bn<>0 AND gone=0")}#${d.count("code=2 AND gone=0")}#${Lib.version0}"; if (now == stamp || !Lib.ready) return@execute
             val shots = Lib.open().filter { Lib.shot(it) || it.video }.map { it.id }.toSet(); val o = HashMap<String, HashSet<Long>>()
             d.words { uri, text -> val id = uri.substringAfterLast('/').toLongOrNull(); if (id != null && id !in shots) for (k in sort(Db.norm(text))) o.getOrPut(k) { HashSet() } += id }
-            stamp = now; if (o != found) { found = o; Lib.sort() } } catch (_: Exception) { } } }
+            for (u in d.withCode()) u.substringAfterLast('/').toLongOrNull()?.let { o.getOrPut("g:codes") { HashSet() } += it }; stamp = now; if (o != found) { found = o; Lib.sort() } } catch (_: Exception) { } } }
 }
 
 /** the groups as small pictures in one row; a group without pictures does not show */
@@ -54,4 +54,4 @@ fun groupRow(a: MainActivity): View? { val l = Groups.ALL.map { it to (Lib.album
 fun groupMenu(a: MainActivity, key: String) { val g = Groups.of(key) ?: return; val l = Lib.album(key)?.items ?: emptyList(); Sheet(a, g.name, "${n(l.size)}, ${Lib.size(l)}").apply {
     if (key == "g:cctv") row("folder", "Add or remove folders") { val s = Sheet(a, "CCTV folders"); for (x in Lib.albums.filter { !it.locked }) s.box.addView(optRow(a, x.name, "${x.items.size}", SwitchView(a, Groups.cctv(x.key.toLong())) { on -> if (on != Groups.cctv(x.key.toLong())) Groups.cctvFlip(x.key) })); s.show() }
     if (g.words) row("lock", "Hide all in Private", "Only you see them, behind your PIN") { if (l.isNotEmpty()) Sheet(a, "Hide ${n(l.size)}?", "Look through the group first. A picture can be in it by mistake.").apply { buttons("Hide all") { Act.hide(a, l) { if (a.depth > 1) a.pop() }; true } }.show() }
-    row("info", if (g.words) "Found by the words in the picture" else "Found by its folder", "Wrong one? Select it, More, Take out of this group") { } }.show() }
+    row("info", if (g.words) "Found by the words in the picture" else if (key == "g:codes") "Found while the phone charges" else "Found by its folder", "Wrong one? Select it, More, Take out of this group") { } }.show() }
