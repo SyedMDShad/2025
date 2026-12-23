@@ -1,0 +1,11 @@
+PASS install
+note traffic: 
+note first screen: SYED Internet &amp; Privacy / Settings / Live speed, ↓ Download 3.6 MB/s, ↑ Upload 377 KB/s, Torch Pro ↓ 1.5 MB/s   ↑ 336 KB/s, Messages ↓ 729 KB/s   ↑ 9 KB/s / Top speed, Mbps, Mbps today 1.2, Today ↓ 1.2  ↑ 0.1, Month ↓ 1.2  ↑ 0.1, All time best ↓ 1.2  ↑ 0.1 / Data today, Total 78.8 MB, Mobile 27 KB, Wi-Fi 78.7 MB / Today, hour by hour, Total 104.4 MB / Sudden heavy use / Background upload / Data use / Data use / Privacy / Privacy / More / More
+PASS no Shizuku, no removed styles in Settings
+PASS linked card at the end | Notifications / For the speed meter and alerts. / Allowed / Phone and location / To show the SIM, band and Wi-Fi name. Nothing is sent anywhere. / Allow / Keep running / So the phone does not stop the meter and the checks in the background. / Allow / Linked with SyedPlus / SyedPlus is not on this ph
+PASS open App icon
+PASS open Arrange boxes
+PASS open Appearance
+PASS removed looks are gone | []
+PASS open Widgets
+DONE settings
