@@ -17,6 +17,12 @@ for t in ('Yes','Reset','OK','Put back'):
     if t in words(): tap(t,scroll=0); break
 time.sleep(1); shot('reset')
 sheet('board')
+# the right column can be pulled wide, the minus hides, and the tools are there
+launch(); time.sleep(3); e=boxes(); shot('fresh'); r=[q for q in e if q[1][0]>500][0]; d.long_click(x(e[0][1]),y(e[0][1]),1.0); time.sleep(1.2); r=[q for q in boxes() if q[1][0]>500][0]; p=r[1]; d.swipe(p[2]-24,p[3]-24,1075,p[3]-24,0.5); time.sleep(1.2); shot('right one wide'); n=dict(boxes()).get(r[0]); ok('right box pulled wide',bool(n) and n[2]-n[0]>800,str(n)); 
+p=boxes()[0][1]; nm=boxes()[0][0]; d.click(p[0]+36,p[1]+36); time.sleep(1.2); shot('minus'); ok('minus hides',nm not in [q[0] for q in boxes()],nm); tap('Done',scroll=0); go('more',2); 
+for i in range(9): d.swipe(540,1800,540,700,0.15); time.sleep(.3)
+time.sleep(1); shot('more end'); ok('tools box is there',any(q[0]=='Tools' and q[1][3]-q[1][1]>400 for q in [(a[1].split(',')[0],a[2]) for a in nodes() if a[1] and len(a[2])==4]))
+sheet('board2')
 # icons
 def comps(): 
     o=sh(f'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {PKG}'); return re.findall(rf'{PKG}/\S+',o)
