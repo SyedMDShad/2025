@@ -1,0 +1,88 @@
+INSTRUMENTATION_STATUS: class=com.shad.photosearch.TourTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.shad.photosearch.TourTest:
+INSTRUMENTATION_STATUS: test=tour
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: tour=TOUR PASS opens, all pictures
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS filters
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS keeps its place
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS one finger chooses many
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS delete to the bin and back
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR FAIL move, copy and rename: java.lang.AssertionError
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR FAIL hide behind the PIN and unhide: java.lang.AssertionError: not on the screen: BySelector [DESC='\QAlbums\E']
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR FAIL search and forget: java.lang.AssertionError: not on the screen: BySelector [DESC='\QSearch\E']
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS photo editor
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR FAIL background remover: java.lang.AssertionError: not on the screen: BySelector [DESC='\QSunset\E']
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS video plays
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS wallpaper and profile picture
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS auto wallpaper
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS settings, icon
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR PASS styles
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: tour=TOUR FAIL app lock: java.lang.AssertionError: not on the screen: BySelector [TEXT='\QEnter your PIN\E']
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shad.photosearch.TourTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: expected:<[]> but was:<[move, copy and rename: null
+hide behind the PIN and unhide: not on the screen: BySelector [DESC='\QAlbums\E']
+search and forget: not on the screen: BySelector [DESC='\QSearch\E']
+background remover: not on the screen: BySelector [DESC='\QSunset\E']
+app lock: not on the screen: BySelector [TEXT='\QEnter your PIN\E']
+]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.shad.photosearch.TourTest.tour(TourTest.java:103)
+
+INSTRUMENTATION_STATUS: stream=
+Error in tour(com.shad.photosearch.TourTest):
+org.junit.ComparisonFailure: expected:<[]> but was:<[move, copy and rename: null
+hide behind the PIN and unhide: not on the screen: BySelector [DESC='\QAlbums\E']
+search and forget: not on the screen: BySelector [DESC='\QSearch\E']
+background remover: not on the screen: BySelector [DESC='\QSunset\E']
+app lock: not on the screen: BySelector [TEXT='\QEnter your PIN\E']
+]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.shad.photosearch.TourTest.tour(TourTest.java:103)
+
+INSTRUMENTATION_STATUS: test=tour
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 383.513
+There was 1 failure:
+1) tour(com.shad.photosearch.TourTest)
+org.junit.ComparisonFailure: expected:<[]> but was:<[move, copy and rename: null
+hide behind the PIN and unhide: not on the screen: BySelector [DESC='\QAlbums\E']
+search and forget: not on the screen: BySelector [DESC='\QSearch\E']
+background remover: not on the screen: BySelector [DESC='\QSunset\E']
+app lock: not on the screen: BySelector [TEXT='\QEnter your PIN\E']
+]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.shad.photosearch.TourTest.tour(TourTest.java:103)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
