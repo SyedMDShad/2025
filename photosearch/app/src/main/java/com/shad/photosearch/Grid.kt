@@ -89,12 +89,12 @@ class Grid(private val a: Host, private val heads: Boolean, private val topView:
         for (k in maxOf(0, i) until minOf(cells.size, i + cols * 2 + 2)) { val m = cells[k] as? Media ?: continue; return m.id to (lm.findViewByPosition(k)?.top ?: 0) }; return 0L to 0 }
     fun goTo(id: Long, top: Int): Boolean { val i = cells.indexOfFirst { it is Media && it.id == id }; if (i < 0) return false; lm.scrollToPositionWithOffset(i, top - list.paddingTop - Ui.dp(a, 1) - 1); return true }
 
-    fun set(l: List<Media>, empty: String) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out += topView
+    fun set(l: List<Media>, empty: String) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out.add(topView)
         if (heads) { val cal = Calendar.getInstance(); val year = cal.get(Calendar.YEAR); val today = cal.get(Calendar.DAY_OF_YEAR); val month = Opt.group == 1; var key = -1L; var head: Head? = null
             for (m in l) { cal.timeInMillis = m.taken; val y = cal.get(Calendar.YEAR); val k = y * 1000L + if (month) cal.get(Calendar.MONTH) else cal.get(Calendar.DAY_OF_YEAR)
                 if (k != key) { key = k; val d = Date(m.taken); val ago = if (y == year) today - cal.get(Calendar.DAY_OF_YEAR) else 99
-                    head = Head(k, if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d)); out += head }
-                head!!.items += m; out += m } } else out += l
+                    head = Head(k, if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d)); out.add(head) }
+                head!!.items += m; out.add(m) } } else out.addAll(l)
         val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
         cells = out; media = l
         if (old.isEmpty() || out.size > 6000 || old.size > 6000) { ad.notifyDataSetChanged(); if (was.first != 0L) goTo(was.first, was.second) }

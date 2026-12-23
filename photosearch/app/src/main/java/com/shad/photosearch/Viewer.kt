@@ -129,8 +129,8 @@ class ViewerActivity : Host() {
 
 /** Choosing pictures for the tools of this app, or for another app that asks for one. */
 class PickActivity : Host(), Chooser {
-    private var limit = 1; private var mime = "*/*"; private lateinit var page: P; override val choosing get() = limit != 1
-    override fun home(): Screen { limit = if (intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)) intent.getIntExtra("max", 0) else 1; mime = intent.type ?: "*/*"; page = P(); return page }
+    private var limit = 1; private var mime = "*/*"; private lateinit var list: P; override val choosing get() = limit != 1
+    override fun home(): Screen { limit = if (intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)) intent.getIntExtra("max", 0) else 1; mime = intent.type ?: "*/*"; list = P(); return list }
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b); if (!Lib.allowed(this)) askPerms(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO) { Lib.load(this, true) } else Lib.load(this) }
     private fun give(l: List<Media>) { if (l.isEmpty()) { toast("Choose a picture first"); return }; val i = Intent().addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.data = l[0].uri; if (l.size > 1) i.clipData = ClipData.newRawUri("", l[0].uri).apply { for (m in l.drop(1)) addItem(ClipData.Item(m.uri)) }; setResult(Activity.RESULT_OK, i); finish() }
     private inner class P : Screen { val box = vbox(this@PickActivity); override val view: View = box; override val title = if (limit == 1) "Choose one" else "Choose"; private var album = "all"; private val chip = hbox(this@PickActivity)

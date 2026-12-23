@@ -214,12 +214,12 @@ private fun boxView(a: MainActivity, b: Box, i: Int, wide: Boolean): View { val 
 
 class ArrangePage(private val a: MainActivity, private var p: String) : Screen {
     private val box = vbox(a); override val view: View = box; private val list = RecyclerView(a); private var l = ArrayList(Boxes.places(p))
-    private val touch = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+    private val touch: ItemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
         override fun onMove(r: RecyclerView, x: RecyclerView.ViewHolder, y: RecyclerView.ViewHolder): Boolean { val i = x.bindingAdapterPosition; val j = y.bindingAdapterPosition; if (i < 0 || j < 0) return false; l.add(j, l.removeAt(i)); ad.notifyItemMoved(i, j); return true }
         override fun onSwiped(x: RecyclerView.ViewHolder, d: Int) {}; override fun isLongPressDragEnabled() = true
         override fun clearView(r: RecyclerView, x: RecyclerView.ViewHolder) { super.clearView(r, x); Boxes.save(p, l) } })
     private class H(val box: LinearLayout) : RecyclerView.ViewHolder(box)
-    private val ad = object : RecyclerView.Adapter<H>() { override fun getItemCount() = l.size; override fun onCreateViewHolder(v: ViewGroup, t: Int) = H(hbox(a).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, Ui.dp(a, 8)) }; background = Ui.cardBg(a); val q = Ui.dp(a, 12); setPadding(q, q, q, q) })
+    private val ad: RecyclerView.Adapter<H> = object : RecyclerView.Adapter<H>() { override fun getItemCount() = l.size; override fun onCreateViewHolder(v: ViewGroup, t: Int) = H(hbox(a).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, Ui.dp(a, 8)) }; background = Ui.cardBg(a); val q = Ui.dp(a, 12); setPadding(q, q, q, q) })
         @android.annotation.SuppressLint("ClickableViewAccessibility")
         override fun onBindViewHolder(h: H, i: Int) { val x = l[i]; h.box.removeAllViews(); h.box.alpha = if (x.on) 1f else 0.55f
             h.box.addView(iconTile(a, x.box.icon, Ui.accent, 36)); h.box.addView(Ui.label(a, x.box.name, 14.5f, Ui.text, true).apply { maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))

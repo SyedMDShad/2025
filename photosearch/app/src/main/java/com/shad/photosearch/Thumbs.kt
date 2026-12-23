@@ -27,7 +27,7 @@ class ThumbLoader(private val r: ContentResolver) : ModelLoader<Thumb, Bitmap> {
         override fun cleanup() {}
         override fun cancel() = stop.cancel()
         override fun getDataClass() = Bitmap::class.java
-        override fun getDataSource() = DataSource.MEDIA_DATA_CACHE })
+        override fun getDataSource() = DataSource.LOCAL })
     class Factory(private val c: Context) : ModelLoaderFactory<Thumb, Bitmap> { override fun build(f: MultiModelLoaderFactory): ModelLoader<Thumb, Bitmap> = ThumbLoader(c.contentResolver); override fun teardown() {} }
     companion object { fun plug(c: Context) { Glide.get(c).registry.prepend(Thumb::class.java, Bitmap::class.java, Factory(c.applicationContext)) } }
 }
