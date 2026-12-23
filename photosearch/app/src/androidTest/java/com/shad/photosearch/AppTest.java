@@ -128,9 +128,9 @@ public class AppTest {
         assertEquals(0, db.count("en=0 OR bn=0"));
 
         // Opening again reads nothing; one new photo means one reading.
-        int before = Indexer.reads;
+        int readsBefore = Indexer.reads;
         again();
-        assertEquals("nothing new, nothing read", before, Indexer.reads);
+        assertEquals("nothing new, nothing read", readsBefore, Indexer.reads);
         Bitmap extra = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
         extra.eraseColor(0xFF90A4AE);
         Uri fresh = add(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "fresh.jpg", "image/jpeg");
@@ -138,7 +138,7 @@ public class AppTest {
             extra.compress(Bitmap.CompressFormat.JPEG, 90, out);
         }
         again();
-        assertEquals("only the new photo is read", before + 1, Indexer.reads);
+        assertEquals("only the new photo is read", readsBefore + 1, Indexer.reads);
 
         // Walk through the screens and keep a picture of each.
         Activity main = screen;

@@ -20,14 +20,18 @@ public class ScanService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock lock;
     private boolean on;
+    private volatile boolean stopped;
+    private int last;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
+        last = startId;
         if (STOP.equals(action)) {
-            Indexer.stop(Indexer.FULL);
-            if (!on) stopSelf();
+            stopped = true;
+            Indexer.userStop();
+            if (!on) stopSelf(startId);
             return START_NOT_STICKY;
         }
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -37,25 +41,45 @@ public class ScanService extends Service {
         } else {
             startForeground(1, note("Starting"));
         }
-        if (on) return START_NOT_STICKY;
+        boolean deep = DEEP.equals(action);
+        if (on) {
+            // The run in progress picks these up by itself.
+            if (deep) new Thread(() -> Db.get(this).deepBengali()).start();
+            return START_NOT_STICKY;
+        }
         on = true;
+        stopped = false;
+        Indexer.stoppedByUser = false;
         lock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "photosearch:scan");
         lock.setReferenceCounted(false);
-        lock.acquire(2 * 60 * 60 * 1000L);
-        boolean deep = DEEP.equals(action);
         new Thread(() -> {
             if (deep) Db.get(this).deepBengali();
-            Indexer.start(this, Indexer.FULL, finished -> main.post(() -> {
-                stopForeground(STOP_FOREGROUND_REMOVE);
-                stopSelf();
-            }));
+            if (stopped) {
+                main.post(this::end);
+                return;
+            }
+            Indexer.start(this, Indexer.FULL, finished -> {
+                if (!Indexer.stoppedByUser) ScanJob.plan(getApplicationContext());
+                main.post(this::end);
+            });
         }).start();
-        main.postDelayed(tick, 1000);
+        main.post(tick);
         return START_NOT_STICKY;
+    }
+
+    private void end() {
+        if (!on) return;
+        on = false;
+        main.removeCallbacks(tick);
+        if (lock.isHeld()) lock.release();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf(last);
     }
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            // Held only a little longer than one tick, so it can never stay behind.
+            lock.acquire(60_000);
             if (!Indexer.status.isEmpty()) getSystemService(NotificationManager.class).notify(1, note(Indexer.status));
             main.postDelayed(this, 3000);
         }
@@ -74,7 +98,7 @@ public class ScanService extends Service {
 
     @Override public void onDestroy() {
         main.removeCallbacksAndMessages(null);
-        Indexer.stop(Indexer.FULL);
+        if (on) Indexer.stop(Indexer.FULL);
         if (lock != null && lock.isHeld()) lock.release();
         super.onDestroy();
     }

@@ -68,8 +68,13 @@ public class Reader implements AutoCloseable {
         }
     }
 
-    String bengali(Bitmap b) throws IOException {
+    /** Fails here, before any picture is touched, when the Bengali reader cannot start. */
+    void prepareBengali() throws IOException {
         if (tess == null) tess = startTesseract();
+    }
+
+    String bengali(Bitmap b) throws IOException {
+        prepareBengali();
         try {
             tess.setImage(b);
             String t = tess.getUTF8Text();

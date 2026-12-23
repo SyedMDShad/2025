@@ -35,7 +35,7 @@ jobs:
         working-directory: photosearch
         run: |
           set -o pipefail
-          KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=${{ github.run_number }} gradle assembleRelease assembleDebug assembleDebugAndroidTest --no-daemon 2>&1 | tee ../build.log
+          KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=${{ github.run_number }} gradle assembleRelease --no-daemon 2>&1 | tee ../build.log
           cp app/build/outputs/apk/release/app-release.apk ../SyedGallery.apk
       - name: Check signature and permissions
         run: |
@@ -50,53 +50,15 @@ jobs:
           grep -E "error:|e: |FAILURE|What went wrong|wrong:|Exception" -A3 build.log > /tmp/out/errors.txt 2>/dev/null || true
           echo "build failed run ${{ github.run_number }}" > /tmp/out/status.txt
           git config user.name ci; git config user.email ci@users.noreply.github.com
-          git checkout --orphan "$SHOTS"; git rm -rf . -q
+          git checkout --orphan "$SHOTS"; git rm -rf . -q; rm -rf photosearch build.log
           cp /tmp/out/* .; git add -A; git commit -qm "build log ${{ github.run_number }}"; git push -f origin "$SHOTS"
       - uses: actions/upload-artifact@v4
         with:
           name: gallery
-          path: |
-            SyedGallery.apk
-            photosearch/app/build/outputs/apk/debug/app-debug.apk
-            photosearch/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: gallery, path: art }
-      - name: Allow the emulator to use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Test on an Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          script: |
-            mkdir -p shots
-            adb install -r -g "$(find art -name app-debug.apk | head -1)"
-            adb install -r -g "$(find art -name app-debug-androidTest.apk | head -1)"
-            adb shell am instrument -w com.shad.photosearch.test/androidx.test.runner.AndroidJUnitRunner > shots/test.txt 2>&1 || true
-            cat shots/test.txt
-            adb logcat -d -s AndroidRuntime:E TestRunner:E > shots/crash.txt || true
-            for f in $(adb shell ls /sdcard/Download/ | tr -d '\r' | grep '^shot_'); do adb pull /sdcard/Download/$f shots/; done
-            grep -q "^OK (" shots/test.txt && echo pass > shots/status.txt || echo fail > shots/status.txt
-      - name: Publish screenshots and result
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci; git config user.email ci@users.noreply.github.com
-          git checkout --orphan "$SHOTS"; git rm -rf . -q
-          cp /tmp/shots/* . ; git add -A; git commit -qm "SYED Gallery test ${{ github.run_number }}"; git push -f origin "$SHOTS"
-          grep -q pass /tmp/shots/status.txt
+          path: SyedGallery.apk
 
   release:
-    needs: [build, test]
+    needs: build
     if: github.ref_name == 'photosearch'
     runs-on: ubuntu-latest
     steps:

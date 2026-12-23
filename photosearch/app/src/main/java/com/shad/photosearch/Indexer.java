@@ -36,6 +36,8 @@ final class Indexer {
 
     private static final ExecutorService line = Executors.newSingleThreadExecutor();
     private static volatile Run current;
+    /** The user pressed stop: the charger does not start it again until the app is opened next time. */
+    static volatile boolean stoppedByUser;
 
     interface Done { void call(boolean finished); }
 
@@ -43,7 +45,7 @@ final class Indexer {
 
     private static final class Run {
         final int mode;
-        volatile boolean cancel;
+        volatile boolean cancel, relist;
 
         Run(int mode) { this.mode = mode; }
     }
@@ -52,8 +54,9 @@ final class Indexer {
         Run now = current;
         if (now != null && !now.cancel) {
             if (now.mode >= mode) {
-                // A stronger run is already at it.
-                if (done != null) done.call(true);
+                // A stronger run is already at it; it only has to look for new photos too.
+                now.relist = true;
+                if (done != null && mode != OPEN) done.call(false);
                 return;
             }
             now.cancel = true;
@@ -81,6 +84,18 @@ final class Indexer {
         });
     }
 
+    static void userStop() {
+        stoppedByUser = true;
+        stop(FULL);
+    }
+
+    static boolean allowed(Context c) {
+        String p = android.os.Build.VERSION.SDK_INT >= 33 ? android.Manifest.permission.READ_MEDIA_IMAGES
+                : android.Manifest.permission.READ_EXTERNAL_STORAGE;
+        return Environment.isExternalStorageManager()
+                || c.checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
     /** Stops runs up to this strength; a stronger one keeps going. */
     static synchronized void stop(int mode) {
         Run now = current;
@@ -90,6 +105,8 @@ final class Indexer {
     // ------------------------------------------------------------------ one run
 
     private static boolean work(Context c, Run run) {
+        // Without permission every item would look broken. Leave the index alone.
+        if (!allowed(c)) return true;
         Db db = Db.get(c);
         listIfChanged(c, db);
         db.giveUpOnBroken();
@@ -97,7 +114,14 @@ final class Indexer {
         try (Reader reader = new Reader(c)) {
             // Fast pass first so English words and numbers become searchable early.
             if (!pass(c, db, reader, run, false)) return false;
-            if (run.mode == OPEN && db.count(Db.WAITING) > SMALL) return true;
+            int slow = db.count(Db.WAITING);
+            if (slow == 0 || (run.mode == OPEN && slow > SMALL)) return true;
+            try {
+                reader.prepareBengali();
+            } catch (Exception e) {
+                Log.w("PhotoSearch", "Bengali reader did not start", e);
+                return true;
+            }
             return pass(c, db, reader, run, true);
         }
     }
@@ -110,6 +134,12 @@ final class Indexer {
             if (batch.isEmpty()) return true;
             for (Db.Doc d : batch) {
                 if (!mayGoOn(c, run)) return false;
+                if (run.relist) {
+                    run.relist = false;
+                    listIfChanged(c, db);
+                    if (bn && db.count("en=0 AND gone=0") > 0 && !pass(c, db, reader, run, false)) return false;
+                    break;
+                }
                 status = (bn ? "Reading Bengali " : "Reading ") + (++done) + " of " + total;
                 Uri uri = Uri.parse(d.uri);
                 // Written before the reading: if this item brings the app down, it is not tried forever.
@@ -133,8 +163,14 @@ final class Indexer {
                         db.setBengali(d.id, reader.bengali(uri, d.mime), true);
                     }
                 } catch (Throwable t) {
+                    if (!allowed(c)) {
+                        // The permission went away in the middle: not the picture's fault.
+                        db.notTried(d.id);
+                        return true;
+                    }
                     Log.w("PhotoSearch", "cannot read item " + d.id, t);
-                    if (bn) db.setBengali(d.id, "", false);
+                    if (bn && Reader.isPdf(d.mime)) db.endBengali(d.id);
+                    else if (bn) db.setBengali(d.id, "", false);
                     else db.setLatin(d.id, "", false, false);
                 }
             }
@@ -158,7 +194,8 @@ final class Indexer {
 
     /** Android counts every media change. The same count means there is nothing to look for. */
     private static String stamp(Context c) {
-        StringBuilder s = new StringBuilder("2|").append(Environment.isExternalStorageManager());
+        StringBuilder s = new StringBuilder("3|").append(Environment.isExternalStorageManager())
+                .append('|').append(c.checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES));
         for (String v : new TreeSet<>(MediaStore.getExternalVolumeNames(c))) {
             s.append('|').append(v).append(':').append(MediaStore.getVersion(c, v))
                     .append(':').append(MediaStore.getGeneration(c, v));
@@ -179,6 +216,8 @@ final class Indexer {
                     "mime_type IN ('application/pdf','text/plain','text/csv',"
                             + "'application/vnd.openxmlformats-officedocument.wordprocessingml.document')");
         }
+        // Without all files access Android may show only some pictures.
+        if (!files && l.looksCut()) ok = false;
         l.save(ok);
         if (ok) p.edit().putString("stamp", now).apply();
     }

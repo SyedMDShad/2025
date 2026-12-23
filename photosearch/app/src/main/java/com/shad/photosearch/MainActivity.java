@@ -801,7 +801,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         if (!Environment.isExternalStorageManager()) names.add("Allow PDF and document search");
         new AlertDialog.Builder(this).setItems(names.toArray(new String[0]), (d, i) -> {
             if (i == 0 && busy) {
-                Indexer.stop(Indexer.FULL);
+                Indexer.userStop();
             } else if (i == 0) {
                 startScan(null);
             } else if (i == 1) {
@@ -849,6 +849,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
     /** New photos only, and only while the app is open. What is slow is left for the charger. */
     private void readNew() {
         Context app = getApplicationContext();
+        Indexer.stoppedByUser = false;
         Indexer.start(this, Indexer.OPEN, done -> ScanJob.plan(app));
     }
 

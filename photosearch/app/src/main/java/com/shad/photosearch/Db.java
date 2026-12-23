@@ -82,6 +82,7 @@ public class Db extends SQLiteOpenHelper {
         private final java.util.Map<String, Row> known = new java.util.HashMap<>();
         private final java.util.Map<String, Row> same = new java.util.HashMap<>();
         private final List<Runnable> changes = new ArrayList<>();
+        private final java.util.Set<Long> sources = new java.util.HashSet<>();
 
         Listing() {
             try (Cursor c = getReadableDatabase().rawQuery(
@@ -100,9 +101,25 @@ public class Db extends SQLiteOpenHelper {
                     if (r.en == 1 && r.size > 0) {
                         same.put(r.size + "|" + r.name, r);
                         same.put(r.size + "|" + r.mtime, r);
+                        same.put(r.size + "|" + r.name + "|" + r.mtime, r);
                     }
                 }
             }
+        }
+
+        /** A row that surely holds the same picture or file. Its text can be used again. */
+        private Row twin(String name, String mime, long mtime, long size, Row self) {
+            if (size <= 0) return null;
+            boolean packed = Reader.isPdf(mime) || (Reader.isImage(mime) && mime.matches("image/(jpe?g|png|webp|hei[cf]|avif|gif)"));
+            Row t = same.get(size + "|" + name + "|" + mtime);
+            if (t == null && packed) t = same.get(size + "|" + name);
+            if (t == null && packed) t = same.get(size + "|" + mtime);
+            return t == self ? null : t;
+        }
+
+        private void copy(SQLiteDatabase d, long from, long to) {
+            d.execSQL("UPDATE docs SET (text,btext,en,bn,deep,page) = (SELECT text,btext,en,bn,deep,page FROM twins"
+                    + " WHERE twins.id=" + from + ") WHERE id=" + to);
         }
 
         void found(String uri, String name, String folder, String mime, long mtime, long size) {
@@ -128,7 +145,15 @@ public class Db extends SQLiteOpenHelper {
                     v.put("page", 0);
                     v.put("deep", 0);
                 }
-                changes.add(() -> getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(r.id)}));
+                // A rebuilt media list can give this address to another picture that was read before.
+                Row other = changed ? twin(name, mime, mtime, size, r) : null;
+                if (other != null) sources.add(other.id);
+                if (changed) v.put("mime", mime);
+                changes.add(() -> {
+                    SQLiteDatabase d = getWritableDatabase();
+                    d.update("docs", v, "id=?", new String[]{String.valueOf(r.id)});
+                    if (other != null) copy(d, other.id, r.id);
+                });
                 return;
             }
             ContentValues v = new ContentValues();
@@ -139,24 +164,40 @@ public class Db extends SQLiteOpenHelper {
             v.put("mtime", mtime);
             v.put("size", size);
             // The same picture under a new id (moved, copied, restored, or a rebuilt media list) keeps its text.
-            Row twin = size > 0 && !"image/bmp".equals(mime) ? same.get(size + "|" + name) : null;
-            if (twin == null && size > 0 && !"image/bmp".equals(mime)) twin = same.get(size + "|" + mtime);
-            long from = twin == null ? -1 : twin.id;
+            Row twin = twin(name, mime, mtime, size, null);
+            if (twin != null) sources.add(twin.id);
             changes.add(() -> {
                 SQLiteDatabase d = getWritableDatabase();
                 long id = d.insertWithOnConflict("docs", null, v, SQLiteDatabase.CONFLICT_IGNORE);
-                if (id > 0 && from > 0) {
-                    d.execSQL("UPDATE docs SET (text,btext,en,bn,deep,page) = "
-                            + "(SELECT text,btext,en,bn,deep,page FROM docs WHERE id=" + from + ") WHERE id=" + id);
-                }
+                if (id > 0 && twin != null) copy(d, twin.id, id);
             });
+        }
+
+        /** Far fewer pictures than before means the list was not whole, not that they were all deleted. */
+        boolean looksCut() {
+            int before = 0, now = 0;
+            for (Row r : known.values()) {
+                if (r.gone == 0) before++;
+                if (r.gone == 0 && r.seen) now++;
+            }
+            return before > 40 && now < before / 2;
         }
 
         void save(boolean complete) {
             SQLiteDatabase d = getWritableDatabase();
             d.beginTransaction();
             try {
+                // Texts to be used again are set aside first, so no change can wipe one before it is copied.
+                if (!sources.isEmpty()) {
+                    d.execSQL("DROP TABLE IF EXISTS temp.twins");
+                    d.execSQL("CREATE TEMP TABLE twins AS SELECT id,text,btext,en,bn,deep,page FROM docs WHERE 0");
+                    for (long id : sources) {
+                        d.execSQL("INSERT INTO twins SELECT id,text,btext,en,bn,deep,page FROM docs WHERE id=" + id);
+                    }
+                    d.execSQL("CREATE INDEX temp.twins_id ON twins(id)");
+                }
                 for (Runnable r : changes) r.run();
+                if (!sources.isEmpty()) d.execSQL("DROP TABLE temp.twins");
                 if (complete) {
                     // Not on the phone now: hidden from search, forgotten only after two months.
                     long now = System.currentTimeMillis() / 1000;
@@ -171,6 +212,11 @@ public class Db extends SQLiteOpenHelper {
             }
         }
     }
+
+    void notTried(long id) { getWritableDatabase().execSQL("UPDATE docs SET tries=0 WHERE id=" + id); }
+
+    /** The rest of a document cannot be read; the pages read so far stay. */
+    void endBengali(long id) { getWritableDatabase().execSQL("UPDATE docs SET bn=2, tries=0 WHERE id=" + id); }
 
     void trying(long id) { getWritableDatabase().execSQL("UPDATE docs SET tries=tries+1 WHERE id=" + id); }
 
@@ -213,7 +259,7 @@ public class Db extends SQLiteOpenHelper {
 
     /** Queue Bengali reading for photos where the fast pass saw no text at all. Each photo only once, ever. */
     public void deepBengali() {
-        getWritableDatabase().execSQL("UPDATE docs SET bn=0, deep=1, tries=0 WHERE btext='' AND deep=0 AND en=1"
+        getWritableDatabase().execSQL("UPDATE docs SET bn=0, deep=1, tries=0 WHERE btext='' AND text='' AND deep=0 AND en=1"
                 + " AND gone=0 AND mime LIKE 'image/%'");
     }
 

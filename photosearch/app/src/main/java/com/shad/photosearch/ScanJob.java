@@ -20,17 +20,19 @@ public class ScanJob extends JobService {
         else if (js.getPendingJob(ID) == null) {
             js.schedule(new JobInfo.Builder(ID, new ComponentName(c, ScanJob.class))
                     .setRequiresCharging(true).setRequiresBatteryNotLow(true)
-                    .setMinimumLatency(60_000).setPersisted(true).build());
+                    .setMinimumLatency(60_000).setPersisted(true)
+                    // A long backlog goes on soon after each stop, all night if needed.
+                    .setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_LINEAR).build());
         }
     }
 
     @Override public boolean onStartJob(JobParameters p) {
-        Indexer.start(this, Indexer.CHARGE, finished -> jobFinished(p, !finished));
+        Indexer.start(this, Indexer.CHARGE, finished -> jobFinished(p, !finished && !Indexer.stoppedByUser));
         return true;
     }
 
     @Override public boolean onStopJob(JobParameters p) {
         Indexer.stop(Indexer.CHARGE);
-        return true;
+        return !Indexer.stoppedByUser;
     }
 }

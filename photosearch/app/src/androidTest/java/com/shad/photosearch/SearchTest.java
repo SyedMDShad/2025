@@ -96,12 +96,16 @@ public class SearchTest {
         assertEquals("only the new one", 1, db.count(WAIT));
         list(db, a, new Object[]{"content://m/2", "b.jpg", 201L, 6100L}, new Object[]{"content://m/3", "c.jpg", 300L, 7000L});
         assertEquals("the edited one too", 2, db.count(WAIT));
+        Object[] x = {"content://m/2", "b.jpg", 201L, 6100L}, y = {"content://m/3", "c.jpg", 300L, 7000L};
+        for (Db.Doc d : db.pending("en", 9)) db.setLatin(d.id, d.name.equals("c.jpg") ? "" : "new text", true, false);
+        list(db, a, new Object[]{x[0], y[1], y[2], y[3]}, new Object[]{y[0], x[1], x[2], x[3]});
+        assertEquals("ids changed places", 0, db.count(Db.WAITING));
+        assertEquals("content://m/3", db.search("new text").get(0).uri);
         db.deepBengali();
-        int first = db.count("bn=0 AND en=1");
+        assertEquals("only the photo without text", 1, db.count("bn=0 AND en=1"));
         for (Db.Doc d : db.pending("bn", 9)) db.setBengali(d.id, "", true);
         db.deepBengali();
         assertEquals("deep reading takes each photo once", 0, db.count("bn=0 AND en=1"));
-        assertEquals(1, first);
         db.close();
     }
 
