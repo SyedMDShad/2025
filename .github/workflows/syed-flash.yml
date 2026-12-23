@@ -1,0 +1,99 @@
+name: Build SYED Flashlight APK
+
+on:
+  push:
+    branches: [flash]
+    paths:
+      - 'syed-flash/**'
+      - '.github/workflows/syed-flash.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syed-flash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # One fixed signing key for every build, so each new APK installs over the old one and keeps all data.
+      # It is kept in a private draft release (drafts are never public and never expire).
+      - name: Get signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          IDS=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "flash-signing-key") | .id')
+          REL=$(echo "$IDS" | sed -n 1p)
+          if [ -z "$REL" ]; then
+            echo "No key yet: making one"
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore app/flash-release.jks -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
+              -alias flash -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SYED Flashlight"
+            printf '%s' "$PASS" > /tmp/pass.txt
+            cp app/flash-release.jks /tmp/flash-release.jks
+            gh release create flash-signing-key --draft --repo "$REPO" --title flash-signing-key \
+              --notes "Private signing key for SYED Flashlight. Keep as a draft. Never publish or delete." \
+              /tmp/flash-release.jks /tmp/pass.txt
+          else
+            for f in flash-release.jks pass.txt; do
+              AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+            done
+            cp /tmp/flash-release.jks app/flash-release.jks
+            PASS=$(cat /tmp/pass.txt)
+            echo "::add-mask::$PASS"
+          fi
+          echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+
+      - name: Check signature
+        run: |
+          APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "Using $APKSIGNER"
+          $APKSIGNER verify --print-certs app/build/outputs/apk/release/app-release.apk > certs.txt 2>&1 || true
+          cat certs.txt
+          grep -q "CN=SYED Flashlight" certs.txt
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk syed-flash.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syed-flash-apk
+          path: |
+            syed-flash/syed-flash.apk
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-flash-apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: flash-build-${{ github.run_number }}
+          name: SYED Flashlight ${{ github.run_number }}
+          body: SYED Flashlight. Full control of the torch brightness, widgets, quick panel button and side key shortcut.
+          target_commitish: ${{ github.sha }}
+          files: syed-flash.apk

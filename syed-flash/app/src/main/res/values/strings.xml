@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">SYED Flashlight</string>
+    <string name="toggle_name">SYED Torch</string>
+    <string name="tile_name">SYED Torch</string>
+    <string name="widget_name">SYED Flashlight</string>
+    <string name="widget_small_name">SYED Torch button</string>
+</resources>
