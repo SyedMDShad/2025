@@ -28,7 +28,7 @@ import javax.crypto.spec.PBEKeySpec
 
 class App : Application() {
     companion object { @Volatile var visible = false }
-    override fun onCreate() { super.onCreate(); AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Opt.move(); restyle(this); Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
+    override fun onCreate() { super.onCreate(); AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Opt.move(); Notes.init(this); restyle(this); Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
         try { Walls.schedule(this) } catch (_: Exception) { } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this) }
 }

@@ -131,8 +131,21 @@ object Safe {
     private fun toMedia(f: File, o: JSONObject): Media { val j = o.optJSONObject(key(f)) ?: JSONObject(); val ext = f.extension.lowercase(); val vid = ext in VIDS
         return Media().apply { path = f.path; name = f.name; folder = ""; album = f.parentFile?.name ?: ""; video = vid; mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: if (vid) "video/*" else "image/*"
             size = f.length(); modified = f.lastModified() / 1000; taken = j.optLong("taken", f.lastModified()); width = j.optInt("w"); height = j.optInt("h"); duration = j.optLong("dur"); id = -Math.abs(f.path.hashCode().toLong()) - 1; uri = Uri.fromFile(f) } }
-    private val OWN = setOf("private.json", "private-copy.json", "private.tmp")
-    private fun files(d: File) = d.listFiles()?.filter { it.isFile && !it.name.startsWith(".") && !(d == privateDir && it.name in OWN) } ?: emptyList()
+    private val OWN = setOf("private.json", "private-copy.json", "private.tmp", "notes.json", "notes-copy.json", "notes.json.new", "notes-copy.json.new")
+    fun openPrivate() = prepare()
+    /** a picture made here that goes straight into Private and never shows anywhere else */
+    fun keepPrivate(b: android.graphics.Bitmap, name: String): Boolean { prepare(); val d = folder(File(privateDir, "Private")); val tmp = File(d, ".new-${System.nanoTime()}"); return try { FileOutputStream(tmp).use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) && run { it.fd.sync(); true } } && tmp.renameTo(free(d, cleanName(name).ifEmpty { "Note" } + ".png")) } finally { if (tmp.exists()) tmp.delete() } }
+    private val File.shows get() = extension.lowercase().let { it in PICS || it in VIDS }
+    /** other files that were hidden: PDFs, texts and whatever else is not a picture; with the album they lie in */
+    fun privateDocs(): List<File> = if (!privateExists()) emptyList() else (listOf(privateDir) + (privateDir.listFiles()?.filter { it.isDirectory && it.name != ".bin" } ?: emptyList())).flatMap { every(it) }.filter { !it.shows }.sortedByDescending { it.lastModified() }
+    fun privateDocsBin(): List<File> = every(binDir).filter { !it.shows }
+    fun hideFiles(c: Context, l: List<File>, album: String, step: (Int) -> Unit): Result { val m = l.map { f -> Media().apply { path = f.path; name = f.name; taken = f.lastModified(); size = f.length() } }; return hide(c, m, album, step) }
+    fun asMedia(l: List<File>): List<Media> { val o = readBook(); return l.map { toMedia(it, o) } }
+    /** a whole folder: its pictures and also the other files in it; folders inside it are left as they are */
+    fun others(d: File): List<File> = d.listFiles()?.filter { it.isFile && !it.name.startsWith(".") && !it.shows } ?: emptyList()
+    fun renamePrivateAlbum(from: String, to: String): Boolean { val a = File(privateDir, from); val b = File(privateDir, to); if (from.isEmpty() || to.isEmpty() || !a.isDirectory || b.exists() || !a.renameTo(b)) return false; val o = readBook(); val n = JSONObject(); for (k in o.keys()) n.put(if (k.startsWith("$from/")) to + k.removePrefix(from) else k, o.get(k)); noteBook(n); return true }
+    private fun files(d: File) = every(d).filter { it.shows }
+    private fun every(d: File) = d.listFiles()?.filter { it.isFile && !it.name.startsWith(".") && !(d == privateDir && it.name in OWN) } ?: emptyList()
     /** album name → its files, newest first. Every file in the folder shows, also one that the book does not know. */
     fun privateAlbums(): Map<String, List<Media>> { if (!privateExists()) return emptyMap(); val o = readBook(); val out = LinkedHashMap<String, List<Media>>()
         files(privateDir).takeIf { it.isNotEmpty() }?.let { out[""] = it.map { f -> toMedia(f, o) }.sortedByDescending { m -> m.taken } }
