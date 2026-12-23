@@ -26,8 +26,10 @@ public class Db extends SQLiteOpenHelper {
         return instance;
     }
 
-    private Db(Context c) {
-        super(c, "index.db", null, 1);
+    private Db(Context c) { this(c, "index.db"); }
+
+    Db(Context c, String file) {
+        super(c, file, null, 2);
         setWriteAheadLoggingEnabled(true);
     }
 
@@ -36,9 +38,26 @@ public class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE docs(id INTEGER PRIMARY KEY, uri TEXT UNIQUE, name TEXT, folder TEXT, mime TEXT,"
                 + " mtime INTEGER, size INTEGER, text TEXT DEFAULT '', btext TEXT DEFAULT '',"
                 + " en INTEGER DEFAULT 0, bn INTEGER DEFAULT 0, seen INTEGER DEFAULT 1)");
+        extra(d);
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int a, int b) { }
+    /** Version 2 only adds columns: everything read before stays. */
+    @Override public void onUpgrade(SQLiteDatabase d, int a, int b) {
+        if (a < 2) extra(d);
+    }
+
+    private static void extra(SQLiteDatabase d) {
+        // tries: readings begun without an end. gone: when the file went away (its text is kept for a while).
+        // deep: already queued once by the deep Bengali reading. page: Bengali pages read so far in a PDF.
+        for (String c : new String[]{"tries", "gone", "deep", "page"}) {
+            d.execSQL("ALTER TABLE docs ADD COLUMN " + c + " INTEGER DEFAULT 0");
+        }
+        d.execSQL("CREATE INDEX IF NOT EXISTS docs_en ON docs(en, mtime)");
+        d.execSQL("CREATE INDEX IF NOT EXISTS docs_bn ON docs(bn, mtime)");
+    }
+
+    static final String WAITING = "(en=0 OR bn=0) AND gone=0";
+    private static final long KEEP_GONE = 60L * 24 * 3600;
 
     private static String clean(String s) {
         if (s == null) return "";
@@ -49,37 +68,137 @@ public class Db extends SQLiteOpenHelper {
 
     public static String norm(String s) { return clean(s).toLowerCase(Locale.ROOT); }
 
-    public void upsert(String uri, String name, String folder, String mime, long mtime, long size) {
-        SQLiteDatabase d = getWritableDatabase();
-        try (Cursor c = d.rawQuery("SELECT id, mtime, size FROM docs WHERE uri=?", new String[]{uri})) {
-            ContentValues v = new ContentValues();
-            v.put("name", name);
-            v.put("folder", folder);
-            v.put("seen", 1);
-            if (c.moveToFirst()) {
-                if (c.getLong(1) != mtime || c.getLong(2) != size) {
-                    v.put("mtime", mtime);
-                    v.put("size", size);
+    private static class Row {
+        long id, mtime, size, gone;
+        int en, bn;
+        String name, folder;
+        boolean seen;
+    }
+
+    Listing listing() { return new Listing(); }
+
+    /** Compares what the phone has now with the index and writes only the differences. */
+    class Listing {
+        private final java.util.Map<String, Row> known = new java.util.HashMap<>();
+        private final java.util.Map<String, Row> same = new java.util.HashMap<>();
+        private final List<Runnable> changes = new ArrayList<>();
+
+        Listing() {
+            try (Cursor c = getReadableDatabase().rawQuery(
+                    "SELECT id,uri,name,folder,mtime,size,gone,en,bn FROM docs", null)) {
+                while (c.moveToNext()) {
+                    Row r = new Row();
+                    r.id = c.getLong(0);
+                    r.name = c.getString(2);
+                    r.folder = c.getString(3);
+                    r.mtime = c.getLong(4);
+                    r.size = c.getLong(5);
+                    r.gone = c.getLong(6);
+                    r.en = c.getInt(7);
+                    r.bn = c.getInt(8);
+                    known.put(c.getString(1), r);
+                    if (r.en == 1 && r.size > 0) {
+                        same.put(r.size + "|" + r.name, r);
+                        same.put(r.size + "|" + r.mtime, r);
+                    }
+                }
+            }
+        }
+
+        void found(String uri, String name, String folder, String mime, long mtime, long size) {
+            Row r = known.get(uri);
+            if (r != null) {
+                r.seen = true;
+                // A touched date alone is not a new picture. Text files can change and keep their size.
+                boolean changed = r.size != size || (r.mtime != mtime && !Reader.isImage(mime));
+                boolean moved = !name.equals(r.name) || !folder.equals(r.folder) || r.mtime != mtime || r.gone != 0;
+                if (!changed && !moved) return;
+                ContentValues v = new ContentValues();
+                v.put("name", name);
+                v.put("folder", folder);
+                v.put("mtime", mtime);
+                v.put("size", size);
+                v.put("gone", 0);
+                if (changed) {
                     v.put("en", 0);
                     v.put("bn", 0);
                     v.put("text", "");
                     v.put("btext", "");
+                    v.put("tries", 0);
+                    v.put("page", 0);
+                    v.put("deep", 0);
                 }
-                d.update("docs", v, "id=?", new String[]{c.getString(0)});
-            } else {
-                v.put("uri", uri);
-                v.put("mime", mime);
-                v.put("mtime", mtime);
-                v.put("size", size);
-                d.insert("docs", null, v);
+                changes.add(() -> getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(r.id)}));
+                return;
+            }
+            ContentValues v = new ContentValues();
+            v.put("uri", uri);
+            v.put("name", name);
+            v.put("folder", folder);
+            v.put("mime", mime);
+            v.put("mtime", mtime);
+            v.put("size", size);
+            // The same picture under a new id (moved, copied, restored, or a rebuilt media list) keeps its text.
+            Row twin = size > 0 && !"image/bmp".equals(mime) ? same.get(size + "|" + name) : null;
+            if (twin == null && size > 0 && !"image/bmp".equals(mime)) twin = same.get(size + "|" + mtime);
+            long from = twin == null ? -1 : twin.id;
+            changes.add(() -> {
+                SQLiteDatabase d = getWritableDatabase();
+                long id = d.insertWithOnConflict("docs", null, v, SQLiteDatabase.CONFLICT_IGNORE);
+                if (id > 0 && from > 0) {
+                    d.execSQL("UPDATE docs SET (text,btext,en,bn,deep,page) = "
+                            + "(SELECT text,btext,en,bn,deep,page FROM docs WHERE id=" + from + ") WHERE id=" + id);
+                }
+            });
+        }
+
+        void save(boolean complete) {
+            SQLiteDatabase d = getWritableDatabase();
+            d.beginTransaction();
+            try {
+                for (Runnable r : changes) r.run();
+                if (complete) {
+                    // Not on the phone now: hidden from search, forgotten only after two months.
+                    long now = System.currentTimeMillis() / 1000;
+                    for (Row r : known.values()) {
+                        if (!r.seen && r.gone == 0) d.execSQL("UPDATE docs SET gone=" + now + " WHERE id=" + r.id);
+                    }
+                    d.execSQL("DELETE FROM docs WHERE gone>0 AND gone<" + (now - KEEP_GONE));
+                }
+                d.setTransactionSuccessful();
+            } finally {
+                d.endTransaction();
             }
         }
     }
+
+    void trying(long id) { getWritableDatabase().execSQL("UPDATE docs SET tries=tries+1 WHERE id=" + id); }
+
+    /** An item that was begun four times and never ended is left out, so it cannot start over forever. */
+    void giveUpOnBroken() {
+        SQLiteDatabase d = getWritableDatabase();
+        d.execSQL("UPDATE docs SET en=2, bn=2 WHERE en=0 AND tries>=4");
+        d.execSQL("UPDATE docs SET bn=2 WHERE bn=0 AND tries>=4");
+    }
+
+    int page(long id) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT page FROM docs WHERE id=" + id, null)) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    void addBengaliPage(long id, String text, int next) {
+        getWritableDatabase().execSQL("UPDATE docs SET btext=btext || ' ' || ?, page=?, tries=0 WHERE id=?",
+                new Object[]{clean(text), next, id});
+    }
+
+    void doneBengali(long id) { getWritableDatabase().execSQL("UPDATE docs SET bn=1, tries=0 WHERE id=" + id); }
 
     public void setLatin(long id, String text, boolean ok, boolean needsBengali) {
         ContentValues v = new ContentValues();
         v.put("text", clean(text));
         v.put("en", ok ? 1 : 2);
+        v.put("tries", 0);
         if (!needsBengali) v.put("bn", 1);
         getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(id)});
     }
@@ -88,12 +207,14 @@ public class Db extends SQLiteOpenHelper {
         ContentValues v = new ContentValues();
         v.put("btext", clean(text));
         v.put("bn", ok ? 1 : 2);
+        v.put("tries", 0);
         getWritableDatabase().update("docs", v, "id=?", new String[]{String.valueOf(id)});
     }
 
-    /** Queue Bengali reading for photos where the fast pass saw no text at all. */
+    /** Queue Bengali reading for photos where the fast pass saw no text at all. Each photo only once, ever. */
     public void deepBengali() {
-        getWritableDatabase().execSQL("UPDATE docs SET bn=0 WHERE btext=''");
+        getWritableDatabase().execSQL("UPDATE docs SET bn=0, deep=1, tries=0 WHERE btext='' AND deep=0 AND en=1"
+                + " AND gone=0 AND mime LIKE 'image/%'");
     }
 
     public int count(String where) {
@@ -105,14 +226,14 @@ public class Db extends SQLiteOpenHelper {
 
     public List<Doc> pending(String column, int limit) {
         return read("SELECT id,uri,name,folder,mime,mtime,'' FROM docs WHERE " + column
-                + "=0 ORDER BY mtime DESC LIMIT " + limit, new String[0]);
+                + "=0 AND gone=0 ORDER BY tries, mtime DESC LIMIT " + limit, new String[0]);
     }
 
     /** Every typed word must appear somewhere in the text, file name or folder. */
     public List<Doc> search(String query) {
         String q = norm(query);
         if (q.isEmpty()) return new ArrayList<>();
-        StringBuilder where = new StringBuilder("1");
+        StringBuilder where = new StringBuilder("gone=0");
         List<String> args = new ArrayList<>();
         for (String w : q.split(" ")) {
             where.append(" AND (text || ' ' || btext || ' ' || lower(name) || ' ' || lower(folder)) LIKE ? ESCAPE '\\'");

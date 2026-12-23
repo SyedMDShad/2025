@@ -729,7 +729,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         page.addView(toolRow(Tools.AUDIO, Tools.CLEAN));
         page.addView(heading("Settings"));
         page.addView(settingLine("App update", "Updates come through SYED Store", v -> Tools.openStore(this)));
-        page.addView(settingLine("Search reading", ScanService.running ? "Reading new items now" : "Read, pause or deep Bengali", v -> searchOptions()));
+        page.addView(settingLine("Search reading", Indexer.running ? "Reading new items now" : "New photos only. The slow part waits for the charger", v -> searchOptions()));
         page.addView(settingLine("All files access", Environment.isExternalStorageManager() ? "On: PDFs and documents are searched" : "Off: tap to search PDFs and documents", v -> allFiles()));
         TextView credit = Ui.text(this, "SYED Gallery " + version() + "\n\nDeveloped by Syed MD Shad\nShad.Linux@Gmail.Com\n+8801756684429", 12, Ui.grey(this), false);
         credit.setGravity(Gravity.CENTER);
@@ -795,12 +795,13 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
 
     private void searchOptions() {
         List<String> names = new ArrayList<>();
-        names.add(ScanService.running ? "Pause reading" : "Read new items now");
-        names.add("Deep Bengali reading (slow)");
+        boolean busy = Indexer.running;
+        names.add(busy ? "Stop reading" : "Read everything left now (uses battery)");
+        names.add("Deep Bengali reading (slow, uses battery)");
         if (!Environment.isExternalStorageManager()) names.add("Allow PDF and document search");
         new AlertDialog.Builder(this).setItems(names.toArray(new String[0]), (d, i) -> {
-            if (i == 0 && ScanService.running) {
-                startService(new Intent(this, ScanService.class).setAction(ScanService.STOP));
+            if (i == 0 && busy) {
+                Indexer.stop(Indexer.FULL);
             } else if (i == 0) {
                 startScan(null);
             } else if (i == 1) {
@@ -841,8 +842,14 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         if (allowed()) {
             reload();
-            startScan(null);
+            readNew();
         }
+    }
+
+    /** New photos only, and only while the app is open. What is slow is left for the charger. */
+    private void readNew() {
+        Context app = getApplicationContext();
+        Indexer.start(this, Indexer.OPEN, done -> ScanJob.plan(app));
     }
 
     private void startScan(String action) {
@@ -892,8 +899,11 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         @Override public void run() {
             if (tab == SEARCH) {
                 Db db = Db.get(MainActivity.this);
-                String s = db.count("en<>0 AND bn<>0") + " of " + db.count("1") + " ready to search";
-                if (!ScanService.status.isEmpty()) s += "  •  " + ScanService.status;
+                String s = db.count("en<>0 AND gone=0") + " of " + db.count("gone=0") + " ready to search";
+                String now = Indexer.status;
+                int slow = db.count("en<>0 AND bn=0 AND gone=0");
+                if (!now.isEmpty()) s += "  •  " + now;
+                else if (slow > 0) s += "  •  Bengali in " + slow + " waits for the charger";
                 status.setText(s);
             }
             main.postDelayed(this, 1500);
@@ -908,7 +918,7 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         reload();
         main.post(tick);
         if (allowed()) {
-            startScan(null);
+            readNew();
         } else if (!asked) {
             asked = true;
             askPermission();
@@ -919,6 +929,11 @@ public class MainActivity extends Activity implements GridAdapter.Listener {
         super.onPause();
         getContentResolver().unregisterContentObserver(observer);
         main.removeCallbacks(tick);
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        Indexer.stop(Indexer.OPEN);
     }
 
     @Override protected void onDestroy() {

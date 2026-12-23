@@ -51,6 +51,12 @@ public class AppTest {
         return context.getContentResolver().insert(collection, v);
     }
 
+    private void again() throws Exception {
+        java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        Indexer.start(context, Indexer.OPEN, ok -> end.countDown());
+        assertTrue(end.await(60, java.util.concurrent.TimeUnit.SECONDS));
+    }
+
     private void shell(String command) throws Exception {
         try (InputStream out = new ParcelFileDescriptor.AutoCloseInputStream(
                 in.getUiAutomation().executeShellCommand(command))) {
@@ -114,12 +120,25 @@ public class AppTest {
         long end = SystemClock.elapsedRealtime() + 180_000;
         while (SystemClock.elapsedRealtime() < end
                 && (db.search("paracetamol").isEmpty() || db.search("cholesterol").isEmpty()
-                || ScanService.running)) {
+                || Indexer.running)) {
             SystemClock.sleep(1000);
         }
         assertEquals(1, db.search("paracetamol").size());
         assertEquals(1, db.search("cholesterol").size());
         assertEquals(0, db.count("en=0 OR bn=0"));
+
+        // Opening again reads nothing; one new photo means one reading.
+        int before = Indexer.reads;
+        again();
+        assertEquals("nothing new, nothing read", before, Indexer.reads);
+        Bitmap extra = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+        extra.eraseColor(0xFF90A4AE);
+        Uri fresh = add(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "fresh.jpg", "image/jpeg");
+        try (OutputStream out = context.getContentResolver().openOutputStream(fresh)) {
+            extra.compress(Bitmap.CompressFormat.JPEG, 90, out);
+        }
+        again();
+        assertEquals("only the new photo is read", before + 1, Indexer.reads);
 
         // Walk through the screens and keep a picture of each.
         Activity main = screen;

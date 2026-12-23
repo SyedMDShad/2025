@@ -98,23 +98,41 @@ public class Reader implements AutoCloseable {
         return api;
     }
 
+    interface PageDone { boolean next(int page, String text); }
+
+    /** Bengali text of a PDF from the given page on. False when the reading was told to stop before the end. */
+    boolean bengaliPages(Uri uri, int from, PageDone done) throws Exception {
+        try (ParcelFileDescriptor fd = context.getContentResolver().openFileDescriptor(uri, "r");
+             PdfRenderer r = new PdfRenderer(fd)) {
+            int pages = Math.min(r.getPageCount(), MAX_PAGES);
+            for (int i = from; i < pages; i++) {
+                if (!done.next(i, bengali(draw(r, i))) && i + 1 < pages) return false;
+            }
+        }
+        return true;
+    }
+
     private String pdf(Uri uri, boolean bn) throws Exception {
         StringBuilder out = new StringBuilder();
         try (ParcelFileDescriptor fd = context.getContentResolver().openFileDescriptor(uri, "r");
              PdfRenderer r = new PdfRenderer(fd)) {
             for (int i = 0; i < Math.min(r.getPageCount(), MAX_PAGES); i++) {
-                Bitmap b;
-                try (PdfRenderer.Page p = r.openPage(i)) {
-                    float scale = 2000f / Math.max(p.getWidth(), p.getHeight());
-                    b = Bitmap.createBitmap(Math.max(1, (int) (p.getWidth() * scale)),
-                            Math.max(1, (int) (p.getHeight() * scale)), Bitmap.Config.ARGB_8888);
-                    new Canvas(b).drawColor(Color.WHITE);
-                    p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                }
+                Bitmap b = draw(r, i);
                 out.append(bn ? bengali(b) : latin(b)).append(' ');
             }
         }
         return out.toString();
+    }
+
+    private static Bitmap draw(PdfRenderer r, int i) {
+        try (PdfRenderer.Page p = r.openPage(i)) {
+            float scale = 2000f / Math.max(p.getWidth(), p.getHeight());
+            Bitmap b = Bitmap.createBitmap(Math.max(1, (int) (p.getWidth() * scale)),
+                    Math.max(1, (int) (p.getHeight() * scale)), Bitmap.Config.ARGB_8888);
+            new Canvas(b).drawColor(Color.WHITE);
+            p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            return b;
+        }
     }
 
     private String docx(Uri uri) throws IOException {

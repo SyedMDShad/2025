@@ -1,0 +1,202 @@
+package com.shad.photosearch;
+
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Environment;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.util.Log;
+
+import java.util.List;
+import java.util.TreeSet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Reads each photo and file once. Later runs touch only what is new or changed.
+ * OPEN: while the app is on screen, new items only, with the slow Bengali reading left for charging.
+ * CHARGE: from a system job while the phone is on the charger, everything that is left.
+ * FULL: the user asked for everything now.
+ */
+final class Indexer {
+
+    static final int OPEN = 0, CHARGE = 1, FULL = 2;
+    /** On battery, Bengali is read only when this few items wait for it. */
+    static final int SMALL = 12;
+
+    static volatile boolean running;
+    static volatile String status = "";
+    /** Counts pictures and files really read since the app started. Used by the tests. */
+    static volatile int reads;
+
+    private static final ExecutorService line = Executors.newSingleThreadExecutor();
+    private static volatile Run current;
+
+    interface Done { void call(boolean finished); }
+
+    private Indexer() { }
+
+    private static final class Run {
+        final int mode;
+        volatile boolean cancel;
+
+        Run(int mode) { this.mode = mode; }
+    }
+
+    static synchronized void start(Context c, int mode, Done done) {
+        Run now = current;
+        if (now != null && !now.cancel) {
+            if (now.mode >= mode) {
+                // A stronger run is already at it.
+                if (done != null) done.call(true);
+                return;
+            }
+            now.cancel = true;
+        }
+        Run run = new Run(mode);
+        current = run;
+        Context app = c.getApplicationContext();
+        line.execute(() -> {
+            boolean finished = false;
+            if (!run.cancel) {
+                running = true;
+                try {
+                    finished = work(app, run);
+                } catch (Throwable t) {
+                    Log.e("PhotoSearch", "reading failed", t);
+                } finally {
+                    running = false;
+                    status = "";
+                }
+            }
+            synchronized (Indexer.class) {
+                if (current == run) current = null;
+            }
+            if (done != null) done.call(finished);
+        });
+    }
+
+    /** Stops runs up to this strength; a stronger one keeps going. */
+    static synchronized void stop(int mode) {
+        Run now = current;
+        if (now != null && now.mode <= mode) now.cancel = true;
+    }
+
+    // ------------------------------------------------------------------ one run
+
+    private static boolean work(Context c, Run run) {
+        Db db = Db.get(c);
+        listIfChanged(c, db);
+        db.giveUpOnBroken();
+        if (db.count(Db.WAITING) == 0) return true;
+        try (Reader reader = new Reader(c)) {
+            // Fast pass first so English words and numbers become searchable early.
+            if (!pass(c, db, reader, run, false)) return false;
+            if (run.mode == OPEN && db.count(Db.WAITING) > SMALL) return true;
+            return pass(c, db, reader, run, true);
+        }
+    }
+
+    private static boolean pass(Context c, Db db, Reader reader, Run run, boolean bn) {
+        String column = bn ? "bn" : "en";
+        int total = db.count(column + "=0 AND gone=0"), done = 0;
+        while (true) {
+            List<Db.Doc> batch = db.pending(column, 50);
+            if (batch.isEmpty()) return true;
+            for (Db.Doc d : batch) {
+                if (!mayGoOn(c, run)) return false;
+                status = (bn ? "Reading Bengali " : "Reading ") + (++done) + " of " + total;
+                Uri uri = Uri.parse(d.uri);
+                // Written before the reading: if this item brings the app down, it is not tried forever.
+                db.trying(d.id);
+                reads++;
+                try {
+                    if (!bn) {
+                        String text = reader.latin(uri, d.mime);
+                        // A Bengali page still leaves some marks in the fast pass; a plain photo gives nothing.
+                        boolean needs = Reader.isPdf(d.mime) || (Reader.isImage(d.mime) && !text.trim().isEmpty());
+                        db.setLatin(d.id, text, true, needs);
+                    } else if (Reader.isPdf(d.mime)) {
+                        // Page by page, so an interrupted document goes on where it stopped.
+                        boolean all = reader.bengaliPages(uri, db.page(d.id), (page, text) -> {
+                            db.addBengaliPage(d.id, text, page + 1);
+                            return mayGoOn(c, run);
+                        });
+                        if (!all) return false;
+                        db.doneBengali(d.id);
+                    } else {
+                        db.setBengali(d.id, reader.bengali(uri, d.mime), true);
+                    }
+                } catch (Throwable t) {
+                    Log.w("PhotoSearch", "cannot read item " + d.id, t);
+                    if (bn) db.setBengali(d.id, "", false);
+                    else db.setLatin(d.id, "", false, false);
+                }
+            }
+        }
+    }
+
+    /** False when the run must stop. Waits while the phone is warm. */
+    private static boolean mayGoOn(Context c, Run run) {
+        PowerManager power = c.getSystemService(PowerManager.class);
+        while (!run.cancel) {
+            if (run.mode == CHARGE && !c.getSystemService(BatteryManager.class).isCharging()) return false;
+            if (power.getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_LIGHT) return true;
+            if (run.mode == OPEN) return false;
+            status = "Resting, the phone is warm";
+            for (int i = 0; i < 40 && !run.cancel; i++) SystemClock.sleep(500);
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ listing
+
+    /** Android counts every media change. The same count means there is nothing to look for. */
+    private static String stamp(Context c) {
+        StringBuilder s = new StringBuilder("2|").append(Environment.isExternalStorageManager());
+        for (String v : new TreeSet<>(MediaStore.getExternalVolumeNames(c))) {
+            s.append('|').append(v).append(':').append(MediaStore.getVersion(c, v))
+                    .append(':').append(MediaStore.getGeneration(c, v));
+        }
+        return s.toString();
+    }
+
+    static void listIfChanged(Context c, Db db) {
+        SharedPreferences p = c.getSharedPreferences("index", Context.MODE_PRIVATE);
+        String now;
+        try { now = stamp(c); } catch (Exception e) { now = ""; }
+        if (!now.isEmpty() && now.equals(p.getString("stamp", ""))) return;
+        Db.Listing l = db.listing();
+        boolean ok = list(c, l, MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), null);
+        boolean files = Environment.isExternalStorageManager();
+        if (files) {
+            ok &= list(c, l, MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+                    "mime_type IN ('application/pdf','text/plain','text/csv',"
+                            + "'application/vnd.openxmlformats-officedocument.wordprocessingml.document')");
+        }
+        l.save(ok);
+        if (ok) p.edit().putString("stamp", now).apply();
+    }
+
+    private static boolean list(Context c, Db.Listing l, Uri base, String where) {
+        String[] columns = {"_id", "_display_name", "relative_path", "mime_type", "date_modified", "_size"};
+        try (Cursor q = c.getContentResolver().query(base, columns, where, null, null)) {
+            if (q == null) return false;
+            while (q.moveToNext()) {
+                l.found(ContentUris.withAppendedId(base, q.getLong(0)).toString(),
+                        q.getString(1) == null ? "" : q.getString(1),
+                        q.getString(2) == null ? "" : q.getString(2),
+                        q.getString(3), q.getLong(4), q.getLong(5));
+            }
+            return true;
+        } catch (Exception e) {
+            Log.w("PhotoSearch", "listing failed", e);
+            return false;
+        }
+    }
+}

@@ -1,12 +1,14 @@
 name: Build SYED Gallery
 on:
   push:
-    branches: [photosearch]
+    branches: [photosearch, 'gallery-dev', 'gallery-dev-*']
   workflow_dispatch:
+env:
+  SHOTS: ${{ github.ref_name == 'photosearch' && 'gallery-shots' || format('shots-{0}', github.ref_name) }}
 permissions:
   contents: write
 concurrency:
-  group: gallery
+  group: gallery-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   build:
@@ -48,8 +50,8 @@ jobs:
           grep -E "error:|e: |FAILURE|What went wrong|wrong:|Exception" -A3 build.log > /tmp/out/errors.txt 2>/dev/null || true
           echo "build failed run ${{ github.run_number }}" > /tmp/out/status.txt
           git config user.name ci; git config user.email ci@users.noreply.github.com
-          git checkout --orphan gallery-shots; git rm -rf . -q
-          cp /tmp/out/* .; git add -A; git commit -qm "build log ${{ github.run_number }}"; git push -f origin gallery-shots
+          git checkout --orphan "$SHOTS"; git rm -rf . -q
+          cp /tmp/out/* .; git add -A; git commit -qm "build log ${{ github.run_number }}"; git push -f origin "$SHOTS"
       - uses: actions/upload-artifact@v4
         with:
           name: gallery
@@ -89,12 +91,13 @@ jobs:
         run: |
           cp -r shots /tmp/shots
           git config user.name ci; git config user.email ci@users.noreply.github.com
-          git checkout --orphan gallery-shots; git rm -rf . -q
-          cp /tmp/shots/* . ; git add -A; git commit -qm "SYED Gallery test ${{ github.run_number }}"; git push -f origin gallery-shots
+          git checkout --orphan "$SHOTS"; git rm -rf . -q
+          cp /tmp/shots/* . ; git add -A; git commit -qm "SYED Gallery test ${{ github.run_number }}"; git push -f origin "$SHOTS"
           grep -q pass /tmp/shots/status.txt
 
   release:
     needs: [build, test]
+    if: github.ref_name == 'photosearch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -106,4 +109,4 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "SYED Gallery 1.0.${{ github.run_number }}"
-          --notes "New aurora glass design and a Tools tab: Enhance, Remove background, Collage, QR and barcode scanner, Video editor, Compress video, Audio editor, Cleaner. Text search inside photos kept."
+          --notes "Battery fix. Each photo is read once: old photos are never read again. New ones are read when you open the app, and the slow Bengali part only while the phone charges. All text already read stays."
