@@ -72,7 +72,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Fixes and first new parts. It comes back to the same picture, also after the phone closed the app. Go to a date by year, month and day. Every button at the top has its name. Changing the icon no longer closes the app. Biggest first with one tap. Choose whether screenshots and videos show under All. Scan button on every open photo: text, QR and barcode, English and Bengali. New clean-up page that keeps one of each duplicate. Swipe on while zoomed. Private pictures close by themselves and stay out of recent apps. Your text index and pictures stay."
+          --notes "Fixes and first new parts. It comes back to the same picture, also after the phone closed the app. Go to a date by year, month and day. Turn any folder on or off for the Photos page. Every button at the top has its name. Changing the icon no longer closes the app. Biggest first with one tap. Choose whether screenshots and videos show under All. Scan button on every open photo: text, QR and barcode, English and Bengali. New clean-up page that keeps one of each duplicate. Swipe on while zoomed. Private pictures close by themselves and stay out of recent apps. Your text index and pictures stay."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
