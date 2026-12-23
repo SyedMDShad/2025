@@ -96,6 +96,20 @@ fun SettingsScreen(update: UpdateState) {
                 }
             }
 
+            SectionTitle("Look")
+            Glass(Modifier.fillMaxWidth()) {
+                Text("Pastel", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Gap(8)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((l, d) in listOf("Light" to false, "Dark" to true)) {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (Look.dark == d) Lime else GlassFill2)
+                            .clickable { Look.set(ctx, d); (ctx as? MainActivity)?.bars() }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Text(l, color = if (Look.dark == d) Night else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+
             SectionTitle("Background")
             Glass(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

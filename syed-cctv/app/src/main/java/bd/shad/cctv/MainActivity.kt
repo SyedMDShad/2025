@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Net.init(this); Store.init(this); Downloads.init(this); Notes.init(this)
-        enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Look.init(this)
+        bars()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (Store.shareOn.value) ShareService.start(this)
@@ -131,6 +132,13 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); Nav.visible = true }
+
+    /** Status and navigation bar icons that suit the chosen light or dark look. */
+    fun bars() {
+        val t = android.graphics.Color.TRANSPARENT
+        if (Look.dark) enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(t), androidx.activity.SystemBarStyle.dark(t))
+        else enableEdgeToEdge(androidx.activity.SystemBarStyle.light(t, t), androidx.activity.SystemBarStyle.light(t, t))
+    }
     override fun onPause() { Nav.visible = false; super.onPause() }
 
     /** Auto update installs only after you leave the app (installing closes it) and when no download is running. */
@@ -153,6 +161,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private var navDepth = 1
 
 @Composable
 fun App(update: UpdateState) {
@@ -181,7 +191,12 @@ fun App(update: UpdateState) {
     val page = Nav.stack.last()
     BackHandler(enabled = Nav.stack.size > 1) { Nav.back() }
     Box(Modifier.fillMaxSize().background(BackdropBrush)) {
-        AnimatedContent(targetState = page, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "page") { p ->
+        AnimatedContent(targetState = page, transitionSpec = {
+            val fwd = Nav.stack.size >= navDepth.also { navDepth = Nav.stack.size }
+            val spec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
+            (androidx.compose.animation.slideInHorizontally(spec) { w -> if (fwd) w / 5 else -w / 5 } + fadeIn(androidx.compose.animation.core.tween(180))) togetherWith
+                (androidx.compose.animation.slideOutHorizontally(spec) { w -> if (fwd) -w / 8 else w / 8 } + fadeOut(androidx.compose.animation.core.tween(140)))
+        }, label = "page") { p ->
             when (p) {
                 Page.Home -> HomeScreen(update)
                 Page.Add -> AddScreen()

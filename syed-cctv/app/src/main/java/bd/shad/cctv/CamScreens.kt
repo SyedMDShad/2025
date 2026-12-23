@@ -124,10 +124,10 @@ fun LiveScreen(serial: String, ch: Int) {
         if (ep != null && p?.error != null) SnapView(rememberSnaps(site, ep, ch, if (ep.remote) 2000 else 800, 1600), Modifier.fillMaxSize(), crop = false)
         when {
             busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
-            ep == null -> Text("Can't reach ${site.name} right now", color = InkSoft, modifier = Modifier.align(Alignment.Center))
+            ep == null -> Text("Can't reach ${site.name} right now", color = Color(0xD9FFFFFF), modifier = Modifier.align(Alignment.Center))
             p?.error != null -> Column(Modifier.align(Alignment.BottomCenter).padding(bottom = if (land) 16.dp else 150.dp).padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Video: ${p.error}. Showing pictures instead.", color = InkSoft, fontSize = 13.sp,
+                Text("Video: ${p.error}. Showing pictures instead.", color = Color(0xD9FFFFFF), fontSize = 13.sp,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 6.dp))
                 Gap(8)
                 GhostButton("Try video again", icon = Icons.Rounded.Refresh) { p.retry() }
@@ -138,21 +138,21 @@ fun LiveScreen(serial: String, ch: Int) {
             RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { Nav.back() })
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(site.camName(ch), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(site.name + if (ep?.remote == true) " · remote" else "", color = InkSoft, fontSize = 12.sp, maxLines = 1)
+                Text(site.camName(ch), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(site.name + if (ep?.remote == true) " · remote" else "", color = Color(0xD9FFFFFF), fontSize = 12.sp, maxLines = 1)
             }
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x66000000)).padding(3.dp)) {
                 for ((label, v) in listOf("SD" to false, "HD" to true)) {
                     Box(Modifier.clip(RoundedCornerShape(50)).background(if (hd == v) Lime else Color.Transparent)
                         .clickable { hd = v }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(label, color = if (hd == v) Night else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = if (hd == v) Night else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         if (!land) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                InfoLine("Pinch to zoom, double-tap to reset.", InkDim)
+                InfoLine("Pinch to zoom, double-tap to reset.", Color(0x99FFFFFF))
                 Gap(10)
                 SignalButton("Playback and download", Modifier.fillMaxWidth(), icon = Icons.Rounded.History) { Nav.go(Page.Playback(serial, ch)) }
             }
@@ -316,7 +316,7 @@ private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag:
     fun frac(t: LocalDateTime) = (java.time.Duration.between(start, t).seconds / 86400f).coerceIn(0f, 1f)
     fun timeAt(x: Float, w: Int) = start.plusSeconds(((x / w).coerceIn(0f, 1f) * 86399).toLong()).withSecond(0)
     var last by remember { mutableStateOf<LocalDateTime?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF))
+    Canvas(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(GlassFill2)
         .pointerInput(day) { detectTapGestures { o -> onPick(timeAt(o.x, size.width)) } }
         .pointerInput(day) {
             detectHorizontalDragGestures(
@@ -328,7 +328,7 @@ private fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag:
         }) {
         for (h in 1 until 24) {
             val x = size.width * h / 24f
-            drawLine(Color(0x22FFFFFF), Offset(x, if (h % 6 == 0) 0f else size.height * 0.6f), Offset(x, size.height), 1f)
+            drawLine(GlassLine, Offset(x, if (h % 6 == 0) 0f else size.height * 0.6f), Offset(x, size.height), 1f)
         }
         for (s in segs) {
             val a = frac(s.start) * size.width; val b = frac(s.end) * size.width
