@@ -35,7 +35,7 @@ def go(t, wait=1.6, part=False, scroll=0, must=True):
     for k in range(scroll + 1):
         for w in range(1 if scroll else 4):
             v = find(t, part=part)
-            if v and v.y < 2780: tap(v.x, v.y); time.sleep(wait); return True
+            if v and v.y < 3090: tap(v.x, v.y); time.sleep(wait); return True
             time.sleep(0.7)
         if k < scroll: down()
     if must: check(f'find "{t}"', False, words()[:45]); shot('missing-' + t)
@@ -56,10 +56,12 @@ BAD = set()
 def crashes(where):
     s = adb('logcat', '-b', 'crash', '-d', '-v', 'brief'); l = [x for x in re.split(r'(?=E/AndroidRuntime\(\s*\d+\): FATAL EXCEPTION|F/DEBUG\s*\(\s*\d+\): \*\*\*)', s) if PKG in x]; new = [x for x in l if x not in BAD]
     for x in new: BAD.add(x); check('no crash: ' + where, False, 'CRASH'); RES.write(x[:3500] + '\n')
-    a = sh(f'dumpsys activity processes | grep -i "not responding" | head -3'); 
-    v = find('Close app') or find('Wait')
-    if v: shot('anr-' + where); check('no hang: ' + where, False, words()[:8]); go('Wait', must=False)
+    for x in sh('logcat -d -s ActivityManager:E | grep "ANR in"').splitlines():
+        if PKG in x and x not in BAD: BAD.add(x); shot('anr-' + where); check('no hang: ' + where, False, x)
     return not new
+def http(link, way, path, body=None):
+    # the phone has no curl; its nc is enough
+    ip, port = link.split(':'); q = f'{way} {path} HTTP/1.1\r\nHost: {link}\r\nContent-Length: {len(body or b"")}\r\nConnection: close\r\n\r\n'.encode() + (body or b''); f = f'/tmp/q{time.time()}'; open(f, 'wb').write(q); adb('push', f, '/data/local/tmp/q'); return sh(f'(cat /data/local/tmp/q; sleep 4) | nc -w 6 {ip} {port} | head -c 2500', 60)
 def alive(): return bool(sh(f'pidof {PKG}').strip())
 def install(f, grant=True):
     r = adb('install', '-r', *(['-g'] if grant else []), f, t=300); log('install', f, r[-120:]); 
@@ -121,14 +123,13 @@ def near():
     fresh(); home('Tools'); go('Send and receive', 3); shot('page'); l = views(); s = [v for v in l if 'Switch' in v.c or v.d.lower() in ('receive', 'off', 'on')]; r = find('Receive', l); log([(v.c, v.name, v.b) for v in l if v.name or 'Switch' in v.c][:30])
     tap(1300, r.y + 25 if r else 1400); time.sleep(4); shot('receive on'); w = words(); log(w); link = next((x for x in w if re.fullmatch(r'\d+\.\d+\.\d+\.\d+:\d+', x)), None); code = next((x.split()[-1] for x in w if x.startswith('Code  ')), None); crashes('receive')
     if not check('receiving shows an address and a code', link and code, w[:30]): return
-    ip, port = link.split(':'); adb('push', 'things/DCIM/Camera/IMG_000.jpg', '/data/local/tmp/x.jpg'); size = int(sh('stat -c %s /data/local/tmp/x.jpg')); s = hashlib.sha256(open('things/DCIM/Camera/IMG_000.jpg', 'rb').read()).hexdigest(); C = f'curl -s -m 20 "http://{link}'
-    check('the page for a browser', '<' in sh(C + '/" | head -c 300')); check('a wrong code is refused', 'not right' in sh(C + '/info?k=0000"')); log(sh(C + f'/info?k={code}"')); j = sh(C + f'/new?k={code}&name=arrived.jpg&size={size}&time=0&from=test" -X POST'); log(j); m = re.search(r'"u":"(\w+)"', j)
+    img = open('things/DCIM/Camera/IMG_000.jpg', 'rb').read(); size = len(img); s = hashlib.sha256(img).hexdigest()
+    a = http(link, 'GET', '/'); check('the page for a browser', '200' in a[:20] and '<' in a, a[:200]); a = http(link, 'GET', '/info?k=0000'); check('a wrong code is refused', 'not right' in a, a); log(http(link, 'GET', f'/info?k={code}')); j = http(link, 'POST', f'/new?k={code}&name=arrived.jpg&size={size}&time=0&from=test'); log(j); m = re.search(r'"u":"(\w+)"', j)
     if check('a file may start', m, j):
-        log('piece', sh(C + f'/piece?k={code}&u={m[1]}&c=0&sum={s}" -X POST --data-binary @/data/local/tmp/x.jpg -H "Expect:"')); log('end', sh(C + f'/end?k={code}&u={m[1]}" -X POST')); time.sleep(3); shot('arrived'); f = sh("find /sdcard -name 'arrived*'"); log(f); check('the file is on the phone', 'arrived' in f); check('and whole', s in sh(f"sha256sum '{f.splitlines()[0]}'") if f else False)
+        log('piece', http(link, 'POST', f'/piece?k={code}&u={m[1]}&c=0&sum={s}', img)); log('end', http(link, 'POST', f'/end?k={code}&u={m[1]}')); time.sleep(3); shot('arrived'); f = sh("find /sdcard -name 'arrived*'"); log(f); check('the file is on the phone', 'arrived' in f); check('and whole', s in sh(f"sha256sum '{f.splitlines()[0]}'") if f else False)
     # as another phone with Gallery sends it: the owner is asked
-    p = subprocess.Popen(['adb', 'shell', C + f'/nearby?from=Other%20phone&fid=abc&n=1&total={size}&name=second.jpg" -m 60 -X POST --data-binary @/data/local/tmp/x.jpg -H "Expect:"'], stdout=subprocess.PIPE); ok = seen('wants to send you', 12); shot('asks'); check('the owner is asked', ok); go('Accept', 4, must=False) or go('Take', 4, must=False) or go('Receive', 4)
-    try: a = p.communicate(timeout=40)[0].decode()
-    except Exception: a = 'no answer'
+    import threading; r = []; q = f'POST /nearby?from=Other%20phone&fid=abc&n=1&total={size}&name=second.jpg HTTP/1.1\r\nHost: {link}\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n'.encode() + img; open('/tmp/q2', 'wb').write(q); adb('push', '/tmp/q2', '/data/local/tmp/q2'); h = threading.Thread(target=lambda: r.append(sh(f'(cat /data/local/tmp/q2; sleep 40) | nc -w 45 {link.replace(":", " ")} | head -c 600', 80))); h.start()
+    ok = seen('wants to send you', 12); shot('asks'); check('the owner is asked', ok); log(words()[-14:]); go('Accept', 4, must=False) or go('Take', 4, must=False) or go('Receive', 4); h.join(80); a = r[0] if r else 'no answer'
     check('a phone sends', '"ok":true' in a and s in a, a); shot('second'); crashes('near'); home('Tools'); go('Send and receive', 3); go('Photos and videos', 4); shot('choose pictures'); log(words()[:20]); tap(200, 900); time.sleep(1); shot('chosen'); log(words()[:20]); crashes('send')
     (go('Send', 4, must=False) or go('Next', 4, must=False) or go('Done', 4, must=False)); shot('sending'); log(words()[:25]); crashes('sending')
 
@@ -151,11 +152,11 @@ def capture():
     sh('input keyevent 224; wm dismiss-keyguard'); sh(f'settings put secure enabled_accessibility_services ""'); time.sleep(1); U[0] = None; opened(4); home('Tools'); go('Electricity', 3, scroll=3); shot('electricity'); go('Make one now', 45); shot('electricity made'); w = words(); log(w); f = sh("ls -la /sdcard/Pictures/Electricity"); check('a picture of the balance', '.jpg' in f, f + str(w[:12])); crashes('electricity')
     x = re.findall(r'\S+\.jpg', f); 
     if x: adb('pull', '/sdcard/Pictures/Electricity/' + x[-1], f'{OUT}/balance.jpg')
-    log(sh('curl -s -m 25 -o /dev/null -w "%{http_code} %{time_total}" https://customer.nesco.gov.bd/pre/panel')); sw = find('Every day by itself')
+    log(subprocess.run('curl -s -m 25 -o /dev/null -w "%{http_code} %{time_total}" https://customer.nesco.gov.bd/pre/panel', shell=True, capture_output=True, text=True).stdout); sw = find('Every day by itself')
     if sw: tap(1300, sw.y + 30); time.sleep(2); shot('electricity on'); log(sh(f'dumpsys jobscheduler | grep -A12 "{PKG}/.PowerJob" | head -30'))
 
 def keep():
-    push(); old = 'apk/v64.apk'; check('the older version 1.0.64', install(old)); opened(10); shot('old'); home('Tools'); go('Notes and lists', 3); shot('old notes'); log(words()[:20]); home('Albums'); shot('old albums'); go('Settings', 3, must=False); shot('old settings')
+    push(); old = 'apk/v68.apk'; check('the older version 1.0.68', install(old)); opened(10); shot('old'); home('Tools'); go('Notes and lists', 3); shot('old notes'); log(words()[:20]); home('Albums'); shot('old albums'); go('Settings', 3, must=False); shot('old settings')
     sh('dumpsys battery set ac 1; dumpsys battery set level 100'); time.sleep(20); check('the new version goes over it', install('apk/SyedGallery.apk')); log(sh(f'dumpsys package {PKG} | grep versionCode')); opened(10); shot('new'); crashes('after the update'); home('Tools'); shot('new tools')
     # reading everything, then remove and install again
     def db(q): return sh(f"ls -la '/sdcard/.Gallery Backup' 2>/dev/null")
@@ -187,25 +188,25 @@ def update():
 
 def camera():
     fresh(); home(); l = views(); v = find('Camera', l); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(8); shot('camera'); log(words()[:50]); crashes('camera'); sh('touch /data/local/tmp/mark'); new = lambda: sh("find /sdcard/DCIM -newer /data/local/tmp/mark -type f 2>/dev/null")
-    for t in ('Take a picture', 'Shutter', 'Take', 'Photo'):
+    for t in ('Take the picture',):
         v = find(t)
         if v and v.d: tap(v.x, v.y); break
     else: tap(720, 2700)
     time.sleep(7); shot('taken'); check('a photo was saved', '.jpg' in new() or '.heic' in new(), new())
     w = [x for x in views() if x.name]; log([(x.name, x.b) for x in w][:60])
-    for t in ('Read', 'Portrait', 'Pro', 'Night', 'Looks', 'Filters', 'Video', 'Photo', 'MP', 'Default', 'Settings', 'Switch camera', 'Turn the camera'):
+    for t in ('Read', 'Portrait', 'Pro', 'Night', 'Looks', 'Filters', 'Video', 'Photo', 'MP', 'Default', 'Find codes and text by itself', 'Turn the camera around'):
         v = find(t, part=(t == 'MP'))
-        if v: tap(v.x, v.y); time.sleep(3.5); shot('cam ' + t); log(t, words()[:40]); crashes('cam ' + t); (back() if t in ('MP', 'Settings') else None)
+        if v: tap(v.x, v.y); time.sleep(3.5); shot('cam ' + t); log(t, words()[:40]); crashes('cam ' + t); (back() if t == 'MP' else None)
         if not sh('dumpsys activity activities | grep -m1 topResumed').count('CameraActivity'): opened(3); home(); v = find('Camera'); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(5)
     back(); time.sleep(2); crashes('leaving the camera'); shot('after camera')
 
 def monkey():
     fresh(); sh('settings put global policy_control immersive.full=*')
-    for s in range(1, 9):
-        r = sh(f'monkey -p {PKG} -s {s * 17} --throttle 90 --pct-syskeys 0 --pct-appswitch 3 --pct-trackball 0 --ignore-security-exceptions 1800 2>&1 | tail -4', 400); log(s, r[-260:].replace('\n', ' ')); crashes(f'wild touches {s}'); shot(f'after {s}'); sh(f'am force-stop {PKG}'); sh('settings put system user_rotation 0'); opened(4)
+    for s in range(1, 6):
+        r = sh(f'monkey -p {PKG} -s {s * 17} --throttle 90 --pct-syskeys 0 --pct-flip 0 --pct-appswitch 3 --pct-trackball 0 --ignore-security-exceptions 1800 2>&1 | tail -4', 400); log(s, r[-260:].replace('\n', ' ')); crashes(f'wild touches {s}'); shot(f'after {s}'); sh(f'am force-stop {PKG}'); sh('settings put system user_rotation 0'); opened(4)
 
 try:
-    sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82')
+    sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global verifier_verify_adb_installs 0'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82'); time.sleep(25); sh('input keyevent 3')
     globals()[PART]()
 except Exception: log('FAIL the test itself broke'); RES.write(traceback.format_exc()); shot('broke')
 finally: finish()

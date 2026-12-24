@@ -16,6 +16,12 @@ jobs:
       - uses: actions/checkout@v4
       - id: p
         run: echo "parts=$(cat emu/parts.json)" >> "$GITHUB_OUTPUT"
+      - name: An empty place for the results
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir /tmp/r; cd /tmp/r; echo "run ${{ github.run_number }}" > run.txt; git init -q; git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout -q -b shots-gallery-emu; git add -A; git commit -qm "test phone ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" shots-gallery-emu
   phone:
     needs: plan
     runs-on: ubuntu-latest
@@ -30,7 +36,7 @@ jobs:
         run: |
           R=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=gallery-dev&status=success&per_page=1" -q '.workflow_runs[0].id')
           gh run download "$R" --repo "$GITHUB_REPOSITORY" -n gallery -D apk
-          for v in 64 76; do gh release download photosearch-v1.0.$v --repo "$GITHUB_REPOSITORY" -p '*.apk' -O apk/v$v.apk || true; done
+          for v in 68 76; do gh release download photosearch-v1.0.$v --repo "$GITHUB_REPOSITORY" -p '*.apk' -O apk/v$v.apk || true; done
           ls -la apk
       - name: Things to put on the phone
         run: |
@@ -51,18 +57,10 @@ jobs:
           disk-size: 9000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene -camera-front emulated
           script: timeout 1900 python3 emu/tour.py ${{ matrix.part }}
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'out-${{ matrix.part }}', path: out }
-  keep:
-    needs: phone
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { pattern: 'out-*', path: all }
-      - env: { GH_TOKEN: '${{ github.token }}' }
+      - name: Keep the results
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cd all; echo "run ${{ github.run_number }}" > run.txt; git init -q; git config user.name ci; git config user.email ci@users.noreply.github.com
-          git checkout -q -b shots-gallery-emu; git add -A; git commit -qm "test phone ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" shots-gallery-emu
+          git clone -q --depth 1 -b shots-gallery-emu "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" /tmp/r; mkdir -p out; cp -r out/. /tmp/r/; cd /tmp/r
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add -A; git commit -qm "${{ matrix.part }}"
+          for k in 1 2 3 4 5 6 7 8; do git push -q origin HEAD:shots-gallery-emu && break; sleep $((RANDOM % 6 + 2)); git pull -q --rebase origin shots-gallery-emu; done
