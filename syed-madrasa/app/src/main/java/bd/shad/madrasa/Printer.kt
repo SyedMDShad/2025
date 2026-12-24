@@ -6,7 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.util.Log
 import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -26,16 +28,21 @@ object Printer {
     private const val LOAD = "(function(){window.ok=0;var i=Array.from(document.images).map(function(x){return x.decode().catch(function(){})});Promise.all(Array.from(document.fonts).map(function(f){return f.load().catch(function(){})}).concat(i)).then(function(){window.ok=1})})()"
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun print(act: Activity, name: String, html: String, landscape: Boolean, failed: () -> Unit) {
+    fun print(act: Activity, name: String, html: String, landscape: Boolean, again: Boolean = true, failed: () -> Unit) {
         val w = WebView(act); web = w; val photos = File(act.filesDir, "photos"); val main = Handler(Looper.getMainLooper())
         w.settings.javaScriptEnabled = true // only for the line above; the papers hold no script and every word in them is escaped
         w.settings.allowFileAccess = false; w.settings.allowContentAccess = false; w.settings.safeBrowsingEnabled = false // nothing here comes from the internet
-        var began = false; val page = html.toByteArray()
-        fun open() = runCatching {
+        // a hidden page may be put to sleep by the phone when memory is short; this one is needed
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        var began = false; var over = false; val page = html.toByteArray()
+        fun say(x: String) = Log.i("MadrasaPrint", "$name: $x")
+        fun giveUp(why: String) { if (over) return; over = true; say(why); if (web === w) web = null; runCatching { w.destroy() }
+            if (again && !act.isFinishing && !act.isDestroyed) print(act, name, html, landscape, false, failed) else failed() }
+        fun open() { if (over) return; over = true; say("opens"); runCatching {
             val at = PrintAttributes.Builder().setMediaSize(if (landscape) PrintAttributes.MediaSize.ISO_A4.asLandscape() else PrintAttributes.MediaSize.ISO_A4.asPortrait()).setColorMode(PrintAttributes.COLOR_MODE_COLOR).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
             act.getSystemService(PrintManager::class.java).print("Madrasa - $name", w.createPrintDocumentAdapter(name), at)
-        }.onFailure { failed() }
-        fun wait(left: Int) { w.evaluateJavascript("window.ok") { r -> if (r == "1" || left == 0) { if (!act.isFinishing && !act.isDestroyed) open() } else main.postDelayed({ wait(left - 1) }, 60) } }
+        }.onFailure { say("$it"); failed() } }
+        fun wait(left: Int) { w.evaluateJavascript("window.ok") { r -> if (over) return@evaluateJavascript; if (r == "1" || left == 0) { if (!act.isFinishing && !act.isDestroyed) open() } else main.postDelayed({ wait(left - 1) }, 60) } }
         w.webViewClient = object : WebViewClient() {
             // The paper itself is answered here too. Handed over as data, newer WebViews ask for it by a data: address, which
             // was refused below, and the print window then showed an error page.
@@ -48,11 +55,12 @@ object Printer {
                 else WebResourceResponse(found.first, null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), found.second)
             }
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest) = true
-            override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) { if (req.isForMainFrame && !began) { began = true; failed() } }
-            override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, answer: WebResourceResponse) { if (req.isForMainFrame && !began) { began = true; failed() } }
-            override fun onPageFinished(view: WebView, url: String?) { if (!began) { began = true; w.evaluateJavascript(LOAD) { wait(80) } } }
+            override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) { if (req.isForMainFrame) giveUp("page error ${error.errorCode}") }
+            override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, answer: WebResourceResponse) { if (req.isForMainFrame) giveUp("page answer ${answer.statusCode}") }
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { giveUp("page process gone"); return true }
+            override fun onPageFinished(view: WebView, url: String?) { if (!began && !over) { began = true; say("page ready"); w.evaluateJavascript(LOAD) { wait(80) } } }
         }
         w.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 1000, 1400)
-        w.loadUrl(HOME + "paper")
+        w.loadUrl(HOME + "paper"); main.postDelayed({ giveUp("no answer in time") }, 12000)
     }
 }

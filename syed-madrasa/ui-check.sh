@@ -6,7 +6,7 @@ adb shell settings put system screen_off_timeout 1800000; adb shell svc power st
 adb shell settings put global hidden_api_policy 1
 shot() { sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
 step() { echo "-- $1 $(date +%T)"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+dump() { rm -f ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; [ -s ui.xml ] || { sleep 1.5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }; [ -f ui.xml ] || echo "<none/>" > ui.xml; }
 xy() { dump; python3 - "$@" <<'PY'
 import re, sys
 x = open('ui.xml', encoding='utf-8').read(); t = re.escape(sys.argv[1]); last = len(sys.argv) > 2
@@ -26,8 +26,8 @@ launch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActi
 printed() { # the print window with a preview
   local k; for k in $(seq 1 15); do adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler && break; sleep 1; done
   sleep 7; shot "$1"
-  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then echo "PASS print opens: $1" >> $RES; back; else echo "FAIL print did not open: $1" >> $RES; fi
-  adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q printspooler && back
+  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then echo "PASS print opens: $1" >> $RES; back; else echo "FAIL print did not open: $1" >> $RES; adb logcat -d | grep -iE "MadrasaPrint|print|chromium|WebView|lowmemory" | tail -40 >> $RES; fi
+  for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "$PKG/" && break; sleep 1; done; [ "$k" = 6 ] && echo "note: the app was not in front after $1" >> $RES
 }
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb logcat -c
@@ -63,7 +63,7 @@ case $PART in
 1)
 tap "Students" last; shot 03_students; check "students are there" "Abdur Rahim"
 tap "Abdur Rahim"; shot 04_student; check "a student's page" "of 30 paras"
-tap "ID card"; printed 05_print_idcard
+tap "ID card"; printed 05_print_idcard; shot 05b_after_print; check "back on the student after printing" "Take a fee"
 tap "Take a fee"; shot 06_fee; tap "Take ৳"; sleep 1; shot 07_fee_saved; back; back
 launch; tap "Money"; shot 08_money; check "money adds up" "Came in"
 tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 1.5; check "attendance says saved" "A tap on a mark changes it"; shot 10b_attendance_saved; launch; text "attendance is saved" "1/5"
@@ -93,7 +93,7 @@ launch; tap "Settings"; seek "Backup and restore"; shot 20_backup; tap "Save a b
 tap "SAVE" || tap "Save"; sleep 4; shot 22_backup_saved
 ls_zip=$(adb shell "find /sdcard/Download /sdcard/Documents -name 'Madrasa*.zip' 2>/dev/null" | tr -d '\r' | head -1); if [ -n "$ls_zip" ]; then echo "PASS backup file: $ls_zip" >> $RES; adb pull "$ls_zip" shots/backup.zip >/dev/null; else echo "FAIL no backup file" >> $RES; fi
 launch; tap "Students"; tap "Tanvir Hasan"; tap "More"; tap "Delete"; sleep 1; shot 23_delete; tap "Delete everything"; sleep 1; launch; text "one student less" "43"
-tap "Settings"; seek "Backup and restore"; tap "Restore a backup"; sleep 4; shot 24_open_window; tap "Madrasa 20"; sleep 3; shot 25_ask; tap "Put it back"; sleep 4; shot 26_restored; launch; text "the backup brought the student back" "44"
+tap "Settings"; seek "Backup and restore"; tap "Restore a backup"; sleep 4; shot 24_open_window; tap "Madrasa 20" last; sleep 3; shot 25_ask; tap "Put it back"; sleep 4; shot 26_restored; launch; text "the backup brought the student back" "44"
 
 ;;
 4)
