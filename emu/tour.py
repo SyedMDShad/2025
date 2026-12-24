@@ -144,9 +144,21 @@ def mark(): sh('touch /data/local/tmp/mark'); time.sleep(1.1)
 def cell(n): 
     # the picture with this number in a page of pictures
     l = [v for v in views() if v.name.startswith(('Photo ', 'Video ')) and v.b[3] - v.b[1] > 150]; 
-    if len(l) > n: tap(l[n].x, l[n].y); time.sleep(0.8); return True
+    if len(l) > n: tap(l[n].x, l[n].y); NAV[0] = False; time.sleep(0.8); return True
     log('no picture', n, len(l)); return False
 def step(n): shot(n); log(n, words()[:45]); crashes(n)
+def swipe():
+    fresh(); home('Photos'); up(2); cell(3); time.sleep(8); W = lambda: next((w for w in words() if ' of ' in w), '')[-8:]; log('at', W())
+    for ms in (900, 600, 350, 200, 120, 80): sh(f'input swipe 1150 1500 250 1500 {ms}'); time.sleep(5); log('input', ms, W())
+    def hand(steps, hold): 
+        c = 'input motionevent DOWN 1150 1500; ' + ''.join(f'input motionevent MOVE {1150 - 900 * k // steps} 1500; ' for k in range(1, steps + 1)); sh(c); time.sleep(hold); shot(f'mid {steps}'); sh('input motionevent UP 250 1500'); time.sleep(4); log('by hand', steps, W())
+    hand(6, 1); hand(12, 1)
+    for d in (0.1, 0.3, 0.8): u().swipe(1150, 1500, 250, 1500, d); time.sleep(4); log('u2', d, W())
+    sh('settings put global animator_duration_scale 1; settings put global transition_animation_scale 1; settings put global window_animation_scale 1'); time.sleep(1)
+    for ms in (600, 350, 200): sh(f'input swipe 1150 1500 250 1500 {ms}'); time.sleep(5); log('with animations', ms, W())
+    # the pager of the camera page and of a plain list, to compare
+    back(); time.sleep(2); sh('input swipe 700 2100 700 900 350'); time.sleep(2); shot('list')
+
 def rest():
     fresh(); home('Photos'); up(2); cell(3); time.sleep(3); W = lambda: next((w for w in words() if ' of ' in w), ''); log('at', W())
     for ms in (350, 200, 120, 80): sh(f'input swipe 1150 1500 250 1500 {ms}'); time.sleep(1.8); log('after a swipe of', ms, W())
