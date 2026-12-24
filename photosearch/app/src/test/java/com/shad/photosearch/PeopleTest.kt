@@ -13,7 +13,7 @@ class PeopleTest {
     private val c = ApplicationProvider.getApplicationContext<android.app.Application>(); private val r = Random(5)
     private fun someone() = FaceMath.unit(FloatArray(128) { r.nextGaussian().toFloat() })
     /** the same person again, as different as in real pictures (about 0.7 alike) */
-    private fun again(v: FloatArray): FaceReader.Got { val o = someone(); return FaceReader.Got(Face(0.2f, 0.2f, 0.2f, 0.3f, 0.9f, FloatArray(10)), FaceMath.unit(FloatArray(128) { v[it] + 0.65f * o[it] })) }
+    private fun again(v: FloatArray): FaceReader.Got { val o = someone(); return FaceReader.Got(FaceAt(0.2f, 0.2f, 0.2f, 0.3f, 0.9f, FloatArray(10)), FaceMath.unit(FloatArray(128) { v[it] + 0.65f * o[it] })) }
     private fun groups(d: FaceDb): Map<Long, List<String>> { val m = HashMap<Long, ArrayList<String>>(); d.all { p, s, _ -> m.getOrPut(p) { ArrayList() } += s.uri.substringAfterLast('/') }; return m.mapValues { it.value.sorted() } }
 
     @Test fun everyoneFindsTheirOwn() { val d = FaceDb(c, "t1.db"); val a = someone(); val b = someone(); val x = someone(); for (i in 0..9) d.put("m/a$i", "a$i.jpg", 100L + i, listOf(again(a))); for (i in 0..5) d.put("m/b$i", "b$i.jpg", 200L + i, listOf(again(b), again(x))); d.gather()
