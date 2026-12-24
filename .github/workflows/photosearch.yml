@@ -85,7 +85,12 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Receiving files works again with a VPN on. Holding a picture now chooses it. The groups on the Photos page are one row of small icons, with your shopping lists beside them. The Bangladesh theme is red and green, Auto and Emerald are gone. Every delete is asked twice. Camera: finds QR codes and text by itself, a Read mode, a choice of megapixels, and a Default button. People: add pictures of a person by hand."
+          --notes "- Updates itself from inside the app: Settings, Update
+- New in Tools: Electricity, one picture of the balance every day at the time you choose
+- New in Tools: Capture, record video or sound and take screenshots, also with the camera hole or the power button
+- New in Tools: Clean voice, takes the noise out of a recording
+- New in Tools: Paper printer, prints PDFs and pictures
+- What the app has read is kept in a hidden folder on the phone, so nothing has to be read again after a new installation"
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
