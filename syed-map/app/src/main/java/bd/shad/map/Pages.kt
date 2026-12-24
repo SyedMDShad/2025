@@ -110,7 +110,7 @@ fun SearchPage(askPosition: () -> Unit) {
 }
 
 @Composable
-private fun Row1(icon: ImageVector, text: String, onClick: () -> Unit) {
+fun Row1(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(C.soft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.width(14.dp))
@@ -260,6 +260,13 @@ fun MorePage(bar: Int, upd: UpdateState) {
             }
         }
         item {
+            Head("Useful")
+            Card(pad = 6.dp) {
+                Row1(Icons.Rounded.AccountBalance, "Government services") { Rides.open(RidePage.Services) }
+                Row1(Icons.Rounded.Call, "Helplines") { Rides.open(RidePage.Helplines) }
+            }
+        }
+        item {
             Head("Look")
             Card {
                 Text("Colours", fontWeight = FontWeight.Medium)
@@ -315,6 +322,7 @@ fun MorePage(bar: Int, upd: UpdateState) {
                         "More shops and places: Overture Maps Foundation (Meta, Microsoft, Foursquare and others), CDLA Permissive 2.0 and Apache 2.0.\n" +
                         "Village names: GeoNames, CC BY 4.0.\n" +
                         "Unions: Bangladesh Bureau of Statistics and OCHA through geoBoundaries, CC BY 3.0 IGO.\n" +
+                        "Buses, metro and trains: the source and its date stand on each page.\n" +
                         "Map drawing: VTM and Mapsforge, LGPL 3.0. Icons: Google Material Icons, Apache 2.0.", 13
                 )
                 Dim("People make this map, so a small shop or a new road can be missing or wrong. Times of a trip are estimates without traffic.", 13, modifier = Modifier.padding(top = 10.dp))

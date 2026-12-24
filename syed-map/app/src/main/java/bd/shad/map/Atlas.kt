@@ -6,6 +6,7 @@ import bd.shad.map.find.Sql
 import bd.shad.map.route.LL
 import bd.shad.map.route.RoadGraph
 import bd.shad.map.route.Router
+import bd.shad.map.transit.Transit
 import java.io.File
 
 private class Db(f: File) : Sql {
@@ -48,6 +49,12 @@ object Atlas {
         fresh()
         return way ?: Pack.file("bd.graph")?.let { f -> runCatching { Router(RoadGraph.open(f)) }.getOrNull() }?.also { way = it }
     }
+
+    private var rides: Transit? = null
+
+    /** Buses, metro and trains. They are inside the app, so they work before the map is on the phone. */
+    @Synchronized fun transit(ctx: android.content.Context = MapApp.app): Transit =
+        rides ?: Transit(ctx.assets.open("transit.json").use { it.readBytes().toString(Charsets.UTF_8) }).also { rides = it }
 
     /** "Domar, Nilphamari" */
     fun area(p: LL): String = runCatching { places()?.areaOf(p, Store.labels == 0) }.getOrNull() ?: ""

@@ -15,6 +15,8 @@ import bd.shad.map.route.LL
 import bd.shad.map.route.Route
 import bd.shad.map.route.Travel
 import bd.shad.map.route.distance
+import bd.shad.map.transit.Ride
+import bd.shad.map.transit.Trip
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -37,7 +39,7 @@ data class Spotted(
     }
 }
 
-enum class Tab { MAP, SAVED, MORE }
+enum class Tab { MAP, RIDES, SAVED, MORE }
 
 /** What the screen shows. It lives outside the screen, so nothing is lost when a page changes. */
 object Ui {
@@ -61,6 +63,9 @@ object Ui {
     var stops by mutableStateOf(listOf<Spotted>())
     var travel by mutableStateOf(Travel.CAR); private set
     var routes by mutableStateOf(listOf<Route>()); private set
+    /** Bus, metro and train in place of his own car or feet. */
+    var byBus by mutableStateOf(false); private set
+    var trips by mutableStateOf(listOf<Trip>()); private set
     var chosen by mutableIntStateOf(0); private set
     var looking by mutableStateOf(false); private set
     var trouble by mutableStateOf(""); private set
@@ -76,7 +81,9 @@ object Ui {
     private val tripNo = AtomicInteger()
 
     fun init() {
+        byBus = Store.travelMode == 4
         travel = when (Store.travelMode) { 1 -> Travel.BIKE; 2 -> Travel.WALK; 3 -> Travel.CYCLE; else -> Travel.CAR }
+        work.execute { runCatching { Atlas.transit() } }
         Engine.onTap = { p, wide -> touched(p, wide) }
         Engine.onLong = { p -> if (!Guide.on) if (picking != null) pick(p) else drop(p) }
     }
@@ -156,6 +163,9 @@ object Ui {
         if (!trip && !Guide.on) for (s in near) list += Mark(s.at, kindColor(s.kind).argb(), "", true) { open(s, false) }
         if (trip || Guide.on) {
             from?.let { if (!it.mine) list += Mark(it.at, 0xFF00754F.toInt(), "A", false) }
+            if (byBus && !Guide.on) trips.getOrNull(chosen)?.legs?.forEach { l ->
+                for (s in listOf(l.from, l.to)) s.at?.let { list += Mark(it, rideColor(l.ride).argb(), if (l.ride == Ride.BUS) "B" else if (l.ride == Ride.METRO) "M" else "T", false) }
+            }
             stops.forEachIndexed { i, s -> list += Mark(s.at, 0xFF5B6B7A.toInt(), "${i + 1}", false) }
             to?.let { list += Mark(it.at, 0xFFE02B3C.toInt(), "", true) }
         } else place?.let { list += Mark(it.at, 0xFFE02B3C.toInt(), "", true) }
@@ -240,7 +250,15 @@ object Ui {
         plan()
     }
 
+    fun byBus() {
+        byBus = true
+        stops = emptyList()
+        Store.setTravel(4)
+        plan()
+    }
+
     fun by(t: Travel) {
+        byBus = false
         travel = t
         Store.setTravel(when (t) { Travel.BIKE -> 1; Travel.WALK -> 2; Travel.CYCLE -> 3; else -> 0 })
         plan()
@@ -254,6 +272,7 @@ object Ui {
     fun plan() {
         val no = tripNo.incrementAndGet()
         routes = emptyList()
+        trips = emptyList()
         chosen = 0
         steps = false
         trouble = ""
@@ -266,6 +285,7 @@ object Ui {
             return
         }
         looking = true
+        if (byBus) return ride(no, a, b)
         val t = travel
         val all = listOf(a) + stops.map { it.at } + b
         road.execute {
@@ -285,9 +305,39 @@ object Ui {
         }
     }
 
+    private fun ride(no: Int, a: LL, b: LL) {
+        road.execute {
+            val r = runCatching {
+                val t = Atlas.transit()
+                val (now, day) = Rides.clock()
+                val long = t.railway(a, b, now, day)
+                (if (distance(a, b) < 60_000) t.city(a, b) else emptyList()) + long
+            }
+            main.post {
+                if (no != tripNo.get()) return@post
+                looking = false
+                trips = r.getOrNull() ?: emptyList()
+                if (trips.isEmpty()) trouble = when {
+                    r.isFailure -> "The way could not be worked out: ${r.exceptionOrNull()?.message}"
+                    distance(a, b) < 700 -> "It is close enough to walk."
+                    else -> "No bus, metro or train of this app joins these places. It has Dhaka's city buses, the metro and the trains. No free list of long distance buses and launches can be trusted yet."
+                }
+                marks()
+                draw()
+                trips.firstOrNull()?.let { Engine.fit(it.line(), topPx, bottomPx) }
+            }
+        }
+    }
+
+    private fun Trip.line() = legs.flatMap { l -> l.path.mapNotNull { it.at } }
+
     fun choose(i: Int) {
         chosen = i
         draw()
+        if (byBus) {
+            marks()
+            trips.getOrNull(i)?.let { Engine.fit(it.line(), topPx, bottomPx) }
+        }
         routes.getOrNull(i)?.let { Engine.fit(it.points, topPx, bottomPx) }
     }
 
@@ -296,6 +346,7 @@ object Ui {
     fun draw() {
         val guided = Guide.route
         if (Guide.on && guided != null) Engine.drawRoutes(guided.points, emptyList(), dark, guided.travel == Travel.WALK)
+        else if (byBus) Engine.drawRoutes(trips.getOrNull(chosen)?.line(), emptyList(), dark, true)
         else {
             val r = routes.getOrNull(chosen)
             Engine.drawRoutes(r?.points, routes.filterIndexed { i, _ -> i != chosen }.map { it.points }, dark, travel == Travel.WALK)
@@ -310,6 +361,7 @@ object Ui {
         to = null
         stops = emptyList()
         routes = emptyList()
+        trips = emptyList()
         trouble = ""
         steps = false
         draw()

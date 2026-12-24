@@ -1,0 +1,1688 @@
+{
+"Abdulpur": [
+"Abdulpur",
+"আব্দুলপুর",
+24.25987,
+88.97179
+],
+"Aditmari": [
+"Aditmari",
+"আদিতমারী",
+25.92415,
+89.34876
+],
+"Ahsanganj": [
+"Ahsanganj",
+"আহসানগঞ্জ",
+24.61382,
+88.97525
+],
+"Akhanagar": [
+"Akhanagar",
+"আখানগর",
+null,
+null
+],
+"Akhaura": [
+"Akhaura",
+"আখাউড়া",
+23.86923,
+91.20602
+],
+"Akkelpur": [
+"Akkelpur",
+"আক্কেলপুর",
+24.96459,
+89.01576
+],
+"Alamdanga": [
+"Alamdanga",
+"আলমডাঙ্গা",
+23.76141,
+88.93651
+],
+"Amirabad": [
+"Amirabad",
+"আমিরাবাদ",
+23.63965,
+89.74429
+],
+"Amirganj": [
+"Amirganj",
+"আমীরগঞ্জ",
+23.93558,
+90.77262
+],
+"Amnura Bypass": [
+"Amnura Bypass",
+"আমনুরা বাইপাস",
+24.61513,
+88.39551
+],
+"Arani": [
+"Arani",
+"আড়ানী",
+24.28976,
+88.88257
+],
+"Arikhola": [
+"Arikhola",
+"আড়ীখোলা",
+23.92844,
+90.5541
+],
+"Ashuganj": [
+"Ashuganj",
+"আশুগঞ্জ",
+24.03824,
+91.00164
+],
+"Atharabari": [
+"Atharabari",
+"আঠারোবাড়ি",
+24.64082,
+90.71298
+],
+"Azampur": [
+"Azampur",
+"আজমপুর",
+23.89332,
+91.2208
+],
+"Azim Nagar": [
+"Azim Nagar",
+"আজিমনগর",
+24.20611,
+89.00632
+],
+"Badarganj": [
+"Badarganj",
+"বদরগঞ্জ",
+25.67203,
+89.05807
+],
+"Badherhat": [
+"Badherhat",
+"বাঁধেরহাট",
+23.89744,
+89.6368
+],
+"Badiakhali": [
+"Badiakhali",
+"বাদিয়াখালী রোড",
+25.23629,
+89.54282
+],
+"Baharpur": [
+"Baharpur",
+"বহরপুর",
+23.68638,
+89.56152
+],
+"Bajitpur": [
+"Bajitpur",
+"বাজিতপুর",
+24.19972,
+90.91302
+],
+"Bamondanga": [
+"Bamondanga",
+"বামনডাঙ্গা",
+25.53375,
+89.44566
+],
+"Baramchal": [
+"Baramchal",
+"বরমচাল",
+24.58758,
+91.97885
+],
+"Barhatta": [
+"Barhatta",
+"বারহাট্টা",
+24.89773,
+90.88159
+],
+"Barkhata": [
+"Barkhata",
+"বড়খাতা",
+26.20235,
+89.11124
+],
+"Baura": [
+"Baura",
+"বাউরা",
+null,
+null
+],
+"Bazra": [
+"Bazra",
+"বজরা",
+22.99208,
+91.10061
+],
+"Benapole": [
+"Benapole",
+"বেনাপোল",
+23.0431,
+88.90278
+],
+"Bhairab Bazar": [
+"Bhairab Bazar",
+"ভৈরব বাজার",
+24.05026,
+90.97819
+],
+"Bhanga": [
+"Bhanga",
+"ভাঙ্গা",
+23.40035,
+89.98441
+],
+"Bhanga Junction": [
+"Bhanga Junction",
+"ভাঙ্গা জংশন",
+23.37456,
+90.02241
+],
+"Bhanugach": [
+"Bhanugach",
+"ভানুগাছ",
+24.35174,
+91.84129
+],
+"Bhatera": [
+"Bhatera",
+"ভাটেরা",
+null,
+null
+],
+"Bhatiary": [
+"Bhatiary",
+"ভাটিয়ারী",
+22.42997,
+91.74885
+],
+"Bhatshala": [
+"Bhatshala",
+"ভাতশালা",
+23.89101,
+91.17185
+],
+"Bheramara": [
+"Bheramara",
+"ভেড়ামারা",
+24.02321,
+88.99187
+],
+"Bhomradah": [
+"Bhomradah",
+"ভোমরাদহ",
+null,
+null
+],
+"Bhotmari": [
+"Bhotmari",
+"ভোটমারী",
+null,
+null
+],
+"Bhuapur": [
+"Bhuapur",
+"ভূঞাপুর",
+24.4673,
+89.86667
+],
+"Bidyaganj": [
+"Bidyaganj",
+"বিদ্যাগঞ্জ",
+null,
+null
+],
+"Biman Bandar": [
+"Dhaka Airport",
+"বিমানবন্দর",
+23.85207,
+90.40838
+],
+"Bipulashar": [
+"Bipulashar",
+"বিপুলাসার",
+23.07721,
+91.10807
+],
+"Birampur": [
+"Birampur",
+"বিরামপুর",
+25.39793,
+88.994
+],
+"Birol": [
+"Birol",
+"বিরল",
+25.63526,
+88.53912
+],
+"Boalmari Bazar": [
+"Boalmari Bazar",
+"বোয়ালমারী",
+23.3898,
+89.68756
+],
+"Bogura": [
+"Bogura",
+"বগুড়া",
+24.84857,
+89.36667
+],
+"Bonar Para": [
+"Bonar Para",
+"বোনারপাড়া",
+25.16439,
+89.52334
+],
+"Boral Bridge": [
+"Boral Bridge",
+"বড়াল ব্রিজ",
+24.21503,
+89.3808
+],
+"Borashi": [
+"Borashi",
+"বোড়াশী",
+22.9949,
+89.84263
+],
+"Brahmanbaria": [
+"Brahmanbaria",
+"ব্রাহ্মনবাড়িয়া",
+23.9668,
+91.10862
+],
+"Burimari": [
+"Burimari",
+"বুড়িমাড়ী",
+26.39607,
+88.93561
+],
+"Chakaria": [
+"Chakaria",
+"চকরিয়া",
+21.75598,
+92.04278
+],
+"Chandpur": [
+"Chandpur",
+"চাঁদপুর",
+23.23092,
+90.64305
+],
+"Chandpur Court": [
+"Chandpur Court",
+"চাঁদপুর কোর্ট",
+23.22552,
+90.65502
+],
+"Chandradighalia": [
+"Chandradighalia",
+"চন্দ্র দিঘলিয়া",
+23.07353,
+89.77688
+],
+"Chapainawabganj": [
+"Chapainawabganj",
+"চাঁপাইনবাবগঞ্জ",
+24.59889,
+88.28041
+],
+"Chapta": [
+"Chapta",
+"চাপতা",
+23.19789,
+89.75208
+],
+"Chatiyan": [
+"Chatiyan",
+"ছাতিয়াইন",
+null,
+null
+],
+"Chatmohar": [
+"Chatmohar",
+"চাটমোহর",
+24.18875,
+89.27557
+],
+"Chattogram": [
+"Chattogram",
+"চট্টগ্রাম",
+22.33402,
+91.82956
+],
+"Chilahati": [
+"Chilahati",
+"চিলাহাটি",
+26.24314,
+88.79631
+],
+"Chinki Astana": [
+"Chinki Astana",
+"চিনকি আস্তানা",
+22.88486,
+91.5387
+],
+"Chirirbandar": [
+"Chirirbandar",
+"চিরিরবন্দর",
+25.64588,
+88.77584
+],
+"Chitoshi Road": [
+"Chitoshi Road",
+"চিতোষী রোড",
+23.23573,
+91.02936
+],
+"Chokhapon": [
+"Chokhapon",
+"ছকাপন",
+null,
+null
+],
+"Choto Bahirbag": [
+"Choto Bahirbag",
+"ছোট বাহিরবাগ",
+23.14081,
+89.78172
+],
+"Chowmuhani": [
+"Chowmuhani",
+"চৌমুহনী",
+22.94391,
+91.12069
+],
+"Chuadanga": [
+"Chuadanga",
+"চুয়াডাঙ্গা",
+23.63804,
+88.85463
+],
+"Cox's Bazar": [
+"Cox's Bazar",
+"কক্সবাজার",
+21.42936,
+92.01504
+],
+"Cumilla": [
+"Cumilla",
+"কুমিল্লা",
+23.46364,
+91.16673
+],
+"Darshana Halt": [
+"Darshana Halt",
+"দর্শনা হল্ট",
+23.52907,
+88.80985
+],
+"Dashuria": [
+"Dashuria",
+"দাশুরিয়া",
+24.11269,
+89.13037
+],
+"Daulatganj": [
+"Daulatganj",
+"দৌলতগঞ্জ",
+null,
+null
+],
+"Daulatkandi": [
+"Daulatkandi",
+"দৌলতকান্দি",
+null,
+null
+],
+"Daulatpur": [
+"Daulatpur",
+"দৌলতপুর",
+22.87663,
+89.52231
+],
+"Dewanganj Bazar": [
+"Dewanganj Bazar",
+"দেওয়ানগঞ্জ",
+25.15695,
+89.75662
+],
+"Dhaka": [
+"Dhaka (Kamalapur)",
+"ঢাকা (কমলাপুর)",
+23.73195,
+90.42628
+],
+"Dhalarchar": [
+"Dhalarchar",
+"ঢালারচর",
+23.8407,
+89.66799
+],
+"Dinajpur": [
+"Dinajpur",
+"দিনাজপুর",
+25.62507,
+88.63279
+],
+"Dohazari": [
+"Dohazari",
+"দোহাজারী",
+22.16335,
+92.06917
+],
+"Domar": [
+"Domar",
+"ডোমার",
+26.10464,
+88.81998
+],
+"Dublia": [
+"Dublia",
+"দুবলিয়া",
+23.97773,
+89.36815
+],
+"Dulahazara": [
+"Dulahazara",
+"ডুলহাজারা",
+21.67481,
+92.07332
+],
+"Faridpur": [
+"Faridpur",
+"ফরিদপুর",
+23.61088,
+89.84269
+],
+"Fenchuganj": [
+"Fenchuganj",
+"ফেঞ্চুগঞ্জ",
+24.69766,
+91.94338
+],
+"Feni": [
+"Feni",
+"ফেনী",
+23.0131,
+91.40318
+],
+"Fulbari": [
+"Fulbari",
+"ফুলবাড়ী",
+25.49543,
+88.96889
+],
+"Gachihata": [
+"Gachihata",
+"গচিহাটা",
+24.34193,
+90.82457
+],
+"Gafargaon": [
+"Gafargaon",
+"গফরগাঁও",
+24.45363,
+90.54785
+],
+"Gaibandha": [
+"Gaibandha",
+"গাইবান্ধা",
+25.33231,
+89.54247
+],
+"Gangasagar": [
+"Gangasagar",
+"গঙ্গাসাগর",
+23.82615,
+91.19375
+],
+"Ghorashal": [
+"Ghorashal",
+"ঘোড়াশাল",
+23.9378,
+90.63388
+],
+"Ghorashal Flag": [
+"Ghorashal Flag",
+"ঘোড়াশাল ফ্ল্যাগ",
+23.9406,
+90.61991
+],
+"Gobra": [
+"Gobra",
+"গোবরা",
+22.9478,
+89.82892
+],
+"Gomdandi": [
+"Gomdandi",
+"গোমদণ্ডী",
+22.37817,
+91.91717
+],
+"Gopalganj": [
+"Gopalganj",
+"গোপালগঞ্জ",
+23.03408,
+89.84011
+],
+"Gouripur Myn": [
+"Gouripur",
+"গৌরীপুর ময়মনসিংহ",
+24.76381,
+90.56565
+],
+"Gunabati": [
+"Gunabati",
+"গুণবতী",
+23.08767,
+91.29743
+],
+"Hajiganj": [
+"Hajiganj",
+"হাজীগঞ্জ",
+23.25818,
+90.84823
+],
+"Harashpur": [
+"Harashpur",
+"হরষপুর",
+24.01709,
+91.31061
+],
+"Harbang": [
+"Harbang",
+"হারবাং",
+21.85014,
+92.04783
+],
+"Harinarayanpur": [
+"Harinarayanpur",
+"হরিনারায়ণপুর",
+null,
+null
+],
+"Hasanpur": [
+"Hasanpur",
+"হাসানপুর",
+23.13551,
+91.23726
+],
+"Hatibandha": [
+"Hatibandha",
+"হাতীবান্ধা",
+26.12833,
+89.13869
+],
+"Hatubhanga": [
+"Hatubhanga",
+"হাঁটুভাঙ্গা",
+23.96968,
+90.82451
+],
+"Hemnagar": [
+"Hemnagar",
+"হেমনগর",
+24.56798,
+89.85967
+],
+"Hi-Tech City": [
+"Hi-Tech City",
+"হাইটেক সিটি",
+24.06275,
+90.22032
+],
+"Hili": [
+"Hili",
+"হিলি",
+25.27751,
+89.00699
+],
+"Ibrahimabad": [
+"Ibrahimabad (Tangail)",
+"ইব্রাহিমাবাদ",
+24.38951,
+89.82009
+],
+"Imambari": [
+"Imambari",
+"ইমামবাড়ী",
+23.79206,
+91.17277
+],
+"Ishwardi": [
+"Ishwardi",
+"ঈশ্বরদী",
+24.13025,
+89.06279
+],
+"Ishwardi Bypass": [
+"Ishwardi Bypass",
+"ঈশ্বরদী বাইপাস",
+24.15506,
+89.0575
+],
+"Islamabad": [
+"Islamabad",
+"ইসলামাবাদ",
+21.56342,
+92.05358
+],
+"Islampur Bazar": [
+"Islampur Bazar",
+"ইসলামপুর বাজার",
+25.0778,
+89.79162
+],
+"Itakhola": [
+"Itakhola",
+"ইটাখোলা",
+null,
+null
+],
+"Jaforshahi": [
+"Jaforshahi",
+"জাফরশাহী",
+null,
+null
+],
+"Jagannathgonj Bazar": [
+"Jagannathgonj Bazar",
+"জগন্নাথগঞ্জ বাজার",
+24.66026,
+89.8177
+],
+"Jamalganj": [
+"Jamalganj",
+"জামালগঞ্জ",
+25.03052,
+89.02195
+],
+"Jamalpur Town": [
+"Jamalpur",
+"জামালপুর টাউন",
+24.9153,
+89.95395
+],
+"Jamtail": [
+"Jamtail",
+"জামতৈল",
+24.36127,
+89.66043
+],
+"Janali Hat": [
+"Janali Hat",
+"জান আলী হাট",
+22.39587,
+91.87195
+],
+"Jashore": [
+"Jashore",
+"যশোর",
+23.1541,
+89.20889
+],
+"Jhikargacha": [
+"Jhikargacha",
+"ঝিকরগাছা",
+23.09947,
+89.10088
+],
+"Jinardi": [
+"Jinardi",
+"জিনারদী",
+23.93044,
+90.67437
+],
+"Joydebpur": [
+"Joydebpur",
+"জয়দেবপুর",
+23.99804,
+90.42031
+],
+"Joypurhat": [
+"Joypurhat",
+"জয়পুরহাট",
+25.099,
+89.02604
+],
+"Kakonhat": [
+"Kakonhat",
+"কাঁকনহাট",
+null,
+null
+],
+"Kalukhali": [
+"Kalukhali",
+"কালুখালী",
+23.76815,
+89.48041
+],
+"Kanchan Junction": [
+"Kanchan Junction",
+"কাঞ্চন",
+25.62354,
+88.59975
+],
+"Kankina": [
+"Kankina",
+"কাকিনা",
+25.95604,
+89.24168
+],
+"Kaoraid": [
+"Kaoraid",
+"কাওরাইদ",
+24.30832,
+90.51245
+],
+"Kashiani": [
+"Kashiani",
+"কাশিয়ানী",
+23.23348,
+89.72508
+],
+"Kashinathpur": [
+"Kashinathpur",
+"কাশীনাথপুর",
+23.97024,
+89.58973
+],
+"Kaunia": [
+"Kaunia",
+"কাউনিয়া",
+25.77779,
+89.42363
+],
+"Kawgaon": [
+"Kawgaon",
+"কাউগাঁ",
+25.61904,
+88.70621
+],
+"Kendua Bazar": [
+"Kendua Bazar",
+"কেন্দুয়া বাজার",
+null,
+null
+],
+"Khanabari": [
+"Khanabari",
+"খানাবাড়ি",
+23.95349,
+90.79854
+],
+"Khila": [
+"Khila",
+"খিলা",
+23.17113,
+91.12876
+],
+"Khoksha": [
+"Khoksha",
+"খোকসা",
+23.83088,
+89.30297
+],
+"Kholahati": [
+"Kholahati",
+"খোলাহাটী",
+25.65645,
+88.97495
+],
+"Khulna": [
+"Khulna",
+"খুলনা",
+22.8203,
+89.55795
+],
+"Kishorganj": [
+"Kishorganj",
+"কিশোরগঞ্জ",
+24.4263,
+90.78866
+],
+"Kismat": [
+"Kismat",
+"কিসমত",
+26.22215,
+88.44713
+],
+"Kotchandpur": [
+"Kotchandpur",
+"কোটচাঁদপুর",
+23.41557,
+89.01404
+],
+"Kulaura": [
+"Kulaura",
+"কুলাউড়া",
+24.52256,
+92.03666
+],
+"Kuliarchar": [
+"Kuliarchar",
+"কুলিয়ারচর",
+24.151,
+90.92867
+],
+"Kumarkhali": [
+"Kumarkhali",
+"কুমারখালী",
+23.86058,
+89.24102
+],
+"Kumira": [
+"Kumira",
+"কুমিরা",
+22.50517,
+91.71581
+],
+"Kurigram": [
+"Kurigram",
+"কুড়িগ্রাম",
+25.80756,
+89.6213
+],
+"Kushtia Court": [
+"Kushtia Court",
+"কুষ্টিয়া কোর্ট",
+23.90707,
+89.12829
+],
+"Laksam": [
+"Laksam",
+"লাকসাম",
+23.25492,
+91.1237
+],
+"Lalmonirhat": [
+"Lalmonirhat",
+"লালমনিরহাট",
+25.91183,
+89.44537
+],
+"Langla": [
+"Langla",
+"লংলা",
+null,
+null
+],
+"Laskarpur": [
+"Laskarpur",
+"লস্করপুর",
+null,
+null
+],
+"Lohagara": [
+"Lohagara",
+"লোহাগাড়া",
+21.98636,
+92.07162
+],
+"Lohagora": [
+"Lohagora",
+"লোহাগড়া",
+23.20214,
+89.63883
+],
+"Lolitnagar": [
+"Lolitnagar",
+"ললিতনগর",
+null,
+null
+],
+"Madhnagar": [
+"Madhnagar",
+"মাধনগর",
+24.5356,
+88.96193
+],
+"Madhukhali": [
+"Madhukhali",
+"মধুখালী",
+23.54675,
+89.63071
+],
+"Mahendranagar": [
+"Mahendranagar",
+"মহেন্দ্রনগর",
+25.8773,
+89.44782
+],
+"Mahimaganj": [
+"Mahimaganj",
+"মহিমাগঞ্জ",
+25.10447,
+89.49381
+],
+"Maijdee": [
+"Maijdee",
+"মাইজদী",
+null,
+null
+],
+"Maijdee Court": [
+"Maijdee Court",
+"মাইজদী কোর্ট",
+22.86066,
+91.10494
+],
+"Maijgaon": [
+"Maijgaon",
+"মাইজগাঁও",
+24.68618,
+91.95155
+],
+"Majhgram": [
+"Majhgram",
+"মাঝগ্রাম",
+24.16272,
+89.09402
+],
+"Mandabag": [
+"Mandabag",
+"মন্দবাগ",
+23.68797,
+91.15235
+],
+"Manikkhali": [
+"Manikkhali",
+"মানিকখালী",
+24.29794,
+90.84649
+],
+"Manmathapur": [
+"Manmathapur",
+"মন্মথপুর",
+null,
+null
+],
+"Manu": [
+"Manu",
+"মনু",
+24.42603,
+91.93911
+],
+"Mawa": [
+"Mawa",
+"মাওয়া",
+23.50373,
+90.27448
+],
+"Meher": [
+"Meher",
+"মেহের",
+23.2452,
+90.94332
+],
+"Melandah Bazar": [
+"Melandah Bazar",
+"মেলান্দহ বাজার",
+24.97818,
+89.85342
+],
+"Merasani": [
+"Merasani",
+"মেরাসানী",
+null,
+null
+],
+"Methikanda": [
+"Methikanda",
+"মেথিকান্দা",
+23.99258,
+90.86702
+],
+"Mirbagh": [
+"Mirbagh",
+"মীরবাগ",
+null,
+null
+],
+"Mirpur": [
+"Mirpur",
+"মিরপুর",
+23.94154,
+88.99701
+],
+"Mirzapur": [
+"Mirzapur",
+"মির্জাপুর",
+24.10553,
+90.10141
+],
+"Modhu Road": [
+"Modhu Road",
+"মধুরোড",
+23.24435,
+90.75626
+],
+"Mogla Bazar": [
+"Mogla Bazar",
+"মোগলাবাজার",
+24.7976,
+91.91016
+],
+"Mohanganj": [
+"Mohanganj",
+"মোহনগঞ্জ",
+24.87082,
+90.97303
+],
+"Mongalpur": [
+"Mongalpur",
+"মঙ্গলপুর",
+null,
+null
+],
+"Montola": [
+"Montola",
+"মনতলা",
+24.0694,
+91.34505
+],
+"Mubarakganj": [
+"Mubarakganj",
+"মোবারকগঞ্জ",
+23.40043,
+89.12461
+],
+"Muksudpur": [
+"Muksudpur",
+"মুকসুদপুর",
+23.32991,
+89.85309
+],
+"Mukundapur": [
+"Mukundapur",
+"মুকুন্দপুর",
+23.96362,
+91.26459
+],
+"Muladhuli": [
+"Muladhuli",
+"মূলাডুলি",
+24.16382,
+89.14328
+],
+"Mymensingh": [
+"Mymensingh",
+"ময়মনসিংহ",
+24.75327,
+90.4101
+],
+"Nandina": [
+"Nandina",
+"নান্দিনা",
+24.86771,
+90.0359
+],
+"Nangolkot": [
+"Nangolkot",
+"নাঙ্গলকোট",
+23.16534,
+91.20123
+],
+"Narail": [
+"Narail",
+"নড়াইল",
+23.17697,
+89.49566
+],
+"Narsingdi": [
+"Narsingdi",
+"নরসিংদী",
+23.93082,
+90.72116
+],
+"Narundi": [
+"Narundi",
+"নরুন্দি",
+24.86501,
+90.11993
+],
+"Natherpetua": [
+"Natherpetua",
+"নাথেরপেটুয়া",
+23.11322,
+91.11542
+],
+"Natore": [
+"Natore",
+"নাটোর",
+24.41081,
+88.96659
+],
+"Nayaniburuj": [
+"Nayaniburuj",
+"নয়নিবুরুজ",
+26.27769,
+88.49611
+],
+"Nayapara": [
+"Nayapara",
+"নোয়াপাড়া",
+24.18076,
+91.35671
+],
+"Netrakona": [
+"Netrakona",
+"নেত্রকোনা",
+24.88878,
+90.72075
+],
+"Nilphamari": [
+"Nilphamari",
+"নীলফামারী",
+25.94908,
+88.83584
+],
+"Noakhali": [
+"Noakhali",
+"নোয়াখালী",
+null,
+null
+],
+"Noapara": [
+"Noapara",
+"নওয়াপাড়া",
+23.03319,
+89.3953
+],
+"Pabna": [
+"Pabna",
+"পাবনা",
+24.016,
+89.25611
+],
+"Pachuria": [
+"Pachuria",
+"পাঁচুরিয়া",
+23.74754,
+89.71171
+],
+"Padma": [
+"Padma",
+"পদ্মা",
+23.39837,
+90.21882
+],
+"Paghachang": [
+"Paghachang",
+"পাঘাচং",
+null,
+null
+],
+"Pahartali": [
+"Pahartali",
+"পাহাড়তলী",
+22.35424,
+91.7953
+],
+"Paksey": [
+"Paksey",
+"পাকশী",
+24.07088,
+89.04069
+],
+"Panchagarh": [
+"Panchagarh",
+"পঞ্চগড়",
+26.33008,
+88.54045
+],
+"Panchbibi": [
+"Panchbibi",
+"পাঁচবিবি",
+25.18852,
+89.02156
+],
+"Pangsha": [
+"Pangsha",
+"পাংশা",
+23.78615,
+89.41715
+],
+"Parbatipur": [
+"Parbatipur",
+"পার্বতীপুর",
+25.65322,
+88.9155
+],
+"Patgram": [
+"Patgram",
+"পাটগ্রাম",
+26.34376,
+89.02133
+],
+"Patiya": [
+"Patiya",
+"পটিয়া",
+22.29789,
+91.982
+],
+"Pirgacha": [
+"Pirgacha",
+"পীরগাছা",
+25.65933,
+89.4078
+],
+"Pirganj": [
+"Pirganj",
+"পীরগঞ্জ",
+25.85926,
+88.35783
+],
+"Piyarpur": [
+"Piyarpur",
+"পিয়ারপুর",
+24.87908,
+90.1966
+],
+"Poradaha": [
+"Poradaha",
+"পোড়াদহ",
+23.86468,
+89.03261
+],
+"Pubail": [
+"Pubail",
+"পুবাইল",
+23.93621,
+90.47654
+],
+"Pukuria": [
+"Pukuria",
+"পুকুরিয়া",
+23.44245,
+89.95735
+],
+"Quasba": [
+"Quasba",
+"কসবা",
+23.74027,
+91.15556
+],
+"Raghabpur": [
+"Raghabpur",
+"রাঘবপুর",
+23.99533,
+89.30423
+],
+"Rajapur": [
+"Rajapur",
+"রাজাপুর",
+23.58008,
+91.15229
+],
+"Rajbari": [
+"Rajbari",
+"রাজবাড়ী",
+23.76285,
+89.64535
+],
+"Rajshahi": [
+"Rajshahi",
+"রাজশাহী",
+24.375,
+88.60857
+],
+"Ramu": [
+"Ramu",
+"রামু",
+21.42219,
+92.09525
+],
+"Rangpur": [
+"Rangpur",
+"রংপুর",
+25.7284,
+89.26402
+],
+"Rashidpur": [
+"Rashidpur",
+"রশিদপুর",
+null,
+null
+],
+"Ruhia": [
+"Ruhia",
+"রুহিয়া",
+26.16824,
+88.40546
+],
+"SH M Monsur Ali": [
+"Shahid M Monsur Ali",
+"শহীদ এম মনসুর আলী",
+24.39729,
+89.69005
+],
+"Sadar Rasulpur": [
+"Sadar Rasulpur",
+"সদর রসুলপুর",
+23.51899,
+91.16832
+],
+"Safdarpur": [
+"Safdarpur",
+"সাফদারপুর",
+23.46241,
+88.96145
+],
+"Saidpur": [
+"Saidpur",
+"সৈয়দপুর",
+25.78703,
+88.89315
+],
+"Saldanadi": [
+"Saldanadi",
+"সালদানদী",
+null,
+null
+],
+"Santahar": [
+"Santahar",
+"সান্তাহার",
+24.80619,
+88.98606
+],
+"Sararchar": [
+"Sararchar",
+"সরারচর",
+24.21848,
+90.90087
+],
+"Sardah Road": [
+"Sardah Road",
+"সরদহ রোড",
+24.33729,
+88.75253
+],
+"Sarishabari": [
+"Sarishabari",
+"সরিষাবাড়ী",
+24.76083,
+89.84006
+],
+"Satgaon": [
+"Satgaon",
+"সাতগাঁও",
+null,
+null
+],
+"Sathia Rajapur": [
+"Sathia Rajapur",
+"সাঁথিয়া রাজাপুর",
+23.97263,
+89.48666
+],
+"Satiajuri": [
+"Satiajuri",
+"সাটিয়াজুরী",
+null,
+null
+],
+"Satkania": [
+"Satkania",
+"সাতকানিয়া",
+22.09212,
+92.06198
+],
+"Setabganj": [
+"Setabganj",
+"সেতাবগঞ্জ",
+25.80064,
+88.45936
+],
+"Shahaji Bazar": [
+"Shahaji Bazar",
+"শাহজি বাজার",
+24.25321,
+91.38211
+],
+"Shahapur": [
+"Shahapur",
+"শাহপুর",
+null,
+null
+],
+"Shaistaganj": [
+"Shaistaganj",
+"শায়েস্তাগঞ্জ",
+24.27835,
+91.44987
+],
+"Shamshernagar": [
+"Shamshernagar",
+"শমশেরনগর",
+24.38288,
+91.9004
+],
+"Shashidal": [
+"Shashidal",
+"শশীদল",
+23.63853,
+91.14688
+],
+"Shibchar": [
+"Shibchar",
+"শিবচর",
+23.38625,
+90.12996
+],
+"Shibganj": [
+"Shibganj",
+"শিবগঞ্জ",
+25.99826,
+88.40346
+],
+"Sholoshohor": [
+"Sholoshohor",
+"ষোলশহর",
+22.36851,
+91.82653
+],
+"Shyamgonj": [
+"Shyamgonj",
+"শ্যামগঞ্জ",
+24.83814,
+90.57935
+],
+"Shyampur": [
+"Shyampur",
+"শ্যামপুর",
+25.69431,
+89.14884
+],
+"Singerbil": [
+"Singerbil",
+"সিঙ্গারবিল",
+null,
+null
+],
+"Singia": [
+"Singia",
+"সিঙ্গিয়া",
+23.12161,
+89.34662
+],
+"Sirajganj Bazar": [
+"Sirajganj Bazar",
+"সিরাজগঞ্জ বাজার",
+24.45104,
+89.70233
+],
+"Sirajganj Raipur": [
+"Sirajganj Raipur",
+"সিরাজগঞ্জ রায়পুর",
+24.43897,
+89.70135
+],
+"Sitakunda": [
+"Sitakunda",
+"সীতাকুন্ড",
+22.62358,
+91.6602
+],
+"Sonaimuri": [
+"Sonaimuri",
+"সোনাইমুড়ি",
+23.0406,
+91.09794
+],
+"Sonatola": [
+"Sonatola",
+"সোনাতলা",
+25.04222,
+89.49745
+],
+"Soydabad": [
+"Soydabad",
+"সায়দাবাদ",
+24.39612,
+89.73347
+],
+"Sreemangal": [
+"Sreemangal",
+"শ্রীমঙ্গল",
+24.30661,
+91.73483
+],
+"Sreenagar": [
+"Sreenagar",
+"শ্রীনগর",
+23.5374,
+90.29135
+],
+"Sreepur": [
+"Sreepur",
+"শ্রীপুর",
+24.19899,
+90.47956
+],
+"Srinidhi": [
+"Srinidhi",
+"শ্রীনিধি",
+24.00558,
+90.9023
+],
+"Sultanpur": [
+"Sultanpur",
+"সুলতানপুর",
+25.82297,
+88.4037
+],
+"Sylhet": [
+"Sylhet",
+"সিলেট",
+24.88176,
+91.86799
+],
+"Talma": [
+"Talma",
+"তালমা",
+23.49027,
+89.87667
+],
+"Talora": [
+"Talora",
+"তালোড়া",
+24.82379,
+89.17858
+],
+"Talshahar": [
+"Talshahar",
+"তাল শহর",
+24.01042,
+91.03823
+],
+"Tangail": [
+"Tangail",
+"টাঙ্গাইল",
+24.27385,
+89.93759
+],
+"Tantibandha": [
+"Tantibandha",
+"তাঁতীবন্দ",
+23.97495,
+89.40946
+],
+"Tarakandi": [
+"Tarakandi",
+"তারাকান্দি",
+24.68572,
+89.82433
+],
+"Tebunia": [
+"Tebunia",
+"টেবুনিয়া",
+24.07407,
+89.20614
+],
+"Teesta Junction": [
+"Teesta Junction",
+"তিস্তা",
+25.80852,
+89.44074
+],
+"Tejgaon": [
+"Tejgaon",
+"তেজগাঁও",
+23.76224,
+90.39501
+],
+"Teliapara": [
+"Teliapara",
+"তেলিয়াপাড়া",
+null,
+null
+],
+"Thakrokona": [
+"Thakrokona",
+"ঠাকুরাকোণা",
+24.90734,
+90.81782
+],
+"Thakurgaon Road": [
+"Thakurgaon Road",
+"ঠাকুরগাঁও রোড",
+26.04069,
+88.4266
+],
+"Tilagaon": [
+"Tilagaon",
+"টিলাগাঁও",
+24.4395,
+91.95503
+],
+"Tongi": [
+"Tongi",
+"টঙ্গী",
+23.89857,
+90.40813
+],
+"Tushbhandar": [
+"Tushbhandar",
+"তুষ ভাণ্ডার",
+25.96753,
+89.20225
+],
+"Ullapara": [
+"Ullapara",
+"উল্লাপাড়া",
+24.29007,
+89.57012
+]
+}

@@ -44,7 +44,7 @@ object Store {
     var saved by mutableStateOf(listOf<SavedPlace>()); private set
     var themeMode by mutableIntStateOf(0); private set      // 0 system, 1 light, 2 dark
     var labels by mutableIntStateOf(0); private set         // 0 English when there is one, 1 local (Bangla)
-    var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 motorbike, 2 walk, 3 bicycle
+    var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 motorbike, 2 walk, 3 bicycle, 4 bus and train
     var showSaved by mutableStateOf(true); private set
 
     fun init(ctx: Context) {

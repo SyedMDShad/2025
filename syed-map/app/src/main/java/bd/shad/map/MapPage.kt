@@ -195,6 +195,7 @@ private fun PlacePanel(p: Spotted) {
                     }
                 }
             }
+            RidesFrom(p)
             val at = "%.6f, %.6f".format(java.util.Locale.US, p.at.lat, p.at.lon)
             Fact(Icons.Rounded.GpsFixed, at) {
                 ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Position", at))
@@ -207,7 +208,7 @@ private fun PlacePanel(p: Spotted) {
 private fun hours(s: String) = s.replace("24/7", "Open day and night").replace(";", "\n").replace("Mo-Su", "Every day").replace("  ", " ")
 
 @Composable
-private fun Fact(icon: ImageVector, text: String, end: String = "", onClick: (() -> Unit)? = null) {
+fun Fact(icon: ImageVector, text: String, end: String = "", onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.tap(onClick = onClick) else it }.padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -321,18 +322,25 @@ private fun BoxScope.TripPanels() {
                 }
                 Column {
                     InIcon(Icons.Rounded.SwapVert, "Swap") { Ui.swap() }
-                    if (Ui.to != null && Ui.stops.size < 5) InIcon(Icons.Rounded.AddLocationAlt, "Add a stop") { Ui.openSearch("stop") }
+                    if (Ui.to != null && Ui.stops.size < 5 && !Ui.byBus) InIcon(Icons.Rounded.AddLocationAlt, "Add a stop") { Ui.openSearch("stop") }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (t in Travel.entries) {
-                    val on = Ui.travel == t
+                    val on = Ui.travel == t && !Ui.byBus
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) C.soft else Color.Transparent).tap(word(t)) { Ui.by(t) }.padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(icon(t), null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
                         Text(word(t), fontSize = 12.sp, color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    }
+                    if (t == Travel.CAR) Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (Ui.byBus) C.soft else Color.Transparent).tap("Bus and train") { Ui.byBus() }.padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Rounded.DirectionsBus, null, tint = if (Ui.byBus) C.main else C.dim, modifier = Modifier.size(23.dp))
+                        Text("Bus, train", fontSize = 12.sp, color = if (Ui.byBus) C.onSoft else C.dim, fontWeight = if (Ui.byBus) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                 }
             }
@@ -349,6 +357,7 @@ private fun BoxScope.TripPanels() {
                 }
             }
             Ui.trouble.isNotEmpty() -> Sheet { Text(Ui.trouble, Modifier.padding(20.dp), fontSize = 15.sp, lineHeight = 21.sp) }
+            Ui.trips.isNotEmpty() -> RideTrips()
             Ui.routes.isNotEmpty() -> WaysPanel()
             Ui.from == null || Ui.to == null -> Sheet {
                 Dim(if (Ui.to == null) "Choose where to go. You can search, use a saved place or touch the map." else "Choose where to start.", modifier = Modifier.padding(20.dp))

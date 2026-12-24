@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
@@ -169,12 +170,14 @@ class MainActivity : ComponentActivity() {
             AndroidView({ Engine.view(it) }, Modifier.fillMaxSize())
             if (Ui.tab == Tab.MAP) MapPage(bar) { askPosition() }
             when (Ui.tab) {
+                Tab.RIDES -> RidesPage(bar)
                 Tab.SAVED -> SavedPage(bar)
                 Tab.MORE -> MorePage(bar, upd)
                 else -> {}
             }
             if (Ui.tab != Tab.MAP || !Ui.trip && !Guide.on && Ui.picking == null) Tabs(Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height })
             AnimatedVisibility(Ui.search != null, enter = fadeIn(), exit = fadeOut()) { SearchPage { askPosition() } }
+            RidePages()
             Ui.save?.let { SaveDialog(it) }
         }
     }
@@ -184,6 +187,7 @@ class MainActivity : ComponentActivity() {
         Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 10.dp, top = 6.dp)) {
             Row(Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(6.dp)) {
                 One(Icons.Rounded.Map, "Map", Tab.MAP)
+                One(Icons.Rounded.DirectionsBus, "Bus, train", Tab.RIDES)
                 One(Icons.Rounded.Bookmark, "Saved", Tab.SAVED)
                 One(Icons.Rounded.MoreHoriz, "More", Tab.MORE)
             }
@@ -193,14 +197,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun RowScope.One(icon: ImageVector, label: String, t: Tab) {
         val on = Ui.tab == t
-        Row(
-            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.soft else Color.Transparent)
+        Column(
+            Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.soft else Color.Transparent)
                 .tap { Ui.tab = t }.semantics { role = Role.Tab; selected = on },
-            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
             Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
+            Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
         }
     }
 }
