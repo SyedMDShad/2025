@@ -1,0 +1,6 @@
+Fonts in this folder, all under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Figtree (c) 2022 The Figtree Project Authors
+Fraunces (c) 2020 The Fraunces Project Authors
+Hind Siliguri (c) 2015 Indian Type Foundry
+Tiro Bangla (c) 2020 The Indigo Project Authors
+Amiri (c) 2010-2022 The Amiri Project Authors
