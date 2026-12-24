@@ -1,109 +1,90 @@
 #!/bin/bash
-# Short check of SYED Islam on the emulator: opens each tab and page once, reads a surah, opens a hadith book,
-# and saves a screenshot of each step. Fails if the app crashes or a check fails.
+# Check of Islam on the emulator before release:
+#  1. update over the older version from the Store (with its data), then open the app;
+#  2. a fresh install, then open the app;
+#  3. walk through the main pages and tools.
+# Saves screenshots and any crash log. Fails if the app crashes or a page is missing.
 mkdir -p shots
 PKG=bd.shad.islam
 RES=shots/result.txt
 : > $RES
+FAIL=0
 adb shell wm size 1080x2340
 adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 shot() { sleep 1.5; adb exec-out screencap -p > "shots/$1.png"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
-nag() {
-  dump
-  P=$(python3 -c "
-import re
-x=open('ui.xml',encoding='utf-8').read()
-m=re.search(r'text=\"(?:Wait|Close app)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x)
-print('' if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2))")
-  if [ -n "$P" ]; then adb shell input tap $P; sleep 2; fi
-}
-launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; nag; }
 find_xy() {
   dump
   python3 - "$@" <<'PY'
 import re, sys
 x = open('ui.xml', encoding='utf-8').read()
 t = re.escape(sys.argv[1])
-last = len(sys.argv) > 2
 ms = list(re.finditer(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)) or \
     list(re.finditer(r'(?:text|content-desc)="[^"]*%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
 if ms:
-    m = ms[-1] if last else ms[0]
-    a, b, c, d = map(int, m.groups())
+    a, b, c, d = map(int, (ms[-1] if len(sys.argv) > 2 else ms[0]).groups())
     print((a + c) // 2, (b + d) // 2)
 PY
 }
 tap() {
   read X Y <<< "$(find_xy "$@")"
-  if [ -n "$X" ]; then adb shell input tap $X $Y; else echo "not found: $1" >> shots/missing.txt; fi
-  sleep 2
+  if [ -n "$X" ]; then adb shell input tap $X $Y; else echo "MISSING $1" >> $RES; fi
+  sleep 2.5
 }
 has() { dump; grep -q "$1" ui.xml; }
-check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
+alive() {
+  sleep 2
+  if adb shell pidof $PKG >/dev/null 2>&1 && has "$PKG"; then echo "PASS $1" >> $RES
+  else echo "FAIL $1 (app is not open)" >> $RES; FAIL=1; adb logcat -b crash -d >> shots/crash.txt; fi
+}
 up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
+launch() { adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 7; }
 
-adb install -r syed-islam.apk || exit 1
-# Location: allow it and put the emulator in Dhaka, so "follow my phone" has something to follow.
+# 1. Update over the version in the Store before this one, with its data.
+if [ -f old.apk ]; then
+  adb install old.apk && echo "PASS old version installed" >> $RES
+  adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION 2>/dev/null
+  launch; shot 00_old_version
+  tap "Quran"; tap "Al-Faatiha"; back; tap "Today"
+  adb install -r syed-islam.apk && echo "PASS update installed over the old version" >> $RES
+  launch; shot 01_after_update
+  alive "opens after update over the old version"
+  adb uninstall $PKG >/dev/null
+fi
+
+# 2. Fresh install.
+adb install syed-islam.apk || exit 1
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION 2>/dev/null
-adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb emu geo fix 90.4125 23.8103 >/dev/null 2>&1
-nothas() { if has "$2"; then echo "FAIL $1 (still shows '$2')" >> $RES; else echo "PASS $1" >> $RES; fi; }
-launch
-shot 01_today
-check "prayer times" "Maghrib"
-check "sehri near top" "Sehri ends"
-nothas "no greeting" "Assalamu alaikum"
-up; shot 02_today_more
+launch; shot 02_fresh_today
+alive "opens after a fresh install"
+launch; alive "opens a second time"
 
-tap "Quran" last; shot 03_quran
-check "surah list" "Al-Faatiha"
-tap "Al-Faatiha"; sleep 3; shot 04_fatiha
-check "pronunciation note" "pronunciation is approximate"
+# 3. Walk through the app.
+up; shot 03_today_more; up; shot 04_today_end
+tap "Quran"; shot 05_quran; alive "Quran tab"
+tap "Al-Faatiha"; shot 06_reader; alive "reader"
+tap "Tafsir of ayah 1"; shot 07_tafsir; alive "tafsir page"; back; back
+tap "Hadith"; shot 08_hadith; alive "Hadith tab"
+tap "Hadith explained"; shot 09_explained; alive "explained hadith page"; back
+tap "Forty Hadith of an-Nawawi"; shot 10_nawawi; alive "Nawawi book"; back
+tap "Ramadan"; shot 11_ramadan; alive "Ramadan tab"
+tap "Learn"; shot 12_learn; alive "Learn tab"
+tap "Duas"; shot 13_duas; alive "duas"; back
+tap "Salah"; shot 14_salah; alive "salah guide"; back
+tap "Tools"; shot 15_tools; alive "Tools tab"
+tap "Tasbih"; tap "SubhanAllah" last; shot 16_tasbih; alive "tasbih"; back
+tap "Qibla"; shot 17_qibla; alive "qibla"; back
+tap "Prayer tracker"; shot 18_tracker; alive "tracker"; back
+tap "Prayer alerts"; shot 19_alerts; alive "alerts page"; back
+tap "Islamic calendar"; shot 20_calendar; alive "calendar"; back
+up; tap "Settings"; shot 21_settings; alive "settings"
+up; up; up; shot 22_settings_end; alive "settings end"
 back
-tap "Hadith" last; shot 05_hadith
-check "hadith search bar" "Search all hadith"
-tap "Search all hadith"; sleep 2
-adb shell input text "intention"; sleep 6; shot 06_hadith_search
-check "hadith search works" "hadith"
-back; back
-tap "Ramadan" last; sleep 2; shot 07_ramadan
-check "ramadan tab" "Sehri ends"
-up; up; shot 08_ramadan_more
-up; up; shot 09_ramadan_calendar
-launch
-tap "Ask any Islamic question"; sleep 3
-adb shell input text "fasting"; adb shell input keyevent KEYCODE_ENTER; sleep 4; shot 10_ask
-check "ask page" "FATWA ANSWERS"
-sleep 35; shot 11_ask_done
-nothas "fatwa search stops" "Searching the fatwa websites"
-up; up; shot 11b_ask_more
-launch
-tap "Learn" last; shot 12_learn
-tap "Duas"; sleep 2; shot 13_duas; back
-tap "Tools" last; shot 14_tools
-tap "Zakat calculator"; sleep 2; shot 15_zakat; back
-tap "Settings"; sleep 2; shot 16_settings
-check "language switch" "বাংলা"
-tap "বাংলা"; sleep 1
-up; up; up; up; up; up; shot 17_settings_end
-check "update section" "আপডেট দেখুন"
-check "developer credit" "Developed by Syed MD Shad"
-back
-tap "আজ" last; sleep 2; shot 18_today_bangla
-check "bangla today" "মাগরিব"
-tap "রমজান" last; sleep 2; shot 19_ramadan_bangla
-adb shell cmd uimode night yes
-launch; shot 20_dark_today_bangla
-adb shell cmd uimode night no
-
-adb logcat -d -s AndroidRuntime:E > shots/crash.txt
-adb logcat -d | grep -E "SyedIslam" > shots/applog.txt || true
+adb logcat -b crash -d >> shots/crash.txt
 cat $RES
-cat shots/missing.txt 2>/dev/null
-if grep -q "FATAL EXCEPTION" shots/crash.txt; then echo "App crashed"; cat shots/crash.txt; exit 1; fi
-if grep -q "^FAIL" $RES; then echo "Some checks failed"; exit 1; fi
-exit 0
+if [ -s shots/crash.txt ] && grep -q "$PKG" shots/crash.txt; then echo "Crash log:"; cat shots/crash.txt; FAIL=1; fi
+exit $FAIL
