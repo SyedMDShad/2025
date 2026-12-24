@@ -45,6 +45,11 @@ fun ToolsHome() {
     val ry = HijriCal.ramadanYear(today, s.hijriAdjust)
     val rStart = HijriCal.start(ry, 9, s.hijriAdjust)
     val rows = listOf(
+        Triple("Tasbih", "Count dhikr with a tap", Icons.Filled.TouchApp) to Route.Tasbih,
+        Triple("Qibla", "Compass to the Kaaba", Icons.Filled.Explore) to Route.Qibla,
+        Triple("Prayer tracker", "Mark prayers, count qaza", Icons.Filled.TaskAlt) to Route.Tracker,
+        Triple("Prayer alerts", "A notification at each prayer time", Icons.Filled.NotificationsActive) to Route.Alerts,
+        Triple("Islamic calendar", "Eid, Shab-e-Barat, Ashura and more", Icons.Filled.Event) to Route.Calendar,
         Triple("Zakat calculator", "Gold, silver, cash and savings in taka", Icons.Filled.Calculate) to Route.Zakat,
         Triple("Prayer times by month", "Whole month with Hijri dates", Icons.Filled.CalendarMonth) to Route.Month,
         Triple("Settings", "Place, Hijri date, Quran, updates", Icons.Filled.Settings) to Route.SettingsPage,

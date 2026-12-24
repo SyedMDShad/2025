@@ -69,6 +69,11 @@ sealed interface Route {
     data class Tafsir(val surah: Int, val ayah: Int) : Route { override val key get() = "tafsir$surah-$ayah" }
     data class Enc(val parent: Int = 0) : Route { override val key get() = "enc$parent" }
     data class EncOne(val id: Int) : Route { override val key get() = "encone$id" }
+    data object Tracker : Route { override val key = "tracker" }
+    data object Tasbih : Route { override val key = "tasbih" }
+    data object Qibla : Route { override val key = "qibla" }
+    data object Alerts : Route { override val key = "alerts" }
+    data object Calendar : Route { override val key = "calendar" }
 }
 
 class Nav {
@@ -87,6 +92,8 @@ class Nav {
 class App(ctx: android.content.Context) {
     val settings = Settings(ctx)
     val marks = Marks(ctx)
+    val log = PrayerLog(ctx)
+    val tasbih = TasbihStore(ctx)
     val nav = Nav()
     val update = UpdateState()
     var resumes by mutableIntStateOf(0)
@@ -153,6 +160,7 @@ fun Root(app: App) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
         Library.autoStart(ctx)
+        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) } }
     }
     val s = app.settings
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -222,6 +230,11 @@ private fun RouteContent(r: Route) {
         is Route.Tafsir -> TafsirScreen(r.surah, r.ayah)
         is Route.Enc -> EncHome(r.parent)
         is Route.EncOne -> EncScreen(r.id)
+        Route.Tracker -> TrackerScreen()
+        Route.Tasbih -> TasbihScreen()
+        Route.Qibla -> QiblaScreen()
+        Route.Alerts -> AlertsScreen()
+        Route.Calendar -> CalendarScreen()
     }
 }
 

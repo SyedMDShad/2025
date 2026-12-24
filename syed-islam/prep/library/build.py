@@ -134,12 +134,15 @@ Q = "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1"
 QR = "https://raw.githubusercontent.com/fawazahmed0/quran-api/1"
 qeds = getj(Q + "/editions.min.json") or getj(QR + "/editions.json")
 for k, v in qeds.items():
-    if v.get("language") in ("Bengali", "English") and not k.endswith(("-la", "-lad")):
+    if v.get("language") in ("Bengali", "English") and not k.endswith(("_la", "_lad")):
         say("quran-ed", k, "|", v.get("author"), "|", v.get("source"), "|", v.get("comments", "")[:80])
-want = [k for k, v in qeds.items() if v.get("language") == "Bengali" and not k.endswith(("-la", "-lad"))]
-want += [k for k, v in qeds.items() if v.get("language") == "English" and re.search(r"usmani|usmani|pickthall|yusufali|sahih", k)]
+# Bangla: every full translation there. English: Mufti Taqi Usmani (Hanafi), Pickthall and Yusuf Ali.
+want = [k for k, v in qeds.items() if v.get("language") == "Bengali" and not k.endswith(("_la", "_lad"))]
+want += [k for k in ("eng_muftitaqiusmani", "eng_mohammedmarmadu", "eng_abdullahyusufal") if k in qeds]
+say("quran want", want)
 for k in want:
-    j = getj(f"{Q}/editions/{k}.min.json") or getj(f"{QR}/editions/{k}.json")
+    u = k.replace("_", "-")
+    j = getj(f"{Q}/editions/{u}.min.json") or getj(f"{QR}/editions/{u}.json")
     if not j: continue
     vs = j["quran"]
     n = 0
@@ -164,7 +167,7 @@ for e in teds:
     sl = e.get("slug", ""); ln = e.get("language_name", "").lower()
     if ln == "bengali" and sl in ("bn-tafseer-ibn-e-kaseer", "bn-tafsir-abu-bakr-zakaria", "bengali-mokhtasar", "bn-tafsir-ahsanul-bayaan"):
         pick.append(e)
-    if ln == "english" and "kathir" in sl:
+    if ln == "english" and sl in ("en-tafisr-ibn-kathir", "en-tafsir-maarif-ul-quran", "en-al-jalalayn"):
         pick.append(e)
 def tsurah(args):
     sl, s = args
@@ -222,7 +225,8 @@ with ThreadPoolExecutor(6) as ex:
             return x or ""
         db.execute("INSERT OR REPLACE INTO enc VALUES(?,?,?,?,?,?,?,?,?,?,?)", (
             hid, j.get("title", ""), j.get("hadeeth", ""), j.get("hadeeth_ar", ""), j.get("attribution", ""), j.get("grade", ""),
-            j.get("explanation", ""), lst(j.get("hints")), lst(j.get("words_meanings")), lst(j.get("categories")), j.get("reference", "") or ""))
+            ((j.get("hadeeth_intro") or "").strip() + "\n\n" if j.get("hadeeth_intro") else "") + (j.get("explanation") or ""),
+            lst(j.get("hints")), lst(j.get("words_meanings")), lst(j.get("categories")), j.get("reference", "") or ""))
         done += 1
         if done % 500 == 0: db.commit(); say("  enc", done)
 db.commit()
@@ -253,6 +257,11 @@ db.commit()
 for t in ["books", "chapters", "hadith", "qtr", "qtr_eds", "tafsir", "tafsir_eds", "enc", "enc_cats", "enc_in"]:
     say("count", t, db.execute(f"SELECT count(*) FROM {t}").fetchone()[0])
 db.execute("VACUUM")
+try:
+    for name, sz in db.execute("SELECT name, SUM(pgsize) FROM dbstat GROUP BY name ORDER BY 2 DESC LIMIT 25"):
+        say("size", name, round(sz / 1048576, 1), "MB")
+except Exception as e:
+    say("no dbstat", e)
 db.close()
 size = os.path.getsize(db_path)
 gz = os.path.join(OUT, "islam-library.db.gz")

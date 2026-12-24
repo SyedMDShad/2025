@@ -114,11 +114,33 @@ fun TodayScreen() {
                 }
                 Text(fmtTime(times.minutes[i], s.use24h), style = MaterialTheme.typography.titleMedium,
                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.width(12.dp))
+                PrayedMark(today, i)
             }
         }
         item {
-            SmallNote("Hanafi Asr, Karachi method (18°). Keep a few minutes of margin for sehri and iftar.",
+            SmallNote(tr(if (s.asrShafi) "Shafi Asr" else "Hanafi Asr") + ", " + tr("Karachi method (18°). Tap the circle when you have prayed. Keep a few minutes of margin for sehri and iftar."),
                 Modifier.padding(top = 8.dp, start = 6.dp))
+        }
+        item {
+            SectionLabel("Other times today")
+            val extra = remember(times) { extraTimes(times) }
+            GlassCard {
+                extra.forEachIndexed { k, e ->
+                    if (k > 0) SoftDivider(Modifier.padding(vertical = 8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr(e.name), style = MaterialTheme.typography.titleSmall)
+                            SmallNote(tr(e.note))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(fmtShort(e.from, s.use24h) + "–" + fmtShort(e.to, s.use24h), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                SmallNote("All approximate. Leave a few minutes of margin.")
+            }
         }
         if (Quran.ready) {
             if (s.lastSurah > 0) item {
@@ -155,6 +177,16 @@ fun TodayScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTile("Duas", Icons.Filled.FrontHand, Modifier.weight(1f)) { app.nav.go(Route.Duas()) }
                 QuickTile("99 Names", Icons.Filled.AutoAwesome, Modifier.weight(1f)) { app.nav.go(Route.Names) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTile("Tasbih", Icons.Filled.TouchApp, Modifier.weight(1f)) { app.nav.go(Route.Tasbih) }
+                QuickTile("Qibla", Icons.Filled.Explore, Modifier.weight(1f)) { app.nav.go(Route.Qibla) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTile("Prayer tracker", Icons.Filled.TaskAlt, Modifier.weight(1f)) { app.nav.go(Route.Tracker) }
+                QuickTile("Prayer alerts", Icons.Filled.NotificationsActive, Modifier.weight(1f)) { app.nav.go(Route.Alerts) }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
