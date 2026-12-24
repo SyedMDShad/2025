@@ -86,10 +86,10 @@
     },
     {
       "id": "map",
-      "name": "SYED Map",
+      "name": "BD Map",
       "pkg": "bd.shad.map",
       "tag": "map-build-",
-      "about": "Offline maps for Dhaka, Domar, Nilphamari, Gournadi, Barishal and more.",
+      "about": "All Bangladesh offline: map, search and directions.",
       "no": 13,
       "cat": "Travel",
       "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র"
