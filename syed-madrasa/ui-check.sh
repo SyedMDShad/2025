@@ -83,7 +83,7 @@ PY
 launch; tap "Tools"; seek "Exams and marks"; tap "2026"; shot 11_exam; tap "Results"; shot 12_results; tap "All marksheets"; printed 13_print_marksheets
 launch; tap "Tools"; seek "Donation receipts"; tap "Donor 9"; shot 14_receipt; tap "Print receipt"; printed 15_print_receipt
 launch; tap "Tools"; seek "Posters"; tap "বার্ষিক"; sleep 2; shot 16_poster; back; back
-launch; tap "Tools"; seek "Seal maker"; sleep 1; shot 17_seal; tap "Save picture"; sleep 2; shot 18_seal_saved
+launch; tap "Tools"; seek "Seal maker"; sleep 1; shot 17_seal; tap "Save picture"; shot 18_seal_saved; sleep 1; n=$(adb shell "find /sdcard/Pictures /sdcard/Download -name '*.png' -size +2k 2>/dev/null" | tr -d "\r" | head -1); [ -n "$n" ] && echo "PASS picture saved: $n" >> $RES || echo "FAIL no picture saved" >> $RES
 launch; tap "Tools"; seek "Certificates"; tap "Abdur Rahim"; tap "Print"; printed 19_print_sanad
 
 ;;

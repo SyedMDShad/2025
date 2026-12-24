@@ -144,6 +144,7 @@ jobs:
   # The app that is in the Store, filled with records, updated to the new one on an emulator.
   phone:
     needs: [build, early, tests]
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
