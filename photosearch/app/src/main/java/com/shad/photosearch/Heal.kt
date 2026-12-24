@@ -73,5 +73,6 @@ object Curve {
         for (i in 0 until n - 1) if (d[i] == 0f) { m[i] = 0f; m[i + 1] = 0f } else { val a = m[i] / d[i]; val b = m[i + 1] / d[i]; val s = a * a + b * b; if (s > 9) { val t = 3 / kotlin.math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i] } }
         return FloatArray(256) { k -> val q = k / 255f; if (n == 0) q else if (q <= x[0]) y[0] else if (q >= x[n - 1]) y[n - 1] else { var i = 0; while (q > x[i + 1]) i++; val h = max(0.0001f, x[i + 1] - x[i]); val t = (q - x[i]) / h; val t2 = t * t; val t3 = t2 * t; ((2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * h * m[i + 1]).coerceIn(0f, 1f) } } }
     /** all four curves in one row of 256 pixels */
-    fun strip(all: Array<FloatArray>): Bitmap { val m = table(all[0]); val r = table(all[1]); val g = table(all[2]); val b = table(all[3]); fun at(t: FloatArray, k: Int) = (t[(m[k] * 255 + 0.5f).toInt().coerceIn(0, 255)] * 255 + 0.5f).toInt().coerceIn(0, 255); return Bitmap.createBitmap(IntArray(256) { Color.rgb(at(r, it), at(g, it), at(b, it)) }, 256, 1, Bitmap.Config.ARGB_8888) }
+    fun strip(all: Array<FloatArray>): Bitmap { val m = table(all[0]); val r = table(all[1]); val g = table(all[2]); val b = table(all[3]); fun at(t: FloatArray, k: Int) = (t[(m[k] * 255 + 0.5f).toInt().coerceIn(0, 255)] * 255 + 0.5f).toInt().coerceIn(0, 255)
+        return Bitmap.createBitmap(IntArray(256) { Color.rgb(at(r, it), at(g, it), at(b, it)) }, 256, 1, Bitmap.Config.ARGB_8888) }
 }
