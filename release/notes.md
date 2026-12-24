@@ -1,6 +1,6 @@
-**SyedPlus 11.0.2**
+**SyedPlus 11.0.3**
 
-- Your own Mac app on this phone can now take the Mac connection from SyedPlus by itself, so the Mac never has to be paired twice
+- When a VPN keeps your own Mac app from reaching the Mac, SyedPlus now opens the connection for it
 - Nothing else changed, and all your data stays
 
 Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
