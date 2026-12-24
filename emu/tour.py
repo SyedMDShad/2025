@@ -125,13 +125,24 @@ def film():
     tap(w // 2, h * 3 // 10); time.sleep(1); quick(f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', 'UserWait(90)', f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)'); shot('double tap'); chrome(); t2 = clock(); check('two touches jump', t2 == t0 + 10, (t0, t2))
     tap(w // 2, h * 3 // 10); time.sleep(1); slide(w * .8, h * .75, w * .8, h * .35, 900); shot('louder'); log(words()[:6]); slide(w * .2, h * .3, w * .2, h * .75, 900); shot('darker'); log(words()[:6]); log(sh('dumpsys audio | grep -A8 "STREAM_MUSIC" | grep -E "Current|streamVolume" | head -3'))
     chrome(); a = clock(); tap(w // 2, h * 3 // 10); time.sleep(1); slide(w * .3, h * .5, w * .6, h * .5, 900); shot('sideways'); chrome(); b = clock(); check('a finger to the side goes on', b > a + 20, (a, b)); crashes('fingers')
-    chrome(); go('Size', 2); shot('size'); go('Full screen', 1.5); back(); time.sleep(1); shot('full screen'); chrome(); go('Subtitles', 2.5); shot('subtitles'); log(words()); check('the file beside the film is chosen', any('The.Matrix' in x for x in words())); back(); chrome()
-    go('Subtitles', 2.5); go('English', 3, must=False); log('runs', runs()); shot('words inside'); chrome(); go('Subtitles', 2.5)
-    if go('Search online', 14, scroll=3): shot('online'); log(words()[:40]); l = words()
-    if go('The Matrix', 12, must=False, first=True): shot('online 2'); log(words()[:40])
-    if go('Bengali', 4, must=False) or go('Bangla', 4, must=False) or go('English', 4, must=False): shot('online 3'); log(words()[:20]); go('File 1', 9, must=False); shot('online words'); log(words()[:20])
-    crashes('online'); [back() for _ in range(3) if not find('Rotate') and find('Search')]
-    chrome(); go('Subtitles', 2.5); go('Too early or too late?', 2, scroll=3); go('+0.5 s', 1); shot('late'); back(); chrome(); go('Sound', 2.5); shot('sound'); log(words()); check('two languages', bool(find('Bangla', part=True) or find('Bengali', part=True)) and bool(find('English', part=True)))
+    crashes('film')
+def begin():
+    fresh(); home(); go('Videos', 3); v = find('Video The.Matrix.1999.1080p.BluRay.mkv') or find('Matrix', part=True); tap(v.x, v.y); time.sleep(3); go('Play', 6); w, h = wide(); LYING[0] = w > h; crashes('begin'); chrome()
+def subs():
+    # words beside the film, inside it, from the web, early and late
+    begin(); go('Subtitles', 2.5); shot('subtitles'); down(); shot('subtitles 2'); log(words()); check('the file beside the film is chosen', any('The.Matrix' in x for x in words())); back(); time.sleep(1); chrome()
+    go('Subtitles', 2.5); go('English', 3, scroll=2, must=False); time.sleep(1); log('runs', runs()); shot('words inside'); chrome(); go('Subtitles', 2.5); go('Search online', 16, scroll=2); shot('online'); log(words()[:40])
+    v = next((x for x in views() if x.name == 'English'), None); check('the web has words for it', bool(v))
+    if v: tap(v.x, v.y); time.sleep(4); shot('files'); log(words()[:30]); v = next((x for x in views() if re.match(r'File \d+$', x.name)), None); log(v and v.name)
+    if v: tap(v.x, v.y); time.sleep(9); shot('online words'); log(words()[:20])
+    for k in range(3):
+        if find('Rotate') or not find('Search'): break
+        back(); time.sleep(1.5)
+    crashes('online'); chrome(); shot('after the web'); go('Subtitles', 2.5); shot('subtitles 3'); down(2); shot('subtitles 4'); go('Too early or too late?', 2, scroll=2); shot('late'); go('+0.5 s', 1); shot('late 2'); back(); time.sleep(1); chrome(); go('Subtitles', 2.5); down(2); go('Size, colour and place', 2, scroll=2); shot('looks'); go('Yellow', 1, scroll=2); back(); time.sleep(1); shot('yellow'); crashes('subs'); back(); time.sleep(1); back(); time.sleep(2); sh('input keyevent 126'); time.sleep(14); shot('button without a song'); check('a button without a song', crashes('a button without a song'))
+def film2():
+    begin()
+    chrome(); go('Size', 2); shot('size'); go('Full screen', 1.5); back(); time.sleep(1); shot('full screen')
+    chrome(); go('Sound', 2.5); shot('sound'); log(words()); check('two languages', bool(find('Bangla', part=True) or find('Bengali', part=True)) and bool(find('English', part=True)))
     (go('Bangla', 5, must=False) or go('Bengali', 5, must=False)); ok, n = runs(); check('Dolby sound plays on', ok, n); crashes('dolby'); chrome(); go('Speed', 2); shot('speed'); go('1.5×', 1); back(); chrome(); go('Equalizer', 3); shot('equalizer'); go('Film', 2); shot('equalizer film'); back()
     chrome(); go('Rotate', 4); w, h = wide(); LYING[0] = w > h; check('turned upright', h > w, (w, h)); shot('upright'); chrome(); go('More', 2.5); shot('more'); down(); shot('more 2'); back(); time.sleep(1); chrome(); go('Lock the screen', 2); shot('locked'); back(); check('back does not leave while locked', bool(find('Unlock'))); go('Unlock', 2, must=False)
     chrome(); go('Small window over other apps', 5); shot('small window'); s = sh('dumpsys activity activities | grep -iE "mode=pinned|windowingMode=pinned|pinned" | head -3'); check('the small window is there', 'inned' in s, s); sh('input keyevent 3'); time.sleep(4); shot('small window at home'); crashes('small window')
