@@ -50,11 +50,35 @@ object Atlas {
         return way ?: Pack.file("bd.graph")?.let { f -> runCatching { Router(RoadGraph.open(f)) }.getOrNull() }?.also { way = it }
     }
 
+    /** The shape of the lists that this app can read. */
+    const val FORMAT = 1
     private var rides: Transit? = null
+    private val lists get() = File(MapApp.app.filesDir, "lists").apply { mkdirs() }
 
-    /** Buses, metro and trains. They are inside the app, so they work before the map is on the phone. */
-    @Synchronized fun transit(ctx: android.content.Context = MapApp.app): Transit =
-        rides ?: Transit(ctx.assets.open("transit.json").use { it.readBytes().toString(Charsets.UTF_8) }).also { rides = it }
+    /**
+     * Buses, metro and trains. They are inside the app, so they work before the map is on the phone.
+     * When newer lists have come from the internet, those are used. They change only when the app starts,
+     * since the open pages count on the numbers of the stops.
+     */
+    @Synchronized fun transit(): Transit = rides ?: run {
+        val own = Transit(MapApp.app.assets.open("transit.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        val f = listFile()
+        val t = if (f != null && f.name.substringAfter('-').toInt() > own.version) runCatching { Transit(f.readText()) }.getOrNull() else null
+        if (t == null) f?.delete()
+        t ?: own
+    }.also { rides = it }
+
+    private fun listFile() = lists.listFiles().orEmpty().filter { Regex("$FORMAT-\\d+").matches(it.name) }.maxByOrNull { it.name.substringAfter('-').toInt() }
+
+    /** The newest lists on the phone. */
+    fun listVersion(): Int = maxOf(transit().version, listFile()?.name?.substringAfter('-')?.toInt() ?: 0)
+
+    fun keepLists(v: Int, text: String) {
+        val tmp = File(lists, "new")
+        tmp.writeText(text)
+        tmp.renameTo(File(lists, "$FORMAT-$v"))
+        lists.listFiles().orEmpty().filter { it.name != "$FORMAT-$v" }.forEach { it.delete() }
+    }
 
     /** "Savar, Dhaka" */
     fun area(p: LL): String = runCatching { places()?.areaOf(p, Store.labels == 0) }.getOrNull() ?: ""

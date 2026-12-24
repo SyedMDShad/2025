@@ -8,6 +8,7 @@ class MapApp : Application() {
         app = this
         Store.init(this)
         Pack.init(this)
+        Updater.init(this)
         Engine.init(this)
         Ui.init()
     }

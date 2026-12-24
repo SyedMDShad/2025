@@ -3,6 +3,7 @@
 seba.json      data of the older app SYED Seba, with its sources and dates
 busstops.json  where the bus stops are (matched with OpenStreetMap; a stop with no sure position has none)
 stations.json  Bangla names and positions of the railway stations
+metro.json     metro times and fares of the newest official lists
 trains1/2.txt  train times: name|number|weekly off day|Station HHMM;...  (---- = not known)
 """
 import json, os, re
@@ -36,9 +37,20 @@ def busstop(en):
     return add(0, en, bn, a[2:4] if a else HAND.get(en))
 def norm(s): return re.sub('[^a-z0-9]', '', s.lower())
 known = {norm(s): s for s in spots['S']}
-out = {'checked': seba['checked']}
+# Goes up with every change. The app takes this list from the internet when it is newer than its own.
+VERSION, FORMAT = 2026122401, 1
+CHECKED = '24 Dec 2026'
+out = {'version': VERSION, 'format': FORMAT, 'checked': '15 Dec 2026'}
 out['metro'] = {'stops': [add(1, s['en'], s['bn'], next((v for k, v in MP.items() if norm(k).rstrip('h')[:9] == norm(s['en']).rstrip('h')[:9] and (k[-2:] == s['en'][-2:] or k[:3] == 'Sha')), None)) for s in metro['stations']],
-                **{k: metro[k] for k in ('fares', 'fareRule', 'fareMissing', 'hours', 'hoursSource', 'rules')}}
+                **{k: metro[k] for k in ('fareRule', 'fareMissing', 'rules')}}
+line = load('metro.json')
+def minute(x): return int(x[:2]) * 60 + int(x[2:])
+def rows(l): return [[minute(a), minute(b), int(c)] for a, b, c in (x.split() for x in l)]
+out['metro']['fares'] = line['fares']
+out['metro']['timetable'] = [[t['days'], t['on'], rows(t['down']), rows(t['up'])] for t in line['timetable']]
+out['metro']['hoursSource'] = line['source']
+out['metro']['fareRule'] = 'Fares: ' + line['faresSource'] + '. Mirpur 11 to Shahbagh is printed there as Tk 50 in one place and Tk 60 in another.'
+out['metro']['hours'] = [['Eid day', 'No service']]
 def runs(l):
     o = []
     # One list has the metro's Shewrapara where the road between MES and Kuril has the stop Shewra
@@ -63,9 +75,14 @@ for f in bus['franchise']['routes']:
     new.append({'name': f['name'], 'company': re.sub(r'\s*\(.*', '', f['company']), 'type': f.get('type', ''), 'km': f.get('km', 0),
                 'buses': f.get('buses', 0), 'stops': [x for i, x in enumerate(l) if i == 0 or x[0] != l[i - 1][0]], 'date': '1 Nov 2026'})
 out['newbus'] = new
+out['busNews'] = [
+    ['23 more company routes from 1 January 2027', 'With them 30 routes in Dhaka will have one company each. The names, stops and companies of the 23 routes are not published yet, so this app does not show them.', 'TBS, Daily Waadaa and The Financial Express, 19 to 20 Dec 2026'],
+    ['New colours and automatic doors by 20 February 2027', 'Buses get one colour for each area: Mirpur, Gabtoli, Airport to Gazipur, and Bosila to Mohammadpur. They may stop only at marked stops.', 'TBS and Daily Waadaa, 20 Dec 2026'],
+    ['Where a bus is right now', 'No bus company or office in Bangladesh gives this out, so no app can show it honestly.', 'Checked on ' + CHECKED]]
 out['busText'] = {k: bus[k] for k in ('fareRule', 'fareSource', 'routesSource', 'notice', 'chartSource')}
+out['busText']['notice'] = 'Since 1 Nov 2026 seven routes run with one company each, and 23 more follow on 1 Jan 2027. Old bus names on those routes may have changed.'
 trains = []
-for f in ('trains1.txt', 'trains2.txt'):
+for f in ('trains1.txt', 'trains2.txt', 'trains3.txt'):
     for l in open(os.path.join(here, f), encoding='utf8'):
         l = l.strip()
         if not l or l[0] == '#': continue
@@ -84,13 +101,17 @@ for f in ('trains1.txt', 'trains2.txt'):
 trains.sort(key=lambda t: (t[0], int(t[1])))
 assert len({t[1] for t in trains}) == len(trains)
 out['trains'] = trains
-out['trainText'] = 'Times from trainjatri.com, updated there on 24 Aug 2026 and read on 24 Dec 2026. This is not the railway\'s own list, and trains run late. Ask the station before you travel.'
+out['trainText'] = ('Times from trainjatri.com, updated there on 24 Aug 2026 and read on 24 Dec 2026. The new Pabna trains 807 and 808 (since 20 Nov 2026) are from the press release of the '
+                    'Ministry of Railways, which gives no times for the stations between; one website says they rest on Mondays, so ask first. '
+                    'This is not the railway\'s own list, and trains run late. Ask the station before you travel.')
+out['trainNews'] = [['From 1 January 2027', 'Tickets open 7 days before the journey, not 10 any more. A standing ticket must show the coach number.', 'Prothom Alo, Dec 2026']]
 out['services'] = seba['govt']['services']
 for s in out['services']:
     for x in s['fees']:
         x['item'] = x['item'].replace('..', '')
 out['helplines'] = seba['govt']['helplines']
 out['stops'] = stops
+assert all(out['metro']['fares'][i][j] == out['metro']['fares'][j][i] for i in range(16) for j in range(16))
 p = os.path.join(here, '../../app/src/main/assets/transit.json')
 json.dump(out, open(p, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 no = [s[0] for s in stops if len(s) < 5]

@@ -27,8 +27,17 @@ class Train(val name: String, val number: String, val off: String, val stops: In
 
 class Metro(
     val stops: List<Int>, val fares: List<List<Int?>>, val fareRule: String, val fareMissing: String,
-    val hours: List<Pair<String, String>>, val hoursSource: String, val rules: List<String>
+    val hours: List<Pair<String, String>>, val hoursSource: String, val rules: List<String>, val timetable: List<MetroDay>
 )
+
+/** From one minute of the day to another a train leaves the first station about every [gap] minutes. */
+class Every(val from: Int, val to: Int, val gap: Int)
+
+/** Metro times of one kind of day, for the weekdays [on] (0 = Sunday). [down] leaves the first station of the list, [up] the last one. */
+class MetroDay(val label: String, val on: List<Int>, val down: List<Every>, val up: List<Every>)
+
+/** Something new that people should know, with who says it. */
+class News(val title: String, val text: String, val source: String)
 
 class Service(
     val id: String, val category: String, val title: String, val about: String, val url: String,
@@ -52,6 +61,8 @@ class Departure(val train: Train, val from: Stop, val to: Stop, val leaves: Int,
 class Transit(text: String) {
     private val o = JSONObject(text)
     val checked: String = o.getString("checked")
+    /** Goes up with every change of the lists. */
+    val version: Int = o.getInt("version")
     val stops: List<Stop> = o.getJSONArray("stops").arrays().mapIndexed { i, a ->
         Stop(i, a.getString(0), a.getString(1), Ride.entries[a.getInt(2)], if (a.length() > 4) LL(a.getDouble(3), a.getDouble(4)) else null)
     }
@@ -68,11 +79,17 @@ class Transit(text: String) {
         Train(a.getString(0), a.getString(1), a.getString(2), IntArray(c.size) { c[it].getInt(0) }, IntArray(c.size) { c[it].getInt(1) })
     }
     val trainText: String = o.getString("trainText")
+    val trainNews: List<News> = news("trainNews")
+    val busNews: List<News> = news("busNews")
     val busText: Map<String, String> = o.getJSONObject("busText").let { b -> b.keys().asSequence().associateWith { b.getString(it) } }
     val metro: Metro = o.getJSONObject("metro").let { m ->
         val f = m.getJSONArray("fares").arrays().map { r -> (0 until r.length()).map { if (r.isNull(it)) null else r.getInt(it) } }
         Metro(m.getJSONArray("stops").ints(), f, m.getString("fareRule"), m.getString("fareMissing"),
-            m.getJSONArray("hours").objects().map { it.getString("label") to it.getString("value") }, m.getString("hoursSource"), m.getJSONArray("rules").strings())
+            m.getJSONArray("hours").arrays().map { it.getString(0) to it.getString(1) }, m.getString("hoursSource"), m.getJSONArray("rules").strings(),
+            m.getJSONArray("timetable").arrays().map { d ->
+                fun every(i: Int) = d.getJSONArray(i).arrays().map { Every(it.getInt(0), it.getInt(1), it.getInt(2)) }
+                MetroDay(d.getString(0), d.getJSONArray(1).ints(), every(2), every(3))
+            })
     }
     val services: List<Service> = o.getJSONArray("services").objects().map { s ->
         Service(s.getString("id"), s.getString("category"), s.getString("title"), s.getString("description"), s.optString("url"),
@@ -80,6 +97,8 @@ class Transit(text: String) {
             s.getJSONArray("fees").objects().map { it.getString("item") to it.getString("tk") }, s.optString("helpline"), s.optString("source"))
     }
     val helplines: List<Pair<String, String>> = o.getJSONArray("helplines").objects().map { it.getString("number") to it.getString("purpose") }
+
+    private fun news(k: String) = o.getJSONArray(k).arrays().map { News(it.getString(0), it.getString(1), it.getString(2)) }
 
     private val busAt: Array<MutableList<Int>> = Array(stops.size) { ArrayList() }
     private val trainAt: Array<MutableList<Int>> = Array(stops.size) { ArrayList() }

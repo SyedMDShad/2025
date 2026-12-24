@@ -46,8 +46,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private val upd = UpdateState()
-
     private val place = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) positionOn()
         else if (Ui.waiting != null) {
@@ -120,6 +118,7 @@ class MainActivity : ComponentActivity() {
             Locator.compass(this, true)
         }
         Pack.resume(this)
+        Updater.quiet()
     }
 
     override fun onPause() {
@@ -180,7 +179,7 @@ class MainActivity : ComponentActivity() {
             when (Ui.tab) {
                 Tab.RIDES -> RidesPage(bar)
                 Tab.SAVED -> SavedPage(bar)
-                Tab.MORE -> MorePage(bar, upd)
+                Tab.MORE -> MorePage(bar)
                 else -> {}
             }
             if (Ui.tab != Tab.MAP || !Ui.trip && !Guide.on && Ui.picking == null) Tabs(Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height })
@@ -210,7 +209,10 @@ class MainActivity : ComponentActivity() {
                 .tap { Ui.tab = t }.semantics { role = Role.Tab; selected = on },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
+            Box {
+                Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
+                if (t == Tab.MORE && Updater.newRelease != null) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.red))
+            }
             Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
         }
     }

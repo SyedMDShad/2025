@@ -209,8 +209,12 @@ private fun LazyListScope.busPart(t: Transit) {
     } else item {
         Card(pad = 4.dp) {
             Entry(Icons.Rounded.DirectionsBus, rideColor(Ride.BUS), "All ${t.buses.size} buses", "Every company and its stops") { Rides.open(RidePage.AllBuses) }
-            Entry(Icons.Rounded.NewReleases, C.main, "New company buses", "Started on 1 Nov 2026") { Rides.open(RidePage.NewBuses) }
+            Entry(Icons.Rounded.NewReleases, C.main, "New company buses", "7 routes run since 1 Nov 2026") { Rides.open(RidePage.NewBuses) }
         }
+    }
+    if (a < 0 || b < 0) {
+        item { Head("News about the buses") }
+        item { NewsCard(t.busNews) }
     }
     note("Dhaka city only. ${t.busText["notice"]}")
     note("Stops: ${t.busText["routesSource"]}. Fares: ${t.busText["chartSource"]}.")
@@ -269,18 +273,62 @@ private fun LazyListScope.metroPart(t: Transit) {
         }
     }
     item { Head("Times") }
-    item {
-        Card {
-            for ((k, v) in m.hours) Row(Modifier.padding(vertical = 4.dp)) {
-                Text(k, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp)
-                Spacer(Modifier.width(10.dp))
-                Text(v, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
+    item { MetroTimes(t) }
     item { Head("Good to know") }
     item { Card { for (x in m.rules) Dim(x, 14, modifier = Modifier.padding(vertical = 4.dp)) } }
-    note("${m.fareRule} Times: ${m.hoursSource}.")
+    note("Times: ${m.hoursSource}. Only the two end stations have times there, the stations between have none.")
+    note(m.fareRule)
+}
+
+@Composable
+private fun MetroTimes(t: Transit) {
+    val m = t.metro
+    val (now, today) = Rides.clock()
+    var pick by remember { mutableIntStateOf(m.timetable.indexOfFirst { today in it.on }.coerceAtLeast(0)) }
+    val d = m.timetable[pick]
+    val isToday = today in d.on
+    Card {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            m.timetable.forEachIndexed { i, x -> Choice(x.label, i == pick) { pick = i } }
+        }
+        for ((s, l) in listOf(m.stops.first() to d.down, m.stops.last() to d.up)) {
+            Text("From ${t.stops[s].show()}", Modifier.padding(top = 16.dp), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Dim("First ${Rides.time(l.first().from)}, last ${Rides.time(l.last().to)}", 14)
+            if (isToday) {
+                val e = l.firstOrNull { now in it.from..it.to }
+                Text(
+                    when {
+                        e != null -> "Now a train about every ${e.gap} minutes"
+                        now < l.first().from -> "The first train today leaves at ${Rides.time(l.first().from)}"
+                        else -> "The last train of today has left"
+                    }, Modifier.padding(top = 4.dp), color = if (e != null) C.main else C.red, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            for (e in l) {
+                val on = isToday && now in e.from..e.to
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) C.soft else Color.Transparent).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                    Text("${Rides.time(e.from)} to ${Rides.time(e.to)}", Modifier.weight(1f), fontSize = 14.sp, color = if (on) C.onSoft else C.text)
+                    Text("every ${e.gap} min", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) C.onSoft else C.dim)
+                }
+            }
+        }
+        for ((k, v) in m.hours) Row(Modifier.padding(top = 12.dp)) {
+            Text(k, Modifier.weight(1f), fontSize = 14.sp)
+            Text(v, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** What is new, and who says it. */
+@Composable
+private fun NewsCard(l: List<News>) = Card {
+    l.forEachIndexed { i, n ->
+        if (i > 0) Spacer(Modifier.height(16.dp))
+        Text(n.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
+        Text(n.text, Modifier.padding(top = 3.dp), fontSize = 14.sp, lineHeight = 20.sp)
+        Dim(n.source, 12, modifier = Modifier.padding(top = 3.dp))
+    }
 }
 
 /** One stop of a line, with the line drawn beside it. */
@@ -354,6 +402,10 @@ private fun LazyListScope.trainPart(t: Transit) {
             Text("${t.trains.size / 2} trains, both ways", fontWeight = FontWeight.SemiBold)
             Dim("Choose a station to see what leaves from it. Then choose where to go for the times.", 14, modifier = Modifier.padding(top = 2.dp))
         }
+    }
+    if (a < 0 && t.trainNews.isNotEmpty()) {
+        item { Head("News about the trains") }
+        item { NewsCard(t.trainNews) }
     }
     note(t.trainText)
 }
@@ -539,6 +591,7 @@ private fun AllBusesPage(t: Transit) {
 
 @Composable
 private fun NewBusesPage(t: Transit) = Paper("New company buses", "One route, one company") {
+    item { NewsCard(t.busNews.take(2)) }
     items(t.newBuses) { n ->
         Card {
             Text(n.company, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

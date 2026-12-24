@@ -232,13 +232,12 @@ fun SaveDialog(p: Spotted) {
 
 // ---------------------------------------------------------------- more
 @Composable
-fun MorePage(bar: Int, upd: UpdateState) {
+fun MorePage(bar: Int) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
     var used by remember { mutableLongStateOf(0L) }
     var remove by remember { mutableStateOf(false) }
     LaunchedEffect(Pack.changed) { used = withContext(Dispatchers.IO) { Pack.used() } }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Pack.refresh() }; upd.check(scope, false) }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Pack.refresh() }; Updater.check(false) }
     val out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching { ctx.contentResolver.openOutputStream(uri)!!.use { it.write(Store.exportJson().toByteArray()) } }
             .onSuccess { Toast.makeText(ctx, "Saved places are backed up", Toast.LENGTH_SHORT).show() }
@@ -317,13 +316,19 @@ fun MorePage(bar: Int, upd: UpdateState) {
             Card {
                 Text("BD Map ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
                 Dim("Updates keep your saved places and the map.", 13, modifier = Modifier.padding(bottom = 12.dp))
-                val rel = upd.newRelease
+                val rel = Updater.newRelease
                 when {
-                    upd.progress >= 0f -> LinearProgressIndicator({ upd.progress }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
-                    rel != null -> MainButton("Install version 1.0.${rel.build}", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth()) { upd.install(ctx, scope) }
-                    else -> SoftButton(if (upd.busy) "Checking" else "Check for update", Icons.Rounded.Refresh, Modifier.fillMaxWidth()) { upd.check(scope, true) }
+                    Updater.progress >= 0f -> UpdateBar()
+                    rel != null -> {
+                        if (rel.notes.isNotEmpty()) {
+                            Text("New in 1.0.${rel.build}", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                            Dim(rel.notes, 14, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+                        }
+                        MainButton("Install 1.0.${rel.build} (${sizeText(rel.size)})", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth()) { Updater.install(ctx) }
+                    }
+                    else -> SoftButton(if (Updater.busy) "Checking" else "Check for update", Icons.Rounded.Refresh, Modifier.fillMaxWidth()) { Updater.check(true) }
                 }
-                if (upd.msg.isNotEmpty()) Dim(upd.msg, 13, modifier = Modifier.padding(top = 10.dp))
+                if (Updater.msg.isNotEmpty()) Dim(Updater.msg, 13, modifier = Modifier.padding(top = 10.dp))
             }
         }
         item {
@@ -335,8 +340,8 @@ fun MorePage(bar: Int, upd: UpdateState) {
                         "More shops and places: Overture Maps Foundation (Meta, Microsoft, Foursquare and others), CDLA Permissive 2.0 and Apache 2.0.\n" +
                         "Village names: GeoNames, CC BY 4.0.\n" +
                         "Unions: Bangladesh Bureau of Statistics and OCHA through geoBoundaries, CC BY 3.0 IGO.\n" +
-                        "Buses, metro and trains: the source and its date stand on each page.\n" +
-                        "Map drawing: VTM and Mapsforge, LGPL 3.0. Icons: Google Material Icons, Apache 2.0.", 13
+                        "Buses, metro and trains: the source and its date stand on each page. New lists come by themselves when the app is opened with internet.\n" +
+                        "Map drawing: VTM and Mapsforge, LGPL 3.0, with changes to how names are placed; the code is on GitHub (SyedMDShad/2025). Icons: Google Material Icons, Apache 2.0.", 13
                 )
                 Dim("People make this map, so a small shop or a new road can be missing or wrong. Times of a trip are estimates without traffic.", 13, modifier = Modifier.padding(top = 10.dp))
             }
@@ -350,4 +355,11 @@ fun MorePage(bar: Int, upd: UpdateState) {
         }
     }
     if (remove) Ask("Remove the map?", "Search, directions and small roads go too. Your saved places stay.", "Remove", { remove = false }) { Pack.removeAll() }
+}
+
+/** How far the new app has come. */
+@Composable
+fun UpdateBar() = Column {
+    Dim("Fetching the update, ${(Updater.progress * 100).toInt()}%", 14, modifier = Modifier.padding(bottom = 8.dp))
+    LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
 }

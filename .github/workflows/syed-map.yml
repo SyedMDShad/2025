@@ -75,6 +75,7 @@ jobs:
         run: |
           unzip -l app/build/outputs/apk/release/app-release.apk > l.txt
           for f in lib/arm64-v8a/libvtm-jni.so assets/theme/light.xml assets/theme/dark.xml assets/overview.map assets/transit.json assets/icons/mosque.svg; do grep -q "$f" l.txt || { echo "missing $f"; exit 1; }; done
+          if grep -q x86 l.txt; then echo "test part inside"; exit 1; fi
 
       - name: Rename APK
         run: |
@@ -105,3 +106,14 @@ jobs:
           body_path: notes.md
           target_commitish: ${{ github.sha }}
           files: syed-map.apk
+
+      # The app reads this small file to find out about a new version and new bus, metro and train lists.
+      # It is written last, so it never names something that isn't there yet.
+      - name: Tell the app about it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 syed-map/data/appjson.py ${{ github.run_number }} syed-map.apk \
+            "https://github.com/${{ github.repository }}/releases/download/map-build-${{ github.run_number }}/syed-map.apk" out
+          gh release upload map-data-2 out/lists-*.json.gz --clobber --repo ${{ github.repository }}
+          gh release upload map-data-2 out/app.json --clobber --repo ${{ github.repository }}

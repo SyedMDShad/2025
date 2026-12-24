@@ -18,6 +18,9 @@ android {
         targetSdk = 35
         versionCode = verCode
         versionName = "1.0.$verCode"
+        // Where the app looks for updates. Only a test build looks elsewhere.
+        val updates = (project.findProperty("updates") as String?) ?: "https://github.com/SyedMDShad/2025/releases/download/map-data-2/"
+        buildConfigField("String", "UPDATES", "\"$updates\"")
     }
 
     signingConfigs {
@@ -73,6 +76,8 @@ dependencies {
     implementation("org.mapsforge:vtm-android:0.25.0")
     runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-arm64-v8a")
     runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-armeabi-v7a")
+    // The phone in the test run has an Intel chip. The app for people leaves this out.
+    if (project.hasProperty("emulator")) runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-x86_64")
     implementation("com.caverock:androidsvg:1.4")
     testImplementation("junit:junit:4.13.2")
 }

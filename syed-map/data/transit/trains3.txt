@@ -1,0 +1,3 @@
+# New since 20 Nov 2026. Press release of the Ministry of Railways of 19 Nov 2026 (mor.gov.bd), read 2026-12-24. It has no times for the stations between.
+Pabna Godhuli Express|807||Dhaka 1525;Biman Bandar ----;Joydebpur ----;Tangail ----;SH M Monsur Ali ----;Ullapara ----;Boral Bridge ----;Chatmohar ----;Ishwardi ----;Dashuria ----;Pabna 2120
+Pabna Provati Express|808||Pabna 0800;Dashuria ----;Ishwardi ----;Chatmohar ----;Boral Bridge ----;Ullapara ----;SH M Monsur Ali ----;Tangail ----;Joydebpur ----;Biman Bandar ----;Dhaka 1410

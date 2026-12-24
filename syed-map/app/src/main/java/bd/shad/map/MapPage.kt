@@ -146,6 +146,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
                 Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp)) {
                     Column(Modifier.fillMaxWidth().floating(RoundedCornerShape(24.dp)).padding(18.dp)) { PackPanel() }
                 }
+            else if (Updater.card != null) UpdateCard(Updater.card!!)
         }
     }
 }
@@ -569,5 +570,31 @@ private fun Big(icon: ImageVector, top: String, below: String) {
     Column {
         Text(top, color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
         if (below.isNotEmpty()) Text(below, color = Color(0xFFD5F3E6), fontSize = 17.sp, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// ---------------------------------------------------------------- a newer app
+@Composable
+private fun UpdateCard(r: AppRelease) {
+    val ctx = LocalContext.current
+    Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp)) {
+        Column(Modifier.fillMaxWidth().floating(RoundedCornerShape(24.dp)).padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(C.soft), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.SystemUpdate, null, tint = C.main)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("BD Map 1.0.${r.build} is here", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Dim(if (Updater.msg.isNotEmpty()) Updater.msg else "${sizeText(r.size)}. Your places and the map stay.", 13)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (Updater.progress >= 0f) UpdateBar()
+            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SoftButton("Later", modifier = Modifier.weight(1f)) { Updater.notNow() }
+                MainButton("Update", modifier = Modifier.weight(1.4f)) { Updater.install(ctx) }
+            }
+        }
     }
 }
