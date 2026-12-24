@@ -93,7 +93,7 @@ float near(float h, float a, float m, float b) { return h < m ? clamp((h - a) / 
 float3 bands(float3 c) { float3 q = toHsl(c); float h = q.x * 360.0; float3 s = float3(0.0);
     s += hsl[0] * max(near(h, -40.0, 0.0, 30.0), near(h, 320.0, 360.0, 390.0)); s += hsl[1] * near(h, 0.0, 30.0, 60.0); s += hsl[2] * near(h, 30.0, 60.0, 120.0); s += hsl[3] * near(h, 60.0, 120.0, 180.0);
     s += hsl[4] * near(h, 120.0, 180.0, 225.0); s += hsl[5] * near(h, 180.0, 225.0, 275.0); s += hsl[6] * near(h, 225.0, 275.0, 320.0); s += hsl[7] * near(h, 275.0, 320.0, 360.0);
-    float w = smoothstep(0.03, 0.18, q.y); q.x = fract(q.x + s.x * w * 0.0833 + 1.0); q.y = clamp(q.y * (1.0 + s.y * w), 0.0, 1.0); q.z = clamp(q.z + s.z * w * 0.28 * q.y, 0.0, 1.0); return toRgb(q); }
+    float w = smoothstep(0.02, 0.15, (1.0 - abs(2.0 * q.z - 1.0)) * q.y); q.x = fract(q.x + s.x * w * 0.0833 + 1.0); q.y = clamp(q.y * (1.0 + s.y * w), 0.0, 1.0); q.z = clamp(q.z + s.z * w * 0.28 * q.y, 0.0, 1.0); return toRgb(q); }
 float3 tinted(float3 c, float3 g, float w) { float3 t = hue(g.x); return c + (t - luma(t)) * g.y * w * 0.34 + g.z * w * 0.22; }
 float inside(float2 p) { return float(mask.eval(p).r); }
 half4 main(float2 p) {

@@ -54,4 +54,11 @@ class SafeTest {
         val n = "MotionPhoto_Data".toByteArray(); val part = byteArrayOf(0, 0, 48, 10) + le(n.size) + n + film
         assertEquals((jpg.size + 24).toLong() to 5000L, look(jpg + part + "SEFH".toByteArray() + le(106) + le(1) + byteArrayOf(0, 0, 48, 10) + le(part.size) + le(part.size) + le(24) + "SEFT".toByteArray()))
         val h = be(16) + "ftypheic0000".toByteArray() + be(100) + "mdat".toByteArray() + ByteArray(92); assertEquals((h.size + 8).toLong() to 5000L, look(h + be(5008) + "mpvd".toByteArray() + film)) }
+    /** a dark spot on a wall that gets lighter from left to right goes away, and nothing around it changes */
+    @Test fun healed() { val w = 120; val wall = IntArray(w * w) { val v = 90 + it % w + (it / w * 7 + it % w * 3) % 5; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }; val hole = BooleanArray(w * w); val ring = BooleanArray(w * w); val mask = ByteArray(w * w); val sick = wall.copyOf()
+        for (i in wall.indices) { val d = kotlin.math.hypot(i % w - 60.0, i / w - 60.0); if (d < 8) { hole[i] = true; mask[i] = -1; sick[i] = 0xFF202020.toInt() }; if (d < 13) ring[i] = true }
+        val (x, y) = Healer.search(sick, w, w, hole, ring, 8f); assertTrue(kotlin.math.hypot(x, y) > 16); val src = IntArray(w * w) { val a = (it % w + x.toInt()).coerceIn(0, w - 1); val b = (it / w + y.toInt()).coerceIn(0, w - 1); sick[b * w + a] }; val out = sick.copyOf(); Healer.blend(out, src, mask, w, w)
+        for (i in wall.indices) assertTrue("at $i: ${out[i] and 255}, wanted ${wall[i] and 255}", kotlin.math.abs((out[i] and 255) - (wall[i] and 255)) <= if (hole[i]) 9 else 0) }
+    @Test fun curves() { val p = Curve.table(Curve.line()); for (k in 0..255) assertEquals(k / 255f, p[k], 0.002f); val s = Curve.table(floatArrayOf(0f, 0f, 0.25f, 0.1f, 0.75f, 0.9f, 1f, 1f)); for (k in 1..255) assertTrue(s[k] >= s[k - 1]); assertEquals(0.1f, s[64], 0.01f) }
+    @Test fun collages() { for (n in 2..9) { val l = Layouts.of(n); assertTrue(l.size >= 3); for (r in l) { assertEquals(n, r.size); assertEquals(1f, r.map { it.width() * it.height() }.sum(), 0.001f) } } }
 }
