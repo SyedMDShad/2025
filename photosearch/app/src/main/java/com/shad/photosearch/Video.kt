@@ -81,7 +81,8 @@ class VideoActivity : Host() {
         fun open(a: Context, m: Media, secret: Boolean = false, over: Boolean = false) { val i = Intent(a, VideoActivity::class.java).setDataAndType(m.uri, m.mime.ifEmpty { "video/*" }).putExtra("id", m.id).putExtra("name", m.name).putExtra("path", m.path).putExtra("size", m.size).putExtra("secret", secret).putExtra("over", over).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); a.startActivity(i) }
         val SIZES = listOf("Whole picture", "Full screen", "Stretched", "Real size", "16:9", "4:3", "21:9")
         /** how big a picture of [r] becomes in a window of [w] and [h]; [own] is its own width */
-        fun fit(mode: Int, r: Float, w: Float, h: Float, own: Float): Pair<Float, Float> { fun whole(q: Float) = if (w / h > q) h * q to h else w to w / q; return when (mode) { 1 -> if (w / h > r) w to w / r else h * r to h; 2 -> w to h; 3 -> own to own / r; 4 -> whole(16 / 9f); 5 -> whole(4 / 3f); 6 -> whole(21 / 9f); else -> whole(r) } }
+        fun fit(mode: Int, r: Float, w: Float, h: Float, own: Float): Pair<Float, Float> { fun whole(q: Float) = if (w / h > q) h * q to h else w to w / q
+            return when (mode) { 1 -> if (w / h > r) w to w / r else h * r to h; 2 -> w to h; 3 -> own to own / r; 4 -> whole(16 / 9f); 5 -> whole(4 / 3f); 6 -> whole(21 / 9f); else -> whole(r) } }
         /** episodes in the order a person expects: 2 comes before 10 */
         fun order(n: String) = n.lowercase().replace(Regex("\\d+")) { it.value.trimStart('0').padStart(10, '0') }
     }
@@ -236,7 +237,7 @@ class VideoActivity : Host() {
             if (n - tapAt < 300 && s == tapSide) { removeCallbacks(once); tapAt = 0; if (s == 0) { flip(); say(if (p.playWhenReady) "play" else "pause", if (p.playWhenReady) "Play" else "Pause") } else { run = 0; more(s, n) }; return }
             tapAt = n; tapSide = s; removeCallbacks(once); postDelayed(once, 290) }
         /** each further touch on the same side adds the same step again */
-        private fun more(s: Int, n: Long) { chain = n + 750; run += step; jump(step * s); val t = if (s < 0) left else right; t.text = "${if (s < 0) "‹‹" else ""} ${run / 1000} s ${if (s > 0) "››" else ""}".trim(); t.animate().cancel(); t.alpha = 1f; t.animate().alpha(0f).setStartDelay(500).setDuration(250).start(); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+        private fun more(s: Int, n: Long) { chain = n + 750; run += step; jump(step * s); val t = if (s < 0) this@VideoActivity.left else this@VideoActivity.right; t.text = "${if (s < 0) "‹‹" else ""} ${run / 1000} s ${if (s > 0) "››" else ""}".trim(); t.animate().cancel(); t.alpha = 1f; t.animate().alpha(0f).setStartDelay(500).setDuration(250).start(); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
     }
 
     // ── the buttons ──
