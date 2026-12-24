@@ -1,0 +1,58 @@
+FAIL old app shows the records (no 'Darul Uloom')
+FAIL records came over (no 'Your records are here')
+FAIL not found: Go on
+FAIL home knows the madrasa (no 'Darul Uloom Test Madrasa')
+FAIL home counts the students (no '44')
+FAIL not found: Students
+FAIL students are there (no 'Abdur Rahim')
+FAIL not found: Abdur Rahim
+FAIL a student's page (no 'of 30 paras')
+FAIL not found: ID card
+FAIL print did not open: 05_print_idcard
+FAIL not found: Take a fee
+FAIL not found: Take ৳
+FAIL not found: Money
+FAIL money adds up (no 'Came in')
+FAIL not found: Tools
+FAIL not found: Attendance
+FAIL not found: Everybody else is present: save
+FAIL attendance is saved (no 'Saved')
+FAIL not found: Tools
+FAIL not found: Exams and marks
+FAIL not found: 2026
+FAIL not found: Results
+FAIL not found: All marksheets
+FAIL print did not open: 13_print_marksheets
+FAIL not found: Tools
+FAIL not found: Donation receipts
+FAIL not found: Donor 9
+FAIL not found: Print receipt
+FAIL print did not open: 15_print_receipt
+FAIL not found: Tools
+FAIL not found: Posters
+FAIL not found: বার্ষিক
+FAIL not found: Tools
+FAIL not found: Seal maker
+FAIL not found: Save picture
+FAIL not found: Tools
+FAIL not found: Certificates
+FAIL not found: Abdur Rahim
+FAIL not found: Print
+FAIL print did not open: 19_print_sanad
+FAIL not found: Settings
+FAIL not found: Backup and restore
+FAIL not found: Save a backup now
+FAIL not found: SAVE
+FAIL not found: Save
+FAIL no backup file
+FAIL not found: Students
+FAIL not found: Tanvir Hasan
+FAIL not found: More
+FAIL not found: Delete
+FAIL not found: Delete
+FAIL one student less (no '43')
+FAIL not found: Settings
+FAIL not found: Backup and restore
+FAIL not found: Restore a backup
+FAIL not found: Madrasa 20
+FAIL not found: Put it back
