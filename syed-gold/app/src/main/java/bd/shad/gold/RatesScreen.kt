@@ -34,10 +34,15 @@ fun RatesScreen(onRefresh: () -> Unit, onOpenCalc: () -> Unit) {
     val spot = Repo.spot
     fun shown(v: Double?) = v?.let { if (gram) it / Units.GRAM_PER_VORI else it }
     val unit = if (gram) "per gram" else "per vori"
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    // The turning wheel is only for a pull by hand. Any other check runs quietly behind the saved rate.
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(Repo.refreshing) { if (!Repo.refreshing) pulled = false }
+    LaunchedEffect(Unit) { Repo.loadDays() }
 
-    PullToRefreshBox(isRefreshing = Repo.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = pulled && Repo.refreshing, onRefresh = { pulled = true; onRefresh() }, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            LargeTitle("Gold Rates", "Bangladesh today") {
+            LargeTitle("Gold Update", "Bangladesh") {
                 GlassCircleButton(Icons.Filled.Refresh, "Refresh prices", onRefresh)
             }
             Segmented(listOf("Per vori", "Per gram"), if (gram) 1 else 0, { gram = it == 1; Prefs.unitGram = gram })
@@ -60,7 +65,9 @@ fun RatesScreen(onRefresh: () -> Unit, onOpenCalc: () -> Unit) {
                 GhostButton("Try again", onRefresh, icon = Icons.Filled.Refresh)
             }
 
-            SectionLabel("Gold")
+            SectionLabel("Gold") {
+                if (rates != null && !local) Text("Estimate, not a BAJUS rate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
             GlassCard(padding = 6.dp) {
                 listOf(Grade.K21, Grade.K18, Grade.TRAD).forEachIndexed { i, g ->
                     if (i > 0) SoftDivider(Modifier.padding(horizontal = 12.dp))
@@ -71,7 +78,7 @@ fun RatesScreen(onRefresh: () -> Unit, onOpenCalc: () -> Unit) {
             val silverSet = if (rates?.silver?.isNotEmpty() == true) rates else spot?.toRateSet()
             val silverLocal = silverSet?.isLocal == true
             SectionLabel("Silver") {
-                if (silverSet != null && !silverLocal) Text("Estimate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                if (silverSet != null && !silverLocal) Text("Estimate, not a BAJUS rate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             GlassCard(padding = 6.dp) {
                 Grade.entries.forEachIndexed { i, g ->
@@ -110,8 +117,10 @@ fun RatesScreen(onRefresh: () -> Unit, onOpenCalc: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             GhostButton("Work out a jewellery price", onOpenCalc, icon = Icons.Filled.Calculate)
             Spacer(Modifier.height(14.dp))
-            SmallNote("Local prices: Bangladesh Jewellers Association (BAJUS), bajus.org. World prices: free currency-api. Prices can change at any time; check with your shop before you buy.",
+            SmallNote("BAJUS rates come from GoldR.org. World prices: free currency-api. Prices can change at any time; check with your shop before you buy.",
                 Modifier.padding(horizontal = 6.dp))
+            Spacer(Modifier.height(10.dp))
+            GhostButton("Source: GoldR.org", { runCatching { uri.openUri(GoldR.HOME) } }, icon = Icons.Filled.Public)
             TabBarSpace()
         }
     }
@@ -129,15 +138,14 @@ private fun HeroCard(rates: RateSet?, price: Double?, unit: String, change: Doub
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("22 KARAT GOLD", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp), color = Gilt)
             Spacer(Modifier.weight(1f))
-            val src = when { rates == null -> ""; rates.isLocal -> "BAJUS"; else -> "ESTIMATE" }
+            val src = when { rates == null -> ""; rates.isLocal -> if (rates.fresh()) "BAJUS" else "OLD RATE"; else -> "ESTIMATE" }
             if (src.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(50)).background(Gilt.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                 Text(src, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Gilt)
             }
         }
         Spacer(Modifier.height(14.dp))
         if (price == null) {
-            if (Repo.refreshing) CircularProgressIndicator(color = GoldMid, strokeWidth = 3.dp, modifier = Modifier.size(34.dp))
-            else Text("No price yet", style = goldText.copy(fontSize = 30.sp))
+            Text(if (Repo.refreshing) "Getting the rate…" else "No price yet", style = goldText.copy(fontSize = 26.sp))
         } else Text(Fmt.tk(price), style = goldText)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(unit, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
@@ -149,12 +157,12 @@ private fun HeroCard(rates: RateSet?, price: Double?, unit: String, change: Doub
         Spacer(Modifier.height(12.dp))
         val line1 = when {
             rates == null -> "Pull down to get today's price."
-            rates.isLocal && rates.effective.isNotBlank() -> "BAJUS price from ${Day.pretty(rates.effective)}"
-            rates.isLocal -> "BAJUS price"
-            else -> "BAJUS could not be reached, so this is an estimate: the world price plus the usual Bangladesh difference."
+            rates.fresh() -> "BAJUS rate, ${Day.time(rates.fetchedAt)}" + (Repo.since(Grade.K22)?.let { ". Unchanged since ${Day.pretty(it.second)}." } ?: "")
+            rates.isLocal -> "Old BAJUS rate from ${Day.time(rates.fetchedAt)}. Today's rate may be different."
+            else -> "This is not the BAJUS rate. It is an estimate: the world price plus the usual Bangladesh difference."
         }
         Text(line1, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
-        if (Repo.lastCheck > 0) Text(if (Repo.refreshing) "Checking now…" else "Checked ${Day.time(Repo.lastCheck)}",
+        if (Repo.lastCheck > 0) Text(if (Repo.refreshing) "Looking for a new rate…" else "Last check ${Day.time(Repo.lastCheck)}",
             style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.5f))
     }
 }

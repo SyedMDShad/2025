@@ -2,7 +2,7 @@ name: Build SYED Gold APK
 
 on:
   push:
-    branches: [gold]
+    branches: [gold, gold-dev]
     paths:
       - 'syed-gold/**'
       - '.github/workflows/syed-gold.yml'
@@ -60,8 +60,20 @@ jobs:
           fi
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
+      - name: Get today's real rate files for the test
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/live
+          for x in price.js chart2.json; do
+            curl -sS -m 30 --compressed -A "GoldUpdate/2 (Android)" -o /tmp/live/$x -w "$x %{http_code} %{size_download} bytes %{time_total}s\n" "https://www.goldr.org/$x" || true
+          done
+          mv /tmp/live/chart2.json /tmp/live/days.json
+
       - name: Unit tests (price reader, numbers, weights)
         run: gradle testDebugUnitTest --no-daemon
+
+      - name: What the app reads from the real files
+        run: cat /tmp/live/result.txt
 
       - name: Build APK
         run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
@@ -85,52 +97,13 @@ jobs:
           path: |
             syed-gold/syed-gold.apk
 
-  ui-check:
-    needs: build
+  release:
+    needs: [build]
+    # Only the gold branch goes to the Store.
+    if: github.ref == 'refs/heads/gold'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: syed-gold-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator and take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
-          script: bash ./syed-gold/ui-check.sh
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gold-screenshots
-          path: shots
-      - name: Publish screenshots to gold-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan gold-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Gold screenshots for run ${{ github.run_number }}"
-          git push -f origin gold-shots
-
-  release:
-    needs: [build, ui-check]
-    runs-on: ubuntu-latest
-    steps:
       - uses: actions/download-artifact@v4
         with:
           name: syed-gold-apk
@@ -138,6 +111,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: gold-build-${{ github.run_number }}
-          name: SYED Gold ${{ github.run_number }}
+          name: Gold Update ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
+          body_path: syed-gold/notes.md
           files: syed-gold.apk

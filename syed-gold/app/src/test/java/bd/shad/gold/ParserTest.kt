@@ -1,6 +1,7 @@
 package bd.shad.gold
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,70 +11,75 @@ class ParserTest {
     private val now = 1797465600000L // 17 Dec 2026 UTC
     private val spot = Spot("2026-12-16", xauBdt = 4300.0 * 122, xagBdt = 52.0 * 122, xauUsd = 4300.0, xagUsd = 52.0, usdBdt = 122.0)
 
-    @Test fun tableWithGramPrices() {
-        val html = """<html><head><title>Bajus - Gold Price</title><script>var x=22;</script></head><body>
-            <h2>Gold Price</h2><p>Date: 16 December 2026</p>
-            <table><tr><th>Product</th><th>Price</th></tr>
-            <tr><td>22 KARAT Gold</td><td>BDT 18,985/GRAM</td></tr>
-            <tr><td>21 KARAT Gold</td><td>BDT 18,130/GRAM</td></tr>
-            <tr><td>18 KARAT Gold</td><td>BDT 15,569/GRAM</td></tr>
-            <tr><td>TRADITIONAL Gold</td><td>BDT 12,720/GRAM</td></tr>
-            <tr><td>22 KARAT Silver</td><td>BDT 395/GRAM</td></tr>
-            <tr><td>21 KARAT Silver</td><td>BDT 375/GRAM</td></tr>
-            <tr><td>18 KARAT Silver</td><td>BDT 325/GRAM</td></tr>
-            <tr><td>TRADITIONAL Silver</td><td>BDT 245/GRAM</td></tr></table></body></html>"""
-        val r = BajusParser.parse(html, spot, now)
-        assertNotNull(r)
-        assertEquals(18985 * 11.664, r!!.gold[Grade.K22]!!, 1.0)
-        assertEquals(12720 * 11.664, r.gold[Grade.TRAD]!!, 1.0)
-        assertEquals(395 * 11.664, r.silver[Grade.K22]!!, 1.0)
-        assertEquals("2026-12-16", r.effective)
+    private fun widget(time: String = "2026-12-17 03:15:40", g22: String = "200504.16", gram22: String = "17190") =
+        """(function(){const xGold_goldData = [{"n":"২২ ক্যারেট সোনার দাম","bv":"২,০০,৫০৪৳ [x]","bv_raw":$g22,"bg_raw":$gram22},{"n":"২১ ক্যারেট সোনার দাম","bv_raw":191522.88,"bg_raw":16420},{"n":"১৮ ক্যারেট সোনার দাম","bv_raw":164520.72,"bg_raw":14105},{"n":"সনাতন পদ্ধতির সোনার দাম","bv_raw":134077.68,"bg_raw":11495}];
+        const xGold_silverData = [{"n":"২২ ক্যারেট রুপার দাম","bv_raw":3207.5999999999999,"bg_raw":275},{"n":"২১ ক্যারেট রুপার দাম","bv_raw":3090.96,"bg_raw":265},{"n":"১৮ ক্যারেট রুপার দাম","bv_raw":2624.4,"bg_raw":225},{"n":"সনাতন রুপার দাম","bv_raw":1982.88,"bg_raw":170}];
+        const datetime="$time";})()"""
+
+    @Test fun widgetRates() {
+        val r = GoldR.parse(widget(), spot, now)!!
+        assertEquals("2,00,504", Fmt.group(Math.round(r.gold.getValue(Grade.K22))))
+        assertEquals("1,91,523", Fmt.group(Math.round(r.gold.getValue(Grade.K21))))
+        assertEquals(134077.68, r.gold.getValue(Grade.TRAD), 0.01)
+        assertEquals(3207.6, r.silver.getValue(Grade.K22), 0.01)
+        assertTrue(r.fresh(now)); assertEquals("2026-12-17", Day.of(r.fetchedAt))
     }
 
-    @Test fun cardsWithVoriPricesAndNoUnitWord() {
-        val html = """<div class="gold"><h3>Gold</h3>
-            <div class="item"><span>22 Karat</span><span>২,২১,৪৪১ টাকা</span></div>
-            <div class="item"><span>21 Karat</span><span>2,11,468</span></div>
-            <div class="item"><span>18 Karat</span><span>1,81,608</span></div>
-            <div class="item"><span>Traditional</span><span>1,48,366</span></div></div>
-            <div class="silver"><h3>Silver</h3>
-            <div class="item"><span>22 Karat</span><span>4,607</span></div>
-            <div class="item"><span>21 Karat</span><span>4,374</span></div>
-            <div class="item"><span>18 Karat</span><span>3,791</span></div>
-            <div class="item"><span>Traditional</span><span>2,858</span></div></div>
-            <p>Updated 21-07-2026</p>"""
-        val r = BajusParser.parse(html, null, now)
-        assertNotNull(r)
-        assertEquals(221441.0, r!!.gold[Grade.K22]!!, 0.1)
-        assertEquals(148366.0, r.gold[Grade.TRAD]!!, 0.1)
-        assertEquals(4607.0, r.silver[Grade.K22]!!, 0.1)
-        assertEquals(2858.0, r.silver[Grade.TRAD]!!, 0.1)
-        assertEquals("2026-07-21", r.effective)
+    @Test fun oldListIsNotFresh() {
+        val r = GoldR.parse(widget("2026-12-14 09:00:00"), spot, now)!!
+        assertFalse(r.fresh(now)); assertEquals("2026-12-14", Day.of(r.fetchedAt))
+        // A clock that runs ahead never makes a rate newer than now.
+        assertEquals(now, GoldR.parse(widget("2027-01-01 00:00:00"), spot, now)!!.fetchedAt)
     }
 
-    @Test fun banglaLabels() {
-        val text = "স্বর্ণের দাম\n২২ ক্যারেট প্রতি ভরি ২,২১,৪৪১ টাকা\n২১ ক্যারেট প্রতি ভরি ২,১১,৪৬৮ টাকা\n১৮ ক্যারেট প্রতি ভরি ১,৮১,৬০৮ টাকা\nসনাতন পদ্ধতি প্রতি ভরি ১,৪৮,৩৬৬ টাকা\n" +
-            "রুপার দাম\n২২ ক্যারেট প্রতি ভরি ৪,৬০৭ টাকা\n২১ ক্যারেট ৪,৩৭৪ টাকা\n১৮ ক্যারেট ৩,৭৯১ টাকা\nসনাতন ২,৮৫৮ টাকা"
-        val r = BajusParser.parse(text, null, now)
-        assertNotNull(r)
-        assertEquals(221441.0, r!!.gold[Grade.K22]!!, 0.1)
-        assertEquals(4374.0, r.silver[Grade.K21]!!, 0.1)
+    @Test fun wrongListsGiveNothing() {
+        assertNull(GoldR.parse("<html>Checking your browser</html>", spot, now))
+        assertNull(GoldR.parse(widget(gram22 = "15000"), spot, now))                          // gram and vori disagree
+        assertNull(GoldR.parse(widget(g22 = "150000", gram22 = "12860.08"), spot, now))       // 22K below 21K
+        assertNull(GoldR.parse(widget(g22 = "900000", gram22 = "77160.49"), spot, now))       // far from the world price
+        assertNull(GoldR.parse(widget().replace("সনাতন পদ্ধতির", "x"), spot, now))             // a grade is missing
     }
 
-    @Test fun yearIsNotTakenAsPrice() {
-        val html = "<p>22 KARAT Gold updated 2026</p><p>Tk 2,21,441</p><p>21 KARAT Gold</p><p>Tk 2,11,468</p>"
-        val r = BajusParser.parse(html, null, now)
-        assertEquals(221441.0, r!!.gold[Grade.K22]!!, 0.1)
+    @Test fun pastDays() {
+        val l = GoldR.parseDays("""[{"date":"2026-12-22","traditional":11495,"k18":14105,"k21":16420,"k22":17190},{"date":"2026-12-21","traditional":11675,"k18":14325,"k21":16675,"k22":17460},{"date":"bad","k22":1}]""")
+        assertEquals(listOf("2026-12-21", "2026-12-22"), l.map { it.day })
+        assertEquals(203653.44, l[0].gold.getValue(Grade.K22), 0.01)
+        assertTrue(GoldR.parseDays("oops").isEmpty())
     }
 
-    @Test fun pageWithoutPricesGivesNull() {
-        assertNull(BajusParser.parse("<html><body>Checking your browser before accessing bajus.org</body></html>", spot, now))
-        assertNull(BajusParser.parse("<p>22 KARAT Gold</p><p>Coming soon</p>", spot, now))
+    /** The build downloads the real files first; this reads them with the app's own code. */
+    @Test fun realFiles() {
+        val out = StringBuilder()
+        val f = java.io.File("/tmp/live/price.js"); val d = java.io.File("/tmp/live/days.json")
+        if (f.exists()) out.append("rate: ${GoldR.parse(f.readText())?.toJson()} made ${GoldR.parse(f.readText())?.let { Day.time(it.fetchedAt) }}\n")
+        if (d.exists()) GoldR.parseDays(d.readText()).let { out.append("days: ${it.size}, last ${it.lastOrNull()}\n") }
+        java.io.File("/tmp/live").mkdirs(); java.io.File("/tmp/live/result.txt").writeText(out.toString())
     }
 
-    @Test fun wrongOrderIsRejected() {
-        val html = "<p>22 KARAT 1,10,000</p><p>21 KARAT 2,11,468</p>"
-        assertNull(BajusParser.parse(html, null, now))
+    /** One weight written as gram, as vori, and as vori, ana, rati and point always costs the same. */
+    @Test fun allUnitsAgree() {
+        val rate = 200504.16
+        for (vori in listOf(1.0, 0.5, 1.0 / 16, 1.0 / 96, 2.71875, 11.0, 0.0010416666666666667)) {
+            val s = Units.split(vori)
+            val again = Units.toVori(s[0], s[1], s[2], s[3])
+            assertEquals(vori, again, 0.0001)
+            assertEquals(vori * rate, Units.gramToVori(Units.voriToGram(vori)) * rate, 0.01)
+            assertEquals(vori * rate, Units.voriToGram(vori) * (rate / Units.GRAM_PER_VORI), 0.01)
+        }
+        assertEquals(1.0, Units.toVori(0.0, 16.0, 0.0, 0.0), 1e-9)
+        assertEquals(1.0, Units.toVori(0.0, 0.0, 96.0, 0.0), 1e-9)
+        assertEquals(1.0, Units.toVori(0.0, 0.0, 0.0, 960.0), 1e-9)
+        assertEquals(17190.0, rate / Units.GRAM_PER_VORI, 0.01)
+    }
+
+    @Test fun billAddsUp() {
+        val b = Bill(1.5, 200000.0, 6.0, 5.0)
+        assertEquals(300000.0, b.metal, 0.001); assertEquals(18000.0, b.making, 0.001); assertEquals(15900.0, b.vat, 0.001)
+        assertEquals(333900.0, b.total, 0.001)
+        assertEquals(b.total, b.perGram * 1.5 * 11.664, 0.001)
+        val gram = Bill(Units.gramToVori(17.496), 200000.0, 6.0, 5.0)
+        assertEquals(b.total, gram.total, 0.01)
+        assertEquals(0.0, Bill(0.0, 200000.0, 6.0, 5.0).total, 0.0)
     }
 
     @Test fun lakhGrouping() {

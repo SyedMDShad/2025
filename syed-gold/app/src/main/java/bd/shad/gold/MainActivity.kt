@@ -49,13 +49,19 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Net.webUa = runCatching { android.webkit.WebSettings.getDefaultUserAgent(this) }.getOrNull()
         enableEdgeToEdge()
         Repo.init(this)
         Alerts.channel(this)
         Alerts.schedule(this)
         setContent {
             var theme by remember { mutableIntStateOf(Prefs.theme) }
+            // The clock and battery of the phone stay readable when the app's theme is not the phone's.
+            val dark = when (theme) { 1 -> false; 2 -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
+            LaunchedEffect(dark) {
+                val clear = android.graphics.Color.TRANSPARENT
+                val bars = if (dark) androidx.activity.SystemBarStyle.dark(clear) else androidx.activity.SystemBarStyle.light(clear, clear)
+                enableEdgeToEdge(bars, bars)
+            }
             GoldTheme(theme) { App(onTheme = { theme = it; Prefs.theme = it }) }
         }
     }
@@ -83,7 +89,7 @@ fun App(onTheme: (Int) -> Unit) {
     val notifyAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun refresh() {
         scope.launch {
-            val out = Repo.refresh { WebGrab.bajusText(ctx) }
+            val out = Repo.refresh()
             Alerts.afterRefresh(ctx, out)
         }
     }
@@ -92,13 +98,13 @@ fun App(onTheme: (Int) -> Unit) {
             Prefs.askedNotify = true
             notifyAsk.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        refresh()
+        if (Repo.due()) refresh()
         update.check(scope, manual = false)
     }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME && !Repo.refreshing && Repo.lastCheck > 0 && System.currentTimeMillis() - Repo.lastCheck > 30 * 60_000L) refresh()
+            if (e == Lifecycle.Event.ON_RESUME && Repo.due()) refresh()
         }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }

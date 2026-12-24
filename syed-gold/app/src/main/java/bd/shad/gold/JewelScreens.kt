@@ -43,7 +43,7 @@ fun JewelListScreen(onEdit: (String?) -> Unit) {
         }
         val shape = RoundedCornerShape(28.dp)
         Column(Modifier.fillMaxWidth().clip(shape).background(HeroBrush).border(1.dp, Gilt.copy(alpha = 0.35f), shape).padding(22.dp)) {
-            Text("VALUE TODAY", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp), color = Gilt)
+            Text(when { rates == null || rates.fresh() -> "VALUE TODAY"; rates.isLocal -> "VALUE AT THE LAST RATE"; else -> "ESTIMATED VALUE" }, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp), color = Gilt)
             Spacer(Modifier.height(8.dp))
             Text(Fmt.tk(total), style = TextStyle(brush = AccentBrushH, fontSize = 36.sp, fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(10.dp))
@@ -58,7 +58,7 @@ fun JewelListScreen(onEdit: (String?) -> Unit) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        SmallNote("Value = weight × today's price for its karat. It does not include making charge or VAT, and shops pay less when they buy back.",
+        SmallNote((when { rates == null || rates.fresh() -> ""; rates.isLocal -> "The last BAJUS rate is from ${Day.time(rates.fetchedAt)}. "; else -> "There is no BAJUS rate yet, so this uses an estimate. " }) + "Value = weight × the rate for its karat. It does not include making charge or VAT, and shops pay less when they buy back.",
             Modifier.padding(horizontal = 6.dp, vertical = 6.dp))
 
         if (list.isEmpty()) {

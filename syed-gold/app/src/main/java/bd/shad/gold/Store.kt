@@ -115,7 +115,7 @@ object Repo {
         save(); return true
     }
 
-    /** Prices to show: BAJUS when we have read it at least once, else the estimate from the world price. */
+    /** Prices to show: the last BAJUS rate, or only when there has never been one, the estimate from the world price. */
     val active: RateSet? get() = bajus ?: spot?.toRateSet()
 
     fun upsertJewel(j: Jewel) {
@@ -233,9 +233,7 @@ object Repo {
 /** Small settings, kept in SharedPreferences (also kept across updates). */
 object Prefs {
     private val p get() = Repo.prefs
-    var theme: Int get() = p.getInt("theme2", 1); set(v) = p.edit().putInt("theme2", v).apply()
-    var style: Int get() = p.getInt("style", 0); set(v) = p.edit().putInt("style", v).apply()
-    var board: String get() = p.getString("board", "") ?: ""; set(v) = p.edit().putString("board", v).apply()
+    var theme: Int get() = p.getInt("theme", 0); set(v) = p.edit().putInt("theme", v).apply()
     var daysAt: Long get() = p.getLong("daysAt", 0); set(v) = p.edit().putLong("daysAt", v).apply()
     var updateAt: Long get() = p.getLong("updateAt", 0); set(v) = p.edit().putLong("updateAt", v).apply()
     var unitGram: Boolean get() = p.getBoolean("unitGram", false); set(v) = p.edit().putBoolean("unitGram", v).apply()

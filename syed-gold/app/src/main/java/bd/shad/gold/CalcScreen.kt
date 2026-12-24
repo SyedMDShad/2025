@@ -32,6 +32,12 @@ fun CalcScreen() {
     var grams by remember { mutableStateOf("") }
     val today = (Repo.active?.price(metal, grade) ?: if (metal == Metal.SILVER) Repo.spot?.localVori(metal, grade) else null)
     var rate by remember(metal, grade) { mutableStateOf(today?.roundToLong()?.toString() ?: "") }
+    var typed by remember(metal, grade) { mutableStateOf(false) }
+    // A new rate that arrives while this page is open goes in, but never over what the person typed.
+    LaunchedEffect(today) { if (!typed && today != null) rate = today.roundToLong().toString() }
+    val src = Repo.active
+    val real = src?.isLocal == true && src.price(metal, grade) != null
+    val srcText = when { !real -> "estimate, not a BAJUS rate"; src!!.fresh() -> "BAJUS, ${Day.time(src.fetchedAt)}"; else -> "old BAJUS rate, ${Day.time(src.fetchedAt)}" }
     var making by remember { mutableStateOf(Fmt.num(Prefs.making)) }
     var vat by remember { mutableStateOf(Fmt.num(Prefs.vat)) }
 
@@ -40,10 +46,8 @@ fun CalcScreen() {
     val r = Fmt.parse(rate) ?: 0.0
     val mk = Fmt.parse(making) ?: 0.0
     val vt = Fmt.parse(vat) ?: 0.0
-    val metalValue = weightVori * r
-    val makingTk = metalValue * mk / 100
-    val vatTk = (metalValue + makingTk) * vt / 100
-    val total = metalValue + makingTk + vatTk
+    val bill = Bill(weightVori, r, mk, vt)
+    val metalValue = bill.metal; val makingTk = bill.making; val vatTk = bill.vat; val total = bill.total
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         LargeTitle("Calculator", "Jewellery price")
@@ -83,13 +87,13 @@ fun CalcScreen() {
 
         SectionLabel("Price and charges")
         GlassCard {
-            GlassField(rate, { rate = it }, "Rate per vori", placeholder = "Rate", number = true, suffix = "Tk")
+            GlassField(rate, { rate = it; typed = true }, "Rate per vori", placeholder = "Rate", number = true, suffix = "Tk")
             Row(Modifier.padding(top = 6.dp, start = 4.dp)) {
-                SmallNote(if (today != null) "Today: ${Fmt.tk(today)} (${if (Repo.active?.isLocal == true && (metal == Metal.GOLD || Repo.active?.silver?.isNotEmpty() == true)) "BAJUS" else "estimate"})" else "No price yet",
+                SmallNote(if (today != null) "${Fmt.tk(today)} ($srcText)" else "No price yet",
                     Modifier.weight(1f))
                 if (today != null && Fmt.parse(rate)?.roundToLong() != today.roundToLong())
-                    Text("Use today's", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { rate = today.roundToLong().toString() })
+                    Text("Use this rate", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { typed = false; rate = today.roundToLong().toString() })
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -110,7 +114,7 @@ fun CalcScreen() {
             DarkLine("Metal (${Fmt.num(Units.voriToGram(weightVori), 2)} g)", Fmt.tk(metalValue))
             DarkLine("Making charge ${Fmt.num(mk)}%", Fmt.tk(makingTk))
             DarkLine("VAT ${Fmt.num(vt)}%", Fmt.tk(vatTk))
-            if (weightVori > 0) DarkLine("Per gram, all in", Fmt.tk(total / Units.voriToGram(weightVori)))
+            if (weightVori > 0) DarkLine("Per gram, all in", Fmt.tk(bill.perGram))
         }
         TabBarSpace()
     }

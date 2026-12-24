@@ -48,7 +48,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onAlerts: () -> 
         scope.launch {
             val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
             backupMsg = if (text != null && Repo.restore(text)) "Backup restored: ${Repo.jewels.size} jewellery pieces, ${Repo.history.size} saved prices."
-            else "This file is not a SYED Gold backup."
+            else "This file is not a Gold Update backup."
         }
     }
 
@@ -91,7 +91,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onAlerts: () -> 
         GlassCard {
             SmallNote("Your jewellery list and saved prices stay on this phone and are kept when the app updates. A backup file lets you move them to a new phone.")
             Spacer(Modifier.height(12.dp))
-            GhostButton("Save a backup file", { exporter.launch("SYED-Gold-backup-${Day.today()}.json") }, icon = Icons.Filled.Upload)
+            GhostButton("Save a backup file", { exporter.launch("Gold-Update-backup-${Day.today()}.json") }, icon = Icons.Filled.Upload)
             Spacer(Modifier.height(10.dp))
             GhostButton("Restore from a backup file", { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
             if (backupMsg.isNotBlank()) SmallNote(backupMsg, Modifier.padding(top = 10.dp))
@@ -99,7 +99,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onAlerts: () -> 
 
         SectionLabel("App update")
         GlassCard {
-            SettingRow(Icons.Filled.SystemUpdate, "SYED Gold", "Version ${BuildConfig.VERSION_NAME}")
+            SettingRow(Icons.Filled.SystemUpdate, "Gold Update", "Version ${BuildConfig.VERSION_NAME}")
             Spacer(Modifier.height(6.dp))
             val nr = update.newRelease
             when {
@@ -107,7 +107,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onAlerts: () -> 
                     LinearProgressIndicator(progress = { update.progress }, modifier = Modifier.fillMaxWidth(), color = GoldMid)
                     SmallNote("Downloading… ${(update.progress * 100).toInt()}%", Modifier.padding(top = 6.dp))
                 }
-                nr != null -> PrimaryButton("Install version 1.0.${nr.build}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
+                nr != null -> PrimaryButton("Install version 2.0.${nr.build}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
                 else -> GhostButton(if (update.busy) "Checking…" else "Check for update", { update.check(scope, manual = true) }, icon = Icons.Filled.Refresh)
             }
             if (update.msg.isNotBlank()) SmallNote(update.msg, Modifier.padding(top = 8.dp))
@@ -146,7 +146,7 @@ fun AlertsScreen(onBack: () -> Unit) {
         Prefs.alertAbove = Fmt.parse(above) ?: 0.0
         Prefs.belowSent = false; Prefs.aboveSent = false
         Prefs.checkHours = hoursList[hoursIdx]
-        Alerts.schedule(ctx, replace = true)
+        Alerts.schedule(ctx)
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
@@ -154,7 +154,7 @@ fun AlertsScreen(onBack: () -> Unit) {
         if (!allowed) {
             GlassCard {
                 Text("Notifications are off", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                SmallNote("SYED Gold needs to be allowed to show notifications for alerts to reach you.")
+                SmallNote("Gold Update needs to be allowed to show notifications for alerts to reach you.")
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton("Allow notifications", {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -189,9 +189,9 @@ fun AlertsScreen(onBack: () -> Unit) {
         GhostButton(if (Repo.refreshing) "Checking…" else "Check now", {
             saveAll()
             scope.launch {
-                val out = Repo.refresh { WebGrab.bajusText(ctx) }
+                val out = Repo.refresh()
                 Alerts.afterRefresh(ctx, out)
-                msg = if (out.local != null) "BAJUS price read: 22K ${Fmt.tk(out.local.price(Metal.GOLD, Grade.K22))} per vori." else Repo.status
+                msg = if (out.local != null) "BAJUS rate read: 22K ${Fmt.tk(out.local.price(Metal.GOLD, Grade.K22))} per vori." else Repo.status
             }
         }, icon = Icons.Filled.Refresh)
         if (msg.isNotBlank()) SmallNote(msg, Modifier.padding(top = 10.dp, start = 6.dp))

@@ -2,7 +2,7 @@ package bd.shad.gold
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -39,17 +39,22 @@ fun ChartScreen() {
     val (daysBack, step) = RANGES[rangeIdx].second
     val days = remember(rangeIdx) { (daysBack downTo 1 step step).map { Day.minus(it) } }
 
-    LaunchedEffect(rangeIdx) { loading = true; Repo.loadIntlDays(days); loading = false }
+    // Gold comes from one small list of past BAJUS rates. Only the silver estimate needs a read per day.
+    LaunchedEffect(Unit) { Repo.loadDays() }
+    LaunchedEffect(rangeIdx, metal) { if (metal == Metal.SILVER) { loading = true; try { Repo.loadSilverDays(days) } finally { loading = false } } }
 
     val v = Repo.intlVersion
-    val world = remember(v, metal, grade, rangeIdx, Repo.spot) {
+    val world = remember(v, metal, grade, rangeIdx, Repo.spot, Repo.days) {
+        if (metal == Metal.GOLD && Repo.days.isNotEmpty()) return@remember emptyList<Pt>()
         val list = days.mapNotNull { d -> Repo.intlDays[d]?.let { s -> Day.parse(d)?.let { Pt(it, s.localVori(metal, grade), d) } } }.toMutableList()
         Repo.spot?.let { s -> list.add(Pt(System.currentTimeMillis(), s.localVori(metal, grade), s.day)) }
         list.filter { it.v > 0 }
     }
     val start = Day.parse(Day.minus(daysBack)) ?: 0L
-    val local = remember(Repo.history.size, metal, grade, rangeIdx) {
-        val all = Repo.history.mapNotNull { h -> (if (metal == Metal.GOLD) h.gold else h.silver)[grade]?.let { Pt(h.at, it, h.day) } }.sortedBy { it.t }
+    val local = remember(Repo.history.size, metal, grade, rangeIdx, Repo.days, Repo.bajus) {
+        val past = if (metal == Metal.GOLD) Repo.days.mapNotNull { d -> Day.parse(d.day)?.let { Pt(it, d.gold.getValue(grade), d.day) } } else emptyList()
+        val all = if (past.isNotEmpty()) past + listOfNotNull(Repo.bajus?.let { b -> b.gold[grade]?.let { Pt(b.fetchedAt, it, Day.of(b.fetchedAt)) } }?.takeIf { it.t > past.last().t })
+        else Repo.history.mapNotNull { h -> (if (metal == Metal.GOLD) h.gold else h.silver)[grade]?.let { Pt(h.at, it, h.day) } }.sortedBy { it.t }
         val before = all.lastOrNull { it.t < start }
         (listOfNotNull(before?.copy(t = start)) + all.filter { it.t >= start })
     }
@@ -69,43 +74,48 @@ fun ChartScreen() {
             Text("${grade.label} ${if (metal == Metal.GOLD) "gold" else "silver"}, per vori", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Legend(MaterialTheme.colorScheme.primary, "BAJUS"); Spacer(Modifier.width(14.dp)); Legend(SilverMid, "Estimate from world price")
+                Legend(MaterialTheme.colorScheme.primary, "BAJUS"); Spacer(Modifier.width(14.dp)); if (world.isNotEmpty()) Legend(SilverMid, "Estimate from world price")
                 Spacer(Modifier.weight(1f))
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = GoldMid)
             }
             Spacer(Modifier.height(10.dp))
             LineChart(world, local, start, Modifier.fillMaxWidth().height(230.dp))
-            if (world.isEmpty() && !loading) SmallNote("No world prices yet. Connect to the internet and open this tab again.")
-            if (local.size < 2) SmallNote("BAJUS prices are saved each time the app checks, so this line grows from the day you installed the app.", Modifier.padding(top = 8.dp))
+            if (world.isEmpty() && local.isEmpty() && !loading) SmallNote("No past prices yet. Connect to the internet and open this tab again.")
+            if (local.size < 2 && (metal == Metal.SILVER || Repo.days.isEmpty())) SmallNote("BAJUS prices are saved each time the app checks, so this line grows from the day you installed the app.", Modifier.padding(top = 8.dp))
         }
 
-        if (world.size >= 2) {
-            SectionLabel("Estimate from world price in this period")
+        val line = if (metal == Metal.GOLD && Repo.days.isNotEmpty()) local else world
+        if (line.size >= 2) {
+            SectionLabel(if (line === local) "BAJUS rate in this period" else "Estimate from world price in this period")
             GlassCard {
-                val hi = world.maxBy { it.v }; val lo = world.minBy { it.v }
-                val ch = world.last().v - world.first().v
-                InfoLine("Now", Fmt.tk(world.last().v))
+                val hi = line.maxBy { it.v }; val lo = line.minBy { it.v }
+                val ch = line.last().v - line.first().v
+                InfoLine(if (line === local) "Last rate (${Day.short(line.last().day)})" else "Now", Fmt.tk(line.last().v))
                 InfoLine("Highest (${Day.short(hi.day)})", Fmt.tk(hi.v))
                 InfoLine("Lowest (${Day.short(lo.day)})", Fmt.tk(lo.v))
-                InfoLine("Change", Fmt.signedTk(ch) + "  (" + Fmt.pct(ch / world.first().v * 100) + ")")
+                InfoLine("Change", Fmt.signedTk(ch) + "  (" + Fmt.pct(ch / line.first().v * 100) + ")")
             }
         }
 
-        val changes = Repo.history.reversed().take(30)
+        // Every change of the rate, newest first: from the list of past days, or for silver from what this app has read.
+        val changes = remember(Repo.history.size, Repo.days, metal, grade) {
+            val seen = if (metal == Metal.GOLD && Repo.days.isNotEmpty()) Repo.days.takeLast(400).map { it.day to it.gold.getValue(grade) }
+            else Repo.history.mapNotNull { h -> (if (metal == Metal.GOLD) h.gold else h.silver)[grade]?.let { h.day to it } }
+            val out = ArrayList<Triple<String, Double, Double?>>()
+            seen.forEach { (d, v) -> if (out.isEmpty() || kotlin.math.abs(out.last().second - v) > 0.5) out += Triple(d, v, out.lastOrNull()?.let { v - it.second }) }
+            out.reversed().take(30)
+        }
         if (changes.isNotEmpty()) {
-            SectionLabel("BAJUS price changes seen")
+            SectionLabel("BAJUS rate changes")
             GlassCard(padding = 6.dp) {
-                changes.forEachIndexed { i, h ->
+                changes.forEachIndexed { i, (day, v, d) ->
                     if (i > 0) SoftDivider(Modifier.padding(horizontal = 12.dp))
-                    val p = (if (metal == Metal.GOLD) h.gold else h.silver)[grade]
-                    val idx = Repo.history.indexOf(h)
-                    val prev = if (idx > 0) (if (metal == Metal.GOLD) Repo.history[idx - 1].gold else Repo.history[idx - 1].silver)[grade] else null
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(Day.pretty(h.day), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            if (p != null && prev != null) ChangeTag(p - prev, Modifier.padding(top = 3.dp)) else SmallNote(if (idx == 0) "First price saved" else "")
+                            Text(Day.pretty(day), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            if (d != null) ChangeTag(d, Modifier.padding(top = 3.dp)) else SmallNote("First rate saved")
                         }
-                        Text(Fmt.tk(p), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(Fmt.tk(v), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -140,7 +150,7 @@ private fun LineChart(world: List<Pt>, local: List<Pt>, start: Long, modifier: M
         Canvas(modifier.onSizeChanged { widthPx = it.width }.pointerInput(Unit) {
             detectTapGestures { touchX = it.x }
         }.pointerInput(Unit) {
-            detectDragGestures(onDragEnd = { }, onDrag = { ch, _ -> touchX = ch.position.x })
+            detectHorizontalDragGestures(onDragEnd = { }, onDrag = { ch, _ -> touchX = ch.position.x })
         }) {
             val w = size.width; val h = size.height
             fun x(t: Long) = ((t - start).toFloat() / (end - start).coerceAtLeast(1)).coerceIn(0f, 1f) * w
@@ -159,7 +169,7 @@ private fun LineChart(world: List<Pt>, local: List<Pt>, start: Long, modifier: M
                 val fill = Path().apply { addPath(path); lineTo(w, h); lineTo(x(local.first().t), h); close() }
                 drawPath(fill, Brush.verticalGradient(listOf(primary.copy(alpha = 0.28f), primary.copy(alpha = 0f))))
                 drawPath(path, primary, style = Stroke(6f, cap = StrokeCap.Round))
-                local.forEach { drawCircle(primary, 7f, Offset(x(it.t), y(it.v))) }
+                if (local.size <= 12) local.forEach { drawCircle(primary, 7f, Offset(x(it.t), y(it.v))) }
             }
             touchX?.let { tx -> drawLine(textColor.copy(alpha = 0.5f), Offset(tx, 0f), Offset(tx, h), 2f) }
         }

@@ -1,0 +1,5 @@
+- The last BAJUS rate now shows at once with its date. A new one comes in quietly behind it, with no long loading.
+- The BAJUS rate is read through GoldR.org. An old rate or an estimate is always marked as such.
+- The gold chart shows the real BAJUS rates of past days and opens much faster.
+- Uses less data and battery.
+- New name: Gold Update. All your jewellery and settings stay.

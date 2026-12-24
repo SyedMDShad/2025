@@ -63,7 +63,7 @@ object Alerts {
 
     /** Looks at a new price result and sends the alerts the person turned on. */
     fun afterRefresh(ctx: Context, out: Repo.Outcome) {
-        val local = out.local ?: return
+        val local = out.local?.takeIf { it.fresh() } ?: return // never an alert on an old rate
         if (out.changed && Prefs.alertChange) {
             val now = local.price(Metal.GOLD, Grade.K22)
             val old = out.previous?.price(Metal.GOLD, Grade.K22)

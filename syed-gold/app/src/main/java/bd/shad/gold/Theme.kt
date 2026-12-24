@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// SYED Gold: metallic gold on obsidian black (dark) or warm ivory (light). Silver as the second metal.
+// Gold Update: metallic gold on obsidian black (dark) or warm ivory (light). Silver as the second metal.
 val Gilt = Color(0xFFF7E7A1)
 val GoldMid = Color(0xFFD4AF37)
 val Bronze = Color(0xFFA67C1F)
