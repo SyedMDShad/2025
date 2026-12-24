@@ -86,10 +86,18 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk syed-madrasa.apk
           ls -l syed-madrasa.apk
 
+      # The same app with a low number, to see it find and install the published version by itself.
+      - name: Build an early copy
+        run: |
+          gradle assembleRelease --no-daemon -PverCode=5 -PkeyPass="$KEYPASS"
+          cp app/build/outputs/apk/release/app-release.apk early.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: syed-madrasa-apk
-          path: syed-madrasa/syed-madrasa.apk
+          path: |
+            syed-madrasa/syed-madrasa.apk
+            syed-madrasa/early.apk
 
   # The app that is in the Store, filled with records, updated to the new one on an emulator.
   phone:
@@ -103,6 +111,7 @@ jobs:
           - { api: 34, part: 2 }
           - { api: 34, part: 3 }
           - { api: 34, part: 4 }
+          - { api: 34, part: 5 }
           - { api: 29, part: 1 }
           - { api: 29, part: 2 }
     steps:
@@ -115,14 +124,8 @@ jobs:
           name: olddata
           path: olddata
       - run: sudo apt-get install -y -q imagemagick >/dev/null 2>&1 || true
-      - name: Get the version now in the Store
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -sfL -o old.apk "https://github.com/${{ github.repository }}/releases/download/madrasa-build-4/syed-madrasa.apk" || {
-            tag=$(gh api "repos/${{ github.repository }}/releases?per_page=100" -q '[.[]|select(.tag_name|startswith("madrasa-build-"))|select(.draft|not)][0].tag_name')
-            curl -sfL -o old.apk "https://github.com/${{ github.repository }}/releases/download/$tag/syed-madrasa.apk"; }
-          ls -l old.apk
+      # 1.0.4 is the last version before the rebuild; it is kept here because old releases are trimmed.
+      - run: cp syed-madrasa/old-app/syed-madrasa-1.0.4.apk old.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

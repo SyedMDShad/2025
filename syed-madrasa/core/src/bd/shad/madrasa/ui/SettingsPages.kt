@@ -155,7 +155,7 @@ fun MovedPage() {
     val d = live { Meta.get(this, "moved") } ?: return Loading()
     val o = runCatching { JSONObject(d) }.getOrNull() ?: JSONObject(); val c = o.optJSONObject("counts") ?: JSONObject()
     Page("Your records are here", "Everything from SYED Madrasa came over") {
-        item { Note("The old files are still kept on this phone, untouched.") }
+        item { Note("The old files are still kept on this phone, untouched."); Gap(10) }
         lines(c.keys().asSequence().toList().sortedBy { Legacy.names.indexOf(it).let { i -> if (i < 0) 99 else i } }) { k, f, l -> Line(k, "", f, l, c.optString(k)) }
         val notes = o.optString("notes").lines().filter { it.isNotBlank() }
         if (notes.isNotEmpty()) { item { Section("Please look at these") }; item { Card { notes.forEachIndexed { i, n -> if (i > 0) Gap(12); Text(n, style = T.body) } } } }
