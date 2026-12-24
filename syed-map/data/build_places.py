@@ -32,6 +32,9 @@ def main():
     work, dst = sys.argv[1], sys.argv[2]
     areas = json.load(open(f"{work}/areas.json"))
     rows = [line.rstrip("\n").split("\t") for line in open(f"{work}/rows.tsv", encoding="utf-8")][1:]
+    for r in rows:
+        if r[2] == "105" and "international" in (r[0] + r[1]).lower():
+            r[5] = "97"  # the big airports before the small ones
     rows.sort(key=lambda r: (-int(r[5]), r[0]))
     if os.path.exists(dst):
         os.remove(dst)
