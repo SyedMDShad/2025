@@ -31,3 +31,15 @@ for i in range(2): subprocess.run(ff + ['-f', 'lavfi', '-i', f'testsrc2=size=128
 subprocess.run(ff + ['-f', 'lavfi', '-i', 'sine=frequency=300:duration=12', '-f', 'lavfi', '-i', 'anoisesrc=amplitude=0.08:duration=12', '-filter_complex', 'amix=inputs=2', '-c:a', 'aac', f'{D}/Music/voice.m4a'], check=True)
 subprocess.run(ff + ['-f', 'lavfi', '-i', 'sine=frequency=500:duration=20', '-metadata', 'title=Test song', '-metadata', 'artist=Nobody', f'{D}/Music/song.mp3'], check=True)
 print(subprocess.run(['find', D, '-type', 'f'], capture_output=True, text=True).stdout.count('\n'), 'files')
+
+# a film of twelve minutes: a clock in the picture, two languages (the second one Dolby), words inside, and a file of words beside it
+import subprocess as _s
+os.makedirs('things/Movies/Cinema', exist_ok=True); os.makedirs('things/Music/Albums', exist_ok=True)
+def _t(k): return f'{k // 3600:02d}:{k % 3600 // 60:02d}:{k % 60:02d}'
+open('/tmp/in.srt', 'w').write('\n'.join(f'{i + 1}\n{_t(i * 4)},000 --> {_t(i * 4 + 3)},500\nInside line {i + 1}\n' for i in range(180)))
+open('things/Movies/Cinema/The.Matrix.1999.1080p.BluRay.srt', 'w').write('\n'.join(f'{i + 1}\n{_t(i * 4)},000 --> {_t(i * 4 + 3)},500\nপাশের লেখা {i + 1}\n<i>Beside line {i + 1}</i>\n' for i in range(180)))
+_s.run([*ff, '-f', 'lavfi', '-i', 'testsrc2=s=1280x544:r=12:d=720', '-f', 'lavfi', '-i', 'sine=440:d=720:r=48000', '-f', 'lavfi', '-i', 'sine=880:d=720:r=48000', '-i', '/tmp/in.srt', '-map', '0', '-map', '1', '-map', '2', '-map', '3', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '34', '-g', '24', '-pix_fmt', 'yuv420p', '-c:a:0', 'aac', '-c:a:1', 'ac3', '-c:s', 'srt', '-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=ben', '-metadata:s:s:0', 'language=eng', 'things/Movies/Cinema/The.Matrix.1999.1080p.BluRay.mkv'], check=True)
+_s.run([*ff, '-f', 'lavfi', '-i', 'testsrc=s=360x640:r=15:d=400', '-f', 'lavfi', '-i', 'sine=300:d=400', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '36', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'things/Movies/Cinema/Upright 2.mp4'], check=True)
+for i, (n, a, al, d) in enumerate([('Morning light', 'Karim', 'First album', 60), ('Evening rain', 'Karim', 'First album', 50), ('Friday talk', 'Dr Rahman', 'Talks', 1300)]):
+    _s.run([*ff, '-f', 'lavfi', '-i', f"aevalsrc='0.4*sin(2*PI*({220 + 110 * i})*t)*(0.3+0.7*abs(sin(t/7)))+0.2*sin(2*PI*2500*t)*abs(sin(2*t))':d={d}:s=44100", '-c:a', 'libmp3lame', '-b:a', '64k', '-metadata', f'title={n}', '-metadata', f'artist={a}', '-metadata', f'album={al}', f'things/Music/Albums/{n}.mp3'], check=True)
+open('things/Music/Albums/Morning light.lrc', 'w').write('\n'.join(f'[00:{k:02d}.00]Line of the song {k // 5 + 1}' for k in range(0, 60, 5)))
