@@ -1,0 +1,90 @@
+name: BD Map on a test phone
+# Runs when syed-map/test/go.txt changes. Nothing of this is released.
+on:
+  push:
+    branches: [map-dev]
+    paths: ['syed-map/test/go.txt']
+permissions:
+  contents: write
+concurrency:
+  group: map-try
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Get signing key
+        working-directory: syed-map
+        run: |
+          REL=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "map-signing-key") | .id' | sed -n 1p)
+          for f in map-release.jks pass.txt; do
+            AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+          done
+          cp /tmp/map-release.jks app/map-release.jks
+          PASS=$(cat /tmp/pass.txt); echo "::add-mask::$PASS"; echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+      - name: Build two versions, the second newer
+        working-directory: syed-map
+        run: |
+          mkdir apk
+          U="https://github.com/$REPO/releases/download/map-work/"
+          for v in 901:a 902:b; do
+            gradle assembleRelease -q -PverCode=${v%:*} -PkeyPass="$KEYPASS" -Pemulator -Pupdates="$U"
+            cp app/build/outputs/apk/release/app-release.apk apk/${v#*:}.apk
+          done
+          gh release download map-build-25 --repo "$REPO" -p '*.apk' -O apk/old.apk
+          cp apk/b.apk try-app.apk
+          python3 data/appjson.py 902 try-app.apk "${U}try-app.apk" out
+          gh release upload map-work try-app.apk out/* --clobber --repo "$REPO"
+          ls -la apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: syed-map/apk }
+  phone:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { part: [update, use] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - run: |
+          pip install -q uiautomator2
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { OLD: '901' }
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 4
+          ram-size: 5120M
+          disk-size: 9000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: timeout 2400 python3 syed-map/test/tour.py ${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'out-${{ matrix.part }}', path: out }
+  keep:
+    needs: phone
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'out-*', path: all, merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          tar czf try-${{ github.run_number }}.tar.gz all
+          gh release upload map-work try-${{ github.run_number }}.tar.gz --clobber --repo ${{ github.repository }}
