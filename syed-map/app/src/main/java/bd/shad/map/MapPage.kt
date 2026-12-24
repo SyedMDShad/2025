@@ -166,7 +166,7 @@ private fun MyPosition(askPosition: () -> Unit) {
         val h = Locator.here
         if (h != null && !Locator.away) {
             Engine.follow = true
-            Engine.goTo(h, 16.0)
+            Engine.goTo(h, 16.4)
         } else {
             Ui.waiting = "map"
             askPosition()
@@ -544,7 +544,7 @@ private fun BoxScope.GuidePanels() {
                 if (Engine.follow) RoundButton(Icons.Rounded.ZoomOutMap, "Whole trip") {
                     Engine.follow = false
                     r?.let { Engine.fit(it.points, 500, 500) }
-                } else MainButton("Back to me", Icons.Rounded.MyLocation) { Engine.follow = true }
+                } else MainButton("Back to me", Icons.Rounded.MyLocation) { Engine.backToMe() }
             }
         }
         Sheet {

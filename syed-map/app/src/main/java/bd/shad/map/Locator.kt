@@ -53,7 +53,6 @@ object Locator {
         val rough = old != null && l.provider != LocationManager.GPS_PROVIDER && age < 12_000 && l.accuracy > old.accuracy * 1.3f
         if (rough) return
         last = l
-        Engine.setHere(LL(l.latitude, l.longitude), if (l.hasAccuracy()) l.accuracy else 0f)
         hear.toList().forEach { it(l) }
     }
 
@@ -93,7 +92,6 @@ object Locator {
 
     // ---------------------------------------------------------------- which way the phone points
     private var sensors: SensorManager? = null
-    private var shown = 0L
     private val turn = object : SensorEventListener {
         private val r = FloatArray(9)
         private val o = FloatArray(3)
@@ -106,13 +104,7 @@ object Locator {
             // While moving, GPS knows better
             val l = last
             if (l != null && l.hasBearing() && l.speed > 2f && System.currentTimeMillis() - l.time < 5000) d = l.bearing
-            val old = Engine.heading
-            Engine.heading = d
-            val now = System.currentTimeMillis()
-            if (now - shown > 120 && (old == null || kotlin.math.abs(old - d) > 1.5f)) {
-                shown = now
-                Engine.redraw()
-            }
+            Engine.point(d)
         }
     }
 

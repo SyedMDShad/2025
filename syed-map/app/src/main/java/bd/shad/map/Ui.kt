@@ -171,7 +171,7 @@ object Ui {
             "start" -> if (trip) begin()
             else -> use(what, Spotted.me())
         }
-        if (what == "map") Locator.here?.let { Engine.goTo(it, 16.0) }
+        if (what == "map") Locator.here?.let { Engine.goTo(it, 16.4) }
     }
 
     fun close() {

@@ -129,6 +129,27 @@ class MainActivity : ComponentActivity() {
         Locator.compass(this, false)
     }
 
+    /** Hands a position to the map; on a trip it is put on the road of the trip. */
+    private fun fix(l: android.location.Location) {
+        val p = LL(l.latitude, l.longitude)
+        val spot = if (Guide.on) Guide.spot else null
+        val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p
+        val speed = if (l.hasSpeed()) l.speed else 0f
+        Engine.fix(on, if (l.hasAccuracy()) l.accuracy else 0f, speed, if (l.hasBearing() && speed > 1.2f) l.bearing else null)
+    }
+
+    /** Its own small part of the screen, so a new position doesn't draw all pages again. */
+    @Composable
+    private fun Follow() {
+        val at = Locator.last
+        LaunchedEffect(Guide.on, Guide.route?.travel) { Engine.guide(Guide.on, Guide.route?.travel == bd.shad.map.route.Travel.WALK) }
+        LaunchedEffect(at, Guide.on, Ui.waiting, Locator.away) {
+            if (at == null) return@LaunchedEffect
+            fix(at)
+            if (Ui.waiting != null && !Locator.away) Ui.hereNow()
+        }
+    }
+
     @Composable
     private fun Root(dark: Boolean) {
         var bar by remember { mutableIntStateOf(0) }
@@ -139,7 +160,7 @@ class MainActivity : ComponentActivity() {
             Engine.show(dark, english, version)
             Ui.draw()
             Ui.marks()
-            Locator.last?.let { Engine.setHere(LL(it.latitude, it.longitude), it.accuracy) }
+            Locator.last?.let { fix(it) }
         }
         LaunchedEffect(Unit) { if (Pack.have == 0) withContext(Dispatchers.IO) { Pack.refresh() } }
         LaunchedEffect(Pack.busy || Guide.on) {
@@ -149,21 +170,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Guide.on) {
             if (Guide.on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        val at = Locator.last
-        LaunchedEffect(at, Engine.follow, Guide.on, Ui.waiting, Locator.away) {
-            if (at == null) return@LaunchedEffect
-            val p = LL(at.latitude, at.longitude)
-            if (Ui.waiting != null) { if (!Locator.away) Ui.hereNow() }
-            else if (Engine.follow) {
-                if (Guide.on) {
-                    val spot = Guide.spot
-                    val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p
-                    val course = if (at.hasBearing() && at.speed > 1.2f) at.bearing else -Engine.bearing
-                    val walk = Guide.route?.travel == bd.shad.map.route.Travel.WALK
-                    Engine.drive(on, course, if (walk) 18.0 else if (at.speed > 17) 16.2 else 17.2, if (walk) 20f else 45f)
-                } else Engine.goTo(p, null, 800)
-            }
-        }
+        Follow()
         BackHandler(Ui.tab != Tab.MAP) { Ui.tab = Tab.MAP }
 
         Box(Modifier.fillMaxSize().background(C.page)) {
