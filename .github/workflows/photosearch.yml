@@ -72,7 +72,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Notes, PDF, a bigger Private part and new groups. Notes: bazar lists with ticks, and one tap saves a note as a picture. Files: open, write and change text files. PDF: scan paper, make a PDF from pictures, join, sort, sign, set a password and more; your first file is never changed. Private: albums, documents and notes can be hidden too, and a whole folder at once. Groups: Documents, National ID, Passport, Medical, CCTV and Screen recordings. You can put a picture in a group or take it out. Your pictures, private files and text index stay."
+          --notes "Live Photos and codes. A picture with a short film in it now shows a Live button: go through every moment, see the clearest one marked and save it as a new photo. Works with Samsung and Google motion photos and with iPhone photos that came with their MOV file. The film can be saved as a video, and a picture can be taken out of any video. New group: QR and barcodes, found while the phone charges. Your pictures, private files and text index stay."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
