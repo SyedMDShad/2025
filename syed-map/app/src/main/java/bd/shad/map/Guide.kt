@@ -85,7 +85,11 @@ object Guide {
         route = null
         spot = null
         progress = null
+        Locator.way = null
     }
+
+    /** The way of the road under the position. */
+    fun way(): Double? = spot?.let { progress?.way(it) }
 
     private fun take(r: Route) {
         route = r

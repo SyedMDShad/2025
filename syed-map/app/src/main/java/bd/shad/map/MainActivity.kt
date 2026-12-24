@@ -134,7 +134,12 @@ class MainActivity : ComponentActivity() {
         val spot = if (Guide.on) Guide.spot else null
         val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p
         val speed = if (l.hasSpeed()) l.speed else 0f
-        Engine.fix(on, if (l.hasAccuracy()) l.accuracy else 0f, speed, if (l.hasBearing() && speed > 1.2f) l.bearing else null)
+        val own = if (l.hasBearing() && speed > 1.2f) l.bearing else null
+        // On the road of the trip the map turns with the road, unless he drives the other way
+        val road = if (spot != null && on == spot.at && speed > 1.2f) Guide.way()?.takeIf { own == null || bd.shad.map.route.sameWay(own.toDouble(), it, 100.0) }?.toFloat() else null
+        // Standing at a light in a car, the arrow stays as it was
+        Locator.way = road ?: Locator.way?.takeIf { on != p && speed <= 1.2f && Guide.route?.travel != bd.shad.map.route.Travel.WALK }
+        Engine.fix(on, if (l.hasAccuracy()) l.accuracy else 0f, speed, road ?: own)
     }
 
     /** Its own small part of the screen, so a new position doesn't draw all pages again. */

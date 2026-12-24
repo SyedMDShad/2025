@@ -17,6 +17,17 @@ class Progress(val route: Route) {
     private var started = false
     private var away = 0
 
+    /** The way the route goes at [s]: toward the point 20 m further on, so a small bend turns the map softly. */
+    fun way(s: Spot): Double? {
+        val goal = s.done + 20
+        for (i in s.index until p.size) if (at[i] >= goal || i == p.lastIndex) {
+            val long = at[i] - at[i - 1]
+            val q = if (long > 0) between(p[i - 1], p[i], ((goal - at[i - 1]) / long).coerceIn(0.0, 1.0)) else p[i]
+            return if (distance(s.at, q) > 3) bearing(s.at, q) else null
+        }
+        return null
+    }
+
     fun update(here: LL, accuracy: Double, heading: Double?, speed: Double): Spot {
         val slack = max(accuracy, 12.0).coerceAtMost(60.0)
         var best = -1

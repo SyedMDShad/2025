@@ -142,7 +142,8 @@ def guide():
     d(description='Whole trip').click(); time.sleep(3); shot('whole-trip')
     tap('Back to me'); time.sleep(3); shot('back-to-me')
     tap('End'); time.sleep(1)
-    q = d(text='End'); q[len(q) - 1].click(); time.sleep(2); shot('trip-ended')
+    if d(text='The guide stops.').exists: shot('end'); q = d(text='End'); q[len(q) - 1].click()
+    time.sleep(2); shot('trip-ended')
 def rides():
     tap('Bus, train'); time.sleep(2); shot('bus')
     d.swipe(W * .5, H * .75, W * .5, H * .25, .3); time.sleep(1.5); shot('bus-news')

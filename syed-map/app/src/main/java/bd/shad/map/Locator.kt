@@ -56,7 +56,7 @@ object Locator {
         if (old != null && age in 500..10_000 && l.provider == LocationManager.GPS_PROVIDER) {
             val far = old.distanceTo(l)
             if (!l.hasSpeed()) l.speed = far / (age / 1000f)
-            if (!l.hasBearing() && far > 6 && l.speed > 2f) l.bearing = (old.bearingTo(l) + 360) % 360
+            if ((!l.hasBearing() || l.bearing == 0f) && far > 6 && l.speed > 2f) l.bearing = (old.bearingTo(l) + 360) % 360
         }
         last = l
         hear.toList().forEach { it(l) }
@@ -105,6 +105,8 @@ object Locator {
     }
 
     // ---------------------------------------------------------------- which way the phone points
+    /** On a trip: the way of the road under the position. It is steadier than the compass in a car. */
+    @Volatile var way: Float? = null
     private var sensors: SensorManager? = null
     private val turn = object : SensorEventListener {
         private val r = FloatArray(9)
@@ -117,7 +119,9 @@ object Locator {
             last?.let { d += android.hardware.GeomagneticField(it.latitude.toFloat(), it.longitude.toFloat(), 0f, it.time).declination }
             // While moving, GPS knows better
             val l = last
-            if (l != null && l.hasBearing() && l.speed > 2f && System.currentTimeMillis() - l.time < 5000) d = l.bearing
+            val w = way
+            if (w != null) d = w
+            else if (l != null && l.hasBearing() && l.speed > 2f && System.currentTimeMillis() - l.time < 5000) d = l.bearing
             Engine.point(d)
         }
     }
