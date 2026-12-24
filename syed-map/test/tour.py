@@ -28,6 +28,9 @@ def crash(where):
         say('CRASH at', where); bad.append('crash ' + where)
         open(OUT + '/crash.txt', 'a').write('=== ' + where + '\n' + t); sh('logcat', '-b', 'crash', '-c')
 def step(f):
+    # The test phone's own home screen sometimes hangs just after it starts
+    q = d(text='Close app')
+    if q.exists: say('closing:', d(textContains='responding').get_text()); shot('other-app-hangs'); q.click(); time.sleep(2)
     try:
         say('--', f.__name__); f()
     except Exception as e:
