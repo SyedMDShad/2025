@@ -1,49 +1,52 @@
 package bd.shad.madrasa
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
-import android.util.Base64
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
- * Prints a page made in HTML. Android's print screen also has "Save as PDF", so every
- * printout can be kept or sent as a PDF too. Bangla text uses the phone's own Bangla font.
+ * Opens a paper in Android's print window, where it can also be saved as a PDF. The fonts and photos come from this phone,
+ * so papers look the same everywhere and nothing goes over the internet.
  */
 object Printer {
+    /** Kept while the print window needs it. */
     private var web: WebView? = null
+    private const val HOME = "https://madrasa.app/"
+    private const val LOAD = "(function(){window.ok=0;var i=Array.from(document.images).map(function(x){return x.decode().catch(function(){})});Promise.all(Array.from(document.fonts).map(function(f){return f.load().catch(function(){})}).concat(i)).then(function(){window.ok=1})})()"
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun print(job: String, html: String, landscape: Boolean = false) {
-        val act = Ui.act
-        val w = WebView(act)
-        web = w
-        var done = false
-        w.settings.javaScriptEnabled = false
+    fun print(act: Activity, name: String, html: String, landscape: Boolean, failed: () -> Unit) {
+        val w = WebView(act); web = w; val photos = File(act.filesDir, "photos"); val main = Handler(Looper.getMainLooper())
+        w.settings.javaScriptEnabled = true // only for the line above; the papers hold no script and every word in them is escaped
+        w.settings.allowFileAccess = false; w.settings.allowContentAccess = false
+        var began = false
+        fun open() = runCatching {
+            val at = PrintAttributes.Builder().setMediaSize(if (landscape) PrintAttributes.MediaSize.ISO_A4.asLandscape() else PrintAttributes.MediaSize.ISO_A4.asPortrait()).setColorMode(PrintAttributes.COLOR_MODE_COLOR).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
+            act.getSystemService(PrintManager::class.java).print("Madrasa - $name", w.createPrintDocumentAdapter(name), at)
+        }.onFailure { failed() }
+        fun wait(left: Int) { w.evaluateJavascript("window.ok") { r -> if (r == "1" || left == 0) { if (!act.isFinishing && !act.isDestroyed) open() } else main.postDelayed({ wait(left - 1) }, 60) } }
         w.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String?) {
-                if (done) return
-                done = true
-                val pm = act.getSystemService(PrintManager::class.java)
-                val adapter = view.createPrintDocumentAdapter(job)
-                val attrs = PrintAttributes.Builder()
-                    .setMediaSize(if (landscape) PrintAttributes.MediaSize.ISO_A4.asLandscape() else PrintAttributes.MediaSize.ISO_A4)
-                    .build()
-                runCatching { pm.print("SYED Madrasa - $job", adapter, attrs) }.onFailure { Ui.toast("Printing is not available on this phone") }
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse {
+                val path = req.url.path.orEmpty().removePrefix("/"); val file = path.substringAfter('/')
+                val found = if (!req.url.toString().startsWith(HOME) || file.contains("..") || file.contains('/')) null else runCatching {
+                    when (path.substringBefore('/')) { "fonts" -> "font/woff2" to act.assets.open("fonts/$file"); "photos" -> "image/jpeg" to File(photos, file).inputStream(); else -> null } }.getOrNull()
+                return if (found == null) WebResourceResponse("text/plain", "utf-8", 404, "Not here", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                else WebResourceResponse(found.first, null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), found.second)
             }
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest) = true
+            override fun onPageFinished(view: WebView, url: String?) { if (!began) { began = true; w.evaluateJavascript(LOAD) { wait(80) } } }
         }
-        w.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
-    }
-
-    fun photoData(file: String): String {
-        if (file.isBlank()) return ""
-        val f = File(Db.photoDir, file)
-        if (!f.exists()) return ""
-        return "data:image/jpeg;base64," + Base64.encodeToString(f.readBytes(), Base64.NO_WRAP)
+        w.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 1000, 1400)
+        w.loadDataWithBaseURL(HOME, html, "text/html", "utf-8", null)
     }
 }
-
-/** Escapes text for HTML and keeps line breaks. */
-fun esc(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("\n", "<br>")

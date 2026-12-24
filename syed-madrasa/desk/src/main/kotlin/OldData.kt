@@ -7,7 +7,7 @@ object OldData {
     private val first = listOf("Abdur Rahim", "Tanvir Hasan", "Saiful Islam", "Mahmudul Haque", "Nazmul Huda", "Rakib Hossain", "Jubayer Ahmad", "Shafiqul Alam", "Imran Kabir", "Hasan Mia", "Yusuf Ali", "Anas Bin Karim", "Zahid Rayhan", "Masum Billah", "Arif Mollah")
     private val firstBn = listOf("আব্দুর রহিম", "তানভীর হাসান", "সাইফুল ইসলাম", "মাহমুদুল হক", "নাজমুল হুদা", "রাকিব হোসেন", "জুবায়ের আহমদ", "শফিকুল আলম", "ইমরান কবির", "হাসান মিয়া", "ইউসুফ আলী", "আনাস বিন করিম", "জাহিদ রায়হান", "মাসুম বিল্লাহ", "আরিফ মোল্লা")
     const val T = 1766000000000L
-    fun write(dir: File, students: Int = 45, days: Int = 12) {
+    fun write(dir: File, students: Int = 45, days: Int = 12, photo: String = "") {
         dir.mkdirs(); var id = T
         val cols = LinkedHashMap<String, MutableList<Pair<Long, Map<String, String>>>>()
         fun add(col: String, vararg f: Pair<String, Any>): Long { id += 7; cols.getOrPut(col) { mutableListOf() }.add(id to f.associate { it.first to it.second.toString() }.filterValues { it.isNotEmpty() }); return id }
@@ -16,7 +16,7 @@ object OldData {
         val classes = listOf("Hifz", "Hifz", "Nurani 1", "Nurani 3", "Class 6", "Class 8")
         val st = (0 until students).map { i -> val c = classes[i % classes.size]
             add("students", "name" to first[i % 15] + if (i >= 15) " ${i / 15 + 1}" else "", "nameBn" to firstBn[i % 15], "cls" to c, "roll" to i / classes.size + 1, "father" to "Father ${i + 1}", "phone" to "0170000${1000 + i}", "address" to "Village ${i % 6 + 1}",
-                "admitted" to if (i % 9 == 0) "2026-12-10" else "2026-01-05", "stay" to listOf("Day student", "Boarding", "Lillah boarding (orphan)")[i % 3], "fee" to if (i % 3 == 2) "0" else if (i % 2 == 0) "500" else "1,200", "status" to if (i == 7) "Left" else "Studying", "blood" to "B+",
+                "admitted" to if (i % 9 == 0) "2026-12-10" else "2026-01-05", "stay" to listOf("Day student", "Boarding", "Lillah boarding (orphan)")[i % 3], "fee" to if (i % 3 == 2) "0" else if (i % 2 == 0) "500" else "1,200", "status" to if (i == 7) "Left" else "Studying", "blood" to "B+", "photo" to if (i == 0) photo else "",
                 "hifzDone" to if (c == "Hifz") (if (i == 0) 30 else i % 20) else "", "hifzPara" to if (c == "Hifz") (i % 20 + 1) else "") to c }
         val staff = listOf("Hafez" to 10000, "Muazzin" to 10000, "Cook" to 10000, "Teacher" to 12000, "Teacher" to 11500).mapIndexed { i, (r, s) -> add("staff", "name" to "Staff ${i + 1}", "nameBn" to "কর্মী ${i + 1}", "role" to r, "salary" to s, "status" to "Working", "phone" to "0180000000$i") }
         for (d in 1..days) for (c in classes.distinct()) add("attendance", "date" to "2026-12-%02d".format(d), "cls" to c, "absent" to st.filter { it.second == c }.filterIndexed { i, _ -> (i + d) % 7 == 0 }.joinToString(",") { it.first.toString() }, "leave" to "", "taken" to 1)
@@ -50,3 +50,6 @@ object OldData {
         cols.forEach { (c, l) -> File(dir, "$c.json").writeText(JSONObject().put("v", 1).put("items", JSONArray(l.map { (i, f) -> JSONObject().put("id", i).put("f", JSONObject(f)) })).toString()) }
     }
 }
+
+/** The same made-up records as files, for the check on a phone in the cloud. */
+object MakeOld { @JvmStatic fun main(a: Array<String>) = OldData.write(File(a[0]), photo = "photo_1.jpg") }

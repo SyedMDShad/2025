@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Google keeps at most 25 MB for each app and keeps nothing at all above that, so only the records go there. Photos are in the daily copy and in "Save a backup". -->
 <full-backup-content>
-    <include domain="file" path="data/" />
-    <include domain="file" path="photos/" />
+    <include domain="file" path="madrasa.db" />
+    <include domain="file" path="madrasa.db-wal" />
 </full-backup-content>

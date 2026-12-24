@@ -4,35 +4,10 @@ import android.graphics.*
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.Color as CColor
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 
 /** Round, box and signature seals, drawn with a clear background so they can go on any paper. */
 object Seals {
-    val kinds = listOf("Round", "Box", "Signature")
     val inks = listOf("Blue" to 0xFF1E3FA8.toInt(), "Violet" to 0xFF5B2A9E.toInt(), "Red" to 0xFFC0182F.toInt(), "Black" to 0xFF161616.toInt(), "Green" to 0xFF0E6B3A.toInt())
-
-    fun defaults(): Map<String, String> {
-        val p = Db.profile()
-        val name = p["nameBn"].ifBlank { p["nameEn"] }
-        return mapOf("kind" to "Round", "ink" to "Blue", "top" to name, "bottom" to p["address"],
-            "center" to (if (p["est"].isNotBlank()) "স্থাপিত\n" + Fmt.bnDigits(p["est"]) else "★"),
-            "line1" to name, "line2" to p["address"], "line3" to "",
-            "signName" to p["principal"], "signRole" to "মুহতামিম")
-    }
 
     private fun tp(size: Float, color: Int, bold: Boolean = true) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size; this.color = color; typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
@@ -143,57 +118,3 @@ object Seals {
     }
 }
 
-@Composable
-fun SealScreen() {
-    val saved = remember { Db.profile() }
-    var f by remember {
-        mutableStateOf(Seals.defaults() + saved.f.filterKeys { it.startsWith("seal_") }.mapKeys { it.key.removePrefix("seal_") })
-    }
-    val preview = remember(f) { runCatching { Seals.render(f, 600) }.getOrNull() }
-    LaunchedEffect(f) {
-        delay(600)
-        Db.saveProfile(Db.profile().copy(f = Db.profile().f + f.mapKeys { "seal_" + it.key }))
-    }
-    fun set(k: String, v: String) { f = f + (k to v) }
-    fun full() = Seals.render(f, 1200)
-    val kind = f["kind"] ?: "Round"
-    Page("Seal Maker", "Clear background, ready to print or stamp on papers") {
-        item {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CColor.White).padding(18.dp), contentAlignment = Alignment.Center) {
-                if (preview != null) Image(preview.asImageBitmap(), "Seal preview", Modifier.fillMaxWidth(if (kind == "Round") 0.8f else 1f))
-            }
-            Spacer(Modifier.height(14.dp))
-            ActionGrid(listOf(
-                ("Save picture" to Icons.Filled.Image) to { Ui.toast(if (Images.savePng(full(), "Seal")) "Saved in Pictures › SYED Madrasa" else "Could not save") },
-                ("Share" to Icons.Filled.Share) to { Images.share(full(), "Seal") },
-                ("Save PDF" to Icons.Filled.PictureAsPdf) to { Ui.toast(if (Images.savePdf(full(), "Seal", false)) "Saved in Downloads › SYED Madrasa" else "Could not save") },
-                ("Print" to Icons.Filled.Print) to { Images.print(full(), "Seal") }
-            ))
-            SectionLabel("Seal")
-            ChoiceChips(Seals.kinds, kind) { set("kind", it) }
-            Spacer(Modifier.height(8.dp))
-            ChoiceChips(Seals.inks.map { it.first }, f["ink"] ?: "Blue") { set("ink", it) }
-            SectionLabel("Words")
-            when (kind) {
-                "Round" -> {
-                    Input("Around the top", f["top"].orEmpty(), { set("top", it) })
-                    Input("Around the bottom", f["bottom"].orEmpty(), { set("bottom", it) })
-                    Input("In the middle", f["center"].orEmpty(), { set("center", it) }, singleLine = false, minLines = 2)
-                }
-                "Box" -> {
-                    Input("First line (big)", f["line1"].orEmpty(), { set("line1", it) })
-                    Input("Second line", f["line2"].orEmpty(), { set("line2", it) })
-                    Input("Third line", f["line3"].orEmpty(), { set("line3", it) })
-                }
-                else -> {
-                    Input("Name", f["signName"].orEmpty(), { set("signName", it) })
-                    Input("Post", f["signRole"].orEmpty(), { set("signRole", it) }, hint = "e.g. মুহতামিম")
-                    Input("Madrasa", f["line1"].orEmpty(), { set("line1", it) })
-                    Input("Address", f["line2"].orEmpty(), { set("line2", it) })
-                }
-            }
-            GhostButton("Start again from the madrasa's details", { f = Seals.defaults() }, icon = Icons.Filled.Refresh)
-            SmallNote("The picture has a clear background. To make a real rubber stamp, take the saved picture to a seal shop.", Modifier.padding(top = 10.dp))
-        }
-    }
-}

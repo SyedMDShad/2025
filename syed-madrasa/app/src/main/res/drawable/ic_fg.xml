@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- dome -->
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M36,72 L36,62 C36,50 46,44 54,38 C62,44 72,50 72,62 L72,72 Z" />
-    <!-- base -->
-    <path android:fillColor="#FFFFFFFF" android:pathData="M32,72 h44 v5 h-44 z" />
-    <!-- door -->
-    <path android:fillColor="#FFB3184A" android:pathData="M50,72 v-8 a4,4 0 0 1 8,0 v8 z" />
-    <!-- crescent -->
-    <path android:fillColor="#FFFFE1EA"
-        android:pathData="M54,25 a6,6 0 1 0 5,9 a4.6,4.6 0 1 1 -5,-9 z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M36,72.5V50.5C36,40.5 46,36 54,28.8C62,36 72,40.5 72,50.5V72.5C72,74.7 70.7,76 68.5,76H39.5C37.3,76 36,74.7 36,72.5Z" android:strokeColor="#FFD9A94C" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M52.8,51.2C49.2,48.2 44.8,47.4 41.2,47.9V65.4C44.8,64.9 49.2,65.8 52.8,68.8Z" android:fillColor="#FFFFFDF6" />
+    <path android:pathData="M55.2,51.2C58.8,48.2 63.2,47.4 66.8,47.9V65.4C63.2,64.9 58.8,65.8 55.2,68.8Z" android:fillColor="#FFF4E6C8" />
 </vector>

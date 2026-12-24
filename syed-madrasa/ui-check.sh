@@ -1,174 +1,91 @@
 #!/bin/bash
-# Short check of SYED Madrasa on the emulator: a new user, then the test build with sample records.
-# Opens every tool once, tries the main actions and prints, saves a screenshot of each and the crash log.
-mkdir -p shots
-PKG=bd.shad.madrasa
-RES=shots/result.txt
-: > $RES
-adb shell wm size 1080x2340
-adb shell wm density 450
-adb shell settings put system screen_off_timeout 1800000
-adb shell svc power stayon true
-shot() { sleep 1.5; adb exec-out screencap -p > "shots/$1.png"; }
+# Updates the Store version, filled with made-up records, to the new app and uses it like a person would.
+API=${1:-34}; PKG=bd.shad.madrasa; mkdir -p shots; RES=shots/result.txt; : > $RES
+adb shell wm size 1080x2340; adb shell wm density 450
+adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
+adb shell settings put global hidden_api_policy 1
+shot() { sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
-nag() {
-  dump
-  P=$(python3 -c "
-import re
-x=open('ui.xml',encoding='utf-8').read()
-m=re.search(r'text=\"(?:Wait|Close app)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x)
-print('' if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2))")
-  if [ -n "$P" ]; then adb shell input tap $P; sleep 2; fi
-}
-launch() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5; nag; }
-find_xy() {
-  dump
-  python3 - "$@" <<'PY'
+xy() { dump; python3 - "$@" <<'PY'
 import re, sys
-x = open('ui.xml', encoding='utf-8').read()
-t = re.escape(sys.argv[1])
-last = len(sys.argv) > 2
-ms = list(re.finditer(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x)) or \
-    list(re.finditer(r'(?:text|content-desc)="[^"]*%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % t, x))
-if ms:
-    m = ms[-1] if last else ms[0]
-    a, b, c, d = map(int, m.groups())
-    if d > b: print((a + c) // 2, (b + d) // 2)
+x = open('ui.xml', encoding='utf-8').read(); t = re.escape(sys.argv[1]); last = len(sys.argv) > 2
+b = r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'
+ms = list(re.finditer(r'(?:text|content-desc)="' + t + b, x)) or list(re.finditer(r'(?:text|content-desc)="[^"]*' + t + r'[^"]*' + b, x))
+ms = [m for m in ms if int(m[4]) > int(m[2])]
+if ms: m = ms[-1 if last else 0]; a, c, d, e = map(int, m.groups()); print((a + d) // 2, (c + e) // 2)
 PY
 }
-tap() {
-  read X Y <<< "$(find_xy "$@")"
-  if [ -n "$X" ]; then adb shell input tap $X $Y; sleep 1.5; return 0; fi
-  echo "not found: $1" >> shots/missing.txt; return 1
-}
-up() { adb shell input swipe 540 1800 540 900 400; sleep 1; }
-# Scrolls down until the text shows, then taps it.
-seek() {
-  local k
-  for k in 1 2 3 4 5 6 7 8; do
-    read X Y <<< "$(find_xy "$1")"
-    if [ -n "$X" ] && [ "$Y" -lt 2050 ]; then adb shell input tap $X $Y; sleep 2; return 0; fi
-    up
-  done
-  echo "not found: $1" >> shots/missing.txt; return 1
-}
-has() { dump; grep -q "$1" ui.xml; }
-check() { if has "$2"; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; fi; }
-back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
-# Leaves Android's print screen if it opened.
-leave_print() {
-  for i in 1 2 3 4 5 6; do
-    adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler && break; sleep 1
-  done
-  shot "$1"
-  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then
-    echo "PASS print opens: $1" >> $RES; back; sleep 1
-  else
-    echo "FAIL print did not open: $1" >> $RES
-  fi
+tap() { read X Y <<< "$(xy "$@")"; if [ -n "$X" ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; echo "FAIL not found: $1" >> $RES; return 1; }
+seek() { local k; for k in 1 2 3 4 5 6 7 8; do read X Y <<< "$(xy "$1")"; if [ -n "$X" ] && [ "$Y" -lt 2000 ] && [ "$Y" -gt 200 ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; adb shell input swipe 540 1700 540 900 300; sleep 0.6; done; echo "FAIL not found: $1" >> $RES; return 1; }
+check() { dump; if grep -qF "$2" ui.xml; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; shot "fail_$(echo $1 | tr ' ' '_')"; fi; }
+wait_for() { local k; for k in $(seq 1 20); do dump; grep -qF "$1" ui.xml && return 0; sleep 1; done; return 1; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+launch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; for k in 1 2 3; do read X Y <<< "$(xy Wait)"; [ -n "$X" ] && grep -q "responding" ui.xml && adb shell input tap $X $Y && sleep 3 || break; done; }
+printed() { # the print window with a preview
+  local k; for k in $(seq 1 15); do adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler && break; sleep 1; done
+  sleep 7; shot "$1"
+  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then echo "PASS print opens: $1" >> $RES; back; else echo "FAIL print did not open: $1" >> $RES; fi
   adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q printspooler && back
 }
-put() { adb push "$1" /data/local/tmp/put.tmp >/dev/null; adb shell "cat /data/local/tmp/put.tmp | run-as $PKG sh -c 'mkdir -p \$(dirname $2); cat > $2'"; }
-
-# =============== Part 1: the real app, new user
-adb install -r syed-madrasa.apk || exit 1
-launch
-shot 01_home_new
-check "home opens" "SYED Madrasa"
-tap "Students"; shot 02_students_empty
-tap "Add student"; sleep 1; shot 03_add_student
-tap "Name"; adb shell input text "Abdur%sRahim"; sleep 1
-adb shell input keyevent KEYCODE_ESCAPE; sleep 1
-seek "Hifz"; tap "Save"; sleep 2
-shot 04_student_saved
-check "student saved" "Abdur Rahim"
-launch; tap "Money"; shot 05_money
-tap "Settings"; shot 06_settings
-check "update section" "Version 1.0"
-up; up; shot 07_settings_end
-check "developer credit" "Developed by Syed MD Shad"
-adb logcat -d -s AndroidRuntime:E > shots/crash_release.txt
-adb uninstall $PKG >/dev/null
-
-# =============== Part 2: test build with sample records
+adb root >/dev/null; sleep 3; adb wait-for-device
 adb logcat -c
-adb install -r syed-madrasa-test.apk || exit 1
-python3 - <<'PY'
-import json, time, datetime, os
-os.makedirs('seed', exist_ok=True)
-t = datetime.date.today()
-d = lambda n: (t + datetime.timedelta(days=n)).isoformat()
-m = t.strftime('%Y-%m')
-def w(col, items):
-    json.dump({"v": 1, "items": [{"id": i, "f": f} for i, f in items]}, open('seed/%s.json' % col, 'w'), ensure_ascii=False)
-w("profile", [(1, {"nameEn": "Khankaye Karamatia Sharif Madrasa", "nameBn": "খানকায়ে কারামতিয়া শরীফ মাদ্রাসা",
-    "address": "Dhaka, Bangladesh", "phone": "01700000000", "principal": "Maulana Test", "bismillah": "1"})])
-w("students", [(101, {"name": "Muas Syed", "nameBn": "মুয়াজ", "cls": "Hifz", "roll": "1", "guardian": "Test Guardian", "phone": "01711111111", "fee": "500", "hifzDone": "12", "status": "Studying"}),
-               (102, {"name": "Abdullah", "cls": "Hifz", "roll": "2", "guardian": "Karim", "phone": "01722222222", "fee": "500", "hifzDone": "5"}),
-               (103, {"name": "Yusuf", "cls": "Nurani 1", "roll": "1", "guardian": "Rahman", "phone": "01733333333", "fee": "300"})])
-w("staff", [(201, {"name": "Hafez Test", "role": "Hifz teacher", "phone": "01744444444", "salary": "12000"})])
-w("events", [(301, {"title": "Annual Waz Mahfil 2027", "titleBn": "বার্ষিক ওয়াজ মাহফিল ২০২৭", "kind": "Waz mahfil", "date": d(20), "start": "14:00", "venue": "Madrasa field"})])
-w("event_task", [(311, {"event": "301", "task": "Book the sound system", "due": d(10)}), (312, {"event": "301", "task": "Print posters", "done": "1"})])
-w("event_cost", [(321, {"event": "301", "item": "Stage", "kind": "Expense", "amount": "15000"})])
-w("speakers", [(331, {"event": "301", "name": "Maulana Speaker", "honor": "Maulana", "role": "Main speaker", "status": "Confirmed", "day": d(20), "slot": "20:00"})])
-w("volunteers", [(341, {"event": "301", "name": "Volunteer One", "phone": "01755555555"})])
-w("receipts", [(401, {"no": "1", "date": t.isoformat(), "donor": "Donor One", "fund": "Madrasa", "amount": "5000", "method": "Cash"}),
-               (402, {"no": "2", "date": t.isoformat(), "donor": "Donor Two", "fund": "Building fund", "amount": "20000", "method": "bKash"})])
-w("notices", [(501, {"title": "Mahfil holiday", "date": t.isoformat(), "body": "Classes are off on the mahfil day."})])
-w("exams", [(601, {"name": "Half-yearly exam", "cls": "Hifz", "year": str(t.year)})])
-w("exam_subject", [(611, {"exam": "601", "subject": "Quran Majid", "full": "100", "pass": "33"}), (612, {"exam": "601", "subject": "Tajweed", "full": "100", "pass": "33"})])
-w("marks", [(621, {"exam": "601", "student": "101", "s_611": "88", "s_612": "75"}), (622, {"exam": "601", "student": "102", "s_611": "64", "s_612": "AB"})])
-w("books", [(701, {"title": "Tafsir Test", "author": "Test"})])
-w("stock", [(801, {"item": "Rice", "unit": "kg"})])
-print("seeded")
+
+# ---- the Store version with records in it
+adb install -r old.apk || exit 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4; adb shell am force-stop $PKG
+D=/data/data/$PKG/files; U=$(adb shell stat -c %U /data/data/$PKG | tr -d '\r')
+adb exec-out screencap -p > p.png
+adb shell "rm -f $D/data/*; mkdir -p $D/data $D/photos"; for f in olddata/*.json; do adb push "$f" $D/data/ >/dev/null; done; adb push p.png $D/photos/photo_1.jpg >/dev/null
+adb shell "chown -R $U:$U $D && restorecon -RF $D"
+launch; shot 00_old_app; check "old app shows the records" "Darul Uloom"
+adb shell am force-stop $PKG
+
+# ---- the update
+adb install -r syed-madrasa.apk || { echo "FAIL the update did not install over the old app" >> $RES; cat $RES; exit 1; }
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; wait_for "Your records are here"; shot 01_moved; check "records came over" "Your records are here"
+seek "Go on"; shot 02_home; check "home knows the madrasa" "Darul Uloom Test Madrasa"; check "home counts the students" "44"
+tap "Students" last; shot 03_students; check "students are there" "Abdur Rahim"
+tap "Abdur Rahim"; shot 04_student; check "a student's page" "of 30 paras"
+tap "ID card"; printed 05_print_idcard
+tap "Take a fee"; shot 06_fee; tap "Save" last; sleep 1; shot 07_fee_saved; back; back
+launch; tap "Money"; shot 08_money; check "money adds up" "Came in"
+tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 1; check "attendance is saved" "Saved"
+launch; tap "Tools"; seek "Exams and marks"; tap "2026"; shot 11_exam; tap "Results"; shot 12_results; tap "All marksheets"; printed 13_print_marksheets
+launch; tap "Tools"; seek "Donation receipts"; tap "Donor 9"; shot 14_receipt; tap "Print receipt"; printed 15_print_receipt
+launch; tap "Tools"; seek "Posters"; tap "বার্ষিক"; sleep 2; shot 16_poster; back; back
+launch; tap "Tools"; seek "Seal maker"; sleep 1; shot 17_seal; tap "Save picture"; sleep 2; shot 18_seal_saved
+launch; tap "Tools"; seek "Certificates"; tap "Abdur Rahim"; tap "Print"; printed 19_print_sanad
+
+# ---- a backup into Downloads, a change, and the backup back
+launch; tap "Settings"; seek "Backup and restore"; shot 20_backup; tap "Save a backup now"; sleep 4; shot 21_save_window
+tap "SAVE" || tap "Save"; sleep 4; shot 22_backup_saved
+ls_zip=$(adb shell "find /sdcard/Download /sdcard/Documents -name 'Madrasa*.zip' 2>/dev/null" | tr -d '\r' | head -1); if [ -n "$ls_zip" ]; then echo "PASS backup file: $ls_zip" >> $RES; adb pull "$ls_zip" shots/backup.zip >/dev/null; else echo "FAIL no backup file" >> $RES; fi
+launch; tap "Students"; tap "Tanvir Hasan"; tap "More"; seek "Delete"; sleep 1; shot 23_delete; tap "Delete" last; sleep 1; launch; check "one student less" "43"
+tap "Settings"; seek "Backup and restore"; tap "Restore a backup"; sleep 4; shot 24_open_window; tap "Madrasa 20"; sleep 3; shot 25_ask; tap "Put it back"; sleep 4; shot 26_restored; launch; check "the backup brought the student back" "44"
+
+# ---- night, large text, settings, update check
+adb shell cmd uimode night yes; launch; shot 30_night; adb shell cmd uimode night no
+adb shell settings put system font_scale 1.3; launch; shot 31_large; adb shell settings put system font_scale 1.0
+launch; tap "Settings"; for k in 1 2 3 4; do adb shell input swipe 540 1700 540 700 250; done; sleep 1; shot 32_settings_end; check "credit" "Developed by Syed MD Shad"
+tap "Look for an update"; sleep 6; shot 33_update; check "update check answers" "newest version"
+
+# ---- the records as they are on the phone
+adb shell am force-stop $PKG; for f in madrasa.db madrasa.db-wal; do adb pull $D/$f . >/dev/null 2>&1; done; adb shell ls -l $D > shots/files.txt
+python3 - >> $RES <<'PY'
+import sqlite3
+c = sqlite3.connect('madrasa.db'); q = lambda s: c.execute(s).fetchone()[0]
+def ok(n, a, b): print(('PASS' if a == b else 'FAIL'), n, a, '' if a == b else 'wanted %s' % b)
+ok('integrity', q('pragma integrity_check'), 'ok'); ok('links', len(c.execute('pragma foreign_key_check').fetchall()), 0)
+ok('students', q('select count(*) from student'), 45); ok('receipts', q('select count(*) from receipt'), 30); ok('donations in poisha', q('select sum(amount) from receipt'), sum(i * 500 for i in range(1, 31)) * 100)
+ok('staff', q('select count(*) from staff'), 5); ok('photo kept', q("select count(*) from student where photo='photo_1.jpg'"), 1); ok('hifz lessons', q('select count(*) from hifz_log'), 30); print('attendance days', q('select count(*) from att_day'))
 PY
-for f in seed/*.json; do put "$f" "files/data/$(basename $f)"; done
-launch
-shot 10_home_data
-check "home shows next event" "Annual Waz Mahfil"
-# Every tool once from Home.
-i=11
-for T in "Event Planner" "Poster Maker" "Speaker List" "Volunteers" "Attendance" "Hifz Tracker" "Guardians" "Marksheet" \
-         "Question Paper" "Certificate" "ID Card" "Alumni" "Receipts" "Fees" "Salary Sheet" "Building Fund" \
-         "Teachers" "Notice" "Library" "Boarding Meal" "Student Menu" "Kitchen Stock" "Seal Maker"; do
-  launch
-  if seek "$T"; then sleep 1; shot "${i}_$(echo $T | tr ' &' '__')"; echo "PASS opened $T" >> $RES; fi
-  i=$((i+1))
-done
 
-# Main actions.
-launch; seek "Event Planner"; tap "Annual Waz Mahfil"; shot 40_event
-seek "Print program"; leave_print 41_print_program
-launch; seek "Event Planner"; tap "Annual Waz Mahfil"; seek "Make poster"; sleep 3; shot 42_poster
-check "poster editor opens" "Poster"
-launch; seek "Receipts"; tap "Donor One"; seek "Print receipt"; leave_print 43_print_receipt
-launch; seek "Marksheet"; tap "Half-yearly exam"; seek "Print marksheets"; leave_print 44_print_marksheets
-launch; seek "Marksheet"; tap "Half-yearly exam"; seek "Results"; sleep 2; shot 45_results
-check "results show" "Muas Syed"
-launch; seek "Hifz Tracker"; tap "Muas Syed"; shot 46_hifz_student
-launch; seek "ID Card"; seek "Print ID cards"; leave_print 47_print_idcards
-launch; seek "Salary Sheet"; seek "Print salary sheet"; leave_print 48_print_salary
-launch; seek "Seal Maker"; up; shot 49_seal
-launch; seek "Attendance"; shot 50_attendance
-seek "Save"; sleep 1; shot 51_attendance_saved
-launch; seek "Fees"; shot 52_fees
-launch; tap "Settings"; up; shot 53_settings_data
+# ---- a new person: the app with nothing in it
+adb uninstall $PKG >/dev/null; adb install -r syed-madrasa.apk; launch; shot 40_new; check "new app opens" "What is your madrasa called?"
+tap "Student" last || true; launch; tap "Students" last; tap "Add student"; tap "Name"; adb shell input text "Abdul%sKarim"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; shot 41_form; tap "Choose"; sleep 1; shot 42_pick; tap "Hifz" last; tap "Save"; sleep 1.5; shot 43_saved; check "a new student is saved" "Abdul Karim"
 
-# An update must keep every record.
-BEFORE=$(adb shell "run-as $PKG cat files/data/students.json files/data/receipts.json" | md5sum)
-adb install -r syed-madrasa-test.apk >/dev/null
-AFTER=$(adb shell "run-as $PKG cat files/data/students.json files/data/receipts.json" | md5sum)
-if [ "$BEFORE" == "$AFTER" ]; then echo "PASS records kept through update" >> $RES; else echo "FAIL records changed by update" >> $RES; fi
-
-# Dark mode, one look.
-adb shell cmd uimode night yes
-launch; shot 60_dark_home
-seek "Event Planner"; tap "Annual Waz Mahfil"; shot 61_dark_event
-adb shell cmd uimode night no
-
-adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+adb logcat -d -s AndroidRuntime:E Madrasa:E > shots/crash.txt; adb logcat -d > shots/log.txt
 cat $RES
-cat shots/missing.txt 2>/dev/null
-if grep -q "FATAL EXCEPTION" shots/crash.txt shots/crash_release.txt; then echo "App crashed"; cat shots/crash.txt shots/crash_release.txt; exit 1; fi
-if grep -q "^FAIL" $RES; then echo "Some checks failed"; exit 1; fi
+if grep -q "$PKG" shots/crash.txt; then echo "The app crashed"; cat shots/crash.txt; exit 1; fi
+if grep -q "^FAIL" $RES; then exit 1; fi
 exit 0

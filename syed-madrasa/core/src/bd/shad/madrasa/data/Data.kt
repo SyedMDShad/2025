@@ -55,7 +55,7 @@ object Data {
             if (!tmp.renameTo(dbFile)) { tmp.copyTo(dbFile, true); tmp.delete() }
         }
         val db = opener(dbFile)
-        if (Schema.version(db) < Schema.latest) { checkpoint(db); dbFile.copyTo(File(root, "before-update-${Schema.version(db)}.db"), true) }
+        if (Schema.version(db) < Schema.latest) { snapshot(File(root, "before-update-${Schema.version(db)}.db")) }
         try { Schema.migrate(db) } catch (e: Throwable) { db.close(); throw e }
         open = db
         write { Money.writeMonths(this) }
@@ -66,6 +66,15 @@ object Data {
         val bad = db.query("PRAGMA foreign_key_check") { it.str(0) }; if (bad.isNotEmpty()) error("Some records did not fit together (${bad.first()})")
     }
     private fun checkpoint(db: Sql) { db.query("PRAGMA wal_checkpoint(TRUNCATE)") { } }
+    /**
+     * A copy of the database in one file. New records may still be in the "-wal" file beside it, and an open page can keep them
+     * there, so both are copied (nothing can be written meanwhile) and joined in the copy.
+     */
+    private fun snapshot(to: File) {
+        wipe(to); dbFile.copyTo(to, true); File(dbFile.path + "-wal").takeIf { it.exists() && it.length() > 0 }?.copyTo(File(to.path + "-wal"), true)
+        val c = opener(to); try { checkpoint(c); c.query("PRAGMA journal_mode=DELETE") { } } finally { c.close() }
+        listOf("-wal", "-shm", "-journal").forEach { File(to.path + it).delete() }
+    }
     private fun wipe(f: File) = listOf("", "-wal", "-shm", "-journal").forEach { File(f.path + it).delete() }
 
     val db: Sql get() = open ?: error("The records are not open")
@@ -87,7 +96,7 @@ object Data {
     fun export(out: OutputStream, withPhotos: Boolean = true) {
         val snap = File(root, "snapshot-${System.nanoTime()}.db")
         try {
-            synchronized(lock) { checkpoint(db); dbFile.copyTo(snap, true) }
+            synchronized(lock) { snapshot(snap) }
             val note = JSONObject().put("app", "Madrasa").put("schema", Schema.latest).put("made", stamp()).put("photos", withPhotos).put("sha256", sha(snap))
                 .put("students", read { long("SELECT COUNT(*) FROM student") }).put("receipts", read { long("SELECT COUNT(*) FROM receipt") })
             ZipOutputStream(out.buffered()).use { z ->
@@ -95,7 +104,7 @@ object Data {
                 z.putNextEntry(ZipEntry("madrasa.db")); snap.inputStream().use { it.copyTo(z) }; z.closeEntry()
                 if (withPhotos) photos.listFiles()?.filter { it.isFile }?.forEach { f -> z.putNextEntry(ZipEntry("photos/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
             }
-        } finally { snap.delete() }
+        } finally { wipe(snap) }
     }
     private fun sha(f: File): String { val d = MessageDigest.getInstance("SHA-256"); f.inputStream().use { i -> val b = ByteArray(65536); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }; return d.digest().joinToString("") { "%02x".format(it) } }
 

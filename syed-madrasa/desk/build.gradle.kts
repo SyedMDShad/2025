@@ -23,3 +23,4 @@ dependencies {
 tasks.test { useJUnit(); testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }; maxHeapSize = "2g" }
 tasks.register<JavaExec>("shots") { classpath = sourceSets["main"].runtimeClasspath; mainClass.set("ShotsKt"); args = (findProperty("only") as String? ?: "").split(",").filter { it.isNotBlank() } }
 tasks.register("printcp") { val cp = sourceSets["main"].runtimeClasspath; doLast { println("CP=" + cp.asPath) } }
+tasks.register<JavaExec>("olddata") { classpath = sourceSets["main"].runtimeClasspath; mainClass.set("MakeOld"); args = listOf("$projectDir/build/olddata") }

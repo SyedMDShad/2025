@@ -4,22 +4,8 @@ import android.graphics.*
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import bd.shad.madrasa.data.Fmt
+import bd.shad.madrasa.data.Rec
 
 /** Mahfil posters drawn by the app, in Bangla or English. */
 object Posters {
@@ -30,55 +16,15 @@ object Posters {
         Theme("Night", 0xFF0E2350.toInt(), 0xFF050B1E.toInt(), 0xFFF2C46D.toInt(), 0xFFFFFFFF.toInt(), 0xFFD6E2FF.toInt()),
         Theme("Green", 0xFF0B4A33.toInt(), 0xFF03201A.toInt(), 0xFFF2D27A.toInt(), 0xFFFFFFFF.toInt(), 0xFFD7F2E6.toInt()),
         Theme("Cream", 0xFFFFF6E6.toInt(), 0xFFF5E2C4.toInt(), 0xFF8E1238.toInt(), 0xFF2A1A12.toInt(), 0xFF6B4A3A.toInt()),
-        Theme("Purple", 0xFF3B1366.toInt(), 0xFF150626.toInt(), 0xFFF2C46D.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6D6FF.toInt())
+        Theme("Purple", 0xFF3B1366.toInt(), 0xFF150626.toInt(), 0xFFF2C46D.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6D6FF.toInt()),
+        Theme("Lapis", 0xFF1F3E7E.toInt(), 0xFF0F1E40.toInt(), 0xFFE0B04F.toInt(), 0xFFFFFDF6.toInt(), 0xFFDCE4F7.toInt())
     )
-    val sizes = listOf("A4", "Square", "Wide")
 
     fun theme(r: Rec) = themes.firstOrNull { it.name == r["theme"] } ?: themes[0]
     fun dims(r: Rec): Pair<Int, Int> = when (r["size"]) { "Square" -> 1200 to 1200; "Wide" -> 1600 to 900; else -> 1240 to 1754 }
 
     private fun bn(r: Rec) = r["lang"] != "en"
     fun label(r: Rec, en: String, b: String) = if (bn(r)) b else en
-
-    fun blank(): Rec {
-        val p = Db.profile()
-        return Rec(0, mapOf("theme" to "Ruby", "size" to "A4", "lang" to "bn", "bismillah" to "1",
-            "title" to "", "organizer" to (p["nameBn"].ifBlank { p["nameEn"] }), "venue" to (p["address"])))
-    }
-
-    /** Fills a poster from an event and its speakers. */
-    fun fromEvent(e: Rec, base: Rec): Rec {
-        val b = base["lang"] != "en"
-        val sp = Modules.speakers.sort(Db.where("speakers", "event", e.id.toString()).filter { it["status"] != "Declined" })
-        fun person(s: Rec): String {
-            val name = if (b && s["nameBn"].isNotBlank()) s["nameBn"] else s["name"]
-            val honor = if (b) honorBn(s["honor"]) else s["honor"]
-            return listOf(honor, name).filter { it.isNotBlank() }.joinToString(" ") + if (s["from"].isNotBlank()) "\n" + s["from"] else ""
-        }
-        val talks = sp.filter { it["role"] !in listOf("Sabhapati", "Chief guest", "Special guest") }
-        val pres = sp.firstOrNull { it["role"] == "Sabhapati" }?.let { person(it).replace("\n", ", ") } ?: e["president"]
-        val chief = sp.firstOrNull { it["role"] == "Chief guest" }?.let { person(it).replace("\n", ", ") } ?: e["chief"]
-        val guests = sp.filter { it["role"] == "Special guest" }.joinToString("\n") { person(it).replace("\n", ", ") }
-        val date = if (b) Fmt.dateBn(e["date"]) + (if (e["endDate"].isNotBlank()) " – " + Fmt.dateBn(e["endDate"]) else "") +
-            Fmt.daysBn.getOrNull(Fmt.weekday(e["date"]))?.let { " ($it)" }.orEmpty()
-        else Fmt.date(e["date"]) + (if (e["endDate"].isNotBlank()) " – " + Fmt.date(e["endDate"]) else "") +
-            Fmt.daysEn.getOrNull(Fmt.weekday(e["date"]))?.let { " ($it)" }.orEmpty()
-        val time = if (e["start"].isBlank()) "" else if (b) Fmt.timeBn(e["start"]) + " থেকে" + (if (e["end"].isNotBlank()) " " + Fmt.timeBn(e["end"]) + " পর্যন্ত" else "")
-            else "From " + Fmt.time(e["start"]) + (if (e["end"].isNotBlank()) " to " + Fmt.time(e["end"]) else "")
-        return base.with(
-            "event" to e.id.toString(),
-            "title" to (if (b && e["titleBn"].isNotBlank()) e["titleBn"] else e["title"]),
-            "date" to date, "time" to time, "venue" to e["venue"].ifBlank { base["venue"] },
-            "speakers" to talks.joinToString("\n\n") { person(it) },
-            "president" to pres, "chief" to chief, "guests" to guests,
-            "organizer" to e["organizer"].ifBlank { base["organizer"] }, "contact" to e["contact"]
-        )
-    }
-
-    fun honorBn(h: String) = when (h) {
-        "Mufti" -> "মুফতি"; "Maulana" -> "মাওলানা"; "Hafez" -> "হাফেজ"; "Allama" -> "আল্লামা"; "Qari" -> "ক্বারী"; "Sheikh" -> "শায়খ"
-        "Pir Saheb" -> "পীর সাহেব"; "Dr." -> "ড."; "Hujur" -> "হুজুর"; "Mr." -> "জনাব"; else -> h
-    }
 
     private class Block(val layout: StaticLayout, val gapBefore: Float, val pill: Boolean = false, val rule: Boolean = false)
 
@@ -233,87 +179,3 @@ object Posters {
     private fun starFill(c: Canvas, x: Float, y: Float, r: Float, p: Paint) = c.drawPath(starPath(x, y, r), p)
 }
 
-@Composable
-fun PostersScreen() {
-    val list = Db.all("posters").sortedByDescending { it.id }
-    Box(Modifier.fillMaxSize()) {
-        Page("Poster Maker", "Mahfil posters in Bangla or English") {
-            if (list.isEmpty()) item { EmptyCard("Make a poster for the waz mahfil. Pick an event to fill in the speakers, or type everything yourself.", Icons.Filled.Palette) }
-            item { if (list.isNotEmpty()) SectionLabel("Your posters") }
-            itemsIndexed(list) { i, p ->
-                RecordRow(p["title"].ifBlank { "Untitled poster" }, listOf(p["date"], p["size"], p["theme"]).filter { it.isNotBlank() }.joinToString(" · "), "",
-                    i == 0, i == list.lastIndex, { Bubble(Icons.Filled.Image, size = 40.dp) }) { Nav.go(Screen.PosterEdit(p.id)) }
-            }
-        }
-        FloatingAdd("New poster", Modifier.align(Alignment.BottomEnd)) {
-            val r = Db.put("posters", Posters.blank())
-            Nav.go(Screen.PosterEdit(r.id))
-        }
-    }
-}
-
-@Composable
-fun PosterEditScreen(id: Long) {
-    val start = remember(id) { Db.get("posters", id) }
-    if (start == null) { Spacer(Modifier.fillMaxSize()); return }
-    var f by remember(id) { mutableStateOf(start.f) }
-    var pickEvent by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    val rec = Rec(id, f)
-    val preview = remember(f) { runCatching { Posters.render(rec, 0.42f) }.getOrNull() }
-    LaunchedEffect(f) { delay(500); Db.put("posters", Rec(id, f)) }
-    fun set(k: String, v: String) { f = f + (k to v) }
-    fun full() = Posters.render(Rec(id, f), 1f)
-    val name = f["title"].orEmpty().ifBlank { "Poster" }
-
-    Page("Poster", "Changes save by themselves", trailing = {
-        SmallIconButton(Icons.Filled.Delete, "Delete poster") { confirmDelete = true }
-    }) {
-        item {
-            if (preview != null) {
-                Image(preview.asImageBitmap(), "Poster preview", contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).clip(RoundedCornerShape(16.dp))
-                        .border(1.dp, Glass.edge(), RoundedCornerShape(16.dp)))
-            }
-            Spacer(Modifier.height(14.dp))
-            ActionGrid(listOf(
-                ("Save picture" to Icons.Filled.Image) to { Ui.toast(if (Images.savePng(full(), name)) "Saved in Pictures › SYED Madrasa" else "Could not save") },
-                ("Save PDF" to Icons.Filled.PictureAsPdf) to { Ui.toast(if (Images.savePdf(full(), name, f["size"] == "A4" || f["size"].isNullOrBlank())) "Saved in Downloads › SYED Madrasa" else "Could not save") },
-                ("Share" to Icons.Filled.Share) to { Images.share(full(), name) },
-                ("Print" to Icons.Filled.Print) to { Images.print(full(), name) }
-            ))
-            SectionLabel("Look")
-            ChoiceChips(listOf("বাংলা", "English"), if (f["lang"] == "en") "English" else "বাংলা") { set("lang", if (it == "English") "en" else "bn") }
-            Spacer(Modifier.height(8.dp))
-            ChoiceChips(Posters.themes.map { it.name }, f["theme"] ?: "Ruby") { set("theme", it) }
-            Spacer(Modifier.height(8.dp))
-            ChoiceChips(listOf("A4", "Square", "Wide"), f["size"] ?: "A4") { set("size", it) }
-            SmallNote("A4 for printing, Square for Facebook and WhatsApp, Wide for a banner.", Modifier.padding(top = 6.dp))
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Bismillah at the top", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                AccentSwitch(f["bismillah"] != "0", { set("bismillah", if (it) "1" else "0") }, "Bismillah at the top")
-            }
-            if (Db.all("events").isNotEmpty()) GhostButton("Fill in from an event", { pickEvent = true }, icon = Icons.Filled.Event)
-            SectionLabel("Words on the poster")
-            Input("Small line above the title", f["kicker"].orEmpty(), { set("kicker", it) }, hint = "e.g. ঐতিহাসিক")
-            Input("Title", f["title"].orEmpty(), { set("title", it) }, hint = "e.g. বার্ষিক ওয়াজ মাহফিল ২০২৭", singleLine = false)
-            Input("Line under the title", f["subtitle"].orEmpty(), { set("subtitle", it) }, singleLine = false)
-            Input("Date", f["date"].orEmpty(), { set("date", it) }, hint = "e.g. ২০ জানুয়ারি ২০২৭ (বুধবার)")
-            Input("Time", f["time"].orEmpty(), { set("time", it) }, hint = "e.g. বাদ আসর থেকে")
-            Input("Place", f["venue"].orEmpty(), { set("venue", it) }, singleLine = false)
-            Input("Presided by", f["president"].orEmpty(), { set("president", it) }, singleLine = false)
-            Input("Chief guest", f["chief"].orEmpty(), { set("chief", it) }, singleLine = false)
-            Input("Speakers (one per line, empty line between people)", f["speakers"].orEmpty(), { set("speakers", it) }, singleLine = false, minLines = 4)
-            Input("Special guests", f["guests"].orEmpty(), { set("guests", it) }, singleLine = false, minLines = 2)
-            Input("Note at the bottom", f["note"].orEmpty(), { set("note", it) }, singleLine = false, hint = "e.g. মহিলাদের জন্য পর্দার ব্যবস্থা আছে")
-            Input("Organised by", f["organizer"].orEmpty(), { set("organizer", it) }, singleLine = false)
-            Input("Contact", f["contact"].orEmpty(), { set("contact", it) }, type = FType.PHONE)
-        }
-    }
-    if (pickEvent) RefPickerDialog(Field("event", "Event", FType.REF, ref = "events"), { eid ->
-        pickEvent = false
-        Db.get("events", eid.toLongOrNull() ?: 0L)?.let { e -> f = Posters.fromEvent(e, Rec(id, f)).f }
-    }, { pickEvent = false })
-    if (confirmDelete) ConfirmDialog("Delete this poster?", "The saved pictures and PDFs on the phone stay.", "Delete",
-        { Db.delete("posters", id); Nav.back() }, { confirmDelete = false })
-}

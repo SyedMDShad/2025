@@ -134,7 +134,7 @@ fun BackupPage() {
     val d = live(v) { D(Meta.get(this, "outside_ok"), Data.copies()) } ?: return Loading("Backup and restore")
     Page("Backup and restore") {
         item { Card { Text("Daily copy outside the app", style = T.title); Gap(4)
-                Text(if (P.folderName.isBlank()) "Choose a folder once, like Documents. The app then saves a full backup there each day you use it, and it stays even if the app or this phone's data is removed." else "A full backup with photos goes to ${P.folderName} each day you use the app." + if (d.last.isNotBlank()) " The last one: ${Fmt.date(d.last)}." else "", style = T.body, color = C.soft); Gap(12)
+                Text(if (P.folderName.isBlank()) "Choose a folder once, like Documents. The app then saves a full backup there each day you use it, and it stays even if the app or this phone's data is removed." else "A full backup with photos goes to ${P.folderName} each day you use the app, and the newest 14 stay there." + if (d.last.isNotBlank()) " The last one: ${Fmt.date(d.last)}." else "", style = T.body, color = C.soft); Gap(12)
                 SoftBtn(if (P.folderName.isBlank()) "Choose a folder" else "Change the folder", Icons.Rounded.CreateNewFolder, Modifier.fillMaxWidth()) { P.chooseFolder() } }; Gap(12)
             Btn("Save a backup now", Icons.Rounded.SaveAlt, Modifier.fillMaxWidth()) { P.saveBackup() }; Note("Save it to Google Drive, so your records are safe even if the phone is lost."); Gap(6)
             SoftBtn("Restore a backup", Icons.Rounded.SettingsBackupRestore, Modifier.fillMaxWidth()) { P.openBackup() }; Note("Backups made with SYED Madrasa, the old app, work too."); Section("Copies on this phone") }

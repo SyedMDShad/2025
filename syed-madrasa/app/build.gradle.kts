@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.0.$verCode"
+        versionName = "2.0.$verCode"
     }
 
     signingConfigs {
@@ -39,6 +39,8 @@ android {
             signingConfig = if (keyFile.exists()) signingConfigs.getByName("fixed") else signingConfigs.getByName("debug")
         }
     }
+    // the records, the pages and the papers are shared with the test bench in ../desk
+    sourceSets["main"].apply { java.srcDir("../core/src"); assets.srcDir("../core/assets") }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -52,7 +54,6 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -68,6 +69,4 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.print:print:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
 }
