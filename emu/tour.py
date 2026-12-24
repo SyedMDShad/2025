@@ -92,7 +92,7 @@ def finish():
     crashes('end'); s = adb('logcat', '-d', '-v', 'time', t=60); open(f'{OUT}/log.txt', 'w').write('\n'.join(x for x in s.splitlines() if re.search(r'SyedGallery|PhotoSearch|AndroidRuntime|ActivityManager: (ANR|Killing.*photosearch)|StrictMode|avc.*photosearch', x))[-150_000:])
     a = sh('dumpsys dropbox --print data_app_anr; dumpsys dropbox --print data_app_crash; dumpsys dropbox --print system_server_watchdog', 60); open(f'{OUT}/anr.txt', 'w').write(a[:400_000]); log(sh(f'dumpsys activity exit-info {PKG} | grep -E "reason=|description=" | head -30')); log('done')
 
-def swipe(x0, y0, x1, y1, ms=500): sh(f'input swipe {int(x0)} {int(y0)} {int(x1)} {int(y1)} {ms}')
+def slide(x0, y0, x1, y1, ms=500): sh(f'input swipe {int(x0)} {int(y0)} {int(x1)} {int(y1)} {ms}')
 def wide():
     v = views(); r = max((x.b[2] for x in v), default=1440); h = max((x.b[3] for x in v), default=3120); return r, h
 def clock():
@@ -103,35 +103,42 @@ def clock():
         w, h = wide(); tap(w // 2, h * 3 // 10); time.sleep(1.2)
     return -1
 def chrome():
-    if not find('Rotate'): w, h = wide(); tap(w // 2, h * 3 // 10); time.sleep(1.0)
+    # the buttons go away by themselves while a film runs, so it is stopped first
+    for k in range(5):
+        l = views()
+        if find('Rotate', l) and find('Play', l): return True
+        w, h = wide(); v = find('Pause', l); tap(v.x, v.y) if v else tap(w // 2, h * 3 // 10); time.sleep(0.4)
     return bool(find('Rotate'))
+def runs():
+    # starts it again and tells whether it moves
+    chrome(); a = clock(); go('Play', 6, must=False); chrome(); b = clock(); return b > a, (a, b)
 def film():
     fresh(); home(); go('Videos', 3); shot('videos'); w, h = wide()
     v = find('Video The.Matrix.1999.1080p.BluRay.mkv') or find('Matrix', part=True); check('the film is in the list', bool(v), [x.name for x in views()][:40])
     if not v: return
     tap(v.x, v.y); time.sleep(3); shot('viewer'); go('Play', 6); crashes('film opens'); w, h = wide(); check('a wide film turns the screen', w > h, (w, h)); shot('film'); time.sleep(5); shot('film without buttons')
-    t0 = clock(); chrome(); shot('film buttons'); log(words()); log('at', t0)
+    chrome(); t0 = clock(); shot('film buttons'); log(words()); log('at', t0)
     if go('10 seconds on', 1): t1 = clock(); check('ten seconds on', t1 >= t0 + 9, (t0, t1))
-    time.sleep(4.5); quick(f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', 'UserWait(90)', f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)'); shot('double tap'); t2 = clock(); log('after two touches', t2)
-    time.sleep(4); swipe(w * .8, h * .75, w * .8, h * .35, 900); shot('louder'); log(words()[:6]); swipe(w * .2, h * .3, w * .2, h * .75, 900); shot('darker'); log(words()[:6]); log(sh('dumpsys audio | grep -A8 "STREAM_MUSIC" | grep -E "Current|streamVolume" | head -3'))
-    a = clock(); time.sleep(4); swipe(w * .3, h * .5, w * .6, h * .5, 900); shot('sideways'); b = clock(); check('a finger to the side goes on', b > a + 20, (a, b)); crashes('fingers')
+    tap(w // 2, h * 3 // 10); time.sleep(1.5); quick(f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', 'UserWait(90)', f'DispatchPointer(0,0,0,{w * 0.85},{h // 2},1,1,0,1,1,0,0)', f'DispatchPointer(0,0,1,{w * 0.85},{h // 2},1,1,0,1,1,0,0)'); shot('double tap'); chrome(); t2 = clock(); log('after two touches', t2)
+    tap(w // 2, h * 3 // 10); time.sleep(1.5); slide(w * .8, h * .75, w * .8, h * .35, 900); shot('louder'); log(words()[:6]); slide(w * .2, h * .3, w * .2, h * .75, 900); shot('darker'); log(words()[:6]); log(sh('dumpsys audio | grep -A8 "STREAM_MUSIC" | grep -E "Current|streamVolume" | head -3'))
+    chrome(); a = clock(); tap(w // 2, h * 3 // 10); time.sleep(1.5); slide(w * .3, h * .5, w * .6, h * .5, 900); shot('sideways'); chrome(); b = clock(); check('a finger to the side goes on', b > a + 20, (a, b)); crashes('fingers')
     chrome(); go('Size', 2); shot('size'); go('Full screen', 1.5); back(); time.sleep(1); shot('full screen'); chrome(); go('Subtitles', 2.5); shot('subtitles'); log(words()); check('the file beside the film is chosen', any('The.Matrix' in x for x in words())); back(); chrome()
-    go('Subtitles', 2.5); go('English', 3, must=False); time.sleep(5); shot('words inside'); chrome(); go('Subtitles', 2.5)
+    go('Subtitles', 2.5); go('English', 3, must=False); log('runs', runs()); shot('words inside'); chrome(); go('Subtitles', 2.5)
     if go('Search online', 14, scroll=3): shot('online'); log(words()[:40]); l = words()
     if go('The Matrix', 12, must=False, first=True): shot('online 2'); log(words()[:40])
     if go('Bengali', 4, must=False) or go('Bangla', 4, must=False) or go('English', 4, must=False): shot('online 3'); log(words()[:20]); go('File 1', 9, must=False); shot('online words'); log(words()[:20])
     crashes('online'); [back() for _ in range(3) if not find('Rotate') and find('Search')]
     chrome(); go('Subtitles', 2.5); go('Too early or too late?', 2, scroll=3); go('+0.5 s', 1); shot('late'); back(); chrome(); go('Sound', 2.5); shot('sound'); log(words()); check('two languages', bool(find('Bangla', part=True) or find('Bengali', part=True)) and bool(find('English', part=True)))
-    (go('Bangla', 5, must=False) or go('Bengali', 5, must=False)); a = clock(); time.sleep(5); b = clock(); check('Dolby sound plays on', b > a, (a, b)); crashes('dolby'); chrome(); go('Speed', 2); shot('speed'); go('1.5×', 1); back(); chrome(); go('Equalizer', 3); shot('equalizer'); go('Film', 2); shot('equalizer film'); back()
+    (go('Bangla', 5, must=False) or go('Bengali', 5, must=False)); ok, n = runs(); check('Dolby sound plays on', ok, n); crashes('dolby'); chrome(); go('Speed', 2); shot('speed'); go('1.5×', 1); back(); chrome(); go('Equalizer', 3); shot('equalizer'); go('Film', 2); shot('equalizer film'); back()
     chrome(); go('Rotate', 4); w, h = wide(); check('turned upright', h > w, (w, h)); shot('upright'); chrome(); go('More', 2.5); shot('more'); down(); shot('more 2'); back(); time.sleep(1); chrome(); go('Lock the screen', 2); shot('locked'); back(); check('back does not leave while locked', bool(find('Unlock'))); go('Unlock', 2, must=False)
-    chrome(); go('Small window over other apps', 5); shot('small window'); s = sh('dumpsys activity activities | grep -iE "mode=pinned|windowingMode=pinned|pinned" | head -3'); check('the small window is there', 'inned' in s, s); sh('input keyevent 3'); time.sleep(4); shot('small window at home'); crashes('small window')
+    chrome(); go('Play', 1); chrome(); go('Play', 1, must=False); tap(w // 2, h * 3 // 10); time.sleep(.5); chrome(); go('Small window over other apps', 5); shot('small window'); s = sh('dumpsys activity activities | grep -iE "mode=pinned|windowingMode=pinned|pinned" | head -3'); check('the small window is there', 'inned' in s, s); sh('input keyevent 3'); time.sleep(4); shot('small window at home'); crashes('small window')
     opened(5); shot('back in the app'); sh(f'am force-stop {PKG}'); opened(8); home(); go('Videos', 3); shot('go on row'); check('begun films stand above', bool(find('Go on watching'))); v = find('Go on with', part=True)
-    if v: tap(v.x, v.y); time.sleep(6); shot('goes on'); check('it says where it goes on', bool(find('Start over', part=True)), words()[:12]); log(clock()); sh('input keyevent 3'); time.sleep(4); shot('home key'); s = sh('dumpsys activity activities | grep -iE "pinned" | head -3'); check('leaving makes the small window', 'inned' in s, s)
+    if v: tap(v.x, v.y); time.sleep(6); shot('goes on'); check('it says where it goes on', bool(find('Start over', part=True)), words()[:12]); log(clock()); go('Play', 2, must=False); sh('input keyevent 3'); time.sleep(4); shot('home key'); s = sh('dumpsys activity activities | grep -iE "pinned" | head -3'); check('leaving makes the small window', 'inned' in s, s)
     crashes('film')
 def song():
-    fresh(); home('Tools'); go('Music', 5, scroll=6); shot('music'); log(words()[:40]); check('songs are there', bool(find('Morning light'))); go('Folders', 2); shot('folders'); go('Albums', 2); shot('albums'); go('First album', 2); shot('album'); go('Evening rain', 5); shot('plays'); crashes('song starts'); go('Open the player', 4); shot('player'); log(words()); a = clock(); time.sleep(4); b = clock(); check('it plays', b != a, (a, b)); shot('player 2')
-    go('Song before', 3); go('Song before', 3); shot('song before'); go('Words', 4); shot('words'); check('the words are there', bool(find('Line of the song', part=True))); go('Next', 3); shot('queue'); go('Next', 2); go('Equalizer', 3); shot('equalizer'); go('Bass', 2); shot('bass'); v = find('Equalizer', [x for x in views() if x.b[3] - x.b[1] > 300]); log(v and v.b)
-    if v: swipe(v.b[0] + (v.b[2] - v.b[0]) * 6.5 / 11, v.y, v.b[0] + (v.b[2] - v.b[0]) * 6.5 / 11, v.y - 150, 600); shot('own sound'); check('a slider moves', bool(find('Your own')), words()[:14])
+    fresh(); home('Tools'); go('Music', 5, scroll=6); shot('music'); log(words()[:40]); check('songs are there', bool(find('Morning light'))); go('Folders', 2); shot('folders'); go('Albums', 3, first=True) if False else [tap(v.x, v.y) for v in [min((x for x in views() if x.name == 'Albums'), key=lambda x: -x.y)]]; time.sleep(3); shot('albums'); go('First album', 2); shot('album'); go('Evening rain', 5); shot('plays'); crashes('song starts'); go('Open the player', 4); shot('player'); log(words()); a = clock(); time.sleep(4); b = clock(); check('it plays', b != a, (a, b)); shot('player 2')
+    go('Song before', 3); go('Song before', 3); shot('song before'); go('Words', 6); shot('words'); check('the words are there', bool(find('Line of the song', part=True))); go('Next', 3); shot('queue'); go('Next', 2); go('Equalizer', 3); shot('equalizer'); go('Bass', 2); shot('bass'); v = find('Equalizer', [x for x in views() if x.b[3] - x.b[1] > 300]); log(v and v.b)
+    if v: slide(v.b[0] + (v.b[2] - v.b[0]) * 6.5 / 11, v.y, v.b[0] + (v.b[2] - v.b[0]) * 6.5 / 11, v.y - 150, 600); shot('own sound'); check('a slider moves', bool(find('Your own')), words()[:14])
     back(); go('Speed', 2); shot('speed'); go('1.25×', 1); back(); go('Timer', 2); shot('timer'); go('30 minutes', 1); back(); shot('player 3'); go('More', 2); shot('more'); back(); crashes('player')
     sh('input keyevent 3'); time.sleep(5); s = sh('dumpsys media_session | grep -E "state=PlaybackState|package=" | head -8'); check('it plays on in the background', 'state=PLAYING(3)' in s or 'state=3' in s, s); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('notification'); sh('cmd statusbar collapse'); opened(4); home('Tools'); go('Music', 4, scroll=6); go('Songs', 2); go('Friday talk', 6); go('Open the player', 3); v = find('Where the song stands')
     if v: tap(v.b[0] + (v.b[2] - v.b[0]) // 2, v.y); time.sleep(3); shot('in the middle'); a = clock(); check('the bar goes to the middle', 600 < a < 700, a)
