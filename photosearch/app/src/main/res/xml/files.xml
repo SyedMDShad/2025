@@ -1,1 +1,1 @@
-<paths><external-path name="phone" path="." /></paths>
+<paths><external-path name="phone" path="." /><cache-path name="update" path="." /></paths>

@@ -99,7 +99,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Notes and lists stand first in Tools, Send and receive has its small place. Lists is off the Photos page, so the other groups have more room. The whole app was tried on a test phone, and what failed is mended: small pictures of the camera looks no longer stay black, the hidden backup is written right after a reading, fast typing in a list loses no letters, quick presses of the power button are felt better, and touching the name of a theme chooses it."
+          --notes "Updating from inside the app now also works on Xiaomi, Redmi and POCO phones: the phone's own installer opens there. All your photos, notes and settings stay."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
