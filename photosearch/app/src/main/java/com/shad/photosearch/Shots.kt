@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /** What the owner had chosen when the button was pressed. */
-class Wish(val tone: Int, val fair: Float, val soft: Float, val square: Boolean, /** the background becomes soft here, not in the camera */ val portrait: Boolean) { val plain get() = glass == 0 && fair == 0f && soft == 0f && !square && !portrait }
+class Wish(val tone: Int, val fair: Float, val soft: Float, val square: Boolean, /** the background becomes soft here, not in the camera */ val portrait: Boolean) { val plain get() = tone == 0 && fair == 0f && soft == 0f && !square && !portrait }
 
 /** Finishes the photos behind the camera, one after the other, so the button is free again at once. */
 object Shots {
