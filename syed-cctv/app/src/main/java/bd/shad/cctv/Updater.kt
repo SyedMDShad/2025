@@ -107,6 +107,8 @@ object Updater {
                 }
             }
         } finally { c.disconnect() }
+        // a line that broke half way must never reach the installer
+        if (rel.size > 0 && out.length() != rel.size) { out.delete(); error("The file did not arrive whole") }
         return out
     }
 
@@ -119,7 +121,16 @@ object Updater {
 
     fun install(ctx: Context, apk: File) {
         // The package installer session lets Android 12+ update without a tap once this app installed itself before.
-        if (runCatching { installSession(ctx, apk) }.isSuccess) return
+        if (!phoneInstallerOnly && runCatching { installSession(ctx, apk) }.isSuccess) return
+        phoneInstall(ctx, apk)
+    }
+
+    /** Xiaomi, Redmi and POCO phones stop an app's own install, so there the phone's normal installer does it. */
+    val phoneInstallerOnly: Boolean by lazy {
+        listOf(android.os.Build.MANUFACTURER, android.os.Build.BRAND).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+    }
+
+    fun phoneInstall(ctx: Context, apk: File = File(File(ctx.cacheDir, "apk"), "syed-cctv.apk")) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", apk)
         ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -141,6 +152,7 @@ object Updater {
 
     /** Downloads [rel] and installs it, unless the app came back on screen meanwhile. */
     fun installQuietly(ctx: Context, rel: AppRelease) {
+        if (phoneInstallerOnly) return
         val apk = download(ctx, rel) {}
         if (Nav.visible || Downloads.busy()) return
         installSession(ctx, apk)
@@ -153,6 +165,14 @@ object Updater {
         val rel = runCatching { latest() }.getOrNull() ?: return
         if (rel.build <= BuildConfig.VERSION_CODE) return
         if (!canInstall(ctx)) { notifyTap(ctx, null, "Allow SYED CCTV to install updates, then it updates by itself."); return }
+        if (phoneInstallerOnly) {
+            // Told once for each version; the update itself is one tap in Settings.
+            val p = ctx.getSharedPreferences("upd", Context.MODE_PRIVATE)
+            if (p.getInt("told", 0) == rel.build) return
+            p.edit().putInt("told", rel.build).apply()
+            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { notifyTap(ctx, it, "A new version is ready. Open the app, then Settings, Update now.") }
+            return
+        }
         val apk = runCatching { download(ctx, rel) {} }.getOrNull() ?: return
         if (Nav.visible || Downloads.busy()) return
         runCatching { installSession(ctx, apk) }
@@ -199,6 +219,10 @@ class UpdateResult : android.content.BroadcastReceiver() {
             if (Nav.visible) runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 .onFailure { Updater.notifyTap(ctx, confirm, "A new version is ready. Tap to install it.") }
             else Updater.notifyTap(ctx, confirm, "A new version is ready. Tap to install it.")
+        } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS && Nav.visible) {
+            // The phone stopped the app's own install (not you): its normal installer gets the same file.
+            val why = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+            if (!why.contains("rejected", true)) runCatching { Updater.phoneInstall(ctx) }
         }
     }
 }
