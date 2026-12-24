@@ -1,0 +1,8 @@
+PASS old app shows the records
+PASS records came over
+PASS home knows the madrasa
+PASS home counts the students
+PASS credit
+PASS update check answers
+PASS new app opens
+PASS a new student is saved
