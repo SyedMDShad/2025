@@ -85,7 +85,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Share now has Nearby phone or computer: send pictures, videos, PDFs, notes and text files in full quality over Wi-Fi or a hotspot, with no internet data. Works with phones that have SYED Drop or SyedPlus, and with any other phone or computer through a code. It goes on while you use other apps, continues after a broken connection and checks every file. When all have arrived you can keep them or move them to the bin. Files in Private cannot be sent this way."
+          --notes "Fixed: PDF, text and Word files open again. Documents holds real papers now and lets ordinary pictures go; what you moved by hand stays. The bin and Clean show the right number as soon as you come back. Pictures lie almost edge to edge. Hold a picture to see it big, zoom it with a second finger. Duplicates: the best one is kept and the others are already chosen, you only confirm. Clean can also find the same picture in lower quality."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
