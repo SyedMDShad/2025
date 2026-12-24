@@ -64,6 +64,11 @@ jobs:
           # INTERNET is there only for "Nearby phone". The libraries' own reporting must stay out, and no website may be trusted.
           ! ${BT}aapt2 dump xmltree --file AndroidManifest.xml SyedGallery.apk | grep -q 'TransportBackendDiscovery'
           ${BT}aapt2 dump xmltree --file AndroidManifest.xml SyedGallery.apk | grep -q 'networkSecurityConfig'
+      - name: Keep what the tests drew
+        if: success() && github.ref_name != 'photosearch' && hashFiles('photosearch/app/build/pictures/*') != ''
+        run: |
+          mkdir -p /tmp/pics && cp photosearch/app/build/pictures/* /tmp/pics/ && cd /tmp/pics && git init -q && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git checkout -q -b pics && git add -A && git commit -qm "pictures of the tests ${{ github.run_number }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pics:$SHOTS"
       - name: Save build log on failure
         if: failure()
         run: |
