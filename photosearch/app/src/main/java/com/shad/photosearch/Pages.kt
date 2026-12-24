@@ -41,7 +41,7 @@ open class MainActivity : Host() {
     override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
-    private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "clean" -> CleanPage(this); t == "home" -> HomePage(this); t == "notes" -> NotesPage(this); t == "files" -> FilesPage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
+    private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "recent" -> RecentPage(this); t == "clean" -> CleanPage(this); t == "home" -> HomePage(this); t == "notes" -> NotesPage(this); t == "files" -> FilesPage(this); t.startsWith("album:") -> t.split(":", limit = 3).let { AlbumPage(this, it[1], it[2]) }; else -> null }
     override fun insets() { val f = bar ?: return; (f.layoutParams as? FrameLayout.LayoutParams)?.let { val m = Ui.dp(this, 22); it.setMargins(m, 0, m, bottomInset + Ui.dp(this, 12)); f.layoutParams = it } }
     /** the bar shows only on the four pages, and not while pictures are being chosen */
     override fun changed() { val f = bar ?: return; val show = depth == 1 && !choosing(); f.visibility = if (show) View.VISIBLE else View.GONE
@@ -147,7 +147,7 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
     private var seen = -1; private var big = false
     private fun filters() { if (seen == Lib.version && big == bySize && chips.childCount > 0) return; seen = Lib.version; big = bySize; chips.removeAllViews(); for ((k, n) in keys) { val c = Lib.album(k)?.items?.size ?: 0; if (c == 0 && k != "home" && k != key) continue
         chips.addView(Ui.chip(a, "$n  ${"%,d".format(java.util.Locale.ENGLISH, c)}", k == key) { if (k == key) grid.top() else { key = k; seen = -1; back = 0L to 0; draw(); filters(); grid.list.scrollToPosition(0) } }) }
-        chips.addView(Ui.chip(a, "Biggest first", bySize) { bySize = !bySize; seen = -1; filters() }, 1) }
+        chips.addView(Ui.chip(a, "Recent", false) { a.open("Recent", RecentPage(a)) }, 1); chips.addView(Ui.chip(a, "Biggest first", bySize) { bySize = !bySize; seen = -1; filters() }, 2) }
     override fun placed() { filters(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; if (!grid.goTo(b.first, b.second)) Api.sp.getLong("at_taken", 0).let { if (it > 0 && !bySize) grid.jump(it, it + 1) } } }
     override fun start() { need.draw(); super.start(); filters() }
     override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, top) = grid.place(); Api.sp.edit().putString("at_filter", key).putLong("at_id", id).putInt("at_top", top).putBoolean("at_size", bySize).putLong("at_taken", grid.media.firstOrNull { it.id == id }?.taken ?: 0).apply() }; super.stop() }
@@ -246,7 +246,7 @@ class Box(val id: String, val name: String, val icon: String, val about: String,
 object Boxes {
     private fun tool(id: String, name: String, icon: String, about: String, t: Int) = Box(id, name, icon, about) { a -> a.startActivity(Intent(a, ToolActivity::class.java).putExtra("tool", t)) }
     private fun album(id: String, name: String, icon: String) = Box(id, name, icon, "", { Lib.album(id)?.items?.size ?: 0 }, { Lib.album(id)?.items?.take(4) ?: emptyList() }) { a -> a.open(name, AlbumPage(a, id, name)) }
-    val ALBUMS = listOf(album("favorites", "Favorites", "heart"), album("videos", "Videos", "video"), album("screenshots", "Screenshots", "phone"), album("camera", "Camera", "image"),
+    val ALBUMS = listOf(Box("recent", "Recent", "clock", "", { Lib.album("recent")?.items?.size ?: 0 }, { Lib.album("recent")?.items?.take(4) ?: emptyList() }) { a -> a.open("Recent", RecentPage(a)) }, album("favorites", "Favorites", "heart"), album("videos", "Videos", "video"), album("screenshots", "Screenshots", "phone"), album("camera", "Camera", "image"),
         Box("private", "Private", "lock", "") { a -> Act.ready(a) { Lock.guard(a) { a.open("Private", PrivatePage(a)) } } }, Box("bin", "Bin", "trash", "", { Lib.bin.size }) { a -> a.open("Bin", BinPage(a)) })
     /** everything the two editors can do, each one tap away */
     private fun pack(a: MainActivity) = Sheet(a, "Editor pack").apply { row("video", "Video studio", "Pieces, photos, words, music, speed, colour") { StudioActivity.open(a) }

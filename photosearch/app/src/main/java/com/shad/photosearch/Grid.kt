@@ -47,6 +47,8 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
     /** extra words on a picture, for example the days left in the bin */
     var label: ((Media) -> String)? = null
+    /** another time than the one it was taken, for the headlines, with a word before the day */
+    var stamp: ((Media) -> Pair<Long, String>)? = null
     private var cells: List<Any> = emptyList(); var media: List<Media> = emptyList(); private set
     private var cols = Opt.columns; private val ad = Ad(); private val lm = GridLayoutManager(a, cols); val list = RecyclerView(a)
     private val none = Ui.label(a, "", 15f, Ui.muted).apply { gravity = Gravity.CENTER; setPadding(Ui.dp(a, 40), 0, Ui.dp(a, 40), Ui.dp(a, 90)) }
@@ -94,9 +96,10 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     /** [redraw]: also the pictures that stay are drawn again, because their words change */
     fun set(l: List<Media>, empty: String, redraw: Boolean = false) { none.text = empty; none.visibility = if (l.isEmpty()) VISIBLE else GONE; val out = ArrayList<Any>(l.size + 40); if (topView != null) out.add(topView)
         if (heads) { val cal = Calendar.getInstance(); val year = cal.get(Calendar.YEAR); val today = cal.get(Calendar.DAY_OF_YEAR); val month = Opt.group == 1; var key = -1L; var head: Head? = null
-            for (m in l) { cal.timeInMillis = m.taken; val y = cal.get(Calendar.YEAR); val k = y * 1000L + if (month) cal.get(Calendar.MONTH) else cal.get(Calendar.DAY_OF_YEAR)
-                if (k != key) { key = k; val d = Date(m.taken); val ago = if (y == year) today - cal.get(Calendar.DAY_OF_YEAR) else 99
-                    head = Head(k, if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d)); out.add(head) }
+            val st = stamp; for (m in l) { val s = st?.invoke(m); val at = s?.first ?: m.taken; cal.timeInMillis = at; val y = cal.get(Calendar.YEAR); val k = (y * 1000L + if (month) cal.get(Calendar.MONTH) else cal.get(Calendar.DAY_OF_YEAR)) * 100 + (s?.second?.length ?: 0)
+                if (k != key) { key = k; val d = Date(at); val ago = if (y == year) today - cal.get(Calendar.DAY_OF_YEAR) else 99
+                    val w = s?.second ?: ""; fun put(t: String) = if (w.isEmpty()) t else w + if (t == "Today" || t == "Yesterday") t.lowercase() else t
+                    head = Head(k, put(if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d))); out.add(head) }
                 head!!.items += m; out.add(m) } } else out.addAll(l)
         val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(old); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
         cells = out; media = l

@@ -14,6 +14,8 @@ import java.util.List;
 public class Media {
 
     public long id, taken, modified, size, duration, bucket;
+    /** When it came onto this phone, in seconds. */
+    public long added;
     public int width, height;
     public boolean video, favorite;
     public String name = "", folder = "", album = "", mime = "", path = "";
@@ -26,7 +28,7 @@ public class Media {
         List<Media> out = new ArrayList<>();
         String[] columns = {"_id", "media_type", "mime_type", "_display_name", "relative_path", "bucket_id",
                 "bucket_display_name", "datetaken", "date_modified", "_size", "width", "height", "duration",
-                "is_favorite", "_data", "date_expires"};
+                "is_favorite", "_data", "date_expires", "date_added"};
         Bundle args = new Bundle();
         args.putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "media_type IN (1,3)");
         if (trashed) args.putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY);
@@ -50,6 +52,7 @@ public class Media {
                 m.favorite = c.getInt(13) == 1;
                 m.path = c.getString(14) == null ? "" : c.getString(14);
                 m.expires = c.getLong(15);
+                m.added = c.getLong(16);
                 if (m.mime == null) m.mime = m.video ? "video/*" : "image/*";
                 m.uri = ContentUris.withAppendedId(m.video
                         ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)

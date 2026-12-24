@@ -162,7 +162,7 @@ object Safe {
             val name = j?.optString("name").orEmpty().ifEmpty { src.name }
             val to = try { moveFile(src, home, name) } catch (e: Exception) { if (home == spare || !src.isFile) throw e; moveFile(src, spare, name) }
             if (j?.optBoolean("fav") == true) hearts += to to m.video; made += to; o.remove(key(src)); noteBook(o); true }
-        rescan(c, *made.toTypedArray()); for ((f, v) in hearts) try { uriOf(c, f, v)?.let { flag(c, it, MediaStore.MediaColumns.IS_FAVORITE, true) } } catch (_: Exception) { }
+        Recent.note(c, made.map { it.path }, Recent.UNHIDDEN); rescan(c, *made.toTypedArray()); for ((f, v) in hearts) try { uriOf(c, f, v)?.let { flag(c, it, MediaStore.MediaColumns.IS_FAVORITE, true) } } catch (_: Exception) { }
         return r }
     private fun inside(l: List<Media>, dir: File, o: JSONObject, step: (Int) -> Unit) = run(l, step) { m -> val src = File(m.path); if (src.parentFile == dir) return@run true; val was = o.optJSONObject(key(src)); val to = moveFile(src, dir); if (was != null) { o.remove(key(src)); o.put(key(to), was) }; noteBook(o); true }
     fun privateMove(l: List<Media>, album: String, step: (Int) -> Unit): Result { prepare(); return inside(l, File(privateDir, album), readBook(), step) }

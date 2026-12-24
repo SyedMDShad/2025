@@ -69,4 +69,8 @@ class SafeTest {
     @Test fun film() { val f = Film(); f.cuts += Cut("content://media/1", false, 10_000, 1920, 1080, true).apply { start = 1000; end = 5000; speed = 2f; look.hsl[3] = 0.5f; look.filter = 2 }; f.cuts += Cut("content://media/2", true, Cut.PHOTO, 3000, 4000, false).apply { end = 3000; enter = 4; move = 1 }; f.words += Words("হ্যালো", 0, 900); f.tune = Tune("content://media/3", "Song", 60_000)
         assertEquals(5000L, f.len); assertEquals(0 to 1999L, f.at(1999)); assertEquals(1 to 0L, f.at(2000)); assertEquals(1 to 3000L, f.at(9999)); assertEquals(1920 to 1080, f.size()); assertEquals(0f, f.pose(0, 0).tx, 0f); assertEquals(-1f, f.pose(0, 2000).tx, 0.001f); assertEquals(1f, f.pose(1, 0).tx, 0.001f); assertEquals(0f, f.pose(1, 1500).tx, 0.001f)
         Film.keep(c, f); val g = Film.kept(c)!!; assertEquals(f.json().toString(), g.json().toString()); g.shape = 1; assertEquals(1080 to 1920, g.size()); Film.keep(c, null); assertNull(Film.kept(c)) }
+    /** an old picture that comes back from Private stands with today's, before what is only new */
+    @Test fun recent() { val old = make("old.jpg", 21); Safe.hide(c, listOf(old), "Private", no); Safe.unhide(c, Safe.privateAlbums()["Private"]!!.filter { it.name == "old.jpg" }, no); val now = System.currentTimeMillis() / 1000; old.added = 5
+        val new = Media().apply { path = "/x/new.jpg"; id = 77; taken = now * 1000; added = now }; val far = Media().apply { path = "/x/far.jpg"; id = 78; taken = now * 1000; added = now - 90L * 86400 }
+        assertEquals(listOf("old.jpg", "new.jpg"), Recent.list(listOf(new, far, old)).map { File(it.path).name }); assertEquals(Recent.UNHIDDEN, Recent.of(old).second); assertEquals(Recent.NEW, Recent.of(new).second) }
 }

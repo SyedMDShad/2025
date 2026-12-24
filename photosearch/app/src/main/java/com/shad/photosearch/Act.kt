@@ -62,7 +62,7 @@ object Act {
 
     fun trash(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Sheet(a, "Move ${n(l.size)} to the bin?", "You can bring them back for 30 days.").apply { buttons("Move to bin", true) { job(a, "Moving to the bin", l.size, "in the bin", { Safe.trash(a, l, it) }, after); true } }.show() }
     fun erase(a: Activity, l: List<Media>, private: Boolean, after: (Safe.Result) -> Unit) = Sheet(a, "Delete ${n(l.size)} for good?", "This cannot be undone.").apply { buttons("Delete for good", true) { job(a, "Deleting", l.size, "deleted", { if (private) Safe.privateErase(l, it) else Safe.erase(a, l, it) }, after); true } }.show()
-    fun restore(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { Safe.restore(a, l, it) }, after) }
+    fun restore(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { job(a, "Bringing back", l.size, "back in the gallery", { step -> val r = Safe.restore(a, l, step); Recent.note(a, l.filter { it !in r.failed }.map { "id:${it.id}" }, Recent.BACK); r }, after) }
     fun favorite(a: Activity, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { val on = l.any { !it.favorite }; job(a, "Favorites", l.size, if (on) "in Favorites" else "out of Favorites", { Safe.favorite(a, l, on, it) }, after) }
     fun hide(a: Host, l: List<Media>, after: (Safe.Result) -> Unit) = ready(a) { Lock.guard(a) { told(a) { privateAlbum(a, "Hide in") { album -> job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, album, it) }, after) } } } }
     /** pictures and videos first, then the other files that lie in the same folder; all into a private folder of the same name */
