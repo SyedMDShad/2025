@@ -1,0 +1,41 @@
+[    3] Physical size: 1440x3120
+Physical density: 560
+x86_64,arm64-v8a
+[   39] pictures the phone knows 73
+[   44] install apk/SyedGallery.apk Performing Streamed Install
+Success
+[   44] PASS install apk/SyedGallery.apk 
+[   63] at Saturday, 10:20 AM  ·  4 of 75
+[   65] after a swipe of 350 Saturday, 10:20 AM  ·  4 of 75
+[   68] after a swipe of 200 Saturday, 10:20 AM  ·  4 of 75
+[   70] after a swipe of 120 Saturday, 10:20 AM  ·  4 of 75
+[   72] after a swipe of 80 Saturday, 10:20 AM  ·  5 of 75
+[   72] PASS a swipe shows the next picture | Saturday, 10:20 AM  ·  5 of 75
+[   77] viewer more ['IMG_000.jpg', '82 KB', 'Print', 'Set as profile picture', 'Set as wallpaper', 'Move to an album', 'Copy to an album', 'Rename', 'Hide', 'Slideshow', 'Send to Google Photos', 'Open with another app']
+[   83] details ['Details', 'Name', 'IMG_000.jpg', 'Album', 'DCIM/Camera/', 'Size', '82 KB  ·  2000 × 1500']
+[   93] looks ['Back', 'Appearance', 'Light', 'Dark', 'Phone', 'Glass, chosen', 'Glass', 'Bangladesh', 'Bangladesh', 'Midnight', 'Midnight', 'Neon', 'Neon']
+[   96] looks 2 ['Back', 'Appearance', 'Light', 'Dark', 'Phone', 'Glass, chosen', 'Glass', 'Bangladesh', 'Bangladesh', 'Midnight', 'Midnight', 'Neon', 'Neon']
+[  102] bangladesh ['Back', 'Appearance', 'Light', 'Dark', 'Phone', 'Glass', 'Glass', 'Bangladesh, chosen', 'Bangladesh', 'Midnight', 'Midnight', 'Neon', 'Neon']
+[  118] no picture private cannot identify image file <_io.BytesIO object at 0x7f65a0ac7060>
+[  118] private ['Gallery', 'Choose a PIN of 4 to 8 numbers', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Delete the last number', 'Continue']
+[  124] pin 0 ['Gallery', 'Enter the same PIN again', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Delete the last number']
+[  134] pin 1 ['Back', 'Private', 'About', 'About', 'Lock', 'Lock', 'New', 'New', 'Nothing is hidden yet', 'Select pictures, then More, then Hide. A whole folder: hold it in Albums. PDFs and texts: in Files and PDF.', 'Private notes', 'None yet', '›', 'Files', 'PDFs, texts and other files', '›', 'Private bin', 'Empty', '›']
+[  135] no picture private open cannot identify image file <_io.BytesIO object at 0x7f65a03d6660>
+[  135] private open ['Back', 'Private', 'About', 'About', 'Lock', 'Lock', 'New', 'New', 'Nothing is hidden yet', 'Select pictures, then More, then Hide. A whole folder: hold it in Albums. PDFs and texts: in Files and PDF.', 'Private notes', 'None yet', '›', 'Files', 'PDFs, texts and other files', '›', 'Private bin', 'Empty', '›']
+[  147] hide menu ['1 item', '82 KB', 'Copy to an album', 'Hide', 'Put in a group', 'Who is this?', 'Put them with a person by hand', 'Make a PDF', 'Send to Google Photos']
+[  154] hide asks ['How hiding works', 'Hidden pictures leave every gallery and show only here, behind your PIN.', 'If this app is removed they stay on the phone, and show again when it is installed again.', 'They are hidden, not encrypted. A file manager that shows hidden files can find them.', 'A copy that Google Photos already took stays there.', 'Cancel', 'Hide them']
+[  154] ['A copy that Google Photos already took stays there.', 'Cancel', 'Hide them']
+[  163] hidden ['Photos', '74', 'Search', 'Search', 'Scan', 'Scan', 'Order', 'Order', 'Select', 'Select', 'Settings', 'Settings', 'All, 74', 'All', 'Recent', 'Recent', 'Biggest first', 'Biggest', 'Photos, 72', 'Photos', 'Videos, 2', 'Videos', 'Screens, 1', 'Screens', 'Today', '3', 'Video VID_1.mp4', '0:09', 'Video VID_0.mp4', '0:06', 'Photo Screenshot_1.png', 'Sat, 28 November', '1', 'Photo trip_0.jpg', 'Fri, 27 November', '2', 'Photo same_as_one.jpg', 'Photo IMG_001.jpg', 'Thu, 26 November', '2', 'Photo IMG_002.jpg', 'Photo code.jpg', 'Wed, 25 November', '2', 'Photo bangla.jpg']
+[  163] total 28
+-rw-rw---- 1 u0_a178 media_rw    0 2026-12-24 15:41 .nomedia
+drwxrws--- 2 u0_a178 media_rw 4096 2026-12-24 15:41 Private
+-rw-rw---- 1 u0_a178 media_rw  153 2026-12-24 15:41 private-copy.json
+-rw-rw---- 1 u0_a178 media_rw  153 2026-12-24 15:41 private.json
+[  163] PASS the picture left the gallery | IMG_000.jpg
+[  163] PASS and is in the private folder | /sdcard/.SYED Gallery Private/.nomedia
+/sdcard/.SYED Gallery Private/Private/IMG_000.jpg
+/sdcard/.SYED Gallery Private/private.json
+/sdcard/.SYED Gallery Private/private-copy.json
+[  185] private with one ['Back', 'Private', 'About', 'About', 'Lock', 'Lock', 'New', 'New', 'Private', '1', 'Private notes', 'None yet', '›', 'Files', 'PDFs, texts and other files', '›', 'Private bin', 'Empty', '›']
+[  186] 
+[  186] done
