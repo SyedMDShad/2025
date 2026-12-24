@@ -1,0 +1,10 @@
+total 496
+drwx------ 2 u0_a146 u0_a146   4096 2026-12-24 20:48 autobackup
+drwx------ 2 u0_a146 u0_a146   4096 2026-12-24 20:48 data
+-rw------- 1 u0_a146 u0_a146 315392 2026-12-24 20:48 madrasa.db
+-rw------- 1 u0_a146 u0_a146  32768 2026-12-24 20:49 madrasa.db-shm
+-rw------- 1 u0_a146 u0_a146  90672 2026-12-24 20:49 madrasa.db-wal
+drwx------ 2 u0_a146 u0_a146   4096 2026-12-24 20:48 photos
+drwx------ 2 u0_a146 u0_a146   4096 2026-12-24 20:48 photos-old
+-rw------- 1 u0_a146 u0_a146     24 2026-12-24 20:49 profileInstalled
+-rw------- 1 u0_a146 u0_a146      8 2026-12-24 20:48 profileinstaller_profileWrittenFor_lastUpdateTime.dat

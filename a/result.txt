@@ -1,0 +1,20 @@
+PASS old app shows the records
+PASS records came over
+PASS home knows the madrasa
+PASS home counts the students
+PASS students are there
+PASS a student's page
+PASS print opens: 05_print_idcard
+PASS back on the student after printing
+PASS money adds up
+PASS attendance says saved
+PASS attendance is saved
+PASS integrity ok 
+PASS links 0 
+PASS students 45 
+PASS receipts 30 
+PASS donations in poisha 23250000 
+PASS staff 5 
+PASS photo kept 1 
+PASS hifz lessons 30 
+attendance days 61
