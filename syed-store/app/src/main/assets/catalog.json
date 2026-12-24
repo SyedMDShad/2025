@@ -11,7 +11,11 @@
     "v1.0.",
     "applock-build-",
     "internet-build-",
-    "islam-library"
+    "islam-library",
+    "pdf-build-",
+    "noiseclean-build-",
+    "print-build-",
+    "recorder-build-"
   ],
   "apps": [
     {
@@ -309,10 +313,10 @@
       "name": "Gallery",
       "pkg": "com.shad.photosearch",
       "tag": "photosearch-v1.0.",
-      "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, groups for papers, and text search inside photos.",
+      "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, printing, video and sound recording, cleaner voices, and text search inside photos.",
       "no": 28,
       "cat": "Media",
-      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও"
+      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও print recorder noise audio প্রিন্ট রেকর্ড"
     },
     {
       "id": "hotspot",
@@ -446,13 +450,11 @@
     },
     {
       "id": "noiseclean",
-      "name": "SYED Noise Clean",
-      "pkg": "bd.shad.noiseclean",
-      "tag": "noiseclean-build-",
-      "about": "Clean voice recordings. Shared with SyedPlus.",
-      "no": 42,
-      "cat": "Media",
-      "words": "noise remove audio clean শব্দ অডিও পরিষ্কার"
+      "name": "Removed",
+      "pkg": "removed.noiseclean",
+      "tag": "removed-noiseclean-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "speedtest",
@@ -486,13 +488,11 @@
     },
     {
       "id": "print",
-      "name": "SYED Print",
-      "pkg": "bd.shad.print",
-      "tag": "print-build-",
-      "about": "Print PDFs and pictures. Shared with SyedPlus.",
-      "no": 46,
-      "cat": "Files",
-      "words": "print printer photo document প্রিন্ট প্রিন্টার"
+      "name": "Removed",
+      "pkg": "removed.print",
+      "tag": "removed-print-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "camfinder",
@@ -546,13 +546,11 @@
     },
     {
       "id": "recorder",
-      "name": "SYED Recorder",
-      "pkg": "bd.shad.recorder",
-      "tag": "recorder-build-",
-      "about": "Records video with the screen off. Shared with SyedPlus.",
-      "no": 51,
-      "cat": "Media",
-      "words": "recorder video record background রেকর্ড ভিডিও"
+      "name": "Removed",
+      "pkg": "removed.recorder",
+      "tag": "removed-recorder-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "antitheft",
