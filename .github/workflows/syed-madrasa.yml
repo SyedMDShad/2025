@@ -86,22 +86,64 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk syed-madrasa.apk
           ls -l syed-madrasa.apk
 
-      # The same app with a low number, to see it find and install the published version by itself.
-      - name: Build an early copy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syed-madrasa-apk
+          path: syed-madrasa/syed-madrasa.apk
+
+  # The same app with a low number, to see it find and install the published version by itself.
+  early:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syed-madrasa
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # One fixed signing key for every build, so each new APK installs over the old one and keeps all data.
+      # It is kept in a private draft release (drafts are never public and never expire). A new key is never made here:
+      # with another key the update could not be installed over the app people have.
+      - name: Get signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          gradle assembleRelease --no-daemon -PverCode=5 -PkeyPass="$KEYPASS"
+          IDS=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "madrasa-signing-key") | .id')
+          REL=$(echo "$IDS" | sed -n 1p)
+          if [ -z "$REL" ]; then echo "The signing key was not found"; exit 1; fi
+          for f in madrasa-release.jks pass.txt; do
+            AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+          done
+          cp /tmp/madrasa-release.jks app/madrasa-release.jks
+          PASS=$(cat /tmp/pass.txt)
+          echo "::add-mask::$PASS"
+          echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon -PverCode=5 -PkeyPass="$KEYPASS"
+
+      - name: Name it
+        run: |
           cp app/build/outputs/apk/release/app-release.apk early.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: syed-madrasa-apk
-          path: |
-            syed-madrasa/syed-madrasa.apk
-            syed-madrasa/early.apk
+          name: syed-madrasa-early
+          path: syed-madrasa/early.apk
 
   # The app that is in the Store, filled with records, updated to the new one on an emulator.
   phone:
-    needs: [build, tests]
+    needs: [build, early, tests]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -123,6 +165,9 @@ jobs:
         with:
           name: olddata
           path: olddata
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-madrasa-early
       - run: sudo apt-get install -y -q imagemagick >/dev/null 2>&1 || true
       # 1.0.4 is the last version before the rebuild; it is kept here because old releases are trimmed.
       - run: cp syed-madrasa/old-app/syed-madrasa-1.0.4.apk old.apk
