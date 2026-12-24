@@ -275,7 +275,7 @@ class PhotoEditor : Host() {
         androidx.core.view.WindowCompat.getInsetsController(window, box).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(box) { v, i -> val s = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); i }
         hold.addView(android.widget.ProgressBar(this), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        bg { val p = try { Tools.load(this, src, 2400) } catch (_: Exception) { null }; val r = p?.let { first = it.copy(Bitmap.Config.ARGB_8888, false); Darkroom(first) }; ui { if (r == null) { toast("This picture cannot be edited"); finish() } else if (!isDestroyed) { room = r; if (intent.getBooleanExtra("auto", false)) { mark(); r.auto(e); kept() }; stage = Stage(this, r, this); hold.removeAllViews(); hold.addView(stage, FrameLayout.LayoutParams(-1, -1)); show(0) } } } }
+        bg { val p = try { Tools.load(this, src, 2400) } catch (_: Exception) { null }; val r = p?.let { first = it.copy(Bitmap.Config.ARGB_8888, false); Darkroom(first) }; ui { if (r == null) { toast("This picture cannot be edited"); finish() } else if (!isDestroyed) { room = r; if (intent.getBooleanExtra("auto", false)) { mark(); r.auto(e); kept() }; stage = Stage(this, r, this); hold.removeAllViews(); hold.addView(stage, FrameLayout.LayoutParams(-1, -1)); show(intent.getIntExtra("page", 0).coerceIn(0, 7)) } } } }
     override fun leave() = quit()
     private fun quit() { if (back.isEmpty()) finish() else Sheet(this, "Leave without saving?").apply { buttons("Leave", true, "Stay") { finish(); true } }.show() }
 
@@ -326,5 +326,5 @@ class PhotoEditor : Host() {
                 val out = try { room(8000, full).render(job) } catch (x: Throwable) { if (max(full.width, full.height) <= 4096) throw x; room(2400, Tools.load(this, src, 4096).copy(Bitmap.Config.ARGB_8888, false)).render(job) }; Tools.saveImage(this, out, "Edited", false) } catch (x: Throwable) { android.util.Log.e("SyedGallery", "save", x); null }
             ui { saveBtn.isEnabled = true; saveBtn.alpha = 1f; if (u == null) toast("It could not be saved") else { Lib.load(this, true); toast("Saved as a new photo"); setResult(RESULT_OK, android.content.Intent().setData(u)); if (intent.getBooleanExtra("open", true)) startActivity(android.content.Intent(this, ViewerActivity::class.java).setData(u)); finish() } } } }
     override fun onDestroy() { super.onDestroy(); worker.shutdown() }
-    companion object { fun open(c: Context, u: Uri, auto: Boolean = false) = c.startActivity(android.content.Intent(c, if (Build.VERSION.SDK_INT >= 33) PhotoEditor::class.java else EditorActivity::class.java).setData(u).putExtra("auto", auto)) }
+    companion object { fun open(c: Context, u: Uri, auto: Boolean = false, page: Int = 0) = c.startActivity(android.content.Intent(c, if (Build.VERSION.SDK_INT >= 33) PhotoEditor::class.java else EditorActivity::class.java).setData(u).putExtra("auto", auto).putExtra("page", page)) }
 }
