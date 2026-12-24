@@ -1,0 +1,74 @@
+quran quran-uthmani القرآن الكريم برسم العثماني (uthmani) Uthmani
+quran en.sahih Saheeh International Saheeh International
+quran bn.bengali মুহিউদ্দীন খান Muhiuddin Khan
+bismillah line of 2:1 ar: 2|1|بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ الٓمٓ
+hadith abudawud Sunan Abu Dawud ['ara-abudawud', 'ara-abudawud1', 'ben-abudawud', 'eng-abudawud', 'fra-abudawud', 'ind-abudawud', 'rus-abudawud', 'tur-abudawud', 'urd-abudawud']
+hadith bukhari Sahih al Bukhari ['ara-bukhari', 'ara-bukhari1', 'ben-bukhari', 'eng-bukhari', 'fra-bukhari', 'ind-bukhari', 'rus-bukhari', 'tam-bukhari', 'tur-bukhari', 'urd-bukhari']
+hadith dehlawi Forty Hadith of Shah Waliullah Dehlawi ['ara-dehlawi', 'ara-dehlawi1', 'eng-dehlawi', 'fra-dehlawi']
+hadith ibnmajah Sunan Ibn Majah ['ara-ibnmajah', 'ara-ibnmajah1', 'ben-ibnmajah', 'eng-ibnmajah', 'fra-ibnmajah', 'ind-ibnmajah', 'tur-ibnmajah', 'urd-ibnmajah']
+hadith malik Muwatta Malik ['ara-malik', 'ara-malik1', 'ben-malik', 'eng-malik', 'fra-malik', 'ind-malik', 'tur-malik', 'urd-malik']
+hadith muslim Sahih Muslim ['ara-muslim', 'ara-muslim1', 'ben-muslim', 'eng-muslim', 'fra-muslim', 'ind-muslim', 'rus-muslim', 'tam-muslim', 'tur-muslim', 'urd-muslim']
+hadith nasai Sunan an Nasai ['ara-nasai', 'ara-nasai1', 'ben-nasai', 'eng-nasai', 'fra-nasai', 'ind-nasai', 'tur-nasai', 'urd-nasai']
+hadith nawawi Forty Hadith of an-Nawawi ['ara-nawawi', 'ara-nawawi1', 'ben-nawawi', 'eng-nawawi', 'fra-nawawi', 'tur-nawawi']
+hadith qudsi Forty Hadith Qudsi ['ara-qudsi', 'ara-qudsi1', 'eng-qudsi', 'fra-qudsi']
+hadith tirmidhi Jami At Tirmidhi ['ara-tirmidhi', 'ara-tirmidhi1', 'ben-tirmidhi', 'eng-tirmidhi', 'ind-tirmidhi', 'tur-tirmidhi', 'urd-tirmidhi']
+   ara-abudawud 6623115 bytes 5274 hadiths sections 44
+   ara-abudawud1 4440796 bytes 5274 hadiths sections 44
+   ben-abudawud 7633503 bytes 5274 hadiths sections 44
+   eng-abudawud 3589001 bytes 5274 hadiths sections 44
+   ara-bukhari 9409647 bytes 7589 hadiths sections 98
+   ara-bukhari1 5802118 bytes 7589 hadiths sections 98
+   ben-bukhari 14712741 bytes 7589 hadiths sections 98
+   eng-bukhari 4821289 bytes 7589 hadiths sections 98
+   ara-dehlawi 7183 bytes 40 hadiths sections 2
+   ara-dehlawi1 5845 bytes 40 hadiths sections 2
+   eng-dehlawi 6106 bytes 40 hadiths sections 2
+   ara-ibnmajah 4971752 bytes 4343 hadiths sections 38
+   ara-ibnmajah1 3351739 bytes 4343 hadiths sections 38
+   ben-ibnmajah 5126600 bytes 4343 hadiths sections 38
+   eng-ibnmajah 2629738 bytes 4343 hadiths sections 38
+   ara-malik 2008602 bytes 1858 hadiths sections 62
+   ara-malik1 1267565 bytes 1858 hadiths sections 62
+   ben-malik 2896154 bytes 1858 hadiths sections 62
+   eng-malik 1473225 bytes 1858 hadiths sections 62
+   ara-muslim 8329204 bytes 7563 hadiths sections 57
+   ara-muslim1 5154510 bytes 7563 hadiths sections 57
+   ben-muslim 10971438 bytes 7563 hadiths sections 57
+   eng-muslim 3940216 bytes 7563 hadiths sections 57
+   ara-nasai 6447219 bytes 5765 hadiths sections 52
+   ara-nasai1 4282777 bytes 5765 hadiths sections 52
+   ben-nasai 7340594 bytes 5765 hadiths sections 52
+   eng-nasai 3328851 bytes 5765 hadiths sections 52
+   ara-nawawi 47261 bytes 42 hadiths sections 2
+   ara-nawawi1 30383 bytes 42 hadiths sections 2
+   ben-nawawi 68588 bytes 42 hadiths sections 2
+   eng-nawawi 33930 bytes 42 hadiths sections 2
+   ara-qudsi 53273 bytes 40 hadiths sections 2
+   ara-qudsi1 34119 bytes 40 hadiths sections 2
+   eng-qudsi 39414 bytes 40 hadiths sections 2
+   ara-tirmidhi 6583667 bytes 3998 hadiths sections 50
+   ara-tirmidhi1 4235154 bytes 3998 hadiths sections 50
+   ben-tirmidhi 8199627 bytes 3998 hadiths sections 50
+   eng-tirmidhi 2587658 bytes 3998 hadiths sections 50
+hisn husn.json 268
+retry https://www.hisnmuslim.com/api/husn_ar.json HTTP Error 404: Not Found
+retry https://www.hisnmuslim.com/api/husn_ar.json HTTP Error 404: Not Found
+hisn husn_ar.json None
+retry https://www.hisnmuslim.com/api/husn_en.json HTTP Error 404: Not Found
+retry https://www.hisnmuslim.com/api/husn_en.json HTTP Error 404: Not Found
+hisn husn_en.json None
+retry https://www.hisnmuslim.com/api/husn_bn.json HTTP Error 404: Not Found
+retry https://www.hisnmuslim.com/api/husn_bn.json HTTP Error 404: Not Found
+hisn husn_bn.json None
+hisn ar/husn_ar.json 29400
+hisn en/husn_en.json 29807
+retry https://www.hisnmuslim.com/api/bn/husn_bn.json HTTP Error 404: Not Found
+retry https://www.hisnmuslim.com/api/bn/husn_bn.json HTTP Error 404: Not Found
+hisn bn/husn_bn.json None
+font ofl/amiriquran/AmiriQuran-Regular.ttf 136920
+font ofl/amiriquran/OFL.txt 4392
+font ofl/amiri/Amiri-Regular.ttf 431116
+prayer ref 12
+retry https://api.aladhan.com/v1/hijriCalendarByCity/1448/9?city=Dhaka&country=Bangladesh&method=1&school=1 HTTP Error 429: Too Many Requests
+retry https://api.aladhan.com/v1/hijriCalendarByCity/1448/9?city=Dhaka&country=Bangladesh&method=1&school=1 HTTP Error 429: Too Many Requests
+done

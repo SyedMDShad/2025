@@ -1,0 +1,747 @@
+{
+ "metadata": {
+  "name": "Sahih al Bukhari",
+  "sections": {
+   "0": "",
+   "1": "Revelation",
+   "2": "Belief",
+   "3": "Knowledge",
+   "4": "Ablutions (Wudu')",
+   "5": "Bathing (Ghusl)",
+   "6": "Menstrual Periods",
+   "7": "Rubbing hands and feet with dust (Tayammum)",
+   "8": "Prayers (Salat)",
+   "9": "Times of the Prayers",
+   "10": "Call to Prayers (Adhaan)",
+   "11": "Friday Prayer",
+   "12": "Fear Prayer",
+   "13": "The Two Festivals (Eids)",
+   "14": "Witr Prayer",
+   "15": "Invoking Allah for Rain (Istisqaa)",
+   "16": "Eclipses",
+   "17": "Prostration During Recital of Qur'an",
+   "18": "Shortening the Prayers (At-Taqseer)",
+   "19": "Prayer at Night (Tahajjud)",
+   "20": "Virtues of Prayer at Masjid Makkah and Madinah",
+   "21": "Actions while Praying",
+   "22": "Forgetfulness in Prayer",
+   "23": "Funerals (Al-Janaa'iz)",
+   "24": "Obligatory Charity Tax (Zakat)",
+   "25": "Hajj (Pilgrimage)",
+   "26": "`Umrah (Minor pilgrimage)",
+   "27": "Pilgrims Prevented from Completing the Pilgrimage",
+   "28": "Penalty of Hunting while on Pilgrimage",
+   "29": "Virtues of Madinah",
+   "30": "Fasting",
+   "31": "Praying at Night in Ramadaan (Taraweeh)",
+   "32": "Virtues of the Night of Qadr",
+   "33": "Retiring to a Mosque for Remembrance of Allah (I'tikaf)",
+   "34": "Sales and Trade",
+   "35": "Sales in which a Price is paid for Goods to be Delivered Later (As-Salam)",
+   "36": "Shuf'a",
+   "37": "Hiring",
+   "38": "Transferance of a Debt from One Person to Another (Al-Hawaala)",
+   "39": "Kafalah",
+   "40": "Representation, Authorization, Business by Proxy",
+   "41": "Agriculture",
+   "42": "Distribution of Water",
+   "43": "Loans, Payment of Loans, Freezing of Property, Bankruptcy",
+   "44": "Khusoomaat",
+   "45": "Lost Things Picked up by Someone (Luqatah)",
+   "46": "Oppressions",
+   "47": "Partnership",
+   "48": "Mortgaging",
+   "49": "Manumission of Slaves",
+   "50": "Makaatib",
+   "51": "Gifts",
+   "52": "Witnesses",
+   "53": "Peacemaking",
+   "54": "Conditions",
+   "55": "Wills and Testaments (Wasaayaa)",
+   "56": "Fighting for the Cause of Allah (Jihaad)",
+   "57": "One-fifth of Booty to the Cause of Allah (Khumus)",
+   "58": "Jizyah and Mawaada'ah",
+   "59": "Beginning of Creation",
+   "60": "Prophets",
+   "61": "Virtues and Merits of the Prophet (pbuh) and his Companions",
+   "62": "Companions of the Prophet",
+   "63": "Merits of the Helpers in Madinah (Ansaar)",
+   "64": "Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi)",
+   "65": "Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh))",
+   "66": "Virtues of the Qur'an",
+   "67": "Wedlock, Marriage (Nikaah)",
+   "68": "Divorce",
+   "69": "Supporting the Family",
+   "70": "Food, Meals",
+   "71": "Sacrifice on Occasion of Birth (`Aqiqa)",
+   "72": "Hunting, Slaughtering",
+   "73": "Al-Adha Festival Sacrifice (Adaahi)",
+   "74": "Drinks",
+   "75": "Patients",
+   "76": "Medicine",
+   "77": "Dress",
+   "78": "Good Manners and Form (Al-Adab)",
+   "79": "Asking Permission",
+   "80": "Invocations",
+   "81": "To make the Heart Tender (Ar-Riqaq)",
+   "82": "Divine Will (Al-Qadar)",
+   "83": "Oaths and Vows",
+   "84": "Expiation for Unfulfilled Oaths",
+   "85": "Laws of Inheritance (Al-Faraa'id)",
+   "86": "Limits and Punishments set by Allah (Hudood)",
+   "87": "Blood Money (Ad-Diyat)",
+   "88": "Apostates",
+   "89": "(Statements made under) Coercion",
+   "90": "Tricks",
+   "91": "Interpretation of Dreams",
+   "92": "Afflictions and the End of the World",
+   "93": "Judgments (Ahkaam)",
+   "94": "Wishes",
+   "95": "Accepting Information Given by a Truthful Person",
+   "96": "Holding Fast to the Qur'an and Sunnah",
+   "97": "Oneness, Uniqueness of Allah (Tawheed)"
+  },
+  "section_details": {
+   "0": {
+    "hadithnumber_first": 0,
+    "hadithnumber_last": 0,
+    "arabicnumber_first": 0,
+    "arabicnumber_last": 0
+   },
+   "1": {
+    "hadithnumber_first": 1,
+    "hadithnumber_last": 7,
+    "arabicnumber_first": 1,
+    "arabicnumber_last": 7
+   },
+   "2": {
+    "hadithnumber_first": 8,
+    "hadithnumber_last": 58,
+    "arabicnumber_first": 8,
+    "arabicnumber_last": 58
+   },
+   "3": {
+    "hadithnumber_first": 59,
+    "hadithnumber_last": 134,
+    "arabicnumber_first": 59,
+    "arabicnumber_last": 134
+   },
+   "4": {
+    "hadithnumber_first": 135,
+    "hadithnumber_last": 247,
+    "arabicnumber_first": 135,
+    "arabicnumber_last": 247
+   },
+   "5": {
+    "hadithnumber_first": 248,
+    "hadithnumber_last": 293,
+    "arabicnumber_first": 248,
+    "arabicnumber_last": 293
+   },
+   "6": {
+    "hadithnumber_first": 294,
+    "hadithnumber_last": 333,
+    "arabicnumber_first": 294,
+    "arabicnumber_last": 333
+   },
+   "7": {
+    "hadithnumber_first": 334,
+    "hadithnumber_last": 348,
+    "arabicnumber_first": 334,
+    "arabicnumber_last": 348
+   },
+   "8": {
+    "hadithnumber_first": 349,
+    "hadithnumber_last": 520,
+    "arabicnumber_first": 349,
+    "arabicnumber_last": 520
+   },
+   "9": {
+    "hadithnumber_first": 522,
+    "hadithnumber_last": 602,
+    "arabicnumber_first": 522,
+    "arabicnumber_last": 602
+   },
+   "10": {
+    "hadithnumber_first": 603,
+    "hadithnumber_last": 875,
+    "arabicnumber_first": 603,
+    "arabicnumber_last": 875
+   },
+   "11": {
+    "hadithnumber_first": 876,
+    "hadithnumber_last": 941,
+    "arabicnumber_first": 876,
+    "arabicnumber_last": 941
+   },
+   "12": {
+    "hadithnumber_first": 942,
+    "hadithnumber_last": 947,
+    "arabicnumber_first": 942,
+    "arabicnumber_last": 947
+   },
+   "13": {
+    "hadithnumber_first": 948,
+    "hadithnumber_last": 989,
+    "arabicnumber_first": 948,
+    "arabicnumber_last": 989
+   },
+   "14": {
+    "hadithnumber_first": 990,
+    "hadithnumber_last": 1004,
+    "arabicnumber_first": 990,
+    "arabicnumber_last": 1004
+   },
+   "15": {
+    "hadithnumber_first": 1005,
+    "hadithnumber_last": 1039,
+    "arabicnumber_first": 1005,
+    "arabicnumber_last": 1039
+   },
+   "16": {
+    "hadithnumber_first": 1040,
+    "hadithnumber_last": 1066,
+    "arabicnumber_first": 1040,
+    "arabicnumber_last": 1066
+   },
+   "17": {
+    "hadithnumber_first": 1067,
+    "hadithnumber_last": 1079,
+    "arabicnumber_first": 1067,
+    "arabicnumber_last": 1079
+   },
+   "18": {
+    "hadithnumber_first": 1080,
+    "hadithnumber_last": 1119,
+    "arabicnumber_first": 1080,
+    "arabicnumber_last": 1119
+   },
+   "19": {
+    "hadithnumber_first": 1120,
+    "hadithnumber_last": 1187,
+    "arabicnumber_first": 1120,
+    "arabicnumber_last": 1187
+   },
+   "20": {
+    "hadithnumber_first": 1188,
+    "hadithnumber_last": 1197,
+    "arabicnumber_first": 1188,
+    "arabicnumber_last": 1197
+   },
+   "21": {
+    "hadithnumber_first": 1198,
+    "hadithnumber_last": 1223,
+    "arabicnumber_first": 1198,
+    "arabicnumber_last": 1223
+   },
+   "22": {
+    "hadithnumber_first": 1224,
+    "hadithnumber_last": 1236,
+    "arabicnumber_first": 1224,
+    "arabicnumber_last": 1236
+   },
+   "23": {
+    "hadithnumber_first": 1237,
+    "hadithnumber_last": 1394,
+    "arabicnumber_first": 1237,
+    "arabicnumber_last": 1394
+   },
+   "24": {
+    "hadithnumber_first": 1395,
+    "hadithnumber_last": 1512,
+    "arabicnumber_first": 1395,
+    "arabicnumber_last": 1512
+   },
+   "25": {
+    "hadithnumber_first": 1513,
+    "hadithnumber_last": 1772,
+    "arabicnumber_first": 1513,
+    "arabicnumber_last": 1772
+   },
+   "26": {
+    "hadithnumber_first": 1773,
+    "hadithnumber_last": 1805,
+    "arabicnumber_first": 1773,
+    "arabicnumber_last": 1805
+   },
+   "27": {
+    "hadithnumber_first": 1806,
+    "hadithnumber_last": 1820,
+    "arabicnumber_first": 1806,
+    "arabicnumber_last": 1820
+   },
+   "28": {
+    "hadithnumber_first": 1821,
+    "hadithnumber_last": 1866,
+    "arabicnumber_first": 1821,
+    "arabicnumber_last": 1866
+   },
+   "29": {
+    "hadithnumber_first": 1867,
+    "hadithnumber_last": 1890,
+    "arabicnumber_first": 1867,
+    "arabicnumber_last": 1890
+   },
+   "30": {
+    "hadithnumber_first": 1891,
+    "hadithnumber_last": 2007,
+    "arabicnumber_first": 1891,
+    "arabicnumber_last": 2007
+   },
+   "31": {
+    "hadithnumber_first": 2008,
+    "hadithnumber_last": 2013,
+    "arabicnumber_first": 2008,
+    "arabicnumber_last": 2013
+   },
+   "32": {
+    "hadithnumber_first": 2014,
+    "hadithnumber_last": 2024,
+    "arabicnumber_first": 2014,
+    "arabicnumber_last": 2024
+   },
+   "33": {
+    "hadithnumber_first": 2025,
+    "hadithnumber_last": 2046,
+    "arabicnumber_first": 2025,
+    "arabicnumber_last": 2046
+   },
+   "34": {
+    "hadithnumber_first": 2047,
+    "hadithnumber_last": 2238,
+    "arabicnumber_first": 2047,
+    "arabicnumber_last": 2238
+   },
+   "35": {
+    "hadithnumber_first": 2239,
+    "hadithnumber_last": 2256,
+    "arabicnumber_first": 2239,
+    "arabicnumber_last": 2256
+   },
+   "36": {
+    "hadithnumber_first": 2257,
+    "hadithnumber_last": 2259,
+    "arabicnumber_first": 2257,
+    "arabicnumber_last": 2259
+   },
+   "37": {
+    "hadithnumber_first": 2260,
+    "hadithnumber_last": 2286,
+    "arabicnumber_first": 2260,
+    "arabicnumber_last": 2286
+   },
+   "38": {
+    "hadithnumber_first": 2287,
+    "hadithnumber_last": 2289,
+    "arabicnumber_first": 2287,
+    "arabicnumber_last": 2289
+   },
+   "39": {
+    "hadithnumber_first": 2290,
+    "hadithnumber_last": 2298,
+    "arabicnumber_first": 2290,
+    "arabicnumber_last": 2298
+   },
+   "40": {
+    "hadithnumber_first": 2299,
+    "hadithnumber_last": 2319,
+    "arabicnumber_first": 2299,
+    "arabicnumber_last": 2319
+   },
+   "41": {
+    "hadithnumber_first": 2320,
+    "hadithnumber_last": 2350,
+    "arabicnumber_first": 2320,
+    "arabicnumber_last": 2350
+   },
+   "42": {
+    "hadithnumber_first": 2351,
+    "hadithnumber_last": 2383,
+    "arabicnumber_first": 2351,
+    "arabicnumber_last": 2383
+   },
+   "43": {
+    "hadithnumber_first": 2385,
+    "hadithnumber_last": 2409,
+    "arabicnumber_first": 2385,
+    "arabicnumber_last": 2409
+   },
+   "44": {
+    "hadithnumber_first": 2410,
+    "hadithnumber_last": 2425,
+    "arabicnumber_first": 2410,
+    "arabicnumber_last": 2425
+   },
+   "45": {
+    "hadithnumber_first": 2426,
+    "hadithnumber_last": 2439,
+    "arabicnumber_first": 2426,
+    "arabicnumber_last": 2439
+   },
+   "46": {
+    "hadithnumber_first": 2440,
+    "hadithnumber_last": 2482,
+    "arabicnumber_first": 2440,
+    "arabicnumber_last": 2482
+   },
+   "47": {
+    "hadithnumber_first": 2483,
+    "hadithnumber_last": 2507,
+    "arabicnumber_first": 2483,
+    "arabicnumber_last": 2507
+   },
+   "48": {
+    "hadithnumber_first": 2508,
+    "hadithnumber_last": 2515,
+    "arabicnumber_first": 2508,
+    "arabicnumber_last": 2515
+   },
+   "49": {
+    "hadithnumber_first": 2517,
+    "hadithnumber_last": 2559,
+    "arabicnumber_first": 2517,
+    "arabicnumber_last": 2559
+   },
+   "50": {
+    "hadithnumber_first": 2560,
+    "hadithnumber_last": 2565,
+    "arabicnumber_first": 2560,
+    "arabicnumber_last": 2565
+   },
+   "51": {
+    "hadithnumber_first": 2566,
+    "hadithnumber_last": 2636,
+    "arabicnumber_first": 2566,
+    "arabicnumber_last": 2636
+   },
+   "52": {
+    "hadithnumber_first": 2637,
+    "hadithnumber_last": 2689,
+    "arabicnumber_first": 2637,
+    "arabicnumber_last": 2689
+   },
+   "53": {
+    "hadithnumber_first": 2690,
+    "hadithnumber_last": 2710,
+    "arabicnumber_first": 2690,
+    "arabicnumber_last": 2710
+   },
+   "54": {
+    "hadithnumber_first": 2712,
+    "hadithnumber_last": 2737,
+    "arabicnumber_first": 2712,
+    "arabicnumber_last": 2737
+   },
+   "55": {
+    "hadithnumber_first": 2738,
+    "hadithnumber_last": 2781,
+    "arabicnumber_first": 2738,
+    "arabicnumber_last": 2781
+   },
+   "56": {
+    "hadithnumber_first": 2782,
+    "hadithnumber_last": 3090,
+    "arabicnumber_first": 2782,
+    "arabicnumber_last": 3090
+   },
+   "57": {
+    "hadithnumber_first": 3091,
+    "hadithnumber_last": 3155,
+    "arabicnumber_first": 3091,
+    "arabicnumber_last": 3155
+   },
+   "58": {
+    "hadithnumber_first": 3157,
+    "hadithnumber_last": 3189,
+    "arabicnumber_first": 3157,
+    "arabicnumber_last": 3189
+   },
+   "59": {
+    "hadithnumber_first": 3190,
+    "hadithnumber_last": 3325,
+    "arabicnumber_first": 3190,
+    "arabicnumber_last": 3325
+   },
+   "60": {
+    "hadithnumber_first": 3326,
+    "hadithnumber_last": 3488,
+    "arabicnumber_first": 3326,
+    "arabicnumber_last": 3488
+   },
+   "61": {
+    "hadithnumber_first": 3489,
+    "hadithnumber_last": 3648,
+    "arabicnumber_first": 3489,
+    "arabicnumber_last": 3648
+   },
+   "62": {
+    "hadithnumber_first": 3649,
+    "hadithnumber_last": 3775,
+    "arabicnumber_first": 3649,
+    "arabicnumber_last": 3775
+   },
+   "63": {
+    "hadithnumber_first": 3776,
+    "hadithnumber_last": 3948,
+    "arabicnumber_first": 3776,
+    "arabicnumber_last": 3948
+   },
+   "64": {
+    "hadithnumber_first": 3949,
+    "hadithnumber_last": 4473,
+    "arabicnumber_first": 3949,
+    "arabicnumber_last": 4473
+   },
+   "65": {
+    "hadithnumber_first": 4474,
+    "hadithnumber_last": 4977,
+    "arabicnumber_first": 4474,
+    "arabicnumber_last": 4977
+   },
+   "66": {
+    "hadithnumber_first": 4979,
+    "hadithnumber_last": 5062,
+    "arabicnumber_first": 4979,
+    "arabicnumber_last": 5062
+   },
+   "67": {
+    "hadithnumber_first": 5063,
+    "hadithnumber_last": 5250,
+    "arabicnumber_first": 5063,
+    "arabicnumber_last": 5250
+   },
+   "68": {
+    "hadithnumber_first": 5251,
+    "hadithnumber_last": 5350,
+    "arabicnumber_first": 5251,
+    "arabicnumber_last": 5350
+   },
+   "69": {
+    "hadithnumber_first": 5351,
+    "hadithnumber_last": 5372,
+    "arabicnumber_first": 5351,
+    "arabicnumber_last": 5372
+   },
+   "70": {
+    "hadithnumber_first": 5373,
+    "hadithnumber_last": 5466,
+    "arabicnumber_first": 5373,
+    "arabicnumber_last": 5466
+   },
+   "71": {
+    "hadithnumber_first": 5467,
+    "hadithnumber_last": 5474,
+    "arabicnumber_first": 5467,
+    "arabicnumber_last": 5474
+   },
+   "72": {
+    "hadithnumber_first": 5475,
+    "hadithnumber_last": 5544,
+    "arabicnumber_first": 5475,
+    "arabicnumber_last": 5544
+   },
+   "73": {
+    "hadithnumber_first": 5545,
+    "hadithnumber_last": 5574,
+    "arabicnumber_first": 5545,
+    "arabicnumber_last": 5574
+   },
+   "74": {
+    "hadithnumber_first": 5575,
+    "hadithnumber_last": 5639,
+    "arabicnumber_first": 5575,
+    "arabicnumber_last": 5639
+   },
+   "75": {
+    "hadithnumber_first": 5640,
+    "hadithnumber_last": 5677,
+    "arabicnumber_first": 5640,
+    "arabicnumber_last": 5677
+   },
+   "76": {
+    "hadithnumber_first": 5678,
+    "hadithnumber_last": 5782,
+    "arabicnumber_first": 5678,
+    "arabicnumber_last": 5782
+   },
+   "77": {
+    "hadithnumber_first": 5783,
+    "hadithnumber_last": 5969,
+    "arabicnumber_first": 5783,
+    "arabicnumber_last": 5969
+   },
+   "78": {
+    "hadithnumber_first": 5970,
+    "hadithnumber_last": 6226,
+    "arabicnumber_first": 5970,
+    "arabicnumber_last": 6226
+   },
+   "79": {
+    "hadithnumber_first": 6227,
+    "hadithnumber_last": 6303,
+    "arabicnumber_first": 6227,
+    "arabicnumber_last": 6303
+   },
+   "80": {
+    "hadithnumber_first": 6304,
+    "hadithnumber_last": 6411,
+    "arabicnumber_first": 6304,
+    "arabicnumber_last": 6411
+   },
+   "81": {
+    "hadithnumber_first": 6412,
+    "hadithnumber_last": 6593,
+    "arabicnumber_first": 6412,
+    "arabicnumber_last": 6593
+   },
+   "82": {
+    "hadithnumber_first": 6594,
+    "hadithnumber_last": 6620,
+    "arabicnumber_first": 6594,
+    "arabicnumber_last": 6620
+   },
+   "83": {
+    "hadithnumber_first": 6621,
+    "hadithnumber_last": 6707,
+    "arabicnumber_first": 6621,
+    "arabicnumber_last": 6707
+   },
+   "84": {
+    "hadithnumber_first": 6708,
+    "hadithnumber_last": 6722,
+    "arabicnumber_first": 6708,
+    "arabicnumber_last": 6722
+   },
+   "85": {
+    "hadithnumber_first": 6723,
+    "hadithnumber_last": 6771,
+    "arabicnumber_first": 6723,
+    "arabicnumber_last": 6771
+   },
+   "86": {
+    "hadithnumber_first": 6772,
+    "hadithnumber_last": 6860,
+    "arabicnumber_first": 6772,
+    "arabicnumber_last": 6860
+   },
+   "87": {
+    "hadithnumber_first": 6861,
+    "hadithnumber_last": 6917,
+    "arabicnumber_first": 6861,
+    "arabicnumber_last": 6917
+   },
+   "88": {
+    "hadithnumber_first": 6918,
+    "hadithnumber_last": 6939,
+    "arabicnumber_first": 6918,
+    "arabicnumber_last": 6939
+   },
+   "89": {
+    "hadithnumber_first": 6940,
+    "hadithnumber_last": 6952,
+    "arabicnumber_first": 6940,
+    "arabicnumber_last": 6952
+   },
+   "90": {
+    "hadithnumber_first": 6953,
+    "hadithnumber_last": 6981,
+    "arabicnumber_first": 6953,
+    "arabicnumber_last": 6981
+   },
+   "91": {
+    "hadithnumber_first": 6982,
+    "hadithnumber_last": 7047,
+    "arabicnumber_first": 6982,
+    "arabicnumber_last": 7047
+   },
+   "92": {
+    "hadithnumber_first": 7048,
+    "hadithnumber_last": 7136,
+    "arabicnumber_first": 7048,
+    "arabicnumber_last": 7136
+   },
+   "93": {
+    "hadithnumber_first": 7137,
+    "hadithnumber_last": 7225,
+    "arabicnumber_first": 7137,
+    "arabicnumber_last": 7225
+   },
+   "94": {
+    "hadithnumber_first": 7226,
+    "hadithnumber_last": 7245,
+    "arabicnumber_first": 7226,
+    "arabicnumber_last": 7245
+   },
+   "95": {
+    "hadithnumber_first": 7246,
+    "hadithnumber_last": 7267,
+    "arabicnumber_first": 7246,
+    "arabicnumber_last": 7267
+   },
+   "96": {
+    "hadithnumber_first": 7268,
+    "hadithnumber_last": 7370,
+    "arabicnumber_first": 7268,
+    "arabicnumber_last": 7370
+   },
+   "97": {
+    "hadithnumber_first": 7371,
+    "hadithnumber_last": 7563,
+    "arabicnumber_first": 7371,
+    "arabicnumber_last": 7563
+   }
+  }
+ },
+ "hadiths": [
+  {
+   "hadithnumber": 1,
+   "arabicnumber": 1,
+   "text": "وَقَوْلُ اللهِ جَلَّ ذِكْرُهُ (إِنَّا أَوْحَيْنَا إِلَيْكَ كَمَا أَوْحَيْنَا إِلَى نُوحٍ وَالنَّبِيِّينَ مِنْ بَعْدِ­­هِ) এ মর্মে আল্লাহ্ তা’আলার বাণীঃ ‘‘নিশ্চয় আমি আপনার প্রতি সেরূপ ওয়াহী প্রেরণ করেছি যেরূপ নূহ ও তাঁর পরবর্তী নবীদের (নবীদের) প্রতি ওয়াহী প্রেরণ করেছিলাম।’’ (সূরাহ্ আন-নিসা ৪/১৬৩) ১. ‘আলক্বামাহ ইবনু ওয়াক্কাস আল-লায়সী (রহ.) হতে বর্ণিত। আমি ‘উমার ইবনুল খাত্তাব (রাঃ)-কে মিম্বারের উপর দাঁড়িয়ে বলতে শুনেছিঃ আমি আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম-কে বলতে শুনেছিঃ কাজ (এর প্রাপ্য হবে) নিয়্যাত অনুযায়ী। আর মানুষ তার নিয়্যাত অনুযায়ী প্রতিফল পাবে। তাই যার হিজরাত হবে ইহকাল লাভের অথবা কোন মহিলাকে বিবাহ করার উদ্দেশে- তবে তার হিজরাত সে উদ্দেশেই হবে, যে জন্যে, সে হিজরাত করেছে।] (৫৪, ২৫২৯, ৩৮৯৮, ৫০৭০, ৬৬৮৯, ৬৯৫৩; মুসলিম ২৩/৪৫ হাঃ ১৯০৭, আহমাদ ১৬৮) ( আধুনিক প্রকাশনী- ১, ইসলামিক ফাউন্ডেশন)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 1
+   }
+  },
+  {
+   "hadithnumber": 2,
+   "arabicnumber": 2,
+   "text": "উম্মুল মু’মিনীন ‘আয়িশাহ (রাঃ) হতে বর্ণিত। হারিস ইবনু হিশাম (রাঃ) আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম -কে জিজ্ঞেস করলেন, ‘হে আল্লাহর রাসূল! আপনার নিকট ওয়াহী কিরূপে আসে?’ আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বললেনঃ [কোন কোন সময় তা ঘণ্টা বাজার মত আমার নিকট আসে। আর এটি-ই আমার উপর সবচেয়ে বেদনাদায়ক হয় এবং তা শেষ হতেই মালাক (ফেরেশতা) যা বলেন আমি তা মুখস্থ করে নেই, আবার কখনো মালাক মানুষের রূপ ধারণ করে আমার সাথে কথা বলেন। তিনি যা বলেন আমি তা মুখস্থ করে নেই।] ‘আয়িশাহ (রাঃ) বলেন, আমি তীব্র শীতের সময় ওয়াহী নাযিলরত অবস্থায় তাঁকে দেখেছি। ওয়াহী শেষ হলেই তাঁর ললাট হতে ঘাম ঝরে পড়ত। (৩২১৫; মুসলিম ৪৩/২৩, হাঃ ২৩৩৩, আহমাদ ২৫৩০৭, ২৬২৫৮) (আধুনিক প্রকাশনীঃ ২, ইসলামিক ফাউন্ডেশনঃ)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 2
+   }
+  },
+  {
+   "hadithnumber": 3,
+   "arabicnumber": 3,
+   "text": "উম্মুল মু’মিনীন ‘আয়িশাহ (রাঃ) হতে বর্ণিত। তিনি বলেন, আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম -এর নিকট সর্বপ্রথম যে ওয়াহী আসে, তা ছিল নিদ্রাবস্থায় বাস্তব স্বপ্নরূপে। যে স্বপ্নই তিনি দেখতেন তা একেবারে প্রভাতের আলোর ন্যায় প্রকাশিত হতো। অতঃপর তাঁর নিকট নির্জনতা পছন্দনীয় হয়ে দাঁড়ায় এবং তিনি ‘হেরা’র গুহায় নির্জনে অবস্থান করতেন। আপন পরিবারের নিকট ফিরে এসে কিছু খাদ্যসামগ্রী সঙ্গে নিয়ে যাওয়ার পূর্বে- এভাবে সেখানে তিনি এক নাগাড়ে বেশ কয়েক দিন ‘ইবাদাতে মগ্ন থাকতেন। অতঃপর খাদীজাহ (রাঃ)-এর নিকট ফিরে এসে আবার একই সময়ের জন্য কিছু খাদ্যদ্রব্য নিয়ে যেতেন। এভাবে ‘হেরা’ গুহায় অবস্থানকালে তাঁর নিকট ওয়াহী আসলো। তাঁর নিকট ফেরেশতা এসে বললো, ‘পাঠ করুন’। আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বলেনঃ [‘‘আমি বললাম, ‘আমি পড়তে জানি না।] তিনি (সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম) বলেনঃ [অতঃপর সে আমাকে জড়িয়ে ধরে এমনভাবে চাপ দিলো যে, আমার খুব কষ্ট হলো। অতঃপর সে আমাকে ছেড়ে দিয়ে বললো, ‘পাঠ করুন’। আমি বললামঃ আমি তো পড়তে জানি না।’ সে দ্বিতীয়বার আমাকে জড়িয়ে ধরে এমনভাবে চাপ দিলো যে, আমার খুব কষ্ট হলো। অতঃপর সে আমাকে ছেড়ে দিয়ে বললোঃ ‘পাঠ করুন’। আমি উত্তর দিলাম, ‘আমি তো পড়তে জানি না।’ আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বলেন, অতঃপর তৃতীয়বারে তিনি আমাকে জড়িয়ে ধরে চাপ দিলেন। তারপর ছেড়ে দিয়ে বললেন, ‘‘পাঠ করুন আপনার রবের নামে, যিনি সৃষ্টি করেছেন। যিনি সৃষ্টি করেছেন মানুষকে জমাট রক্ত পিন্ড থেকে, পাঠ করুন, আর আপনার রব অতিশয় দয়ালু’’- (সূরাহ্ ‘আলাক্ব ৯৬/১-৩)। অতঃপর এ আয়াত নিয়ে আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম -প্রত্যাবর্তন করলেন। তাঁর হৃদয় তখন কাঁপছিল। তিনি খাদীজাহ বিন্তু খুওয়ায়লিদের নিকট এসে বললেন, ‘আমাকে চাদর দ্বারা আবৃত কর’, ‘আমাকে চাদর দ্বারা আবৃত কর।’ তাঁরা তাঁকে চাদর দ্বারা আবৃত করলেন। এমনকি তাঁর শংকা দূর হলো। তখন তিনি খাদীজাহ (রাঃ)-এর নিকট ঘটনাবৃত্তান্ত জানিয়ে তাঁকে বললেন, আমি আমার নিজেকে নিয়ে শংকা বোধ করছি। খাদীজাহ (রাঃ) বললেন, আল্লাহর কসম, কখনই নয়। আল্লাহ্ আপনাকে কখনও লাঞ্ছিত করবেন না। আপনি তো আত্মীয়-স্বজনের সঙ্গে সদাচরণ করেন, অসহায় দুস্থদের দায়িত্ব বহন করেন, নিঃস্বকে সহযোগিতা করেন, মেহমানের আপ্যায়ন করেন এবং হক পথের দুর্দশাগ্রস্তকে সাহায্য করেন। অতঃপর তাঁকে নিয়ে খাদীজাহ (রাঃ) তাঁর চাচাতো ভাই ওয়ারাকাহ ইবনু নাওফাল ইবনু ‘আবদুল আসাদ ইবনু ‘আবদুল ‘উযযাহ’র নিকট গেলেন, যিনি অন্ধকার যুগে ‘ঈসায়ী ধর্ম গ্রহণ করেছিলেন। তিনি ইবরানী ভাষায় লিখতে পারতেন এবং আল্লাহর তাওফীক অনুযায়ী ইবরানী ভাষায় ইঞ্জিল হতে ভাষান্তর করতেন। তিনি ছিলেন অতিবৃদ্ধ এবং অন্ধ হয়ে গিয়েছিলেন। খাদীজাহ (রাঃ) তাঁকে বললেন, ‘হে চাচাতো ভাই! আপনার ভাতিজার কথা শুনুন।’ ওয়ারাকাহ তাঁকে জিজ্ঞেস করলেন, ‘ভাতিজা! তুমি কী দেখ?’ আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম যা দেখেছিলেন, সবই বর্ণনা করলেন। তখন ওয়ারাকাহ তাঁকে বললেন, এটা সেই বার্তাবাহক যাঁকে আল্লাহ মূসা (আঃ)-এর নিকট পাঠিয়েছিলেন। আফসোস! আমি যদি সেদিন থাকতাম। আফসোস! আমি যদি সেদিন জীবিত থাকতাম, যেদিন তোমার কওম তোমাকে বহিষ্কার করবে।’ আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বললেন, [‘তারা কি আমাকে বের করে দেবে?’] তিনি বললেন, ‘হ্যাঁ, তুমি যা নিয়ে এসেছো অনুরূপ (ওয়াহী) কিছু যিনিই নিয়ে এসেছেন তাঁর সঙ্গেই বৈরিতাপূর্ণ আচরণ করা হয়েছে। সেদিন যদি আমি থাকি, তবে তোমাকে জোরালোভাবে সাহায্য করব।’ এর কিছুদিন পর ওয়ারাকাহ (রাঃ) ইন্তিকাল করেন। আর ওয়াহীর বিরতি ঘটে। (৩৩৯২, ৪৯৫৩, ৪৯৫৫, ৪৯৫৬, ৪৯৫৭, ৬৯৮২; মুসলিম ১/৭৩ হাঃ ১৬০, আহমাদ ২৬০১৮) (আধুনিক প্রকাশনীঃ ৩, ইসলামিক ফাউন্ডেশনঃ)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 3
+   }
+  },
+  {
+   "hadithnumber": 4,
+   "arabicnumber": 4,
+   "text": "জাবির ইবনু ‘আব্দুল্লাহ্ আনসারী (রাঃ) ওয়াহী স্থগিত হওয়া প্রসঙ্গে বর্ণনা করেন যে, আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বলেছেনঃ একদা আমি হাঁটছি, হঠাৎ আসমান হতে একটি শব্দ শুনতে পেয়ে আমার দৃষ্টিকে উপরে তুললাম। দেখলাম, সেই ফেরেশতা, যিনি হেরা গুহায় আমার নিকট এসেছিলেন, আসমান ও যমীনের মাঝে একটি আসনে উপবিষ্ট। এতে আমি শংকিত হলাম। অবিলম্বে আমি ফিরে এসে বললাম, ‘আমাকে চাদর দ্বারা আবৃত কর, আমাকে চাদর দ্বারা আবৃত কর।’ অতঃপর আল্লাহ্ তা‘আলা অবতীর্ণ করলেন, ‘‘হে বস্ত্রাবৃত রাসূল! (১) উঠুন, সতর্ক করুন; আর আপনার রবের শ্রেষ্ঠত্ব ঘোষণা করুন; এবং স্বীয় পরিধেয় বস্ত্র পবিত্র রাখুন; (৫) এবং অপবিত্রতা থেকে দূরে থাকুন।’’ (সূরাহ্ঃ মুদ্দাস্সির ৭৪/১-৫) অতঃপর ওয়াহী পুরোদমে ধারাবাহিক অবতীর্ণ হতে লাগল। ‘আবদুল্লাহ ইবনু ইউসুফ (রহ.) ও আবূ সালেহ্ (রহ.) অনুরূপ বর্ণনা করেছেন। হিলাল ইবনু রাদ্দাদ (রহ.) যুহরী (রহ.) থেকেও অনুরূপ বর্ণনা করেছেন। ইউনুস ও মা’মার فواده -এর স্থলে بَوَادِرُهُ শব্দ উল্লেখ করেছেন। (৩২৩৮, ৪৯২২, ৪৯২৩, ৪৯২৪, ৪৯২৫, ৪৯২৬, ৪৯৫৪, ৬২১৪; মুসলিম ১/৩৮ হাঃ ১৬১, আহমাদ ১৫০৩৯) (আধুনিক প্রকাশনীঃ ৩ শেষাংশ, ইসলামিক ফাউন্ডেশনঃ ৩ শেষাংশ)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 4
+   }
+  },
+  {
+   "hadithnumber": 5,
+   "arabicnumber": 5,
+   "text": "ইবনু ‘আব্বাস (রাযি.) হতে বর্ণিত। মহান আল্লাহর বাণীঃ ‘‘ওয়াহী দ্রুত আয়ত্ত করার জন্য আপনি ওয়াহী নাযিল হওয়ার সময় আপনার জিহবা নাড়বেন না।’’ (সূরাহ্ কিয়ামাহ ৭৫/১৬)-এর ব্যাখ্যায় ইবনু ‘আব্বাস বলেন, আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম ওয়াহী অবতরণের সময় তা আয়ত্ত করতে বেশ কষ্ট করতেন এবং প্রায়ই তিনি তাঁর উভয় ঠোঁট নড়াতেন।’ ইবনু ‘আব্বাস (রাযি.) বলেন, ‘আমি তোমাকে দেখানোর জন্য ঠোঁট দুটি নাড়ছি যেভাবে আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম তা নড়াতেন।’ সা‘ঈদ (রহ.) (তাঁর শিষ্যদের) বলেন, ‘আমি ইবনু ‘আব্বাস (রাযি.)-কে যেরূপে তাঁর ঠোঁট দুটি নড়াতে দেখেছি, সেভাবেই আমার ঠোঁট দুটি নড়াচ্ছি।’ এই বলে তিনি তাঁর ঠোঁট দুটি নড়ালেন। এ সম্পর্কে আল্লাহ্ তা‘আলা অবতীর্ণ করলেনঃ ‘‘ওয়াহী দ্রুত আয়ত্ত করার জন্য আপনি ওয়াহী নাযিল হবার সময় আপনার জিহবা নড়াবেন না, এর সংরক্ষণ ও পাঠ করানোর দায়িত্ব আমার’’- (সূরাহ্ ক্বিয়ামাহ ৭৫/১৬)। ইবনু ‘আব্বাস (রাঃ) বলেন, ‘‘এর অর্থ হলোঃ তোমার অন্তরে তা হেফাযত করা এবং তোমার দ্বারা তা পাঠ করানো। ‘‘সুতরাং আমি যখন তা পাঠ করি, তখন আপনি সেই পাঠের অনুসরণ করুন’’- (সূরাহ্ কিয়ামাহ ৭৫/১৮)। ইবনু ‘আব্বাস (রাঃ) বলেন, অর্থাৎ মনোযোগ সহকারে শুন এবং চুপ থাক। ‘‘তারপর এর বিশদ বর্ণনার দায়িত্ব তো আমারই’’- (সূরাহ্ কিয়ামাহ ৭৫/১৯)। অর্থাৎ তুমি তা পাঠ করবে, এটাও আমার দায়িত্ব। তারপর যখন আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম -এর নিকট জিবরীল (‘আ.) আসতেন, তখন তিনি মনোযোগ দিয়ে কেবল শুনতেন। জিবরীল চলে যাবার পর তিনি যেমন পাঠ করেছিলেন, আল্লাহর রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম -ও তদ্রূপ পাঠ করতেন। (৪৯২৭, ৪৯২৮, ৪৯২৯, ৫০৪৪, ৭৫২৪; মুসলিম ৪/৩২ হাঃ ৪৪৮, আহমাদ ৩১৯১) (আধুনিক প্রকাশনীঃ ৪, ইসলামিক ফাউন্ডেশনঃ ৪-এর শেষাংশ)",
+   "grades": [],
+   "reference": {
+    "book": 1,
+    "hadith": 5
+   }
+  }
+ ]
+}
