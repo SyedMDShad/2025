@@ -88,7 +88,7 @@ def osm_kind(g, node=True):
         if k in ("school", "college") and ("madrasa" in nm or "madrasha" in nm or "madrassa" in nm or "মাদ্রাসা" in nm or "মাদরাসা" in nm):
             return "madrasa"
         return k
-    if g("aeroway") in ("aerodrome", "terminal"):
+    if g("aeroway") == "aerodrome" and (g("name") or g("name:en")):
         return "airport"
     if g("railway") in ("station", "halt"):
         return "metro" if g("station") in ("subway", "light_rail") or g("subway") == "yes" else "train"

@@ -77,7 +77,7 @@ object Engine {
             (v.parent as? android.view.ViewGroup)?.removeView(v)
             return v
         }
-        val v = MapView(ctx)
+        val v = MapView(app)
         view = v
         val m = v.map()
         m.viewport().apply {

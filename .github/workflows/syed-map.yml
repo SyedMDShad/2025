@@ -60,20 +60,6 @@ jobs:
           fi
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
-      # A small map of all Bangladesh (main roads, rivers, towns) ships inside the app, so the map is never empty.
-      - name: Get Bangladesh overview map
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          mkdir -p app/src/main/assets
-          if gh release download map-data --repo "$REPO" --pattern overview-raw.map --dir /tmp/ov 2>/dev/null; then
-            cp /tmp/ov/overview-raw.map app/src/main/assets/overview.map
-            ls -la app/src/main/assets/overview.map
-          else
-            echo "No overview map yet (the data build has not finished). The app works without it."
-          fi
-
       - name: Build APK
         run: gradle assembleRelease -q --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
@@ -84,6 +70,11 @@ jobs:
           $APKSIGNER verify --print-certs app/build/outputs/apk/release/app-release.apk > certs.txt 2>&1 || true
           cat certs.txt
           grep -q "CN=SYED Map" certs.txt
+
+      - name: Check what the app needs is inside
+        run: |
+          unzip -l app/build/outputs/apk/release/app-release.apk > l.txt
+          for f in lib/arm64-v8a/libvtm-jni.so assets/theme/light.xml assets/theme/dark.xml assets/overview.map assets/icons/mosque.svg; do grep -q "$f" l.txt || { echo "missing $f"; exit 1; }; done
 
       - name: Rename APK
         run: |
