@@ -40,7 +40,7 @@ class SettingsPage(private val a: MainActivity) : Screen {
         card(*listOfNotNull(if (!Safe.allowed()) door("folder", 0xFFC62839.toInt(), "Allow all files access", "Needed to delete, move and hide") { Act.ready(a) {} } else null, door("doc", 0xFF5B6784.toInt(), "Open source parts", "") { Sheet(a, "Open source parts").apply { box.addView(Ui.label(a, PARTS, 14f, Ui.text).apply { setLineSpacing(0f, 1.5f) }) }.show() }).toTypedArray())
         box.addView(creditView(a)); view.post { (view as android.widget.ScrollView).scrollTo(0, y) } }
     companion object { fun app(a: Context, p: String) = try { a.packageManager.getLaunchIntentForPackage(p) } catch (_: Exception) { null }
-        const val PARTS = "YuNet face finder (MIT)\nSFace face model (Apache 2.0)\nONNX Runtime (MIT)\nZXing (Apache 2.0)\nGlide (BSD, MIT, Apache 2.0)\nAndroidX and Media3 (Apache 2.0)\nTesseract and its Bengali data (Apache 2.0)\nTesseract4Android (Apache 2.0)\nML Kit by Google (ML Kit terms)\nPdfBox-Android (Apache 2.0)" }
+        const val PARTS = "YuNet face finder (MIT)\nSFace face model (Apache 2.0)\nONNX Runtime (MIT)\nZXing (Apache 2.0)\nGlide (BSD, MIT, Apache 2.0)\nAndroidX and Media3 (Apache 2.0)\nTesseract and its Bengali data (Apache 2.0)\nTesseract4Android (Apache 2.0)\nML Kit by Google (ML Kit terms)\nPdfBox-Android (Apache 2.0)\nFFmpeg sound reader by Jellyfin (GPL 3)\nThis app's own code: github.com/SyedMDShad/2025\n\nSubtitles from the web: OpenSubtitles through Stremio\nWords of songs: LRCLIB" }
 }
 
 /** the pages behind the doors that only hold a few switches */
