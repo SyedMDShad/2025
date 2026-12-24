@@ -1,0 +1,35 @@
+FAIL old app shows the records (no 'Darul Uloom')
+PASS records came over
+FAIL not found: Go on
+FAIL home knows the madrasa (no 'Darul Uloom Test Madrasa')
+FAIL home counts the students (no '44')
+FAIL not found: Students
+FAIL students are there (no 'Abdur Rahim')
+FAIL not found: Abdur Rahim
+FAIL a student's page (no 'of 30 paras')
+FAIL not found: ID card
+FAIL print did not open: 05_print_idcard
+FAIL not found: Take a fee
+FAIL not found: Take ৳
+PASS money adds up
+FAIL attendance is saved (no 'Saved')
+PASS print opens: 13_print_marksheets
+FAIL print did not open: 15_print_receipt
+PASS print opens: 19_print_sanad
+PASS backup file: /sdcard/Download/Madrasa 2026-12-24-1935.zip
+FAIL not found: Delete
+PASS one student less
+PASS the backup brought the student back
+PASS credit
+PASS update check answers
+PASS integrity ok 
+PASS links 0 
+PASS students 45 
+PASS receipts 30 
+PASS donations in poisha 23250000 
+PASS staff 5 
+PASS photo kept 1 
+PASS hifz lessons 30 
+attendance days 61
+PASS new app opens
+FAIL a new student is saved (no 'Abdul Karim')
