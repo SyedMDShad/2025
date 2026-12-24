@@ -66,6 +66,9 @@ class PlacesDb(private val db: Sql) {
             if (centre != null) {
                 var l = nearby(group, centre, 4000.0, 25)
                 if (l.size < 10) l = nearby(group, centre, 30000.0, 25)
+                // "madrasa" is one kind of the group "Education": that kind first
+                val exact = q.split(' ').firstNotNullOfOrNull { w -> common(w)?.filter { it in group.kinds }?.takeIf { it.isNotEmpty() } }
+                if (exact != null) l = (nearby(exact, centre, 8000.0, 15) + l).distinctBy { it.id }.sortedBy { if (it.kind in exact) 0 else 1 }
                 l.forEachIndexed { i, f -> out[f.id] = f to 140.0 - i }
             }
         }
@@ -108,7 +111,7 @@ class PlacesDb(private val db: Sql) {
             var mask = 0
             for (k in i until i + len) mask = mask or (1 shl k)
             var l = named(some, some.map { TextKey.key(it) }, near, 16)
-            if (len == 1 && (l.isEmpty() || l[0].second < 76)) for (k in alike(some[0])) l = l + named(listOf(k), listOf(k), near, 12).map { it.first to it.second - 14 }
+            if (len == 1 && (l.isEmpty() || l[0].second < 76)) for (k in alike(some[0])) l = l + named(listOf(k), listOf(k), near, 60).map { it.first to it.second - 14 }
             for ((f, s) in l) {
                 hits += Hit(f, mask, s)
                 // A town or village with just this name says where to look
@@ -139,7 +142,7 @@ class PlacesDb(private val db: Sql) {
             // "road", "school": the kind of place that was asked for
             var fits = 0
             for (k in w.indices) if (h.mask and (1 shl k) == 0 && kinds[k]?.contains(h.f.kind) == true) fits = fits or (1 shl k)
-            val s = h.s * part(h.mask) + (80 * best + 100 * part(fits))
+            val s = h.s * part(h.mask) + (80 * best + 100 * part(fits)) + (if (fits != 0) 25 else 0)
             val old = out[h.f.id]
             if (old == null || old.second < s) out[h.f.id] = h.f to s
         }
@@ -153,7 +156,9 @@ class PlacesDb(private val db: Sql) {
             db.rows("$SELECT WHERE p.id IN (SELECT docid FROM f WHERE f MATCH ? LIMIT 60)", arrayOf(m)) { r -> found(r).also { got[it.id] = it } }
         if (near != null && got.size >= 60) {
             val c = cells(near, 0.1)
-            for (one in c) db.rows("$SELECT WHERE p.id IN (SELECT docid FROM f WHERE f MATCH ? LIMIT 20)", arrayOf(words.joinToString(" ") { "n:$it*" } + " c:c$one")) { r -> found(r).also { got[it.id] = it } }
+            val sound = words.indices.joinToString(" ") { i -> if (keys[i].isEmpty()) "n:${words[i]}" else "n:z${keys[i]}" }
+            for (one in c) for (m in listOf(words.joinToString(" ") { "n:$it*" }, sound))
+                db.rows("$SELECT WHERE p.id IN (SELECT docid FROM f WHERE f MATCH ? LIMIT 20)", arrayOf("$m c:c$one")) { r -> found(r).also { got[it.id] = it } }
         }
         return got.values.map { it to score(it, words, keys, near) }.sortedByDescending { it.second }.take(limit)
     }
