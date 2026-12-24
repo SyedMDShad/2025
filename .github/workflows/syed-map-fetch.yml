@@ -35,3 +35,12 @@ jobs:
           ogr2ogr -f GPKG -clipsrc 87.8 20.3 92.9 26.9 land.gpkg land-polygons-split-4326/land_polygons.shp -nlt PROMOTE_TO_MULTI
           ls -la land.gpkg
           gh release upload map-work --repo "$REPO" --clobber land.gpkg
+      - run: |
+          curl -fsSL --retry 5 https://download.geonames.org/export/dump/BD.zip -o geonames-BD.zip
+          gh release upload map-work --repo "$REPO" --clobber geonames-BD.zip
+          for a in ADM2 ADM3 ADM4; do
+            curl -fsSL "https://www.geoboundaries.org/api/current/gbOpen/BGD/$a/" | tee $a.meta.json | head -c 900
+            U=$(python3 -c "import json;print(json.load(open('$a.meta.json'))['gjDownloadURL'])")
+            curl -fsSL "$U" -o bgd-$a.geojson || continue
+            gh release upload map-work --repo "$REPO" --clobber bgd-$a.geojson $a.meta.json
+          done
