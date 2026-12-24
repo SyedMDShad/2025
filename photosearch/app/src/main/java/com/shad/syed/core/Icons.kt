@@ -118,6 +118,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "trash" -> { ln(c, 4f, 6.5f, 20f, 6.5f); ln(c, 9.5f, 3.5f, 14.5f, 3.5f); val pa = Path(); pa.moveTo(6f, 6.5f); pa.lineTo(7f, 20.5f); pa.lineTo(17f, 20.5f); pa.lineTo(18f, 6.5f); c.drawPath(pa, p); ln(c, 10f, 10.5f, 10.3f, 16.5f); ln(c, 14f, 10.5f, 13.7f, 16.5f) }
             "play" -> { val t = Path(); t.moveTo(8f, 5f); t.lineTo(19f, 12f); t.lineTo(8f, 19f); t.close(); c.drawPath(t, f); c.drawPath(t, p) }
             "pause" -> { c.drawRoundRect(RectF(6.5f, 5f, 10f, 19f), 1.2f, 1.2f, f); c.drawRoundRect(RectF(14f, 5f, 17.5f, 19f), 1.2f, 1.2f, f) }
+            "camera" -> { rr(c, 2.5f, 7f, 21.5f, 20f, 3f); c.drawCircle(12f, 13.5f, 4f, p); val t = Path(); t.moveTo(8f, 7f); t.lineTo(9.6f, 4.2f); t.lineTo(14.4f, 4.2f); t.lineTo(16f, 7f); c.drawPath(t, p) }
             "chevron" -> { ln(c, 9f, 5.5f, 15.5f, 12f); ln(c, 15.5f, 12f, 9f, 18.5f) }
             "next" -> { val t = Path(); t.moveTo(6f, 5.5f); t.lineTo(15.5f, 12f); t.lineTo(6f, 18.5f); t.close(); c.drawPath(t, f); ln(c, 18f, 6f, 18f, 18f) }
             "prev" -> { val t = Path(); t.moveTo(18f, 5.5f); t.lineTo(8.5f, 12f); t.lineTo(18f, 18.5f); t.close(); c.drawPath(t, f); ln(c, 6f, 6f, 6f, 18f) }
