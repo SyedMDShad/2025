@@ -15,7 +15,7 @@ public class ScanJob extends JobService {
     /** Asks for one charging run, only when something is left to read. */
     static void plan(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
-        boolean left = Db.get(c).count(Db.WAITING) > 0 || Db.get(c).count(Db.CODES) > 0;
+        boolean left = Db.get(c).count(Db.WAITING) > 0 || Db.get(c).count(Db.CODES) > 0 || People.left(c) > 0;
         if (!left) js.cancel(ID);
         else if (js.getPendingJob(ID) == null) {
             js.schedule(new JobInfo.Builder(ID, new ComponentName(c, ScanJob.class))

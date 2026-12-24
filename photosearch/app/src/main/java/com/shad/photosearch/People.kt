@@ -1,0 +1,228 @@
+package com.shad.photosearch
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.Context
+import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import com.shad.syed.core.*
+import com.shad.syed.core.Ui
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.util.concurrent.Executors
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+// ───────────── Finding faces, all of it on this phone ─────────────
+
+class Face(val x: Float, val y: Float, val w: Float, val h: Float, val score: Float, /** eyes, nose, corners of the mouth */ val p: FloatArray)
+
+/** The numbers around the two models, without the models, so they can be tested. */
+object FaceMath {
+    const val SIDE = 640; const val CUT = 112; const val LEN = 128
+    /** what the three layers of the finder say, as faces in the 640 square */
+    fun read(cls: Array<FloatArray>, obj: Array<FloatArray>, box: Array<FloatArray>, pts: Array<FloatArray>, least: Float = 0.8f): List<Face> { val out = ArrayList<Face>()
+        for (l in 0..2) { val s = 8 shl l; val n = SIDE / s; for (i in 0 until n * n) { val q = sqrt(cls[l][i].coerceIn(0f, 1f) * obj[l][i].coerceIn(0f, 1f)); if (q < least) continue; val c = i % n; val r = i / n; val b = box[l]; val w = exp(b[i * 4 + 2]) * s; val h = exp(b[i * 4 + 3]) * s
+            out += Face((c + b[i * 4]) * s - w / 2, (r + b[i * 4 + 1]) * s - h / 2, w, h, q, FloatArray(10) { k -> (pts[l][i * 10 + k] + if (k % 2 == 0) c else r) * s }) } }
+        val keep = ArrayList<Face>(); for (f in out.sortedByDescending { it.score }) if (keep.none { over(it, f) > 0.3f }) keep += f; return keep }
+    private fun over(a: Face, b: Face): Float { val w = min(a.x + a.w, b.x + b.w) - max(a.x, b.x); val h = min(a.y + a.h, b.y + b.h) - max(a.y, b.y); if (w <= 0 || h <= 0) return 0f; val i = w * h; return i / (a.w * a.h + b.w * b.h - i) }
+    private val AT = floatArrayOf(38.2946f, 51.6963f, 73.5318f, 51.5014f, 56.0252f, 71.7366f, 41.5493f, 92.3655f, 70.7299f, 92.2041f)
+    /** turn, size and shift that bring the five points of a face to where the second model wants them: x' = a·x − b·y + c, y' = b·x + a·y + d */
+    fun fit(p: FloatArray): FloatArray { var px = 0f; var py = 0f; var tx = 0f; var ty = 0f; for (i in 0..4) { px += p[2 * i] / 5; py += p[2 * i + 1] / 5; tx += AT[2 * i] / 5; ty += AT[2 * i + 1] / 5 }; var d = 0f; var a = 0f; var b = 0f
+        for (i in 0..4) { val x = p[2 * i] - px; val y = p[2 * i + 1] - py; val u = AT[2 * i] - tx; val v = AT[2 * i + 1] - ty; d += x * x + y * y; a += x * u + y * v; b += x * v - y * u }; if (d < 1e-6f) d = 1e-6f; a /= d; b /= d; return floatArrayOf(a, b, tx - (a * px - b * py), ty - (b * px + a * py)) }
+    fun unit(v: FloatArray): FloatArray { var s = 0f; for (x in v) s += x * x; s = sqrt(s); if (s > 0) for (i in v.indices) v[i] /= s; return v }
+    fun like(a: FloatArray, b: FloatArray): Float { var s = 0f; for (i in a.indices) s += a[i] * b[i]; return s }
+    fun pack(v: FloatArray): ByteArray = ByteBuffer.allocate(v.size * 4).order(ByteOrder.LITTLE_ENDIAN).apply { asFloatBuffer().put(v) }.array()
+    fun unpack(b: ByteArray): FloatArray = FloatArray(b.size / 4).also { ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }
+}
+
+/** YuNet finds the faces, SFace turns each into 128 numbers that are near each other for the same person. */
+class FaceReader(c: Context) : AutoCloseable {
+    private val env = OrtEnvironment.getEnvironment(); private val find: OrtSession; private val know: OrtSession
+    init { val o = OrtSession.SessionOptions().apply { setIntraOpNumThreads(3); setSessionLogLevel(ai.onnxruntime.OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR) }; fun load(n: String) = env.createSession(c.assets.open("faces/$n").use { it.readBytes() }, o)
+        find = load("find.onnx"); know = load("know.onnx") }
+    class Got(val face: Face, val v: FloatArray)
+    /** [b]: the picture the right way up; the faces come back in parts of its width and height */
+    fun read(b: Bitmap): List<Got> { val n = FaceMath.SIDE; val k = n.toFloat() / max(b.width, b.height); val s = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); val small = Bitmap.createScaledBitmap(b, max(1, (b.width * k).toInt()), max(1, (b.height * k).toInt()), true); Canvas(s).apply { drawColor(Color.BLACK); drawBitmap(small, 0f, 0f, null) }; if (small !== b) small.recycle()
+        val faces = OnnxTensor.createTensor(env, numbers(s, false), longArrayOf(1, 3, n.toLong(), n.toLong())).use { t -> find.run(mapOf("input" to t)).use { r -> fun all(w: String): Array<FloatArray> { return Array(3) { l -> val f = (r.get("${w}_${8 shl l}").get() as OnnxTensor).floatBuffer; FloatArray(f.remaining()).also { f.get(it) } } }; FaceMath.read(all("cls"), all("obj"), all("bbox"), all("kps")) } }; s.recycle()
+        val name = know.inputNames.first(); return faces.filter { it.w / k >= 36 && it.h / k >= 36 }.take(40).map { f -> val m = FaceMath.fit(FloatArray(10) { f.p[it] / k }); val cut = Bitmap.createBitmap(FaceMath.CUT, FaceMath.CUT, Bitmap.Config.ARGB_8888); Canvas(cut).drawBitmap(b, Matrix().apply { setValues(floatArrayOf(m[0], -m[1], m[2], m[1], m[0], m[3], 0f, 0f, 1f)) }, Paint(Paint.FILTER_BITMAP_FLAG))
+            val v = OnnxTensor.createTensor(env, numbers(cut, true), longArrayOf(1, 3, FaceMath.CUT.toLong(), FaceMath.CUT.toLong())).use { t -> know.run(mapOf(name to t)).use { r -> val q = (r.get(0) as OnnxTensor).floatBuffer; FloatArray(q.remaining()).also { q.get(it) } } }; cut.recycle(); val w = b.width * k; val h = b.height * k
+            Got(Face(f.x / w, f.y / h, f.w / w, f.h / h, f.score, f.p), FaceMath.unit(v)) } }
+    private fun numbers(b: Bitmap, rgb: Boolean): FloatBuffer { val n = b.width * b.height; val p = IntArray(n); b.getPixels(p, 0, b.width, 0, 0, b.width, b.height); val o = ByteBuffer.allocateDirect(n * 12).order(ByteOrder.nativeOrder()).asFloatBuffer(); val a = if (rgb) 16 else 0; val z = if (rgb) 0 else 16; for (i in 0 until n) { o.put(i, ((p[i] shr a) and 255).toFloat()); o.put(n + i, ((p[i] shr 8) and 255).toFloat()); o.put(2 * n + i, ((p[i] shr z) and 255).toFloat()) }; return o }
+    override fun close() { find.close(); know.close() }
+}
+
+// ───────────── Who is who ─────────────
+
+/** Faces and people in a file of their own, so nothing here can harm the text index. What the owner says always wins. */
+class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, null, 1) {
+    init { setWriteAheadLoggingEnabled(true) }
+    override fun onCreate(d: SQLiteDatabase) {
+        d.execSQL("CREATE TABLE pics(uri TEXT PRIMARY KEY, name TEXT, size INTEGER, gone INTEGER DEFAULT 0)")
+        d.execSQL("CREATE TABLE faces(id INTEGER PRIMARY KEY, uri TEXT, x REAL, y REAL, w REAL, h REAL, score REAL, v BLOB, person INTEGER)"); d.execSQL("CREATE INDEX faces_uri ON faces(uri)"); d.execSQL("CREATE INDEX faces_person ON faces(person)")
+        d.execSQL("CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT DEFAULT '', hidden INTEGER DEFAULT 0, sum BLOB, n INTEGER DEFAULT 0)")
+        d.execSQL("CREATE TABLE nots(face INTEGER, person INTEGER, PRIMARY KEY(face, person))"); d.execSQL("CREATE TABLE apart(a INTEGER, b INTEGER, PRIMARY KEY(a, b))") }
+    override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) {}
+
+    class Who(val id: Long, var name: String, var hidden: Boolean, var sum: FloatArray, var n: Int) { private var mid: FloatArray? = null
+        fun middle() = mid ?: FaceMath.unit(sum.copyOf()).also { mid = it }
+        fun add(v: FloatArray, k: Int) { for (i in sum.indices) sum[i] += v[i] * k; n += k; mid = null } }
+    val who = LinkedHashMap<Long, Who>(); private var ready = false
+    @Synchronized fun open(): FaceDb { if (!ready) { readableDatabase.rawQuery("SELECT id,name,hidden,sum,n FROM people", null).use { while (it.moveToNext()) who[it.getLong(0)] = Who(it.getLong(0), it.getString(1) ?: "", it.getInt(2) == 1, FaceMath.unpack(it.getBlob(3)), it.getInt(4)) }; ready = true }; return this }
+    private fun one(sql: String): Long = readableDatabase.rawQuery(sql, null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
+    private fun ids(sql: String, vararg a: String): List<Long> = readableDatabase.rawQuery(sql, a).use { val o = ArrayList<Long>(); while (it.moveToNext()) o += it.getLong(0); o }
+    private fun keep(w: Who) = writableDatabase.execSQL("UPDATE people SET sum=?, n=?, name=?, hidden=? WHERE id=?", arrayOf<Any>(FaceMath.pack(w.sum), w.n, w.name, if (w.hidden) 1 else 0, w.id))
+    private fun fresh(): Who { writableDatabase.execSQL("INSERT INTO people(sum) VALUES(?)", arrayOf<Any>(FaceMath.pack(FloatArray(FaceMath.LEN)))); val id = one("SELECT last_insert_rowid()").takeIf { it > 0 && it !in who } ?: one("SELECT max(id) FROM people"); return Who(id, "", false, FloatArray(FaceMath.LEN), 0).also { who[id] = it } }
+    private fun <T> whole(work: () -> T): T { val d = writableDatabase; d.beginTransaction(); try { val r = work(); d.setTransactionSuccessful(); return r } catch (e: Throwable) { ready = false; who.clear(); throw e } finally { d.endTransaction() } }
+
+    /** the person this face belongs to, or nobody; never one that is in [taken] or that the owner took it out of */
+    private fun best(v: FloatArray, taken: Set<Long>, not: Set<Long>): Who? { var b: Who? = null; var s = JOIN; for (w in who.values) if (w.n > 0 && w.id !in taken && w.id !in not) { val q = FaceMath.like(v, w.middle()); if (q > s) { s = q; b = w } }; return b }
+    /** one picture was looked at; its faces find their people */
+    @Synchronized fun put(uri: String, name: String, size: Long, l: List<FaceReader.Got>) { open(); whole { drop(uri); val d = writableDatabase; d.execSQL("INSERT OR REPLACE INTO pics(uri,name,size,gone) VALUES(?,?,?,0)", arrayOf<Any>(uri, name, size)); val used = HashSet<Long>()
+        for (g in l.sortedByDescending { it.face.w * it.face.score }) { val w = best(g.v, used, emptySet()) ?: fresh(); used += w.id; w.add(g.v, 1); keep(w); val f = g.face; d.execSQL("INSERT INTO faces(uri,x,y,w,h,score,v,person) VALUES(?,?,?,?,?,?,?,?)", arrayOf<Any>(uri, f.x, f.y, f.w, f.h, f.score, FaceMath.pack(g.v), w.id)) } } }
+    private fun drop(uri: String) { val l = ArrayList<Triple<Long, Long, FloatArray>>(); readableDatabase.rawQuery("SELECT id,person,v FROM faces WHERE uri=?", arrayOf(uri)).use { while (it.moveToNext()) l += Triple(it.getLong(0), it.getLong(1), FaceMath.unpack(it.getBlob(2))) }
+        for ((id, p, v) in l) { who[p]?.let { it.add(v, -1); keep(it) }; writableDatabase.execSQL("DELETE FROM nots WHERE face=$id"); writableDatabase.execSQL("DELETE FROM faces WHERE id=$id") }; tidy() }
+    private fun tidy() { for (w in who.values.filter { it.n <= 0 && it.name.isEmpty() }) { who.remove(w.id); writableDatabase.execSQL("DELETE FROM people WHERE id=${w.id}"); writableDatabase.execSQL("DELETE FROM nots WHERE person=${w.id}"); writableDatabase.execSQL("DELETE FROM apart WHERE a=${w.id} OR b=${w.id}") } }
+
+    class Pic(val uri: String, val name: String, val size: Long)
+    /** compares with the pictures of the phone: what still has to be looked at. A picture that got a new address (moved, or back from Private) keeps its faces. */
+    @Synchronized fun left(now: List<Pic>, at: Long = System.currentTimeMillis() / 1000): List<Pic> { open(); val old = HashMap<String, Triple<String, Long, Long>>(); readableDatabase.rawQuery("SELECT uri,name,size,gone FROM pics", null).use { while (it.moveToNext()) old[it.getString(0)] = Triple(it.getString(1), it.getLong(2), it.getLong(3)) }
+        val here = now.map { it.uri }.toHashSet(); val lost = HashMap<String, String>(); for ((u, x) in old) if (u !in here && x.second > 0) lost["${x.second}|${x.first}"] = u; val todo = ArrayList<Pic>()
+        whole { val d = writableDatabase; for (p in now) { val x = old[p.uri]; if (x != null && x.second == p.size) { if (x.third != 0L) d.execSQL("UPDATE pics SET gone=0 WHERE uri=?", arrayOf(p.uri)); continue }
+                val was = if (x == null) lost.remove("${p.size}|${p.name}") else null; if (was != null) { d.execSQL("UPDATE pics SET uri=?, gone=0 WHERE uri=?", arrayOf(p.uri, was)); d.execSQL("UPDATE faces SET uri=? WHERE uri=?", arrayOf(p.uri, was)); old.remove(was) } else todo += p }
+            if (now.isNotEmpty()) for ((u, x) in old) if (u !in here) { if (x.third == 0L) d.execSQL("UPDATE pics SET gone=$at WHERE uri=?", arrayOf(u)) else if (at - x.third > 60L * 86400) { drop(u); d.execSQL("DELETE FROM pics WHERE uri=?", arrayOf(u)) } } }; return todo }
+
+    /** two groups that are surely one person become one; asks nobody only when they are very near */
+    @Synchronized fun gather() { open(); for (round in 1..6) { val no = apart(); val l = who.values.filter { it.n > 0 }.sortedByDescending { it.n }; val c = ArrayList<Triple<Float, Long, Long>>()
+        for (i in 0 until min(400, l.size)) for (j in i + 1 until l.size) { val q = FaceMath.like(l[i].middle(), l[j].middle()); if (q > SAME) c += Triple(q, l[i].id, l[j].id) }; val used = HashSet<Long>()
+        for ((_, x, y) in c.sortedByDescending { it.first }) { if (x in used || y in used || pair(x, y) in no || who[x]!!.name.isNotEmpty() && who[y]!!.name.isNotEmpty() || together(x, y)) continue; used += x; used += y; join(y, x) }; if (used.isEmpty()) return } }
+    /** both in one picture, or the owner took a face of one out of the other: two people */
+    private fun together(a: Long, b: Long) = one("SELECT count(*) FROM nots WHERE person=$a AND face IN (SELECT id FROM faces WHERE person=$b) OR person=$b AND face IN (SELECT id FROM faces WHERE person=$a)") > 0 || one("SELECT count(*) FROM (SELECT uri FROM faces WHERE person=$a INTERSECT SELECT uri FROM faces WHERE person=$b)") > 0
+    private fun pair(a: Long, b: Long) = min(a, b) to max(a, b)
+    private fun apart(): Set<Pair<Long, Long>> = readableDatabase.rawQuery("SELECT a,b FROM apart", null).use { val o = HashSet<Pair<Long, Long>>(); while (it.moveToNext()) o += it.getLong(0) to it.getLong(1); o }
+    @Synchronized fun different(a: Long, b: Long) { val (x, y) = pair(a, b); writableDatabase.execSQL("INSERT OR IGNORE INTO apart VALUES($x,$y)") }
+    /** the nearest two that could be one person, to be asked about */
+    @Synchronized fun maybe(few: Int): Pair<Long, Long>? { open(); val no = apart(); val l = who.values.filter { !it.hidden && (it.n >= few || it.name.isNotEmpty() && it.n > 0) }.sortedByDescending { it.n }.take(150); val c = ArrayList<Triple<Float, Long, Long>>()
+        for (i in l.indices) for (j in i + 1 until l.size) { if (l[i].name.isNotEmpty() && l[j].name.isNotEmpty()) continue; val q = FaceMath.like(l[i].middle(), l[j].middle()); if (q > ASK && pair(l[i].id, l[j].id) !in no) c += Triple(q, l[i].id, l[j].id) }; return c.sortedByDescending { it.first }.firstOrNull { !together(it.second, it.third) }?.let { it.second to it.third } }
+    /** [from] goes into [into] */
+    @Synchronized fun join(from: Long, into: Long) { open(); if (from == into) return; val f = who[from] ?: return; val t = who[into] ?: return; whole { for (i in t.sum.indices) t.sum[i] += f.sum[i]; t.n += f.n; t.add(FloatArray(FaceMath.LEN), 0); if (t.name.isEmpty()) t.name = f.name; keep(t); val d = writableDatabase; d.execSQL("DELETE FROM nots WHERE person=$from OR person=$into AND face IN (SELECT id FROM faces WHERE person=$from)"); d.execSQL("UPDATE faces SET person=$into WHERE person=$from"); d.execSQL("DELETE FROM apart WHERE a=$from OR b=$from"); d.execSQL("DELETE FROM people WHERE id=$from"); who.remove(from) } }
+    @Synchronized fun name(id: Long, t: String) { open(); val w = who[id] ?: return; w.name = t.trim(); keep(w) }
+    @Synchronized fun hide(id: Long, on: Boolean) { open(); val w = who[id] ?: return; w.hidden = on; keep(w) }
+    /** these pictures do not show this person: the faces look for somebody else and never come back */
+    @Synchronized fun out(id: Long, uris: List<String>) { open(); whole { for (u in uris) { val l = ArrayList<Pair<Long, FloatArray>>(); readableDatabase.rawQuery("SELECT id,v FROM faces WHERE uri=? AND person=$id", arrayOf(u)).use { while (it.moveToNext()) l += it.getLong(0) to FaceMath.unpack(it.getBlob(1)) }
+        for ((f, v) in l) { who[id]?.let { it.add(v, -1); keep(it) }; writableDatabase.execSQL("INSERT OR IGNORE INTO nots VALUES($f,$id)"); val not = ids("SELECT person FROM nots WHERE face=$f").toSet(); val used = ids("SELECT person FROM faces WHERE uri=?", u).toSet(); val w = best(v, used, not) ?: fresh(); w.add(v, 1); keep(w); writableDatabase.execSQL("UPDATE faces SET person=${w.id} WHERE id=$f") } }; tidy() } }
+    class Shot(val id: Long, val uri: String, val at: RectF)
+    @Synchronized fun all(each: (Long, Shot, Float) -> Unit) { readableDatabase.rawQuery("SELECT person,id,uri,x,y,w,h,score FROM faces", null).use { while (it.moveToNext()) { val x = it.getFloat(3); val y = it.getFloat(4); each(it.getLong(0), Shot(it.getLong(1), it.getString(2), RectF(x, y, x + it.getFloat(5), y + it.getFloat(6))), it.getFloat(7) * it.getFloat(5) * it.getFloat(6)) } } }
+    @Synchronized fun wipe() { whole { for (t in listOf("pics", "faces", "people", "nots", "apart")) writableDatabase.execSQL("DELETE FROM $t") }; who.clear(); try { writableDatabase.execSQL("VACUUM") } catch (_: Exception) { } }
+    companion object { /** on test pictures the same person gave 0.52 and more, two people 0.30 and less */ const val JOIN = 0.50f; const val SAME = 0.62f; const val ASK = 0.42f }
+}
+
+object People {
+    class P(val id: Long, val name: String, val hidden: Boolean, val ids: Set<Long>, val face: FaceDb.Shot)
+    @Volatile var list: List<P> = emptyList(); private set
+    @Volatile var loaded = false; private set
+    @Volatile var waiting = -1; private set
+    private var db: FaceDb? = null; val line = Executors.newSingleThreadExecutor(); const val FEW = 3
+    var on get() = Api.sp.getBoolean("people", true); set(v) = Api.sp.edit().putBoolean("people", v).apply()
+    @Synchronized private fun db(c: Context) = db ?: FaceDb(c.applicationContext).also { db = it }
+    private fun prefs(c: Context) = c.getSharedPreferences("mp", 0).getBoolean("people", true)
+    /** pictures that can show people: no screenshots */
+    private fun pics(c: Context): List<FaceDb.Pic> { val o = ArrayList<FaceDb.Pic>(); Db.get(c).readableDatabase.rawQuery("SELECT uri,name,size,folder FROM docs WHERE gone=0 AND mime LIKE 'image/%' ORDER BY mtime DESC", null).use { while (it.moveToNext()) { val n = it.getString(1) ?: ""; if (!(it.getString(3) ?: "").contains("screenshot", true) && !n.startsWith("screenshot", true)) o += FaceDb.Pic(it.getString(0), n, it.getLong(2)) } }; return o }
+    @JvmStatic fun left(c: Context): Int = try { if (!prefs(c)) 0 else db(c).left(pics(c)).size.also { waiting = it } } catch (_: Exception) { 0 }
+    interface Go { fun on(): Boolean; fun say(t: String) }
+    /** Looks at the pictures that are left. False when it had to stop before the end. */
+    @JvmStatic fun look(c: Context, go: Go): Boolean { if (!prefs(c)) return true; val d = db(c); val l = d.left(pics(c)); waiting = l.size; if (l.isEmpty()) return true; var n = 0
+        val r = try { FaceReader(c) } catch (e: Throwable) { android.util.Log.e("Gallery", "faces do not start", e); return true }
+        try { r.use { for (p in l) { if (!go.on() || !prefs(c)) return false; go.say("Looking for faces ${++n} of ${l.size}")
+            // written first, so a picture that brings the app down is not tried again
+            d.put(p.uri, p.name, p.size, emptyList())
+            try { val b = Tools.load(c, Uri.parse(p.uri), 1600); val f = it.read(b); b.recycle(); if (f.isNotEmpty()) d.put(p.uri, p.name, p.size, f) } catch (e: Throwable) { android.util.Log.w("Gallery", "no faces from a picture", e) }
+            waiting = l.size - n; if (n % 150 == 0) show(c) } }; d.gather(); return true } finally { show(c) } }
+    /** reads who is in which picture, for the pages */
+    fun show(c: Context) { val app = c.applicationContext; line.execute { try { val d = db(app).open(); val ids = HashMap<Long, LinkedHashSet<Long>>(); val best = HashMap<Long, Pair<FaceDb.Shot, Float>>(); d.all { p, s, q -> val i = s.uri.substringAfterLast('/').toLongOrNull() ?: return@all; ids.getOrPut(p) { LinkedHashSet() } += i; if (q > (best[p]?.second ?: -1f)) best[p] = s to q }
+        list = synchronized(d) { d.who.values.mapNotNull { w -> best[w.id]?.let { P(w.id, w.name, w.hidden, ids[w.id]!!, it.first) } } }; loaded = true; Lib.sort() } catch (e: Exception) { android.util.Log.w("Gallery", "people", e) } } }
+    private fun change(c: Context, work: (FaceDb) -> Unit) { val app = c.applicationContext; line.execute { try { work(db(app)) } catch (e: Exception) { android.util.Log.w("Gallery", "people", e) } }; show(app) }
+    fun name(c: Context, id: Long, t: String) = change(c) { it.name(id, t) }
+    fun join(c: Context, from: Long, into: Long) = change(c) { it.join(from, into) }
+    fun different(c: Context, a: Long, b: Long) = change(c) { it.different(a, b) }
+    fun hide(c: Context, id: Long, on: Boolean) = change(c) { it.hide(id, on) }
+    fun out(c: Context, id: Long, l: List<Media>) = change(c) { it.out(id, l.map { m -> "content://media/external/images/media/${m.id}" }) }
+    fun wipe(c: Context) { File(c.cacheDir, "faces").deleteRecursively(); change(c) { it.wipe() } }
+    fun maybe(c: Context, then: (Pair<Long, Long>?) -> Unit) { val app = c.applicationContext; line.execute { val r = try { db(app).maybe(FEW) } catch (_: Exception) { null }; ui { then(r) } } }
+
+    fun of(id: Long) = list.firstOrNull { it.id == id }
+    fun key(p: P) = "p:${p.id}"
+    fun word(p: P) = p.name.ifEmpty { "Add a name" }
+    fun album(key: String, all: List<Media>): Album? { val p = of(key.substring(2).toLongOrNull() ?: return null) ?: return null; return Album(key, p.name.ifEmpty { "Person" }, null, all.filter { it.id in p.ids && !it.video }) }
+    /** shown on the page: with a name, or in some pictures; the ones with most pictures first */
+    fun shown(all: Boolean = false): List<Pair<P, Int>> { val here = Lib.all.mapTo(HashSet()) { it.id }; return list.filter { !it.hidden }.map { p -> p to p.ids.count { it in here } }.filter { it.second >= FEW || it.second > 0 && (all || it.first.name.isNotEmpty()) }.sortedWith(compareByDescending<Pair<P, Int>> { it.first.name.isNotEmpty() }.thenByDescending { it.second }) }
+    fun search(q: String): Set<Long> { val t = Db.norm(q); if (t.length < 2) return emptySet(); return list.filter { it.name.isNotEmpty() && Db.norm(it.name).contains(t) }.flatMapTo(HashSet()) { it.ids } }
+
+    private val pictures = Executors.newFixedThreadPool(2)
+    /** the face itself, cut out of its picture and kept small in the cache */
+    fun face(v: ImageView, s: FaceDb.Shot) { val c = v.context.applicationContext; v.tag = s.id; v.setImageDrawable(null); v.background = Ui.roundBg(v.context, Ui.track, 99, 0); val f = File(c.cacheDir, "faces/${s.id}.jpg")
+        pictures.execute { val b = try { if (f.isFile) BitmapFactory.decodeFile(f.path) else { val w = Tools.load(c, Uri.parse(s.uri), 1400); val cx = s.at.centerX() * w.width; val cy = s.at.centerY() * w.height; val r = max(s.at.width() * w.width, s.at.height() * w.height) * 0.78f; val o = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888); Canvas(o).apply { drawColor(Color.DKGRAY); drawBitmap(w, null as Rect?, RectF((0 - (cx - r)) * 120 / r, (0 - (cy - r)) * 120 / r, (w.width - (cx - r)) * 120 / r, (w.height - (cy - r)) * 120 / r), Paint(Paint.FILTER_BITMAP_FLAG)) }; w.recycle(); f.parentFile!!.mkdirs(); f.outputStream().use { o.compress(Bitmap.CompressFormat.JPEG, 88, it) }; o } } catch (_: Throwable) { null }
+            ui { if (v.tag == s.id && b != null) v.setImageBitmap(b) } } }
+    fun round(a: Context, s: FaceDb.Shot, dp: Int) = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP; rounded(this, dp / 2); layoutParams = LinearLayout.LayoutParams(Ui.dp(a, dp), Ui.dp(a, dp)); face(this, s) }
+}
+
+// ───────────── Pages ─────────────
+
+class PeoplePage(private val a: MainActivity) : Screen {
+    override val title = "People"; override val tag = "people"; private val box = vbox(a); override val view: View = scroll(a, box); private val state = Ui.card(a); private val ask = Ui.card(a); private val grid = vbox(a); private var all = false; private var on = false; private var seen = -1
+    private val line = Ui.label(a, "", 14f, Ui.text).apply { setLineSpacing(0f, 1.15f) }; private val go = Ui.button(a, "Look now", false) { now() }
+    init { state.addView(line); state.addView(go, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(a, 12) }); box.addView(state); box.addView(ask); box.addView(grid); ask.visibility = View.GONE }
+    private val ear: () -> Unit = { if (seen != Lib.version) draw() }
+    private val beat = object : Runnable { override fun run() { say(); if (on) mainHandler.postDelayed(this, 1500) } }
+    override fun start() { on = true; Lib.listen(ear); if (!People.loaded) People.show(a); bg { People.left(a.applicationContext) }; draw(); mainHandler.removeCallbacks(beat); beat.run() }
+    override fun stop() { on = false; Lib.unlisten(ear); mainHandler.removeCallbacks(beat) }
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "dots", "More") { menu() }) }
+    private fun now() { a.askPerms(android.Manifest.permission.POST_NOTIFICATIONS) { Indexer.facesFirst = true; a.startForegroundService(Intent(a, ScanService::class.java)); a.toast("It goes on when you leave the app") } }
+    private fun say() { val w = People.waiting; val s = Indexer.status; val busy = Indexer.running && s.isNotEmpty(); state.visibility = if (People.on && w <= 0 && !busy && People.list.isNotEmpty()) View.GONE else View.VISIBLE
+        line.text = if (!People.on) "People is off. No faces are looked for." else if (busy) "$s. You can leave this page." else if (w > 0) "${n(w, "picture")} still to look at. It is done by itself while the phone charges, and nothing leaves the phone." else if (People.list.isEmpty()) "No faces found yet. New pictures are looked at while the phone charges, and nothing leaves the phone." else ""
+        go.text = if (People.on) "Look now" else "Turn on"; go.visibility = if (busy || People.on && w <= 0) View.GONE else View.VISIBLE; go.setOnClickListener { if (People.on) now() else { People.on = true; bg { People.left(a.applicationContext) }; say() } } }
+    private fun draw() { seen = Lib.version; grid.removeAllViews(); val l = People.shown(all).take(300); val g = Ui.dp(a, 5); var row: LinearLayout? = null
+        l.forEachIndexed { i, (p, k) -> if (i % 3 == 0) { row = LinearLayout(a); grid.addView(row, LinearLayout.LayoutParams(-1, -2)) }; row!!.addView(vbox(a).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8)); addView(People.round(a, p.face, 92)); addView(Ui.label(a, People.word(p), 13.5f, if (p.name.isEmpty()) Ui.accent else Ui.text, true).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, Ui.dp(a, 8), 0, 0); if (p.name.isEmpty()) setOnClickListener { rename(a, p.id) } }); addView(Ui.label(a, "%,d".format(java.util.Locale.ENGLISH, k), 12f, Ui.muted).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(a, 3), 0, 0) })
+            contentDescription = "${p.name.ifEmpty { "Person without a name" }}, ${n(k, "picture")}"; isFocusable = true; Ui.pressable(this); setOnClickListener { a.open(p.name.ifEmpty { "Person" }, AlbumPage(a, People.key(p), p.name.ifEmpty { "Person" })) }; setOnLongClickListener { personMenu(a, p.id); true } }, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(g, 0, g, 0) }) }
+        row?.let { while (it.childCount < 3) it.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(g, 0, g, 0) }) }
+        val more = People.shown(true).size - People.shown(false).size; if (more > 0) grid.addView(flow(a).apply { setPadding(0, Ui.dp(a, 10), 0, 0); addView(Ui.chip(a, if (all) "Only those in $FEW pictures or more" else "Show ${n(more, "person", "people")} with fewer pictures", false) { all = !all; draw() }) })
+        a.headline(title, if (l.isEmpty()) "" else n(l.size, "person", "people")); People.maybe(a) { same(it) } }
+    private val FEW get() = People.FEW
+    /** two that look alike: one tap makes them one, or keeps them two for good */
+    private fun same(p: Pair<Long, Long>?) { ask.removeAllViews(); val x = p?.let { People.of(it.first) }; val y = p?.let { People.of(it.second) }; if (x == null || y == null) { ask.visibility = View.GONE; return }; ask.visibility = View.VISIBLE; ask.addView(Ui.title(a, if (x.name.isNotEmpty() || y.name.isNotEmpty()) "Is this also ${x.name.ifEmpty { y.name }}?" else "Is this the same person?"))
+        ask.addView(hbox(a).apply { for (q in listOf(x, y)) addView(People.round(a, q.face, 84).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = Ui.dp(a, 12); setOnClickListener { a.open(q.name.ifEmpty { "Person" }, AlbumPage(a, People.key(q), q.name.ifEmpty { "Person" })) } }) })
+        ask.addView(flow(a).apply { setPadding(0, Ui.dp(a, 12), 0, 0); addView(Ui.button(a, "Yes, the same") { ask.visibility = View.GONE; val (from, into) = if (x.name.isEmpty() && y.name.isNotEmpty()) x to y else y to x; People.join(a, from.id, into.id) }); addView(Ui.button(a, "No, two people", false) { ask.visibility = View.GONE; People.different(a, x.id, y.id) }) }) }
+    private fun menu() = Sheet(a, "People", "Faces are found and compared on this phone only.").apply { val h = People.list.filter { it.hidden }
+        if (h.isNotEmpty()) row("restore", "Show hidden people", n(h.size, "person", "people")) { val s = Sheet(a, "Hidden people"); for (p in h) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(People.round(a, p.face, 54)); addView(Ui.label(a, p.name.ifEmpty { "No name" }, 15f, Ui.text).apply { setPadding(Ui.dp(a, 12), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f)); addView(Ui.chip(a, "Show", false) { s.close(); People.hide(a, p.id, false) }) }); s.show() }
+        if (People.on) row("moon", "Turn off", "No more faces are looked for. Names stay") { People.on = false; say() }
+        row("trash", "Delete everything about faces", "Names and groups go. No picture is touched", Ui.bad) { Sheet(a, "Delete all names and groups of People?", "Your pictures stay as they are. People is turned off too.").apply { buttons("Delete", true) { People.on = false; People.wipe(a); true } }.show() } }.show()
+}
+
+fun rename(a: MainActivity, id: Long, then: (String) -> Unit = {}) { val p = People.of(id) ?: return; Act.askName(a, if (p.name.isEmpty()) "Who is this?" else "Change the name", p.name, "Name", "Save") { t -> val o = People.list.firstOrNull { it.id != id && it.name.equals(t, true) }
+        if (o == null) { People.name(a, id, t); then(t) } else Sheet(a, "$t is already there", "Is this the same $t? Then both become one.").apply { row("check", "Yes, the same person") { People.join(a, id, o.id); if (a.page is AlbumPage) a.pop() }; row("people", "No, somebody else with this name") { People.name(a, id, t); then(t) } }.show(); null } }
+
+fun personMenu(a: MainActivity, id: Long) { val p = People.of(id) ?: return; val open = a.page is AlbumPage; fun again(t: String) { if (open) { a.pop(); mainHandler.postDelayed({ a.open(t, AlbumPage(a, "p:$id", t)) }, 250) } }
+    Sheet(a, p.name.ifEmpty { "Person" }, n(p.ids.size, "picture")).apply { row("edit", if (p.name.isEmpty()) "Add a name" else "Change the name") { rename(a, id) { again(it) } }
+        row("plus", "Join with another", "When one person is here twice") { val s = Sheet(a, "Who is the same person?"); for ((q, k) in People.shown(true).filter { it.first.id != id }.take(120)) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(People.round(a, q.face, 54)); addView(vbox(a).apply { setPadding(Ui.dp(a, 12), 0, 0, 0); addView(Ui.label(a, q.name.ifEmpty { "No name" }, 15f, Ui.text)); addView(Ui.label(a, n(k, "picture"), 12f, Ui.muted).apply { setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close()
+            Sheet(a, "Make them one person?", "This cannot be taken apart again in one step.").apply { buttons("Join") { val (from, into) = if (q.name.isEmpty() && p.name.isNotEmpty()) q.id to id else id to q.id; People.join(a, from, into); if (open && from == id) a.pop(); true } }.show() } }); s.show() }
+        row("moon", "Hide this person", "The pictures stay everywhere else") { People.hide(a, id, true); if (open) a.pop() }
+        row("info", "Somebody else in here?", "Select those pictures, More, Not this person") { } }.show() }

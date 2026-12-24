@@ -55,6 +55,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "more" -> { for (y in listOf(6f, 12f, 18f)) c.drawCircle(12f, y, 1.7f, f) }
             "back" -> { ln(c, 15f, 5f, 8f, 12f); ln(c, 8f, 12f, 15f, 19f) }
             "calendar" -> { rr(c, 3.5f, 5f, 20.5f, 20.5f, 3.5f); ln(c, 3.5f, 10f, 20.5f, 10f); ln(c, 8f, 2.8f, 8f, 6.6f); ln(c, 16f, 2.8f, 16f, 6.6f) }
+            "people" -> { c.drawCircle(9f, 8.5f, 3.4f, p); c.drawArc(RectF(2.8f, 14f, 15.2f, 26f), 180f, 180f, false, p); c.drawArc(RectF(12.6f, 5.4f, 18.8f, 11.6f), 260f, 190f, false, p); c.drawArc(RectF(11f, 14.3f, 21.4f, 25.7f), 285f, 75f, false, p) }
             "clock" -> { c.drawCircle(12f, 12f, 8.5f, p); ln(c, 12f, 7f, 12f, 12f); ln(c, 12f, 12f, 16f, 14f) }
             "share" -> { ln(c, 8f, 18f, 8f, 6f); ln(c, 4f, 10f, 8f, 5.5f); ln(c, 12f, 10f, 8f, 5.5f); ln(c, 16f, 6f, 16f, 18f); ln(c, 12f, 14f, 16f, 18.5f); ln(c, 20f, 14f, 16f, 18.5f) }
             "net" -> { c.drawArc(RectF(2.5f, 4f, 21.5f, 22f), 215f, 110f, false, p); c.drawArc(RectF(6f, 8.5f, 18f, 20f), 215f, 110f, false, p); c.drawCircle(12f, 17.5f, 1.4f, f) }

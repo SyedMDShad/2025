@@ -40,6 +40,8 @@ final class Indexer {
     private static volatile Run current;
     /** The user pressed stop: the charger does not start it again until the app is opened next time. */
     static volatile boolean stoppedByUser;
+    /** "Look now" on the People page: the next full run looks for faces and leaves the reading for later. */
+    static volatile boolean facesFirst;
 
     interface Done { void call(boolean finished); }
 
@@ -112,15 +114,29 @@ final class Indexer {
         Db db = Db.get(c);
         listIfChanged(c, db);
         db.giveUpOnBroken();
+        if (run.mode == FULL && facesFirst) {
+            facesFirst = false;
+            return faces(c, run);
+        }
         boolean text = db.count(Db.WAITING) > 0;
         int codes = db.count(Db.CODES);
         // The first look through a big gallery waits for the charger; a few new pictures are quick.
         boolean look = codes > 0 && (run.mode != OPEN || codes <= FEW);
-        if (!text && !look) return true;
-        try (Reader reader = new Reader(c)) {
-            if (text && !words(c, db, reader, run)) return false;
-            return !look || codes(c, db, reader, run);
+        if (text || look) {
+            try (Reader reader = new Reader(c)) {
+                if (text && !words(c, db, reader, run)) return false;
+                if (look && !codes(c, db, reader, run)) return false;
+            }
         }
+        // Faces only on the charger, or when the owner asked for everything.
+        return run.mode == OPEN || faces(c, run);
+    }
+
+    private static boolean faces(Context c, Run run) {
+        return People.look(c, new People.Go() {
+            @Override public boolean on() { return mayGoOn(c, run); }
+            @Override public void say(String t) { status = t; }
+        });
     }
 
     private static boolean codes(Context c, Db db, Reader reader, Run run) {
