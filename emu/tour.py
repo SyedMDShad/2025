@@ -31,10 +31,11 @@ def find(t, l=None, part=False):
     if not a and part: a = [v for v in l if t.lower() in v.name.lower()]
     a = [v for v in a if v.b[3] > v.b[1] and v.b[2] > v.b[0]]; return a[-1] if a else None
 def tap(x, y): sh(f'input tap {x} {y}')
-def go(t, wait=1.6, part=False, scroll=0, must=True):
+def go(t, wait=1.6, part=False, scroll=0, must=True, first=False):
     for k in range(scroll + 1):
         for w in range(1 if scroll else 4):
             v = find(t, part=part)
+            if v and first: v = min((x for x in views() if x.name == t and x.b[3] > x.b[1]), key=lambda x: x.y, default=v)
             if v and v.y < 3090: tap(v.x, v.y); time.sleep(wait); return True
             time.sleep(0.7)
         if k < scroll: down()
@@ -62,6 +63,9 @@ def crashes(where):
 def http(link, way, path, body=None):
     # the phone has no curl; its nc is enough
     ip, port = link.split(':'); q = f'{way} {path} HTTP/1.1\r\nHost: {link}\r\nContent-Length: {len(body or b"")}\r\nConnection: close\r\n\r\n'.encode() + (body or b''); f = f'/tmp/q{time.time()}'; open(f, 'wb').write(q); adb('push', f, '/data/local/tmp/q'); return sh(f'(cat /data/local/tmp/q; sleep 4) | nc -w 6 {ip} {port} | head -c 2500', 60)
+def quick(*l):
+    # several touches within a moment, as a finger makes them
+    open('/tmp/m', 'w').write('type= raw events\ncount= 1\nspeed= 1.0\nstart data >>\n' + '\n'.join(l) + '\n'); adb('push', '/tmp/m', '/data/local/tmp/m'); log(sh('monkey -f /data/local/tmp/m 1 2>&1 | tail -2'))
 def alive(): return bool(sh(f'pidof {PKG}').strip())
 def install(f, grant=True):
     r = adb('install', '-r', *(['-g'] if grant else []), f, t=300); log('install', f, r[-120:]); 
@@ -87,7 +91,7 @@ def finish():
     log('done')
 
 def pages():
-    push(); check('install without permissions', install('apk/SyedGallery.apk', False)); opened(6); shot('first'); log(words()[:40])
+    push(); check('install without permissions', install('apk/SyedGallery.apk', False)); opened(6); shot('first'); log(words()[:40]); go('Allow all', 4, must=False); shot('allowed'); log(words()[:40])
     sh(f'pm grant {PKG} android.permission.READ_MEDIA_IMAGES; pm grant {PKG} android.permission.READ_MEDIA_VIDEO; pm grant {PKG} android.permission.POST_NOTIFICATIONS; appops set {PKG} MANAGE_EXTERNAL_STORAGE allow'); home(); time.sleep(5); shot('photos'); l = views(); check('no Lists on the Photos page', not find('Lists', l)); log([v.name for v in l if v.name][:60])
     row = [v for v in l if v.t in ('All', 'Recent', 'Biggest', 'Photos', 'Videos', 'Screens', 'Loved')]; log([(v.t, v.b) for v in row]); crashes('first page')
     for t in ('Biggest', 'Biggest', 'Videos', 'All', 'Order'): go(t); shot('photos ' + t); crashes(t)
@@ -95,13 +99,13 @@ def pages():
     home('Tools'); shot('tools'); l = views(); a = find('Notes and lists', l); b = find('Send and receive', l); f = find('Files and PDF', l); check('notes stand first in Tools', a and b and f and a.y < b.y and abs(b.y - f.y) < 60, [(v.name, v.b) for v in (a, b, f) if v]); down(); shot('tools 2')
     home('Photos'); up(3)
     # a picture
-    tap(200, 1100); time.sleep(3); shot('viewer'); log(words()[:30]); sh('input swipe 1200 1500 200 1500 200'); time.sleep(1.5); shot('viewer next'); crashes('viewer')
+    v = find('Photo IMG_00', part=True); tap(v.x, v.y) if v else None; time.sleep(3); shot('viewer'); log(words()[:30]); sh('input swipe 1200 1500 200 1500 200'); time.sleep(1.5); shot('viewer next'); crashes('viewer')
     if go('More', must=False): shot('viewer more'); back()
     if go('Delete', must=False): shot('delete asks'); log('delete', words()[-8:]); back()
-    home(); crashes('delete'); sh('input swipe 200 1100 201 1101 900'); time.sleep(1.5); shot('hold selects'); log(words()[:25]); back(); home()
+    home(); crashes('delete'); v = find('Photo IMG_00', part=True); sh(f'input swipe {v.x} {v.y} {v.x + 1} {v.y} 900') if v else None; time.sleep(1.5); shot('hold selects'); log(words()[:25]); back(); home()
     go('Search'); time.sleep(1); sh('input text Friday'); time.sleep(4); shot('search'); log(words()[:20]); crashes('search'); home()
     go('Settings'); shot('settings'); log(words()[:60]); down(); shot('settings 2'); down(); shot('settings 3'); down(2); shot('settings end'); check('credit at the end of Settings', any('Syed MD Shad' in w for w in words())); crashes('settings'); home()
-    home('Tools'); go('Notes and lists'); shot('notes'); log(words()[:20])
+    home('Tools'); up(2); go('Notes and lists'); shot('notes'); log(words()[:20])
     if go('New list', must=False) or go('List', must=False) or go('New', must=False): time.sleep(1); shot('new list'); sh('input text Rice'); time.sleep(1); shot('list text'); log(words()[:20])
     crashes('notes'); home()
     time.sleep(2); sh('cmd uimode night yes'); time.sleep(3); shot('dark'); sh('cmd uimode night no'); time.sleep(2); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(4); shot('landscape'); crashes('landscape'); sh('settings put system user_rotation 0'); time.sleep(3); crashes('turning')
@@ -126,28 +130,54 @@ def near():
     img = open('things/DCIM/Camera/IMG_000.jpg', 'rb').read(); size = len(img); s = hashlib.sha256(img).hexdigest()
     a = http(link, 'GET', '/'); check('the page for a browser', '200' in a[:20] and '<' in a, a[:200]); a = http(link, 'GET', '/info?k=0000'); check('a wrong code is refused', 'not right' in a, a); log(http(link, 'GET', f'/info?k={code}')); j = http(link, 'POST', f'/new?k={code}&name=arrived.jpg&size={size}&time=0&from=test'); log(j); m = re.search(r'"u":"(\w+)"', j)
     if check('a file may start', m, j):
-        log('piece', http(link, 'POST', f'/piece?k={code}&u={m[1]}&c=0&sum={s}', img)); log('end', http(link, 'POST', f'/end?k={code}&u={m[1]}')); time.sleep(3); shot('arrived'); f = sh("find /sdcard -name 'arrived*'"); log(f); check('the file is on the phone', 'arrived' in f); check('and whole', s in sh(f"sha256sum '{f.splitlines()[0]}'") if f else False)
+        log('piece', http(link, 'POST', f'/piece?k={code}&u={m[1]}&c=0&sum={s}', img)); log('end', http(link, 'POST', f'/end?k={code}&u={m[1]}')); time.sleep(3); shot('arrived'); f = sh("find /sdcard/ -name 'arrived*'"); log(f); check('the file is on the phone', 'arrived' in f); check('and whole', s in sh(f"sha256sum '{f.splitlines()[0]}'") if f else False)
     # as another phone with Gallery sends it: the owner is asked
     import threading; r = []; q = f'POST /nearby?from=Other%20phone&fid=abc&n=1&total={size}&name=second.jpg HTTP/1.1\r\nHost: {link}\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n'.encode() + img; open('/tmp/q2', 'wb').write(q); adb('push', '/tmp/q2', '/data/local/tmp/q2'); h = threading.Thread(target=lambda: r.append(sh(f'(cat /data/local/tmp/q2; sleep 40) | nc -w 45 {link.replace(":", " ")} | head -c 600', 80))); h.start()
     ok = seen('wants to send you', 12); shot('asks'); check('the owner is asked', ok); log(words()[-14:]); go('Accept', 4, must=False) or go('Take', 4, must=False) or go('Receive', 4); h.join(80); a = r[0] if r else 'no answer'
     check('a phone sends', '"ok":true' in a and s in a, a); shot('second'); crashes('near'); home('Tools'); go('Send and receive', 3); go('Photos and videos', 4); shot('choose pictures'); log(words()[:20]); tap(200, 900); time.sleep(1); shot('chosen'); log(words()[:20]); crashes('send')
     (go('Send', 4, must=False) or go('Next', 4, must=False) or go('Done', 4, must=False)); shot('sending'); log(words()[:25]); crashes('sending')
 
+def new(d='/sdcard/'): return [x for x in sh(f"find {d} -newer /data/local/tmp/mark -type f -not -path '*/Android/*' -not -path '*/.Gallery*' 2>/dev/null").split('\n') if x.strip()]
+def mark(): sh('touch /data/local/tmp/mark'); time.sleep(1.1)
+def cell(n): 
+    # the picture with this number in a page of pictures
+    l = [v for v in views() if v.name.startswith(('Photo ', 'Video ')) and v.b[3] - v.b[1] > 150]; 
+    if len(l) > n: tap(l[n].x, l[n].y); time.sleep(0.8); return True
+    log('no picture', n, len(l)); return False
+def step(n): shot(n); log(n, words()[:45]); crashes(n)
+def work():
+    fresh(); T = lambda n, w=3.5: (home('Tools'), up(2), go(n, w, scroll=3))
+    T('Edit a photo'); cell(1); time.sleep(6); step('editor'); go('Filters', 3); step('filters'); cells = [v for v in views() if v.y > 2300]; log([(v.name, v.b) for v in cells][:12]); go('Enhance', 2, must=False); go('Strong', 4, must=False); step('strong'); mark(); go('Save', 3); step('save asks'); go('Save as a copy', 6, must=False) or go('As a copy', 6, must=False) or go('Save a copy', 6, must=False) or go('Copy', 6, must=False); step('saved'); check('the edited photo is saved', new(), new()); home()
+    T('Collage'); [cell(k) for k in (0, 1, 3)]; go('Done', 6); step('collage'); mark(); go('Save', 7); step('collage saved'); check('the collage is saved', new(), new()); home()
+    T('Video studio'); go('Video VID_1.mp4', 1); go('Done', 9); step('studio'); mark(); go('Save', 4, must=False) or go('Export', 4, must=False); step('studio save'); go('Save', 4, must=False) or go('Export', 4, must=False) or go('Start', 4, must=False); time.sleep(45); step('studio saved'); check('the film is saved', any('.mp4' in x for x in new()), new()); home()
+    T('Make videos smaller'); go('Choose videos', 4); step('choose a video'); go('Video VID_1.mp4', 2, must=False) or cell(0); go('Done', 4, must=False); step('smaller'); mark(); down(); go('Compress', 4, must=False) or go('Make smaller', 4, must=False) or go('Start', 4, must=False) or go('Save', 4, must=False); time.sleep(40); step('smaller done'); check('a smaller video is saved', any('.mp4' in x for x in new()), new()); home()
+    T('Clean voice'); mark(); go('A sound', 5); step('choose a sound'); go('voice', 5, must=False) or go('voice.m4a', 5, must=False); time.sleep(20); step('clean voice done'); f = new(); check('a clean sound is saved', any(x.endswith('.m4a') for x in f), f)
+    for x in f[:2]: adb('pull', x, OUT + '/')
+    home(); T('Paper printer'); step('printer'); 
+    T('Files and PDF'); go('paper.pdf', 6); step('pdf open'); back(); go('list.txt', 5); step('text open'); back(); v = [x for x in views() if x.name == 'More']; (tap(v[-1].x, v[-1].y) if v else None); time.sleep(2); step('pdf more'); go('Print', 6, must=False); step('print'); back(2); home()
+    T('Scan text and codes', 5); go('From gallery', 4); go('Photo code.jpg', 6, must=False) or cell(2); step('scan from gallery'); check('the code is read', any('example.com' in w for w in words())); home()
+    T('Notes and lists'); go('New', 3); step('new note'); go('List', 3, must=False) or go('Shopping list', 3, must=False) or go('New list', 3, must=False); step('list'); sh('input text Bazar'); sh('input keyevent 66'); sh('input text Rice'); sh('input keyevent 66'); sh('input text Oil'); time.sleep(1); step('list written'); back(2); step('notes with one'); check('the list is kept', any('Bazar' in w for w in words())); home()
+    # delete asks twice, the bin gives it back
+    home('Photos'); up(3); n = [v.name for v in views() if v.name.startswith('Photo ')][0]; log(n); go(n, 4); go('Delete', 2.5); step('delete once'); go('Delete', 2.5, must=False) or go('Move to bin', 2.5, must=False); step('delete twice'); w = words(); check('it asks a second time', any('sure' in x.lower() for x in w), w[-8:]); go('Yes, delete', 4, must=False) or go('Yes', 4, must=False) or go('Delete', 4, must=False); step('deleted'); home('Albums'); go('Bin', 3); step('bin'); check('it is in the bin', any(n.split()[-1] in x or x.startswith(('Photo ', '1 ')) for x in words())); cell(0); time.sleep(2); step('bin open'); go('Restore', 3, must=False) or go('Bring back', 3, must=False); step('restored'); home()
+    # people
+    home('Albums'); go('People', 4, scroll=1); step('people'); home()
+    home('Photos'); v = find('Photo IMG_00', part=True); sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(2); step('selected'); go('More', 2, must=False); step('selected more')
+
 def capture():
     fresh(); home('Tools'); go('Capture', 3, scroll=3); shot('page'); down(); shot('page 2'); up(2)
-    def files(): return set(sh("find /sdcard -newer /data/local/tmp/mark -type f \\( -name '*.mp4' -o -name '*.m4a' -o -name '*.png' -o -name '*.aac' \\) 2>/dev/null").split('\n')) - {''}
-    sh('touch /data/local/tmp/mark'); time.sleep(1); go('Audio', 6); shot('audio on'); log(words()[:12]); go('Stop and save', 4); shot('audio saved'); f = files(); check('a sound was saved', any(x.endswith('.m4a') for x in f), f); crashes('audio')
-    up(2); go('Video', 9); shot('video on'); log(words()[:12]); go('Stop and save', 6); shot('video saved'); g = files() - f; check('a video was saved', any(x.endswith('.mp4') for x in g), g); crashes('video')
+    def files(): return set(sh("find /sdcard/ -newer /data/local/tmp/mark -type f \\( -name '*.mp4' -o -name '*.m4a' -o -name '*.png' -o -name '*.aac' \\) 2>/dev/null").split('\n')) - {''}
+    sh('touch /data/local/tmp/mark'); time.sleep(1); go('Audio', 3, first=True); (go('While using the app', 3, must=False), go('Allow', 5, must=False)); time.sleep(5); shot('audio on'); log(words()[:12]); go('Stop and save', 4); shot('audio saved'); f = files(); check('a sound was saved', any(x.endswith('.m4a') for x in f), f); crashes('audio')
+    up(2); go('Video', 9, first=True); shot('video on'); log(words()[:12]); go('Stop and save', 6); shot('video saved'); g = files() - f; check('a video was saved', any(x.endswith('.mp4') for x in g), g); crashes('video')
     for x in g | f: adb('pull', x, f'{OUT}/'); log(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,width,height,duration', '-of', 'csv', f'{OUT}/' + os.path.basename(x)], capture_output=True, text=True).stdout.replace('\n', ' / ') if x.strip() else '')
     up(2); go('3 times', scroll=2); shot('power 3'); w = words(); log(w[-30:])
     # the helper; from here on without the reader of the screen, because Android stops helpers while that runs
     u().stop_uiautomator() if hasattr(u(), 'stop_uiautomator') else None; sh('am force-stop com.github.uiautomator'); sh('pkill -f uiautomator; pkill -f u2.jar'); sh(f'settings put secure enabled_accessibility_services {PKG}/{PKG}.CaptureTouch; settings put secure accessibility_enabled 1'); time.sleep(3)
     sh('input keyevent 3'); time.sleep(2); s = sh('dumpsys accessibility | grep -i -A3 "Bound services"'); log(s[:400]); check('the helper runs', 'Capture' in s, s[:300]); log(sh('dumpsys display | grep -o "DisplayCutout{[^}]*}" | head -1'))
     a = files(); tap(720, 40); time.sleep(5); shot('after one touch'); b = files() - a; check('one touch makes a screenshot', any(x.endswith('.png') for x in b), b)
-    a = files(); sh('input tap 720 40 & input tap 720 40'); time.sleep(6); shot('after two touches'); s = sh(f'dumpsys activity services {PKG} | grep -c "CaptureService"'); log('service', s); sh('input tap 720 40 & input tap 720 40'); time.sleep(4); b = files() - a; check('two touches make a sound', any(x.endswith('.m4a') for x in b), b); crashes('two touches')
+    a = files(); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(6); shot('after two touches'); s = sh(f'dumpsys activity services {PKG} | grep -c "CaptureService"'); log('service', s); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(4); b = files() - a; check('two touches make a sound', any(x.endswith('.m4a') for x in b), b); crashes('two touches')
     a = files(); sh('input swipe 720 40 720 40 900'); time.sleep(8); shot('after holding'); sh('input swipe 720 40 720 40 900'); time.sleep(5); b = files() - a; check('holding makes a video', any(x.endswith('.mp4') for x in b), b); crashes('holding')
     a = files(); sh('input swipe 720 20 720 1400 200'); time.sleep(2); shot('pulled down'); back()
-    sh('settings put secure lockscreen.disabled 1; locksettings set-disabled true'); sh('input keyevent 26; sleep 0.25; input keyevent 26; sleep 0.25; input keyevent 26'); time.sleep(8); shot('after power'); log(sh(f'dumpsys activity services {PKG} | grep "ServiceRecord"')); sh('input keyevent 26; sleep 0.25; input keyevent 26; sleep 0.25; input keyevent 26'); time.sleep(6); b = files() - a; check('three presses make a video', any(x.endswith('.mp4') for x in b), b); crashes('power')
+    sh('settings put secure lockscreen.disabled 1; locksettings set-disabled true'); sh('input keyevent 26 26 26'); time.sleep(8); shot('after power'); log(sh(f'dumpsys activity services {PKG} | grep "ServiceRecord"')); sh('input keyevent 26 26 26'); time.sleep(6); b = files() - a; check('three presses make a video', any(x.endswith('.mp4') for x in b), b); crashes('power')
     # with the screen off
     sh('input keyevent 224; wm dismiss-keyguard'); sh(f'settings put secure enabled_accessibility_services ""'); time.sleep(1); U[0] = None; opened(4); home('Tools'); go('Electricity', 3, scroll=3); shot('electricity'); go('Make one now', 45); shot('electricity made'); w = words(); log(w); f = sh("ls -la /sdcard/Pictures/Electricity"); check('a picture of the balance', '.jpg' in f, f + str(w[:12])); crashes('electricity')
     x = re.findall(r'\S+\.jpg', f); 
@@ -187,7 +217,7 @@ def update():
     check('it brought itself up to date', '1.0.70' not in s and 'versionName' in s, s); time.sleep(4); shot('after'); opened(6); shot('opened again'); home(); crashes('update')
 
 def camera():
-    fresh(); home(); l = views(); v = find('Camera', l); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(8); shot('camera'); log(words()[:50]); crashes('camera'); sh('touch /data/local/tmp/mark'); new = lambda: sh("find /sdcard/DCIM -newer /data/local/tmp/mark -type f 2>/dev/null")
+    fresh(); sh('mkdir -p /data/local/tmp/q'); log(adb('emu', 'virtualscene-image', 'wall', os.path.abspath('/tmp/qr.png'))); log(adb('emu', 'virtualscene-image', 'table', os.path.abspath('/tmp/qr.png'))); home(); l = views(); v = find('Camera', l); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(8); shot('camera'); log(words()[:50]); crashes('camera'); sh('touch /data/local/tmp/mark'); new = lambda: sh("find /sdcard/DCIM/ -newer /data/local/tmp/mark -type f 2>/dev/null")
     for t in ('Take the picture',):
         v = find(t)
         if v and v.d: tap(v.x, v.y); break

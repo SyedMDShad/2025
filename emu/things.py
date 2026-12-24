@@ -13,7 +13,7 @@ def scene(i, w=2000, h=1500):
     for _ in range(14): r = random.randint(40, 260); cx = random.randint(0, w); cy = random.randint(0, h); d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=tuple(random.randint(30, 230) for _ in range(3)))
     return im.filter(ImageFilter.GaussianBlur(2))
 def save(im, p, day):
-    e = Image.Exif(); s = f'2026:{12 - day // 28:02d}:{28 - day % 28:02d} 1{day % 9}:2{day % 6}:00'; e[306] = s; e.get_ifd(0x8769)[36867] = s; im.save(f'{D}/{p}', quality=88, exif=e); import calendar; q = calendar.timegm(time.strptime(s, '%Y:%m:%d %H:%M:%S')); os.utime(f'{D}/{p}', (q, q))
+    e = Image.Exif(); s = f'2026:{11 - day // 28:02d}:{28 - day % 28:02d} 1{day % 9}:2{day % 6}:00'; e[306] = s; e.get_ifd(0x8769)[36867] = s; im.save(f'{D}/{p}', quality=88, exif=e); import calendar; q = calendar.timegm(time.strptime(s, '%Y:%m:%d %H:%M:%S')); os.utime(f'{D}/{p}', (q, q))
 for i in range(60): save(scene(i), f'DCIM/Camera/IMG_{i:03d}.jpg', i)
 for i in range(6): save(scene(100 + i, 1200, 1600), f'Pictures/Trip/trip_{i}.jpg', i * 9)
 save(scene(1), 'Pictures/Trip/same_as_one.jpg', 1)
