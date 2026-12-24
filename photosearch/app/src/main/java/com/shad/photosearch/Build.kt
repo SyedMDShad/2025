@@ -53,7 +53,7 @@ class BuildPage(private val a: Host, private val src: File? = null, private val 
     private fun draw() { ad.notifyDataSetChanged(); none.visibility = if (l.isEmpty()) View.VISIBLE else View.GONE; a.headline(title, if (l.isEmpty()) "" else n(l.size, "page")) }
     override fun start() { draw(); val f = first; first = ""; if (f == "camera") view.post { camera() } else if (f == "pictures") view.post { pictures() } }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "check", "Save", Ui.accent) { save() }) }
-    override fun onBack(): Boolean { if (!dirty || saving) return false; Sheet(a, "Leave without saving?", "${n(l.size, "page")} will be lost.").apply { buttons("Leave", true, "Stay") { dirty = false; dir.deleteRecursively(); a.pop(); true } }.show(); return true }
+    override fun onBack(): Boolean { if (!dirty || saving) return false; Sheet(a, "Leave without saving?", "${n(l.size, "page")} will be lost.").apply { buttons("Leave", no = "Stay") { dirty = false; dir.deleteRecursively(); a.pop(); true } }.show(); return true }
 
     /** Google's paper scanner finds the edges, straightens and cleans each page; every "+" there is the next page. It is part of Google Play services and works on the phone. */
     private fun camera() { try { GmsDocumentScanning.getClient(GmsDocumentScannerOptions.Builder().setGalleryImportAllowed(true).setPageLimit(100).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG).setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL).build()).getStartScanIntent(a)

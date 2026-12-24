@@ -66,12 +66,12 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             override fun onScale(d: ScaleGestureDetector): Boolean { z *= d.scaleFactor; if (z > 1.28f) { columns(cols - 1); z = 1f } else if (z < 0.78f) { columns(cols + 1); z = 1f }; return true } })
         pinch.isQuickScaleEnabled = false; val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop; var dx0 = 0f; var dy0 = 0f; var free = false
         list.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
-            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean { if (peek != null) { peeking(e); return true }; if (e.pointerCount > 1) { drag = false; pinch.onTouchEvent(e); return true }; pinch.onTouchEvent(e)
-                when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { dx0 = e.x; dy0 = e.y; free = true }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> drag = false
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean { if (e.pointerCount > 1) { drag = false; pinch.onTouchEvent(e); return true }; pinch.onTouchEvent(e)
+                when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { dx0 = e.x; dy0 = e.y; px = e.x; py = e.y; free = true }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> drag = false
                     // while choosing, a finger that goes sideways chooses all it touches
                     MotionEvent.ACTION_MOVE -> if (!drag && free && choosing && limit != 1) { val x = kotlin.math.abs(e.x - dx0); val y = kotlin.math.abs(e.y - dy0); if (y > slop && y > x) free = false else if (x > slop) { val v = list.findChildViewUnder(dx0, dy0); val i = if (v == null) -1 else list.getChildAdapterPosition(v); val m = cells.getOrNull(i) as? Media; if (m != null) { before = LinkedHashSet(chosen); adding = m !in chosen; from = i; last = -1; drag = true; px = e.x; py = e.y; reach(); list.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) } } } }
                 return drag && e.actionMasked == MotionEvent.ACTION_MOVE }
-            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) { if (peek != null) { peeking(e); return }; pinch.onTouchEvent(e); if (!drag) return; when (e.actionMasked) { MotionEvent.ACTION_MOVE -> { px = e.x; py = e.y; reach(); val z = Ui.dp(a, 90); speed = if (py < z) -((z - py) / 7).toInt() else if (py > height - z) ((py - height + z) / 7).toInt() else 0; if (speed != 0 && !rolling) { rolling = true; post(roll) } }
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) { pinch.onTouchEvent(e); if (!drag) return; when (e.actionMasked) { MotionEvent.ACTION_MOVE -> { px = e.x; py = e.y; reach(); val z = Ui.dp(a, 90); speed = if (py < z) -((z - py) / 7).toInt() else if (py > height - z) ((py - height + z) / 7).toInt() else 0; if (speed != 0 && !rolling) { rolling = true; post(roll) } }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { drag = false; speed = 0 } } } })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() { override fun onScrolled(r: RecyclerView, x: Int, y: Int) { slider.moved(y != 0) } })
     }
@@ -85,22 +85,6 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     /** begins to choose at a picture; the finger goes on and takes what it touches */
     private fun pull(i: Int, m: Media, x: Float, y: Float) { choosing = true; before = LinkedHashSet(chosen); adding = true; from = i; last = -1; drag = true; px = x; py = y; chosen += m; marks(); onChoose() }
 
-    // ── hold a picture to see it big; a second finger makes it bigger; pull instead of lifting to choose ──
-    private var peek: Peek? = null; private var holdX = 0f; private var holdY = 0f; private val wide = android.view.ViewConfiguration.get(a).scaledTouchSlop * 2.2f
-    private fun peeking(e: MotionEvent) { val p = peek ?: return; when (e.actionMasked) { MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { peek = null; p.close(); return }
-        MotionEvent.ACTION_MOVE -> if (e.pointerCount == 1 && !p.used) { if (holdX < 0) { holdX = e.x; holdY = e.y } else if (kotlin.math.hypot(e.x - holdX, e.y - holdY) > wide) { peek = null; p.close(); if (canChoose && limit != 1) { val i = cells.indexOfFirst { it is Media && it.id == p.m.id }; if (i >= 0) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); pull(i, p.m, e.x, e.y); reach() } }; return } } }
-        p.touch(e) }
-    private inner class Peek(val m: Media) : FrameLayout(a) { var used = false; private var k = 1f; private var tx = 0f; private var ty = 0f; private var fx = 0f; private var fy = 0f; private var n = 0; private val pic = ImageView(a); private val at = IntArray(2); private val base = a.window.decorView as ViewGroup
-        private val pinch = ScaleGestureDetector(a, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { override fun onScale(d: ScaleGestureDetector): Boolean { val z = (k * d.scaleFactor).coerceIn(1f, 8f); val r = z / k; val cx = d.focusX + at[0] - width / 2f; val cy = d.focusY + at[1] - height / 2f; tx = cx - (cx - tx) * r; ty = cy - (cy - ty) * r; k = z; put(); return true } }).apply { isQuickScaleEnabled = false }
-        init { setBackgroundColor(0xE6000000.toInt()); list.getLocationInWindow(at); val s = Ui.dp(a, 8); addView(pic, LayoutParams(-1, -1).apply { setMargins(s, Ui.dp(a, 70), s, Ui.dp(a, 70)) }); pic.scaleType = ImageView.ScaleType.FIT_CENTER
-            addView(Ui.label(a, if (canChoose && limit != 1) "Second finger to zoom  ·  slide to choose" else "Second finger to zoom", 12.5f, 0xCCFFFFFF.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, a.bottomInset + Ui.dp(a, 26)) }, LayoutParams(-1, -2, Gravity.BOTTOM))
-            Glide.with(a).load(m.full()).signature(m.key() as ObjectKey).override(2800, 2800).fitCenter().thumbnail(Glide.with(a).load(m.thumb()).signature(m.key() as ObjectKey).fitCenter()).into(pic)
-            base.addView(this, LayoutParams(-1, -1)); alpha = 0f; pic.scaleX = 0.86f; pic.scaleY = 0.86f; animate().alpha(1f).setDuration(120).start(); pic.animate().scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start() }
-        private fun put() { val mx = width * (k - 1) / 2; val my = height * (k - 1) / 2; tx = tx.coerceIn(-mx, mx); ty = ty.coerceIn(-my, my); pic.animate().cancel(); pic.scaleX = k; pic.scaleY = k; pic.translationX = tx; pic.translationY = ty }
-        fun touch(e: MotionEvent) { if (e.pointerCount > 1) used = true; if (!used) return; pinch.onTouchEvent(e); var x = 0f; var y = 0f; val up = if (e.actionMasked == MotionEvent.ACTION_POINTER_UP) e.actionIndex else -1; var c = 0; for (i in 0 until e.pointerCount) if (i != up) { x += e.getX(i); y += e.getY(i); c++ }; if (c == 0) return; x /= c; y /= c
-            if (c == n && e.actionMasked == MotionEvent.ACTION_MOVE) { tx += x - fx; ty += y - fy; put() }; n = c; fx = x; fy = y }
-        fun close() { animate().alpha(0f).setDuration(130).withEndAction { base.removeView(this); if (!a.isDestroyed) Glide.with(a).clear(pic) }.start() } }
-    override fun onDetachedFromWindow() { peek?.close(); peek = null; super.onDetachedFromWindow() }
     private fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
     fun choose(on: Boolean) { if (choosing == on && !on) return; choosing = on; chosen.clear(); marks(); onChoose() }
     /** starts choosing with these already chosen */
@@ -154,7 +138,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             val box = Square(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(g, g, g, g) }; addView(pic, LayoutParams(-1, -1)); addView(time, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(q, q, q, q) }); addView(heart, LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.BOTTOM or Gravity.START).apply { setMargins(q, q, q, q) }); addView(mark, LayoutParams(-1, -1)) }
             val h = Cell(box, pic, time, heart, mark)
             box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it, box) } }
-            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); holdX = -1f; peek?.close(); peek = Peek(m); true }
+            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }

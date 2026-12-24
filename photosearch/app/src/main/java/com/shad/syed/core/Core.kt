@@ -120,7 +120,7 @@ object Ui {
     fun background(): Drawable = Backdrop()
     fun glass(c: Context, radius: Int = 24, fill: Int = card): GradientDrawable = GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, k?.sw ?: 1), stroke) }
     /** the filling of a main button or a chosen chip */
-    fun fillBg(c: Context, radius: Int) = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(fill1, fill2)).apply { cornerRadius = dp(c, radius).toFloat() }
+    fun fillBg(c: Context, radius: Int) = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, if (k?.id == "bangladesh" && radius >= 99) intArrayOf(0xFFD8203A.toInt(), 0xFFD8203A.toInt()) else intArrayOf(fill1, fill2)).apply { cornerRadius = dp(c, radius).toFloat() }
     fun cardBg(c: Context): GradientDrawable = k?.let { GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(it.card1, it.card2)).apply { cornerRadius = dp(c, it.radius).toFloat(); setStroke(dp(c, it.sw), it.stroke) } } ?: GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
         if (dark) intArrayOf(0x22FFFFFF, 0x0DFFFFFF) else intArrayOf(0xE6FFFFFF.toInt(), 0xB3FFFFFF.toInt())).apply { cornerRadius = dp(c, 26).toFloat(); setStroke(dp(c, 1), if (dark) 0x2EFFFFFF else 0x14000000) }
     fun roundBg(c: Context, fill: Int, radius: Int = 18, stroke: Int = this.stroke) = GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, 1), stroke) }
