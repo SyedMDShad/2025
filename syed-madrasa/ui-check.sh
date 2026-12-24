@@ -53,7 +53,7 @@ tap "Abdur Rahim"; shot 04_student; check "a student's page" "of 30 paras"
 tap "ID card"; printed 05_print_idcard
 tap "Take a fee"; shot 06_fee; tap "Take ৳"; sleep 1; shot 07_fee_saved; back; back
 launch; tap "Money"; shot 08_money; check "money adds up" "Came in"
-tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 2; shot 10b_attendance_saved; launch; text "attendance is saved" "1/5"
+tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 1.5; check "attendance says saved" "A tap on a mark changes it"; shot 10b_attendance_saved; launch; text "attendance is saved" "1/5"
 # ---- the records as they are on the phone
 adb shell am force-stop $PKG; for f in madrasa.db madrasa.db-wal; do adb pull $D/$f . >/dev/null 2>&1; done; adb shell ls -l $D > shots/files.txt
 python3 - >> $RES <<'PY'

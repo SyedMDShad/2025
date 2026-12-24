@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -145,10 +146,11 @@ fun AttendancePage(r: Route) {
     // taps show at once; the day is written as a whole after each tap
     val now = remember(d.cls, date) { mutableStateMapOf<Long, String>() }
     LaunchedEffect(d) { d.list.forEach { now[it.id] = d.marks?.get(it.id) ?: "P" } }
-    fun store() { val all = d.list.associate { it.id to (now[it.id] ?: "P") }; val c = d.cls; val day = date; save { School.saveAttendance(this, day, c, all) } }
-    val future = date > Fmt.today()
+    fun store() { val all = d.list.associate { it.id to (now[it.id] ?: "P") }; val c = d.cls; val day = date; cls = c.toString(); save { School.saveAttendance(this, day, c, all) } }
+    val future = date > Fmt.today(); val next = d.classes.firstOrNull { it.id !in d.taken && it.id != d.cls }
     Page("Attendance", actions = { if (d.cls != 0L) IconBtn(Icons.Rounded.Print, "Print this month") { val c = d.cls; val m = date.take(7); Papers.go { attendanceMonth(this, m, c) } } },
-        solid = true, bottom = if (d.list.isNotEmpty() && d.marks == null && !future) ({ Btn("Everybody else is present: save", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { store() } }) else null) {
+        solid = d.marks == null, bottom = if (d.list.isNotEmpty() && d.marks == null && !future) ({ Btn("Everybody else is present: save", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { store() } })
+            else if (d.marks != null && next != null) ({ AddBtn("Next: ${next["name"]}", Icons.AutoMirrored.Rounded.ArrowForward) { cls = next["id"] } }) else null) {
         item(key = "day") { Stepper(Fmt.date(date), join(if (date == Fmt.today()) "Today" else "", Fmt.dayName(date), if (Fmt.dayName(date) == d.off) "Weekly holiday" else ""), "Day before", "Next day", { date = Fmt.plusDays(date, -1) }, { date = Fmt.plusDays(date, 1) }, date < Fmt.today()) { pickDate(date) { date = it } } }
         if (d.classes.isEmpty()) item { Empty("Add students first. Attendance uses the students list.", Icons.Rounded.FactCheck, "Go to students") { Nav.pick(Tab.STUDENTS) } }
         else item(key = "cls") { Chips(d.classes.map { it["id"] to it["name"] + if (it.id in d.taken) "  ✓" else "" }, d.cls.toString(), Modifier.padding(bottom = 12.dp)) { cls = it } }
