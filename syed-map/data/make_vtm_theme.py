@@ -24,7 +24,7 @@ DARK = dict(
 
 ICON = {l.split("\t")[0]: l.split("\t")[1] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons.tsv"), encoding="utf8") if l.strip()}
 # From which zoom a kind is drawn: icon, and its name
-FROM = dict(airport=(10, 11), train=(12, 13), metro=(13, 14), ghat=(13, 14), university=(14, 14), hospital=(14, 15), mall=(14, 15), bus_station=(14, 15),
+FROM = dict(airport=(10, 11), train=(12, 13), metro=(14, 15), ghat=(13, 14), university=(14, 14), hospital=(15, 15), mall=(14, 15), bus_station=(14, 15),
             market=(14, 15), attraction=(14, 14), resort=(15, 15), beach=(13, 13), park=(15, 15), college=(15, 16), police=(15, 16), fuel=(15, 16),
             court=(15, 16), embassy=(15, 16), fire=(15, 16), shrine=(15, 15), historic=(15, 15), bus_stop=(16, 17), mosque=(16, 17), school=(16, 16), madrasa=(16, 16),
             hotel=(16, 16), clinic=(16, 16), bank=(16, 17), eidgah=(16, 17), temple=(16, 17), church=(16, 17), graveyard=(16, 17),
@@ -75,7 +75,8 @@ def theme(c, dark):
     w('<m e="way" k="highway">')
     w(f'<outline-layer id="cm" stroke="{c["motorwayc"]}" width="0.18"/><outline-layer id="ct" stroke="{c["trunkc"]}" width="0.18"/>'
       f'<outline-layer id="cp" stroke="{c["primaryc"]}" width="0.18"/><outline-layer id="cs" stroke="{c["secondaryc"]}" width="0.16"/><outline-layer id="cn" stroke="{c["minorc"]}" width="0.16"/>')
-    w(f'<m v="satellite" zoom-min="14" zoom-max="15"><line stroke="{c["minorc"]}" width="0.7" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="{c["minorc"]}" width="0.35"/></m>')
+    sat = "#3F4A4F" if dark else "#CFC8BA"
+    w(f'<m v="satellite" zoom-min="13" zoom-max="13"><line stroke="{sat}" width="0.7" fix="true"/></m><m v="satellite" zoom-min="14" zoom-max="15"><line stroke="{sat}" width="1.2" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="{sat}" width="0.6"/></m>')
     w(f'<m v="track|construction" zoom-min="14"><line stroke="#00000000" stipple="6" stipple-stroke="{c["track"]}" stipple-width="1" width="1.8" fix="true" cap="butt"/></m>')
     w(f'<m v="path|footway|bridleway|cycleway|steps" zoom-min="15"><line stroke="#00000000" stipple="4" stipple-stroke="{c["path"]}" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>')
     def road(v, col, cas, width, zmin, thin=None):
@@ -133,8 +134,8 @@ def theme(c, dark):
         zi, zn = FROM.get(k, (17, 17))
         pr = 10 + round((100 - WEIGHT.get(k, 20)) / 8)
         w(f'<m e="node" k="poi" v="{k}" zoom-min="{zi}">')
-        for z in range(zi, 19):
-            w(f'<m k="show" v="{z}" zoom-min="{z}"><symbol src="assets:icons/{k}.svg" symbol-width="{21 if WEIGHT.get(k, 20) >= 50 else 18}"/>'
+        for z in range(zi - 1, 19):
+            w(f'<m k="show" v="{z}" zoom-min="{max(z, zi)}"><symbol src="assets:icons/{k}.svg" symbol-width="{21 if WEIGHT.get(k, 20) >= 50 else 18}"/>'
               f'<m zoom-min="{max(z, zn)}"><caption k="name" dy="-17" size="11" fill="{ICON[k] if not dark else c["poi"]}" stroke="{c["halo"]}" stroke-width="3" priority="{pr}"/></m></m>')
         w('</m>')
     w('</rendertheme>')

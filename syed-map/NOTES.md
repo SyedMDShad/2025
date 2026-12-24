@@ -4,4 +4,4 @@
 - New "From, to" button: choose any start and any goal, press Start, and the app follows you on the way.
 - Calmer map: one airport for Dhaka, a thin metro line that shows only close up, small ponds only close up.
 - Saved has Home and Work, set with one touch on the map. Your saved places stay.
-- The new roads need the new offline map: open More and press Download. It asks Wi-Fi only, and the old map works until then.
+- The new roads need the new offline map: open More and press Download. It is about 225 MB, once, on Wi-Fi if you like, and the old map works until then.

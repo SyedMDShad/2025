@@ -33,7 +33,7 @@
 <m e="way" k="admin_level" v="2"><line stroke="#A8606E" width="1.4" fix="true" cap="butt"/></m>
 <m e="way" k="highway">
 <outline-layer id="cm" stroke="#3A2614" width="0.18"/><outline-layer id="ct" stroke="#33260F" width="0.18"/><outline-layer id="cp" stroke="#29220F" width="0.18"/><outline-layer id="cs" stroke="#1F1D13" width="0.16"/><outline-layer id="cn" stroke="#0E1315" width="0.16"/>
-<m v="satellite" zoom-min="14" zoom-max="15"><line stroke="#0E1315" width="0.7" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="#0E1315" width="0.35"/></m>
+<m v="satellite" zoom-min="13" zoom-max="13"><line stroke="#3F4A4F" width="0.7" fix="true"/></m><m v="satellite" zoom-min="14" zoom-max="15"><line stroke="#3F4A4F" width="1.2" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="#3F4A4F" width="0.6"/></m>
 <m v="track|construction" zoom-min="14"><line stroke="#00000000" stipple="6" stipple-stroke="#4A4433" stipple-width="1" width="1.8" fix="true" cap="butt"/></m>
 <m v="path|footway|bridleway|cycleway|steps" zoom-min="15"><line stroke="#00000000" stipple="4" stipple-stroke="#5B4C40" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>
 <m v="residential|unclassified|living_street|road" zoom-min="13" zoom-max="13"><line stroke="#2F383C" width="0.7" fix="true"/></m>
@@ -79,6 +79,7 @@
 <m e="node" k="poi" v="locality" zoom-min="14" zoom-max="17"><caption k="name" size="11" fill="#9AA5AB" stroke="#12181B" stroke-width="3.5" priority="19"/></m>
 <m e="node" k="poi" v="airfield" zoom-min="15" zoom-max="18"><caption k="name" size="11" fill="#9AA5AB" stroke="#12181B" stroke-width="3.5" priority="19"/></m>
 <m e="node" k="poi" v="airport" zoom-min="10">
+<m k="show" v="9" zoom-min="10"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
 <m k="show" v="10" zoom-min="10"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
 <m k="show" v="11" zoom-min="11"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
 <m k="show" v="12" zoom-min="12"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="12"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
@@ -90,6 +91,7 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
 </m>
 <m e="node" k="poi" v="train" zoom-min="12">
+<m k="show" v="11" zoom-min="12"><symbol src="assets:icons/train.svg" symbol-width="21"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
 <m k="show" v="12" zoom-min="12"><symbol src="assets:icons/train.svg" symbol-width="21"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
 <m k="show" v="13" zoom-min="13"><symbol src="assets:icons/train.svg" symbol-width="21"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/train.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
@@ -99,35 +101,38 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/train.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
 </m>
 <m e="node" k="poi" v="university" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/university.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 </m>
-<m e="node" k="poi" v="metro" zoom-min="13">
-<m k="show" v="13" zoom-min="13"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
-<m k="show" v="14" zoom-min="14"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
+<m e="node" k="poi" v="metro" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
+<m k="show" v="14" zoom-min="14"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/metro.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
 </m>
 <m e="node" k="poi" v="bus_station" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/bus_station.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 </m>
-<m e="node" k="poi" v="hospital" zoom-min="14">
-<m k="show" v="14" zoom-min="14"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
+<m e="node" k="poi" v="hospital" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/hospital.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
 </m>
 <m e="node" k="poi" v="ghat" zoom-min="13">
+<m k="show" v="12" zoom-min="13"><symbol src="assets:icons/ghat.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="13" zoom-min="13"><symbol src="assets:icons/ghat.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/ghat.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/ghat.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
@@ -136,6 +141,7 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/ghat.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="beach" zoom-min="13">
+<m k="show" v="12" zoom-min="13"><symbol src="assets:icons/beach.svg" symbol-width="21"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="13" zoom-min="13"><symbol src="assets:icons/beach.svg" symbol-width="21"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/beach.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/beach.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
@@ -144,6 +150,7 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/beach.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="mall" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/mall.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/mall.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/mall.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/mall.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
@@ -151,12 +158,14 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/mall.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="college" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/college.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/college.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/college.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/college.svg" symbol-width="21"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/college.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="market" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/market.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/market.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/market.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/market.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
@@ -164,6 +173,7 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/market.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="attraction" zoom-min="14">
+<m k="show" v="13" zoom-min="14"><symbol src="assets:icons/attraction.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="14" zoom-min="14"><symbol src="assets:icons/attraction.svg" symbol-width="21"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/attraction.svg" symbol-width="21"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/attraction.svg" symbol-width="21"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
@@ -171,278 +181,338 @@
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/attraction.svg" symbol-width="21"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="police" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/police.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/police.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/police.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/police.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/police.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
 </m>
 <m e="node" k="poi" v="fire" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/fire.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/fire.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/fire.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/fire.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/fire.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 </m>
 <m e="node" k="poi" v="historic" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/historic.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/historic.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/historic.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/historic.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/historic.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 </m>
 <m e="node" k="poi" v="government" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/government.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/government.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/government.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/government.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 </m>
 <m e="node" k="poi" v="court" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/court.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/court.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/court.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/court.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/court.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
 </m>
 <m e="node" k="poi" v="embassy" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/embassy.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/embassy.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/embassy.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/embassy.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/embassy.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="park" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/park.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/park.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/park.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/park.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/park.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="madrasa" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/madrasa.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/madrasa.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/madrasa.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/madrasa.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="resort" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/resort.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/resort.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/resort.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/resort.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/resort.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="school" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/school.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/school.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/school.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/school.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="fuel" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/fuel.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/fuel.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/fuel.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/fuel.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/fuel.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="bus_stop" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/bus_stop.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/bus_stop.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/bus_stop.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/bus_stop.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="hotel" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/hotel.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/hotel.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/hotel.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/hotel.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="mosque" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/mosque.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/mosque.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/mosque.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/mosque.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="clinic" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/clinic.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/clinic.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/clinic.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/clinic.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="diagnostic" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/diagnostic.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/diagnostic.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/diagnostic.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/diagnostic.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="bank" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/bank.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/bank.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/bank.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/bank.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
 </m>
 <m e="node" k="poi" v="pharmacy" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/pharmacy.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="19"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/pharmacy.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="19"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/pharmacy.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="19"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/pharmacy.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="19"/></m></m>
 </m>
 <m e="node" k="poi" v="building" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/building.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/building.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/building.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="temple" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/temple.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/temple.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/temple.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/temple.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="church" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/church.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/church.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/church.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/church.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="pagoda" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/pagoda.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/pagoda.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/pagoda.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="graveyard" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/graveyard.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/graveyard.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/graveyard.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/graveyard.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="eidgah" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/eidgah.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/eidgah.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/eidgah.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/eidgah.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="shrine" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/shrine.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/shrine.svg" symbol-width="18"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/shrine.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/shrine.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/shrine.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="training" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/training.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/training.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/training.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="library" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/library.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/library.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/library.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/library.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="doctor" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/doctor.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/doctor.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/doctor.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="atm" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/atm.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/atm.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/atm.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="money" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/money.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/money.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/money.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="restaurant" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/restaurant.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/restaurant.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/restaurant.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="fastfood" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/fastfood.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/fastfood.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/fastfood.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="cafe" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/cafe.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/cafe.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/cafe.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="bakery" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/bakery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/bakery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/bakery.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="tea" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/tea.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/tea.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/tea.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="shop" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/shop.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/shop.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/shop.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="grocery" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/grocery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/grocery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/grocery.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="clothes" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/clothes.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/clothes.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/clothes.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="electronics" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/electronics.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/electronics.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/electronics.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="mobile" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/mobile.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/mobile.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/mobile.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="hardware" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/hardware.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/hardware.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/hardware.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="furniture" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/furniture.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/furniture.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/furniture.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="books" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/books.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/books.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/books.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="jewellery" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/jewellery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/jewellery.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/jewellery.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="salon" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/salon.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/salon.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/salon.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="service" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/service.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/service.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/service.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="repair" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/repair.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/repair.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/repair.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="parking" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/parking.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/parking.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/parking.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="vehicles" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/vehicles.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/vehicles.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/vehicles.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="taxi" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/taxi.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/taxi.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/taxi.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="post" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/post.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/post.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/post.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="office" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/office.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/office.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/office.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="playground" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/playground.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/playground.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/playground.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="sports" zoom-min="15">
+<m k="show" v="14" zoom-min="15"><symbol src="assets:icons/sports.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="15" zoom-min="15"><symbol src="assets:icons/sports.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/sports.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/sports.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/sports.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="cinema" zoom-min="16">
+<m k="show" v="15" zoom-min="16"><symbol src="assets:icons/cinema.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="16" zoom-min="16"><symbol src="assets:icons/cinema.svg" symbol-width="18"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/cinema.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/cinema.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="community" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/community.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/community.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/community.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="factory" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/factory.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/factory.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/factory.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="place" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/place.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/place.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/place.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
 </m>
 <m e="node" k="poi" v="toilet" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/toilet.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="21"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/toilet.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="21"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/toilet.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="21"/></m></m>
 </m>
 <m e="node" k="poi" v="water_point" zoom-min="17">
+<m k="show" v="16" zoom-min="17"><symbol src="assets:icons/water_point.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="22"/></m></m>
 <m k="show" v="17" zoom-min="17"><symbol src="assets:icons/water_point.svg" symbol-width="18"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="22"/></m></m>
 <m k="show" v="18" zoom-min="18"><symbol src="assets:icons/water_point.svg" symbol-width="18"/><m zoom-min="18"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="22"/></m></m>
 </m>
