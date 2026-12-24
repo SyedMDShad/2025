@@ -108,6 +108,7 @@ jobs:
         with:
           name: olddata
           path: olddata
+      - run: sudo apt-get install -y -q imagemagick >/dev/null 2>&1 || true
       - name: Get the version now in the Store
         env:
           GH_TOKEN: ${{ github.token }}
@@ -136,6 +137,15 @@ jobs:
         with:
           name: madrasa-screens-${{ matrix.api }}
           path: shots
+      # Small pictures of the made-up madrasa, to look at from anywhere.
+      - name: Show the pictures on the branch madrasa-shots
+        if: always()
+        run: |
+          mkdir -p /tmp/s/a${{ matrix.api }}; for f in shots/*.png; do convert "$f" -resize 540x -quality 80 "/tmp/s/a${{ matrix.api }}/$(basename "${f%.png}").jpg" || true; done
+          cp shots/*.txt /tmp/s/a${{ matrix.api }}/ 2>/dev/null; rm -f /tmp/s/a${{ matrix.api }}/log.txt
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout -q --orphan madrasa-shots-${{ matrix.api }}; git rm -rf . -q; cp -r /tmp/s/* .; git add a${{ matrix.api }}
+          git commit -q -m "Madrasa pictures, run ${{ github.run_number }}"; git push -qf origin madrasa-shots-${{ matrix.api }}
 
   release:
     needs: [phone]

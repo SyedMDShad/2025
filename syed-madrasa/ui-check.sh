@@ -5,6 +5,7 @@ adb shell wm size 1080x2340; adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
 adb shell settings put global hidden_api_policy 1
 shot() { sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
+step() { echo "-- $1 $(date +%T)"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
 xy() { dump; python3 - "$@" <<'PY'
 import re, sys
@@ -16,7 +17,7 @@ if ms: m = ms[-1 if last else 0]; a, c, d, e = map(int, m.groups()); print((a + 
 PY
 }
 tap() { read X Y <<< "$(xy "$@")"; if [ -n "$X" ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; echo "FAIL not found: $1" >> $RES; return 1; }
-seek() { local k; for k in 1 2 3 4 5 6 7 8; do read X Y <<< "$(xy "$1")"; if [ -n "$X" ] && [ "$Y" -lt 2000 ] && [ "$Y" -gt 200 ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; adb shell input swipe 540 1700 540 900 300; sleep 0.6; done; echo "FAIL not found: $1" >> $RES; return 1; }
+seek() { local k; for k in $(seq 1 14); do read X Y <<< "$(xy "$1")"; if [ -n "$X" ] && [ "$Y" -lt 2000 ] && [ "$Y" -gt 200 ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; adb shell input swipe 540 1800 540 700 350; sleep 0.7; done; echo "FAIL not found: $1" >> $RES; return 1; }
 check() { dump; if grep -qF "$2" ui.xml; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; shot "fail_$(echo $1 | tr ' ' '_')"; fi; }
 wait_for() { local k; for k in $(seq 1 20); do dump; grep -qF "$1" ui.xml && return 0; sleep 1; done; return 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
