@@ -72,7 +72,8 @@ class Paintbox {
         val clear = lut; sh.setInputShader("mid", mid); sh.setInputShader("far", far); sh.setInputShader("mask", mask ?: clear); sh.setInputShader("over", over ?: clear); sh.setInputShader("lut", lut)
         sh.setFloatUniform("hsl", e.hsl); sh.setFloatUniform("shade", e.grade[0], e.grade[1], e.grade[2]); sh.setFloatUniform("middle", e.grade[3], e.grade[4], e.grade[5]); sh.setFloatUniform("shine", e.grade[6], e.grade[7], e.grade[8]); sh.setFloatUniform("balance", e.grade[9])
         val p = e.person; val k = if (mask == null) 0f else 1f; sh.setFloatUniform("body", p[0] * k, p[1] * k, p[2] * k, p[3] * k); sh.setFloatUniform("body2", p[4] * k, p[5]); sh.setFloatUniform("second", e.mix.toFloat(), if (over == null) 0f else e.force)
-        sh.setFloatUniform("use", if (e.curved) 1f else 0f, if (e.hsl.any { it != 0f }) 1f else 0f, if (e.grade.any { it != 0f }) 1f else 0f, if (k > 0 && (0..4).any { p[it] != 0f }) 1f else 0f) val v = e.v; val f = FILTERS[e.filter]; val s = e.strength
+        sh.setFloatUniform("use", if (e.curved) 1f else 0f, if (e.hsl.any { it != 0f }) 1f else 0f, if (e.grade.any { it != 0f }) 1f else 0f, if (k > 0 && (0..4).any { p[it] != 0f }) 1f else 0f)
+        val v = e.v; val f = FILTERS[e.filter]; val s = e.strength
         sh.setInputShader("pic", pic); sh.setInputShader("blurred", blur); sh.setFloatUniform("size", w, h); sh.setFloatUniform("px", px)
         sh.setFloatUniform("light", v[0] + f.expo * s, v[1], v[2], v[3]); sh.setFloatUniform("tone", v[4] + f.con * s * 1.6f, v[5], v[6], f.fade * s); sh.setFloatUniform("colour", (1 + (f.sat - 1) * s) * (1 + v[7]), v[8], v[9] + f.warm * s * 2, v[10] + f.tint * s * 2); sh.setFloatUniform("detail", v[11], v[12], v[13], v[14]); sh.setFloatUniform("grain", v[15])
         fun c(n: String, k: Int) = sh.setFloatUniform(n, (((k shr 16) and 255) / 255f - 0.502f) * s, (((k shr 8) and 255) / 255f - 0.502f) * s, ((k and 255) / 255f - 0.502f) * s)
