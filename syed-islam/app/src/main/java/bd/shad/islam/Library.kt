@@ -56,14 +56,16 @@ object Library {
             .onFailure { Log.e(TAG, "library open", it) }.getOrNull().also { db = it }
     }
 
-    fun onWifi(ctx: Context): Boolean {
+    fun onWifi(ctx: Context): Boolean = runCatching {
         val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return false
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-    }
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }.getOrDefault(false)
 
     /** Starts by itself only on Wi-Fi, so mobile data is never used without a tap. */
-    fun autoStart(ctx: Context) {
+    fun autoStart(ctx: Context) = runCatching { autoStart0(ctx) }.onFailure { Log.w(TAG, "library auto start", it) }
+
+    private fun autoStart0(ctx: Context) {
         if (!ready(ctx) && !busy && onWifi(ctx)) start(ctx)
         if (sizeMb == 0 && !ready(ctx)) scope.launch { runCatching { sizeMb = (JSONObject(text(BASE + "library.json")).getLong("gz") / 1048576).toInt() } }
     }

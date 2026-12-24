@@ -70,6 +70,27 @@ fun TodayScreen() {
                 GlassCircleButton(Icons.Filled.Settings, tr("Settings"), { app.nav.go(Route.SettingsPage) })
             }
         }
+        app.update.newRelease?.let { rel ->
+            item {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val scope = rememberCoroutineScope()
+                GlassCard(Modifier.padding(bottom = 12.dp), strong = true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Bubble(Icons.Filled.SystemUpdate, size = 40.dp, filled = true)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("A new version is ready"), style = MaterialTheme.typography.titleMedium)
+                            SmallNote(num("%.1f".format(rel.size / 1048576.0)) + " MB · " + tr("Your data stays."))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    val p = app.update.progress
+                    if (p >= 0f) androidx.compose.material3.LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+                    else PrimaryButton("Update now", { app.update.install(ctx, scope) }, icon = Icons.Filled.Download)
+                    if (app.update.msg.isNotBlank()) SmallNote(app.update.msg, Modifier.padding(top = 8.dp))
+                }
+            }
+        }
         item {
             val shape = RoundedCornerShape(24.dp)
             Row(Modifier.fillMaxWidth().clip(shape).background(AccentBrush).padding(horizontal = 18.dp, vertical = 14.dp),

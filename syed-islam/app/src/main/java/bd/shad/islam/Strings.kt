@@ -408,4 +408,6 @@ val BnText: Map<String, String> = hashMapOf(
     "You are on plan for today." to "আজকের অংশ পড়া হয়ে গেছে।",
     "Today, read up to" to "আজ পড়ুন এই পর্যন্ত",
     "Islam prayer times" to "নামাজের সময়",
+    "Your data stays." to "আপনার সব তথ্য থেকে যাবে।",
+    "Update now" to "এখনই আপডেট করুন",
 )

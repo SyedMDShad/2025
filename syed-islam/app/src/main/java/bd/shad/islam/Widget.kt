@@ -14,12 +14,12 @@ import java.time.ZoneId
 /** Home screen widget: the next prayer and today's five times. It wakes only at prayer times to move on. */
 class PrayerWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        refresh(ctx)
+        runCatching { refresh(ctx) }
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        if (intent.action == ACTION) refresh(ctx)
+        if (intent.action == ACTION) runCatching { refresh(ctx) }
     }
 
     override fun onDisabled(ctx: Context) {

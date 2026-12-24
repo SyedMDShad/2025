@@ -79,7 +79,15 @@ tap "Tools"; shot 15_tools; alive "Tools tab"
 tap "Tasbih"; tap "SubhanAllah" last; shot 16_tasbih; alive "tasbih"; back
 tap "Qibla"; shot 17_qibla; alive "qibla"; back
 tap "Prayer tracker"; shot 18_tracker; alive "tracker"; back
-tap "Prayer alerts"; shot 19_alerts; alive "alerts page"; back
+tap "Prayer alerts"; shot 19_alerts; alive "alerts page"
+tap "Fajr"; tap "Maghrib"; shot 19b_alerts_on; alive "turning alerts on"
+if adb shell dumpsys alarm | grep -q "$PKG"; then echo "PASS alert alarm is set" >> $RES; else echo "NOTE no alarm seen for alerts" >> $RES; fi
+back
+# Widget update, the alert receiver and the after-update receiver, sent by hand.
+adb shell am broadcast -a bd.shad.islam.WIDGET_REFRESH -n $PKG/.PrayerWidget >/dev/null
+adb shell am broadcast -a android.intent.action.MY_PACKAGE_REPLACED -n $PKG/.BootReceiver >/dev/null 2>&1
+adb shell am broadcast -n $PKG/.PrayerAlarmReceiver >/dev/null; sleep 3
+if adb logcat -b crash -d | grep -q "$PKG"; then echo "FAIL widget or alert receivers crashed" >> $RES; FAIL=1; else echo "PASS widget and alert receivers" >> $RES; fi
 tap "Islamic calendar"; shot 20_calendar; alive "calendar"; back
 up; tap "Settings"; shot 21_settings; alive "settings"
 up; up; up; shot 22_settings_end; alive "settings end"

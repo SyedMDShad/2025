@@ -364,7 +364,9 @@ object PrayerAlerts {
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Sets one alarm for the next prayer you turned on. Each alarm sets the next one, so nothing runs in between. */
-    fun schedule(ctx0: Context) {
+    fun schedule(ctx0: Context) { runCatching { schedule0(ctx0) }.onFailure { android.util.Log.w(TAG, "alerts", it) } }
+
+    private fun schedule0(ctx0: Context) {
         val ctx = ctx0.applicationContext
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = PendingIntent.getBroadcast(ctx, 7, Intent(ctx, PrayerAlarmReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -396,8 +398,12 @@ object PrayerAlerts {
         val b = best ?: return
         ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).edit().putInt("nextP", b.second).apply()
         val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-        if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, b.first, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, b.first, pi)
+        try {
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, b.first, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, b.first, pi)
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, b.first, pi)
+        }
     }
 
     fun notify(ctx: Context, p: Int) {
@@ -435,7 +441,7 @@ object PrayerAlerts {
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val p = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).getInt("nextP", -1)
-        if (p in 0..6 && PrayerAlerts.on(ctx, p)) PrayerAlerts.notify(ctx, p)
+        if (p in 0..6 && PrayerAlerts.on(ctx, p)) runCatching { PrayerAlerts.notify(ctx, p) }
         PrayerAlerts.schedule(ctx)
     }
 }
