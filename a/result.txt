@@ -1,0 +1,7 @@
+PASS old app shows the records
+PASS records came over
+PASS home knows the madrasa
+PASS home counts the students
+PASS backup file: /sdcard/Download/Madrasa 2026-12-24-2049.zip
+PASS one student less
+PASS the backup brought the student back
