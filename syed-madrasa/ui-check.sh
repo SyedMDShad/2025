@@ -31,6 +31,8 @@ printed() { # the print window with a preview
   for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "$PKG/" && break; sleep 1; done; [ "$k" = 6 ] && echo "note: the app was not in front after $1" >> $RES
 }
 adb root >/dev/null; sleep 3; adb wait-for-device
+# a freshly started emulator is busy with itself for a while: wait until its screen can be read
+for k in $(seq 1 25); do adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q "dumped to" && break; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell input keyevent KEYCODE_HOME; sleep 3; done; echo "emulator ready after $k"
 adb logcat -c
 
 if [ "$PART" = 5 ]; then # ---- an early copy finds and installs the published version by itself
