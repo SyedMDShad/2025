@@ -5,6 +5,7 @@ on:
     branches: [islam]
     paths:
       - 'syed-islam/**'
+      - '!syed-islam/prep/**'
       - '.github/workflows/syed-islam.yml'
   workflow_dispatch:
 

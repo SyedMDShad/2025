@@ -1,6 +1,11 @@
 name: Islam library
 
 on:
+  push:
+    branches: [islam]
+    paths:
+      - 'syed-islam/prep/library/**'
+      - '.github/workflows/syed-islam-library.yml'
   workflow_dispatch:
     inputs:
       version:
@@ -19,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the library database
         env:
-          LIB_VERSION: ${{ github.event.inputs.version }}
+          LIB_VERSION: ${{ github.event.inputs.version || '1' }}
         run: python3 syed-islam/prep/library/build.py /tmp/lib
       - name: Show the log
         if: always()
@@ -34,8 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="islam-library-${{ github.event.inputs.version }}"
+          tag="islam-library-${{ github.event.inputs.version || '1' }}"
           gh release delete "$tag" -y --cleanup-tag -R "${{ github.repository }}" || true
           gh release create "$tag" /tmp/lib/islam-library.db.gz /tmp/lib/library.json /tmp/lib/library-log.txt \
-            -R "${{ github.repository }}" --target islam --title "Islam library ${{ github.event.inputs.version }}" \
+            -R "${{ github.repository }}" --target islam --title "Islam library ${{ github.event.inputs.version || '1' }}" \
             --notes "Offline library for the Islam app: hadith books, Quran translations, tafsir and HadeethEnc.com. Sources are listed inside the app." --prerelease

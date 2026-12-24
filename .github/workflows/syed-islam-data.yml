@@ -4,7 +4,7 @@ on:
   push:
     branches: [islam]
     paths:
-      - 'syed-islam/prep/**'
+      - 'syed-islam/prep/prep.py'
       - '.github/workflows/syed-islam-data.yml'
   workflow_dispatch:
 
