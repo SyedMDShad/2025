@@ -100,7 +100,7 @@ class VideoActivity : Host() {
 
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b); live?.get()?.let { if (it !== this) it.quit() }; live = WeakReference(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); window.setBackgroundDrawableResource(android.R.color.black); read(intent); if (secret) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        Ear.boost = 1f; p = Players.make(this, true); p.setSeekParameters(SeekParameters.CLOSEST_SYNC); p.addListener(listen); build(); size = sp.getInt("film_size", 0).coerceIn(0, 1); surface()
+        Ear.boost = 1f; p = Players.make(this, true); p.setSeekParameters(SeekParameters.CLOSEST_SYNC); p.addListener(listen); remote(); build(); size = sp.getInt("film_size", 0).coerceIn(0, 1); surface()
         androidx.core.content.ContextCompat.registerReceiver(this, taps, IntentFilter(DO), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         load(b?.getLong("pos", -1) ?: -1, b?.getBoolean("play", true) ?: true); if (intent.getBooleanExtra("over", false)) box.post { pip() } }
     private fun read(i: Intent) { uri = i.data ?: Uri.EMPTY; id = i.getLongExtra("id", -1); name = i.getStringExtra("name") ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Video"; path = i.getStringExtra("path") ?: (if (uri.scheme == "file") uri.path ?: "" else ""); secret = i.getBooleanExtra("secret", false); key = Watch.key(name, i.getLongExtra("size", 0)) }
@@ -183,12 +183,15 @@ class VideoActivity : Host() {
     private fun scrub(t: Long) { scrubbing = t; val n = System.currentTimeMillis(); if (n - lastSeek > 140) { lastSeek = n; p.seekTo(t) } }
     private fun land(t: Long) { scrubbing = -1; p.setSeekParameters(SeekParameters.EXACT); p.seekTo(t); p.setSeekParameters(SeekParameters.CLOSEST_SYNC); draw(true); bar.put(t.toFloat() / max(1, p.duration)) }
     private fun jump(d: Long) { val e = p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE; land((p.currentPosition + d).coerceIn(0, max(0, e - 500))); if (p.playbackState == Player.STATE_ENDED) p.play() }
+    /** the buttons of a headset and of the small window reach the film, not the music; a hidden film stays unknown to the phone */
+    private var session: androidx.media3.session.MediaSession? = null
+    private fun remote() { if (!secret) session = try { androidx.media3.session.MediaSession.Builder(this, p).setId("film" + System.identityHashCode(this)).build() } catch (_: Exception) { null } }
     private fun flip() { if (p.playbackState == Player.STATE_ENDED) { p.seekTo(0); p.play() } else if (p.playbackState == Player.STATE_IDLE) { p.prepare(); p.play() } else p.playWhenReady = !p.playWhenReady }
     private fun keep() { if (!::p.isInitialized) return; val d = p.duration; if (d < 60_000 || p.playbackState == Player.STATE_IDLE || scrubbing >= 0) return; val t = p.currentPosition; if (t > 3000) Watch.put(key, t, d) }
 
     // ── showing and hiding ──
     private val hide = Runnable { if (p.isPlaying && !small) show(false) }
-    private fun stay(ms: Long = 3500) { box.removeCallbacks(hide); box.postDelayed(hide, ms) }
+    private fun stay(ms: Long = 3500) { box.removeCallbacks(hide); box.postDelayed(hide, (getSystemService(ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).getRecommendedTimeoutMillis(ms.toInt(), android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()) }
     private fun show(on: Boolean) { chrome = on && !locked && !small; for (v in listOf(top, mid, foot)) { v.animate().cancel(); if (chrome) { v.visibility = View.VISIBLE; v.animate().alpha(1f).setDuration(150).start() } else v.animate().alpha(0f).setDuration(150).withEndAction { if (!chrome) v.visibility = View.GONE }.start() }; if (chrome) { tell(); stay() }
         WindowCompat.getInsetsController(window, box).apply { if (chrome) show(WindowInsetsCompat.Type.systemBars()) else hide(WindowInsetsCompat.Type.systemBars()) }; box.post { lift() } }
     /** the words go up a little while the buttons are there, so nothing stands on top of them */
@@ -205,7 +208,7 @@ class VideoActivity : Host() {
     private fun setLoud(v: Float) { val x = v.coerceIn(0f, 2f); loud = x; val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC); val i = kotlin.math.ceil(min(1f, x) * m).toInt(); try { if (am.getStreamVolume(AudioManager.STREAM_MUSIC) != i) am.setStreamVolume(AudioManager.STREAM_MUSIC, i, 0) } catch (_: SecurityException) { }; p.volume = if (x <= 0f) 0f else if (x < 1f) x * m / i else 1f; Ear.boost = max(1f, x); say(if (x <= 0f) "mute" else "volume", "${(x * 100).roundToInt()}%") }
     private fun lightNow(): Float { if (light < 0) { val b = window.attributes.screenBrightness; light = kotlin.math.sqrt(if (b >= 0) b else try { android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f } catch (_: Exception) { 0.5f }).coerceIn(0f, 1f) }; return light }
     private fun setLight(v: Float) { light = v.coerceIn(0f, 1f); window.attributes = window.attributes.apply { screenBrightness = max(0.004f, light * light) }; say("sun", "${(light * 100).roundToInt()}%") }
-    override fun onKeyDown(k: Int, e: KeyEvent): Boolean { when (k) { KeyEvent.KEYCODE_VOLUME_UP -> { setLoud(loudNow() + if (loudNow() >= 1f) 0.1f else 1 / 15f); return true }; KeyEvent.KEYCODE_VOLUME_DOWN -> { setLoud(loudNow() - if (loudNow() > 1f) 0.1f else 1 / 15f); return true }; KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> { flip(); return true }; KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { jump(-10_000); return true }; KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { jump(10_000); return true }; KeyEvent.KEYCODE_MEDIA_NEXT -> { go(1); return true }; KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { go(-1); return true } }; return super.onKeyDown(k, e) }
+    override fun onKeyDown(k: Int, e: KeyEvent): Boolean { when (k) { KeyEvent.KEYCODE_VOLUME_UP -> { setLoud(loudNow() + if (loudNow() >= 1f) 0.1f else 1 / 15f); return true }; KeyEvent.KEYCODE_VOLUME_DOWN -> { setLoud(loudNow() - if (loudNow() > 1f) 0.1f else 1 / 15f); return true }; KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> { flip(); return true }; KeyEvent.KEYCODE_MEDIA_PAUSE -> { p.pause(); return true }; KeyEvent.KEYCODE_MEDIA_PLAY -> { if (!p.isPlaying) flip(); return true }; KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { jump(-10_000); return true }; KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { jump(10_000); return true }; KeyEvent.KEYCODE_MEDIA_NEXT -> { go(1); return true }; KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { go(-1); return true } }; return super.onKeyDown(k, e) }
 
     /** all that the fingers do on the picture */
     @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
@@ -303,5 +306,5 @@ class VideoActivity : Host() {
     override fun onResume() { super.onResume(); if (secret && !Lock.openPrivate) finish() }
     override fun leave() { if (locked) { lock(true); unlock.visibility = View.VISIBLE; return }; quit() }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); box.post { room(); lay(); lift() } }
-    override fun onDestroy() { super.onDestroy(); mainHandler.removeCallbacks(tick); if (live?.get() === this) { live = null; Ear.boost = 1f; Players.late = 0 }; try { unregisterReceiver(taps) } catch (_: Exception) { }; if (::p.isInitialized) p.release() }
+    override fun onDestroy() { super.onDestroy(); mainHandler.removeCallbacks(tick); if (live?.get() === this) { live = null; Ear.boost = 1f; Players.late = 0 }; try { unregisterReceiver(taps) } catch (_: Exception) { }; session?.release(); session = null; if (::p.isInitialized) p.release() }
 }
