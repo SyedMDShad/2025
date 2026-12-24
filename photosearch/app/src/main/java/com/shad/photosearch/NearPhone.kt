@@ -40,7 +40,7 @@ object Near {
         gates = keep + n.filter { x -> keep.none { it.net.ip == x.ip } }.mapNotNull { try { Lan.Gate(it, r).also { trouble = "" } } catch (e: Exception) { trouble = "The phone did not let Gallery open the way (${e.message ?: e.javaClass.simpleName})"; null } } }
     fun send(c: Context, p: Lan.Peer) { val r = round ?: return; if (r.pushing || r.over) return; val id = me(c)
         Thread { try { r.push({ val n = Lan.nets().firstOrNull { it.name == p.net.name } ?: throw Round.Refused("The Wi-Fi or hotspot is off"); try { Lan.dial(n, p.host, Lan.DROP, 5000) } catch (e: Exception) { throw Round.Refused("No answer from ${p.name}" + if (Lan.vpn()) ". If it has a VPN too, turn that off there for a moment" else "") } }, p.host, Build.MODEL, id) } catch (_: Throwable) { r.close("It did not work") } }.start() }
-    private fun me(c: Context): String { val s = c.getSharedPreferences("mp", 0); return s.getString("near_id", null) ?: java.util.UUID.randomUUID().toString().take(12).also { s.edit().putString("near_id", it).apply() } }
+    fun me(c: Context): String { val s = c.getSharedPreferences("mp", 0); return s.getString("near_id", null) ?: java.util.UUID.randomUUID().toString().take(12).also { s.edit().putString("near_id", it).apply() } }
 
     /** looks after the transfer once a second; true when it is over */
     fun tick(r: Round, last: Long): Long { val m = r.moved.get(); speed = (speed + (m - last)) / 2
@@ -68,7 +68,7 @@ object Near {
 
     /** "Nearby phone" first, the phone's own share list second. Files from Private only get the second one. */
     fun choose(a: Activity, l: List<File>, other: () -> Unit) { if (l.isEmpty() || l.any { !may(it) }) { other(); return }
-        Sheet(a, "Share ${n(l.size, "file")}").apply { row("hotspot", "Nearby phone or computer", "Full quality, no internet data") { open(a, l) }; row("send", "Other apps") { other() } }.show() }
+        val s = Sheet(a, "Share ${n(l.size, "file")}"); s.box.addView(tiles(a, tile(a, "hotspot", "Nearby phone or computer", true, "Full quality, no internet") { s.close(); open(a, l) }, tile(a, "send", "Other apps", false, "WhatsApp, Messenger, mail") { s.close(); other() })); s.show() }
     fun open(a: Activity, l: List<File>) { fun go() { NearActivity.give = l; a.startActivity(Intent(a, NearActivity::class.java)) }
         if (busy) Sheet(a, "Another transfer is still open", round?.let { "${it.done} of ${it.gives.size} files are sent." } ?: "").apply { row("next", "Show it") { NearActivity.give = null; a.startActivity(Intent(a, NearActivity::class.java)) }; row("close", "Stop it and send these", "", Ui.bad) { go() } }.show() else go() }
 }
@@ -124,9 +124,9 @@ class NearPage(private val a: NearActivity) : Screen {
     override fun stop() { on = false; mainHandler.removeCallbacks(beat) }
     private fun look() { if (looking || !on || !Near.busy || Near.round?.pushing == true) return; looking = true; Thread { val now = java.util.Collections.synchronizedMap(LinkedHashMap<String, Lan.Peer>()); try { Lan.peers { p -> now[p.host] = p; ui { if (peers.put(p.host, p) == null) list() } } } catch (_: Throwable) { }
         ui { looking = false; looked = true; peers.keys.retainAll(now.keys); list(); mainHandler.postDelayed({ look() }, 9000) } }.start() }
-    private fun list() { val r = Near.round; phones.visibility = if (r == null || r.over || r.pushing || r.visitors > 0) View.GONE else View.VISIBLE; phones.removeAllViews(); phones.addView(Ui.title(a, "Phones with SYED Drop or SyedPlus"))
+    private fun list() { val r = Near.round; phones.visibility = if (r == null || r.over || r.pushing || r.visitors > 0) View.GONE else View.VISIBLE; phones.removeAllViews(); phones.addView(Ui.title(a, "Phones that are ready to receive"))
         for (p in peers.values) phones.addView(linkRow(a, "phone", p.name, "Tap to send. It asks there first") { Near.send(a, p); draw() })
-        if (peers.isEmpty()) phones.addView(Ui.label(a, if (looked) "None found on this network. The code below works for every phone and computer, no app needed there." else "Looking for phones…", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f) }) }
+        if (peers.isEmpty()) phones.addView(Ui.label(a, if (looked) "None found on this network. With Gallery on the other phone too: Tools, Send and receive, Receive. The code below works for every phone and computer, no app needed there." else "Looking for phones…", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f) }) }
     private fun draw() { val r = Near.round
         if (r == null) { state.visibility = if (Near.sent(a).isEmpty()) View.GONE else View.VISIBLE; phones.visibility = View.GONE; code.visibility = View.GONE; bar.visibility = View.GONE; big.text = "Sending finished"; small.text = "The files arrived and were checked."; if (shown != "old") { shown = "old"; acts.removeAllViews(); ask() }; return }
         val going = r.moved.get() > 0 || r.pushing; if (!r.over) live = true

@@ -150,6 +150,15 @@
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
         </service>
         <activity android:name=".NearActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
+        <service android:name=".TakeService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <activity android:name=".ShareInActivity" android:exported="true" android:label="Send nearby" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
         <service android:name=".NearService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <!-- the libraries' own way to report how they are used: off -->
         <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />

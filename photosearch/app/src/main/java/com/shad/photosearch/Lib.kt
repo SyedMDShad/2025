@@ -67,7 +67,7 @@ object Lib {
     fun sort() { line.execute { build(); version++; ui { ears.toList().forEach { it() } } } }
     private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
         val l = by.map { (k, v) -> val f = v[0]; Album(k.toString(), f.album, f.path.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }, v) }
-        albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { it.items.size }; else -> l.sortedByDescending { it.items[0].taken } }
+        albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { x -> x.items.sumOf { it.size } }; else -> l.sortedByDescending { it.items[0].taken } }
         val out = l.filter { it.locked }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
     private val memo = java.util.concurrent.ConcurrentHashMap<String, Album>()
     /** the same list again as long as nothing changed, so a page knows that it has nothing to draw anew */
@@ -84,21 +84,4 @@ object Lib {
     fun byPath(p: String) = raw.firstOrNull { it.path == p }
     fun byId(id: Long) = raw.firstOrNull { it.id == id }
     fun size(l: List<Media>) = Tools.size(l.sumOf { it.size })
-}
-
-/** How the boxes look and where they stand. */
-object Style {
-    const val DASH = 2; const val BENTO = 3; const val PASTEL = 4
-    val LIST = listOf(PASTEL, BENTO, DASH)
-    fun name(i: Int) = when (i) { PASTEL -> "Pastel"; BENTO -> "Bento"; else -> "Dashboard" }
-    fun about(i: Int) = when (i) { PASTEL -> "Soft colours and round shapes"; BENTO -> "Clean tiles, big numbers"; else -> "Quiet rows with every number" }
-    @Volatile var now = PASTEL; private set
-    fun load() { now = Api.sp.getInt("look_style", PASTEL).takeIf { it in LIST } ?: PASTEL }
-    fun set(i: Int) { Api.sp.edit().putInt("look_style", i).apply(); now = i }
-    private val L = intArrayOf(0xFFC9EFA4.toInt(), 0xFFC3DEFC.toInt(), 0xFFFFCDB8.toInt(), 0xFFE0D3FB.toInt(), 0xFFFBE7A1.toInt(), 0xFFF9CBE0.toInt())
-    private val D = intArrayOf(0xFF26401F.toInt(), 0xFF1B3553.toInt(), 0xFF552C1E.toInt(), 0xFF39295C.toInt(), 0xFF4A3D12.toInt(), 0xFF4F2239.toInt())
-    private val LT = intArrayOf(0xFF2F6B1E.toInt(), 0xFF1D5FC4.toInt(), 0xFFB23F15.toInt(), 0xFF6B3FC4.toInt(), 0xFF7D5A00.toInt(), 0xFFA8306B.toInt())
-    private val DT = intArrayOf(0xFFA6E37F.toInt(), 0xFF8EC2FF.toInt(), 0xFFFFAC8A.toInt(), 0xFFC7B0FF.toInt(), 0xFFF3D36B.toInt(), 0xFFFF9FCB.toInt())
-    fun fill(i: Int) = if (Ui.dark) D[i % 6] else L[i % 6]
-    fun ink(i: Int) = if (Ui.dark) DT[i % 6] else LT[i % 6]
 }

@@ -342,7 +342,7 @@ public class ToolActivity extends Activity {
 
     void saved(Uri uri, String what) {
         hideBusy();
-        new AlertDialog.Builder(this).setTitle("Saved as a new file")
+        new AlertDialog.Builder(this).setTitle("Saved as a copy").setMessage("The original is not changed.")
                 .setPositiveButton("Open", (d, w) -> {
                     String t = getContentResolver().getType(uri);
                     Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, t)

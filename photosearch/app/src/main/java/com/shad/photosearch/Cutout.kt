@@ -69,7 +69,7 @@ class CutoutActivity : Host() {
             setOnClickListener { back = i; paper.back = i; paper.invalidate(); tools() } }) } }
     private fun save() { ready = false; headline(); toast("Saving…"); val k = back; val m = paper.mask.copy(Bitmap.Config.ALPHA_8, false)
         bg { val u = try { val o = Bitmap.createBitmap(pic.width, pic.height, Bitmap.Config.ARGB_8888); val c = Canvas(o); compose(c, pic, m, k, null); Tools.saveImage(this, o, "Cutout", k == 0) } catch (_: Throwable) { null }
-            ui { ready = true; headline(); if (u == null) toast("It could not be saved") else { Lib.load(this, true); toast("Saved as a new photo"); setResult(RESULT_OK, Intent().setData(u)); startActivity(Intent(this, ViewerActivity::class.java).setData(u)); finish() } } } }
+            ui { ready = true; headline(); if (u == null) toast("It could not be saved") else { Lib.load(this, true); toast(Saving.COPY); setResult(RESULT_OK, Intent().setData(u)); startActivity(Intent(this, ViewerActivity::class.java).setData(u)); finish() } } } }
 
     companion object {
         val BACKS = listOf("Clear" to 0, "Blurred" to 0, "White" to 0xFFFFFFFF.toInt(), "Black" to 0xFF000000.toInt(), "Grey" to 0xFFD9DDE3.toInt(), "Blue" to 0xFF2D6CDF.toInt(), "Red" to 0xFFD7263D.toInt(), "Green" to 0xFF1FA35C.toInt(), "Pink" to 0xFFFFD6E7.toInt(), "Sky" to 0xFFCDEFFF.toInt(), "Cream" to 0xFFFFF4DF.toInt(), "Sunset" to 1, "Ocean" to 2, "Violet" to 3)

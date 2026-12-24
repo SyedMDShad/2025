@@ -76,7 +76,9 @@ fun <T : Any> busy(a: Activity, name: String, work: ((String) -> Unit) -> T, the
 // ───────────── The list in the app ─────────────
 
 class FilesPage(private val a: MainActivity) : Screen {
-    override val title = "Files and PDF"; override val tag = "files"; private val box = vbox(a); override val view: View = box; private val list = RecyclerView(a); private var all: List<File> = emptyList(); private var l: List<File> = emptyList(); private var kind = 0; private var turn = 0; private var got = false
+    override val title = "Files and PDF"; override val tag = "files"; private val box = vbox(a); override val view: View = box; private val list = RecyclerView(a); private var all: List<File> = emptyList(); private var l: List<File> = emptyList(); private var kind = 0; private var order = 0; private var turn = 0; private var got = false
+    override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "sort", "Order") { sortSheet(a, listOf("Newest", "Biggest", "Name", "Folder"), order) { order = it; show() } }) }
+    private fun put(x: List<File>) = when (order) { 1 -> x.sortedByDescending { it.length() }; 2 -> x.sortedBy { it.name.lowercase() }; 3 -> x.sortedWith(compareBy<File> { it.parent?.lowercase() ?: "" }.thenByDescending { it.lastModified() }); else -> x.sortedByDescending { it.lastModified() } }
     private val find = edit(a, "Search by name or by words inside"); private val chips = flow(a); private val none = Ui.label(a, "", 14.5f, Ui.muted).apply { gravity = Gravity.CENTER; setPadding(Ui.dp(a, 30), Ui.dp(a, 30), Ui.dp(a, 30), 0) }
     private class H(val v: LinearLayout, val icon: FrameLayout, val name: TextView, val sub: TextView) : RecyclerView.ViewHolder(v)
     private val ad = object : RecyclerView.Adapter<H>() { override fun getItemCount() = l.size
@@ -91,9 +93,9 @@ class FilesPage(private val a: MainActivity) : Screen {
     private val run = Runnable { show() }
     override fun start() { val t = ++turn; if (!Safe.allowed()) { none.text = "Allow all files access to see your files here."; Act.ready(a) {}; return }; if (!got) none.text = "Looking for your files…"; bg { val x = Docs.list(a.applicationContext); ui { if (t == turn) { all = x; got = true; show() } } } }
     private fun show() { chips.removeAllViews(); for ((k, n) in listOf(0 to "All", Docs.PDF to "PDF", Docs.TEXT to "Text", Docs.WORD to "Word")) chips.addView(Ui.chip(a, "$n  ${if (k == 0) all.size else all.count { Docs.kind(it) == k }}", k == kind) { kind = k; show() })
-        val q = find.text.toString().trim(); val t = turn; val base = all.filter { kind == 0 || Docs.kind(it) == kind }; fun put(x: List<File>) { l = x; ad.notifyDataSetChanged(); none.text = if (x.isEmpty()) (if (q.isEmpty()) "No files here" else "Nothing found") else ""; a.headline(title, n(x.size, "file")) }
-        if (q.isEmpty()) { put(base); return }
-        bg { val inside = Db.get(a.applicationContext).search(q).filter { !Reader.isImage(it.mime) }.map { it.name + "|" + it.mtime }.toSet(); val x = base.filter { it.name.contains(q, true) || (it.name + "|" + it.lastModified() / 1000) in inside }; ui { if (t == turn && q == find.text.toString().trim()) put(x) } } }
+        val q = find.text.toString().trim(); val t = turn; val base = all.filter { kind == 0 || Docs.kind(it) == kind }; fun lay(x: List<File>) { l = x; ad.notifyDataSetChanged(); none.text = if (x.isEmpty()) (if (q.isEmpty()) "No files here" else "Nothing found") else ""; a.headline(title, n(x.size, "file")) }
+        if (q.isEmpty()) { bg { val x = put(base); ui { if (t == turn) lay(x) } }; return }
+        bg { val inside = Db.get(a.applicationContext).search(q).filter { !Reader.isImage(it.mime) }.map { it.name + "|" + it.mtime }.toSet(); val x = put(base.filter { it.name.contains(q, true) || (it.name + "|" + it.lastModified() / 1000) in inside }); ui { if (t == turn && q == find.text.toString().trim()) lay(x) } } }
     private fun menu(f: File) = Sheet(a, f.name, Tools.size(f.length())).apply { row("send", "Share") { Docs.share(a, f) }; if (Docs.kind(f) == Docs.PDF) row("plus", "Join with other PDFs") { join(listOf(f)) }
         row("doc", "Rename") { Act.askName(a, "Rename", f.nameWithoutExtension, "Name", "Rename") { t -> val to = File(f.parentFile, t + (if (f.extension.isEmpty()) "" else "." + f.extension)); if (to.name == f.name) null else if (to.exists()) "Another file here has this name" else if (f.renameTo(to)) { bg { Safe.rescan(a.applicationContext, f, to); ui { start() } }; null } else "The name could not be changed" } }
         row("lock", "Hide in Private") { hideFiles(a, listOf(f)) { start() } }

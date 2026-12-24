@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><title>Send files to the phone</title>
+<style>
+:root{color-scheme:light dark;--b:#f4f6fb;--c:#fff;--t:#161a24;--m:#5d6579;--l:#e2e6ef;--a:#2f6bff;--g:#15803d;--r:#b3261e}
+@media(prefers-color-scheme:dark){:root{--b:#0f1218;--c:#1a1f29;--t:#eef1f7;--m:#a0a8ba;--l:#2b3240;--a:#6b9bff;--g:#5fd08a;--r:#ff8a80}}
+*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;background:var(--b);color:var(--t);margin:0 auto;padding:20px 16px 40px;max-width:640px}
+h1{font-size:22px;margin:4px 0 2px}.m{color:var(--m);font-size:14px}.c{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:16px;margin:16px 0}
+button{font:600 16px system-ui;color:#fff;background:#2f6bff;border:0;border-radius:14px;padding:13px 18px;width:100%;cursor:pointer}button:disabled{opacity:.55}button.s{width:auto;padding:8px 12px;font-size:14px;background:none;color:var(--a);border:1px solid var(--l)}
+.f{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--l)}.f:first-child{border:0}.n{flex:1;min-width:0;overflow-wrap:anywhere}.ok{color:var(--g)}.no{color:var(--r)}
+.bar{height:8px;border-radius:9px;background:var(--l);overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--a)}
+input{font:600 24px ui-monospace,monospace;letter-spacing:.2em;width:100%;padding:12px;border-radius:14px;border:1px solid var(--l);background:var(--b);color:var(--t);text-align:center;margin:10px 0}
+.big{display:block;text-align:center;border:2px dashed var(--l);border-radius:18px;padding:34px 16px;cursor:pointer}.big.over{border-color:var(--a)}.big b{display:block;font-size:19px;margin-bottom:4px}.big input{display:none}
+</style></head><body>
+<h1 id="h">Send files</h1><div class="m" id="s">Opening…</div>
+<div class="c" id="ask" hidden><b>Write the code from the phone</b><input id="code" maxlength="6" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Code"><div class="no m" id="bad"></div><button id="go">Open</button></div>
+<div class="c" id="top" hidden><label class="big" id="drop"><b>Choose files</b><span class="m">Pictures, videos, documents, anything. On a computer you can drop them here.</span><input type="file" id="f" multiple></label><div id="run" hidden><div class="bar"><i id="i"></i></div><div class="m" id="p" role="status"></div></div></div>
+<div class="c" id="list" hidden></div>
+<div class="m">Straight to the phone, not over the internet. Not encrypted, so use a Wi-Fi or hotspot you trust. Keep this page open until it is done.</div>
+<script>
+"use strict";
+var K=(new URLSearchParams(location.search).get("k")||"").toLowerCase(),P=4194304,Q=[],busy=false,got=0,sum=0,ok=0,bad=0,me=Math.random().toString(36).slice(2,10);
+try{me=localStorage.me||(localStorage.me=me)}catch(e){}
+function E(x){return document.getElementById(x)}
+function sz(n){return n>=1e9?(n/1e9).toFixed(2)+" GB":n>=1e6?(n/1e6).toFixed(1)+" MB":Math.max(1,Math.round(n/1e3))+" KB"}
+/* SHA-256: browsers keep their own one for https pages only */
+var KC=new Uint32Array(64);(function(){var n=2,k=0;while(k<64){var p=true;for(var i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){var c=Math.cbrt(n);KC[k++]=((c-Math.floor(c))*4294967296)>>>0}n++}})();
+function sha(d){var H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64),n=d.length,full=n-(n%64),t=new Uint8Array(n%64<56?64:128);
+ t.set(d.subarray(full));t[n%64]=128;var v=new DataView(t.buffer);v.setUint32(t.length-8,Math.floor(n/536870912));v.setUint32(t.length-4,(n<<3)>>>0);
+ function run(b,m){for(var o=0;o<m;o+=64){var i,x,y;for(i=0;i<16;i++){var q=o+i*4;W[i]=(b[q]<<24)|(b[q+1]<<16)|(b[q+2]<<8)|b[q+3]}
+  for(i=16;i<64;i++){x=W[i-15];y=W[i-2];W[i]=(W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10)))|0}
+  var a=H[0],B=H[1],c=H[2],D=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(i=0;i<64;i++){x=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+KC[i]+W[i])|0;y=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&B)^(a&c)^(B&c)))|0;h=g;g=f;f=e;e=(D+x)|0;D=c;c=B;B=a;a=(x+y)|0}
+  H[0]+=a;H[1]+=B;H[2]+=c;H[3]+=D;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}}
+ run(d,full);run(t,t.length);var r=new Uint8Array(32),w=new DataView(r.buffer);for(var i=0;i<8;i++)w.setUint32(i*4,H[i]);return r}
+function hex(b){return Array.from(b,function(x){return (x<16?"0":"")+x.toString(16)}).join("")}
+function rest(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function Stop(t){this.stop=t}
+var t0=0,b0=0,sp=0;function tick(n){got+=n;var t=Date.now();if(t-t0>1000){sp=(got-b0)*1000/(t-t0);t0=t;b0=got}E("i").style.width=(sum?Math.min(100,got*100/sum):0)+"%";E("p").textContent=sz(got)+" of "+sz(sum)+(sp>0?", "+sz(sp)+"/s":"")}
+/* one question to the phone; tried again while it cannot be reached */
+async function call(p,q,way,body){for(var n=0;;n++){try{var r=await fetch(p+"?k="+encodeURIComponent(K)+q,{method:way,body:body,cache:"no-store"});if(r.ok)return r;var t=await r.text();if(r.status===409&&p==="/piece"&&n<8)continue;throw new Stop(t)}catch(e){if(e instanceof Stop)throw e}
+ if(n>400)throw new Stop("The phone cannot be reached any more");E("p").textContent="The connection broke. Trying again, it goes on where it stopped…";await rest(Math.min(3000,300+n*300))}}
+async function send(x){var f=x.f,d=await(await call("/new","&name="+encodeURIComponent(f.name)+"&size="+f.size+"&time="+(f.lastModified||0)+"&from="+me,"POST")).json();if(d.done){tick(f.size);return}
+ var n=Math.max(1,Math.ceil(f.size/P)),have={},next=0;d.have.forEach(function(c){have[c]=1;tick(Math.min(P,f.size-c*P))});
+ async function hand(){while(next<n){var c=next++;if(have[c])continue;var b;try{b=new Uint8Array(await f.slice(c*P,Math.min(f.size,(c+1)*P)).arrayBuffer())}catch(e){throw new Stop("This file cannot be read here")}await call("/piece","&u="+d.u+"&c="+c+"&sum="+hex(sha(b)),"PUT",b);tick(b.length);word(x,Math.min(100,Math.round((c+1)*100/n))+" %")}}
+ await Promise.all([hand(),hand(),hand()]);await call("/end","&u="+d.u,"POST")}
+function word(x,t,c){x.el.textContent=t;x.el.className="m "+(c||"")}
+function add(l){if(!l.length)return;E("list").hidden=false;E("run").hidden=false;if(!busy){got=0;sum=0;b0=0;sp=0;t0=Date.now();ok=0;bad=0}
+ Array.from(l).forEach(function(f){var x={f:f},r=document.createElement("div");r.className="f";var n=document.createElement("div");n.className="n";n.textContent=f.name;x.el=document.createElement("div");word(x,sz(f.size));n.appendChild(x.el);r.appendChild(n);E("list").insertBefore(r,E("list").firstChild);Q.push(x);sum+=f.size});if(!busy)run()}
+async function run(){busy=true;while(Q.length){var x=Q.shift();word(x,"Sending…");try{await send(x);ok++;word(x,"Arrived and checked","ok")}catch(e){bad++;word(x,e.stop||"It did not work","no")}}
+ busy=false;E("i").style.width="100%";E("p").textContent=(ok===1?"1 file":ok+" files")+" arrived on the phone."+(bad?" "+bad+" did not. Choose them again to go on.":" You can choose more.")}
+async function open(){if(!K){E("s").textContent="";E("ask").hidden=false;return}try{var r=await fetch("/info?k="+encodeURIComponent(K),{cache:"no-store"});if(!r.ok){E("s").textContent="";E("ask").hidden=false;E("bad").textContent=await r.text();return}var d=await r.json();P=d.piece;E("ask").hidden=true;E("top").hidden=false;E("h").textContent="Send files to "+d.name;E("s").textContent="Full quality, every file is checked"}catch(e){E("s").textContent="The phone is not receiving any more."}}
+E("f").onchange=function(){add(this.files);this.value=""};var D=E("drop");D.ondragover=function(e){e.preventDefault();D.classList.add("over")};D.ondragleave=function(){D.classList.remove("over")};D.ondrop=function(e){e.preventDefault();D.classList.remove("over");add(e.dataTransfer.files)};
+window.onbeforeunload=function(){if(busy)return "x"};E("go").onclick=function(){K=E("code").value.trim().toLowerCase();history.replaceState(null,"","/?k="+encodeURIComponent(K));open()};E("code").onkeydown=function(e){if(e.key==="Enter")E("go").click()};open();
+</script></body></html>

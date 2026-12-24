@@ -18,10 +18,11 @@ import com.shad.syed.core.Ui
 object Walls {
     val EVERY = listOf(60, 180, 360, 720, 1440)
     val on get() = Api.sp.getBoolean("aw_on", false)
-    val every get() = Api.sp.getInt("aw_every", 1440)
+    val every get() = Api.sp.getInt("aw_every", 60)
     val key get() = Api.sp.getString("aw_album", null)
     val name get() = Api.sp.getString("aw_album_name", "") ?: ""
-    fun album(k: String, n: String) = Api.sp.edit().putString("aw_album", k).putString("aw_album_name", n).apply()
+    /** choosing the album is enough: the change starts by itself, once an hour as long as nothing else is chosen */
+    fun album(c: Context, k: String, n: String) { Api.sp.edit().putString("aw_album", k).putString("aw_album_name", n).putBoolean("aw_on", true).apply(); schedule(c) }
     fun next() = maxOf(System.currentTimeMillis() + 60_000, Api.sp.getLong("aw_last", 0) + every * 60_000L)
     private fun pi(c: Context) = PendingIntent.getBroadcast(c, 7, Intent(c, WallTick::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     fun schedule(c: Context) { val am = c.getSystemService(AlarmManager::class.java); if (!on) am.cancel(pi(c)) else am.setAndAllowWhileIdle(AlarmManager.RTC, next(), pi(c)) }   // waits while the phone sleeps: no need to wake it for a picture
@@ -44,5 +45,5 @@ class WallPage(private val a: MainActivity) : Screen {
             addView(Ui.label(a, "Every", 13f, Ui.muted).apply { setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 8)) }); addView(flow(a).apply { for (m in Walls.EVERY) addView(Ui.chip(a, if (m < 1440) "${m / 60} h" else "1 day", Walls.every == m) { Api.sp.edit().putInt("aw_every", m).apply(); Walls.schedule(a); start() }) })
             addView(Ui.label(a, "Where", 13f, Ui.muted).apply { setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 8)) }); addView(flow(a).apply { for ((i, s) in listOf("Home", "Lock", "Both").withIndex()) addView(Ui.chip(a, s, Api.sp.getInt("aw_where", 2) == i) { Api.sp.edit().putInt("aw_where", i).apply(); start() }) }) })
         if (try { a.packageManager.getPackageInfo("bd.shad.wallpaper", 0); true } catch (_: Exception) { false }) box.addView(Ui.card(a).apply { addView(Ui.label(a, "SYED Wallpaper is on this phone too. Turn the automatic change on in only one of the two, or they change each other's picture.", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f) }) }) }
-    private fun choose() { Sheet(a, "Pictures from").apply { row("heart", "Favorites") { Walls.album("favorites", "Favorites"); start() }; for (x in Lib.albums) if (!x.locked && x.items.any { !it.video }) row("folder", x.name, n(x.items.count { !it.video }, "photo")) { Walls.album(x.key, x.name); start() } }.show() }
+    private fun choose() { Sheet(a, "Pictures from").apply { row("heart", "Favorites") { Walls.album(a, "favorites", "Favorites"); start() }; for (x in Lib.albums) if (!x.locked && x.items.any { !it.video }) row("folder", x.name, n(x.items.count { !it.video }, "photo")) { Walls.album(a, x.key, x.name); start() } }.show() }
 }

@@ -267,7 +267,7 @@ public class EditorActivity extends Activity {
                     if (!out.compress(Bitmap.CompressFormat.JPEG, 95, o)) throw new IOException("compress");
                 }
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "Saved as a new photo", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Saving.COPY, Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } catch (Exception e) {

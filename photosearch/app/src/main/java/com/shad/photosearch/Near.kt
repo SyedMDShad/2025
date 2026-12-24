@@ -38,23 +38,27 @@ class Give(val i: Int, val file: File, val name: String) {
 
 interface Pipe { val input: InputStream; val output: OutputStream; fun close() }
 
+/** Somebody on this phone who answers the connections of a [Lan.Gate]; what sending and receiving have in common. */
+abstract class Door { val moved = AtomicLong(); @Volatile var lastAt = System.currentTimeMillis(); @Volatile var end: String? = null; val over get() = end != null; private val pipes = HashSet<Pipe>()
+    fun close(why: String) { synchronized(this) { if (end != null) return; end = why }; val l = synchronized(pipes) { pipes.toList() }; if (l.isNotEmpty()) Thread { l.forEach { try { it.close() } catch (_: Exception) { } } }.start() }
+    protected fun <T> held(p: Pipe, work: () -> T): T { synchronized(pipes) { pipes += p }; try { if (over) throw IOException("closed"); return work() } finally { synchronized(pipes) { pipes -= p }; try { p.close() } catch (_: Exception) { } } }
+    fun serve(p: Pipe) { try { held(p) { answer(BufferedInputStream(p.input), p.output) } } catch (_: Exception) { } }
+    protected abstract fun answer(i: InputStream, o: OutputStream)
+    protected fun head(o: OutputStream, code: Int, type: String, len: Long, extra: String = "") = o.write("HTTP/1.1 $code ${if (code < 300) "OK" else "No"}\r\nContent-Type: $type\r\nContent-Length: $len\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n${extra}Connection: close\r\n\r\n".toByteArray())
+    protected fun say(o: OutputStream, code: Int, t: String, type: String = "text/plain; charset=utf-8") { val b = t.toByteArray(); head(o, code, type, b.size.toLong()); o.write(b); o.flush() }
+    protected fun count(n: Int) { if (over) throw IOException("closed"); moved.addAndGet(n.toLong()); lastAt = System.currentTimeMillis() }
+}
+
 /** A set of chosen files that is offered to one other device until it is done, cancelled or left alone. */
-class Round(files: List<File>, val from: String, private val page: () -> ByteArray, val code: String = newCode()) {
-    val gives: List<Give>; val bytes: Long; val moved = AtomicLong(); @Volatile var lastAt = System.currentTimeMillis(); @Volatile var visitors = 0; @Volatile var end: String? = null; private var wrong = 0; @Volatile var pushing = false
-    private val pipes = HashSet<Pipe>()
+class Round(files: List<File>, val from: String, private val page: () -> ByteArray, val code: String = newCode()) : Door() {
+    val gives: List<Give>; val bytes: Long; @Volatile var visitors = 0; private var wrong = 0; @Volatile var pushing = false
     init { val used = HashSet<String>(); gives = files.mapIndexed { i, f -> var nm = f.name; var k = 1; while (!used.add(nm.lowercase())) { nm = f.nameWithoutExtension + " ($k)" + (if (f.extension.isEmpty()) "" else "." + f.extension); k++ }; Give(i, f, nm) }; bytes = gives.sumOf { it.size } }
     val done get() = gives.count { it.state == Give.ARRIVED || it.state == Give.HANDED }
     val sent get() = gives.sumOf { if (it.state == Give.ARRIVED || it.state == Give.HANDED) it.size else minOf(it.out, it.size) }
-    val over get() = end != null
     val checked get() = gives.isNotEmpty() && gives.all { it.state == Give.ARRIVED }
-    fun close(why: String) { synchronized(this) { if (end != null) return; end = why }; val l = synchronized(pipes) { pipes.toList() }; if (l.isNotEmpty()) Thread { l.forEach { try { it.close() } catch (_: Exception) { } } }.start() }
-    private fun <T> held(p: Pipe, work: () -> T): T { synchronized(pipes) { pipes += p }; try { if (over) throw IOException("closed"); return work() } finally { synchronized(pipes) { pipes -= p }; try { p.close() } catch (_: Exception) { } } }
 
     // ── the other device takes the files itself, with any browser ──
-    fun serve(p: Pipe) { try { held(p) { answer(BufferedInputStream(p.input), p.output) } } catch (_: Exception) { } }
-    private fun head(o: OutputStream, code: Int, type: String, len: Long, extra: String = "") = o.write("HTTP/1.1 $code ${if (code < 300) "OK" else "No"}\r\nContent-Type: $type\r\nContent-Length: $len\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n${extra}Connection: close\r\n\r\n".toByteArray())
-    private fun say(o: OutputStream, code: Int, t: String, type: String = "text/plain; charset=utf-8") { val b = t.toByteArray(); head(o, code, type, b.size.toLong()); o.write(b); o.flush() }
-    private fun answer(i: InputStream, o: OutputStream) {
+    override fun answer(i: InputStream, o: OutputStream) {
         val first = (line(i) ?: return).split(" "); if (first.size < 2) return; val h = headers(i); val way = first[0]
         val path = first[1].substringBefore('?'); val q = query(first[1])
         if (path == "/" && way == "GET") { val b = page(); head(o, 200, "text/html; charset=utf-8", b.size.toLong()); o.write(b); o.flush(); return }
@@ -78,7 +82,6 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
                 RandomAccessFile(g.file, "r").use { f -> f.seek(a); val b = ByteArray(65536); var left = z - a + 1; while (left > 0) { val n = f.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) throw IOException("short"); o.write(b, 0, n); left -= n; count(n); g.out = maxOf(g.out, z + 1 - left) } }; o.flush()
                 if (z == g.size - 1 && g.state != Give.ARRIVED) g.state = Give.HANDED }
             else -> say(o, 404, "Not found") } }
-    private fun count(n: Int) { if (over) throw IOException("closed"); moved.addAndGet(n.toLong()); lastAt = System.currentTimeMillis() }
 
     // ── a phone with SYED Drop or SyedPlus: it takes one file after the other and answers with the SHA-256 of what it wrote ──
     /** [dial] opens a new connection. A file that broke off is sent again; the ones that arrived are not. */
@@ -138,9 +141,9 @@ object Lan {
     fun dial(n: Net, host: String, port: Int, ms: Long, wait: Long = 90_000): Pipe { val fd = socket(n.index); try { waits(fd, ms, ms); Os.connect(fd, InetAddress.getByName(host), port); waits(fd, wait, wait); Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, OsConstants.TCP_NODELAY, 1); return Wire(fd) } catch (e: Exception) { try { Os.close(fd) } catch (_: Exception) { }; throw e } }
 
     /** Listens on one of the networks and nowhere else. */
-    class Gate(val net: Net, private val round: Round) { val port: Int; private val fd = socket(net.index); @Volatile private var open = true
+    class Gate(val net: Net, private val round: Door, ports: IntRange = 8765..8775, only: Boolean = false) { val port: Int; private val fd = socket(net.index); @Volatile private var open = true
         val link get() = "http://${net.ip}:$port/"
-        init { var got = 0; try { Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, OsConstants.SO_REUSEADDR, 1); for (p in 8765..8775) try { Os.bind(fd, net.me, p); got = p; break } catch (_: Exception) { }; if (got == 0) { Os.bind(fd, net.me, 0); got = (Os.getsockname(fd) as InetSocketAddress).port }; Os.listen(fd, 32); waits(fd, 1000, 1000) } catch (e: Exception) { try { Os.close(fd) } catch (_: Exception) { }; throw e }; port = got
+        init { var got = 0; try { Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, OsConstants.SO_REUSEADDR, 1); for (p in ports) try { Os.bind(fd, net.me, p); got = p; break } catch (_: Exception) { }; if (got == 0 && only) throw IOException("taken"); if (got == 0) { Os.bind(fd, net.me, 0); got = (Os.getsockname(fd) as InetSocketAddress).port }; Os.listen(fd, 32); waits(fd, 1000, 1000) } catch (e: Exception) { try { Os.close(fd) } catch (_: Exception) { }; throw e }; port = got
             Thread { while (open && !round.over) { val c = try { Os.accept(fd, null as InetSocketAddress?) } catch (e: android.system.ErrnoException) { if (e.errno == OsConstants.EAGAIN || e.errno == OsConstants.EINTR || e.errno == OsConstants.ECONNABORTED) continue else break } catch (_: Exception) { break }
                 try { waits(c, 20_000, 60_000); Thread { round.serve(Wire(c)) }.start() } catch (_: Throwable) { try { Os.close(c) } catch (_: Exception) { } } }; open = false; try { Os.close(fd) } catch (_: Exception) { } }.start() }
         val alive get() = open

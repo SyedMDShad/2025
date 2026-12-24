@@ -71,7 +71,7 @@ object Safe {
     private fun folder(d: File): File { if (!d.isDirectory && !d.mkdirs() && !d.isDirectory) error("The folder could not be made"); return d }
     /** Android looks at these paths again; waits a little for it */
     fun rescan(c: Context, vararg f: File) { if (f.isEmpty()) return; val left = CountDownLatch(f.size); MediaScannerConnection.scanFile(c.applicationContext, f.map { it.path }.toTypedArray(), null) { _, _ -> left.countDown() }; left.await(minOf(20L, 3L + f.size), TimeUnit.SECONDS) }
-    private fun uriOf(c: Context, f: File, video: Boolean): Uri? { val base = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL) else MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    fun uriOf(c: Context, f: File, video: Boolean): Uri? { val base = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL) else MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         return c.contentResolver.query(base, arrayOf("_id"), "_data=?", arrayOf(f.path), null)?.use { if (it.moveToFirst()) ContentUris.withAppendedId(base, it.getLong(0)) else null } }
 
     // ───────────── move and copy ─────────────

@@ -18,5 +18,5 @@
         <item name="android:activityCloseEnterAnimation">@anim/stay</item>
         <item name="android:activityCloseExitAnimation">@anim/leave</item>
     </style>
-    <color name="back">#FBF7EE</color>
+    <color name="back">#E4ECFA</color>
 </resources>
