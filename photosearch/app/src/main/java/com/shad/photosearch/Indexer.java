@@ -130,6 +130,8 @@ final class Indexer {
                 if (look && !codes(c, db, reader, run)) return false;
             }
         }
+        // Looking for faces can take hours, so the words are put away safely before it.
+        if (text || look) Backup.after(c);
         // Faces only on the charger, or when the owner asked for everything.
         return run.mode == OPEN || faces(c, run);
     }

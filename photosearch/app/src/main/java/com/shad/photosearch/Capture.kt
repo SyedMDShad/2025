@@ -123,7 +123,7 @@ class CaptureTouch : AccessibilityService() {
         val TOUCH = listOf(Triple("tap", "One touch", "shot"), Triple("double", "Two touches", "audio"), Triple("long", "Holding", "video"))
         fun act(g: String) = Api.sp.getString("cap_$g", null) ?: TOUCH.first { it.first == g }.third }
     private var strip: View? = null; private val presses = ArrayList<Long>()
-    private val screen = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val n = Api.sp.getInt("cap_power", 0); if (n < 2) return; val now = System.currentTimeMillis(); presses.removeAll { now - it > 600L * (n - 1) }; presses += now; if (presses.size >= n) { presses.clear(); fire(Api.sp.getString("cap_power_act", "video") ?: "video") } } }
+    private val screen = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { val n = Api.sp.getInt("cap_power", 0); if (n < 2) return; val now = System.currentTimeMillis(); presses.removeAll { now - it > 800L * (n - 1) }; presses += now; if (presses.size >= n) { presses.clear(); fire(Api.sp.getString("cap_power_act", "video") ?: "video") } } }
     override fun onServiceConnected() { super.onServiceConnected(); Api.init(this); me = this; registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }); lay() }
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
     override fun onInterrupt() {}

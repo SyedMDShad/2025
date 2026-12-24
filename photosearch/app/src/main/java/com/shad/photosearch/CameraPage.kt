@@ -149,7 +149,7 @@ class CameraActivity : Host() {
         val on = flash != ImageCapture.FLASH_MODE_OFF; b("bolt", "Flash", on, if (mode == VIDEO || !on) "" else if (flash == ImageCapture.FLASH_MODE_AUTO) "Flash auto" else "Flash on") { if (mode == VIDEO) { val c = cam.camera ?: return@b; val now = c.cameraInfo.torchState.value == 1; c.cameraControl.enableTorch(!now) } else { flash = when (flash) { ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_AUTO; ImageCapture.FLASH_MODE_AUTO -> ImageCapture.FLASH_MODE_ON; else -> ImageCapture.FLASH_MODE_OFF }; cam.image?.flashMode = if (front) ImageCapture.FLASH_MODE_OFF else flash; tops() } }
         b("clock", "Timer", wait > 0, if (wait > 0) "$wait s" else "") { wait = when (wait) { 0 -> 3; 3 -> 10; else -> 0 }; tops() }
         if (mode != VIDEO) b("", "Shape", shape != 0, listOf("4:3", "16:9", "1:1")[shape]) { shape = (shape + 1) % 3; bind(); tops() }
-        if (mode != VIDEO && mode != READ) b("", "Megapixels", mp != 0, "${(pix ?: pixes().firstOrNull { !it.full })?.mp ?: 12} MP") { sizeSheet() }
+        if (mode != VIDEO && mode != READ && pixes().isNotEmpty()) b("", "Megapixels", mp != 0, "${(pix ?: pixes().firstOrNull { !it.full })?.mp ?: 12} MP") { sizeSheet() }
         if (mode != VIDEO && mode != READ && !front) b("code", "Find codes and text by itself", reading) { reading = !reading; if (!reading) see(null); flashName(if (reading) "Codes and text: on" else "Codes and text: off"); tops() }
         b("apps", "Lines and level", lines) { lines = !lines; glare.lines = lines; glare.invalidate(); feel(); tops() } }
     /** everything as it was on the first day */
