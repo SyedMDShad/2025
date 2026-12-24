@@ -23,16 +23,16 @@ object Backup {
 
     /** while a long reading goes on: now and then */
     @JvmStatic fun during(c: Context) { if (System.currentTimeMillis() - Api.sp.getLong("bk_at", 0) > 3_600_000L) keep(c, 3000) }
-    /** after each reading; the big files at most once a day, unless much is new */
-    @JvmStatic fun after(c: Context) = keep(c, 800)
+    /** after each reading; the big files at most once a day, unless much is new or something was named or sorted by hand */
+    @JvmStatic fun after(c: Context) = keep(c, 20)
     private fun keep(c: Context, much: Int) { try { val sp = Api.sp; val db = Db.get(c); val done = db.count("en<>0"); val d = place() ?: return; val old = info(d)
         // a new installation does not write over what an older one left, before that was taken back
         if (!sp.getBoolean("bk_seen", false)) { if (old != null && old.optInt("done") > done) return; sp.edit().putBoolean("bk_seen", true).apply() }
-        val mark = "$done|${db.count("bn<>0")}|${db.count("code<>0")}|${People.mark(c)}"; val last = sp.getLong("bk_at", 0); val fresh = done - sp.getInt("bk_done", 0); if (done == 0) return
+        val mark = "$done|${db.count("bn<>0")}|${db.count("code<>0")}|${People.mark(c)}"; val last = sp.getLong("bk_at", 0); val read = done + db.count("bn<>0"); val fresh = read - sp.getInt("bk_done", 0); val hand = People.mark(c).split("-").drop(2).joinToString("-"); if (done == 0) return
         if (!d.isDirectory && !d.mkdirs()) return; File(d, ".nomedia").createNewFile(); prefs(c, d)
-        if (old != null && (mark == sp.getString("bk_mark", "") || System.currentTimeMillis() - last < 20 * 3_600_000L && fresh < much)) return
+        if (old != null && (mark == sp.getString("bk_mark", "") || System.currentTimeMillis() - last < 20 * 3_600_000L && fresh < maxOf(much, done / 50) && hand == sp.getString("bk_hand", hand))) return
         snap(db.writableDatabase, File(d, "index.db")); People.save(c) { snap(it, File(d, "faces.db")) }; for (n in SMALL) File(c.filesDir, n).let { if (it.isFile) copy(it, File(d, n)) }
-        put(File(d, "info.json"), JSONObject().put("v", 1).put("done", done).put("at", System.currentTimeMillis()).toString()); sp.edit().putString("bk_mark", mark).putLong("bk_at", System.currentTimeMillis()).putInt("bk_done", done).apply()
+        put(File(d, "info.json"), JSONObject().put("v", 1).put("done", done).put("at", System.currentTimeMillis()).toString()); sp.edit().putString("bk_mark", mark).putLong("bk_at", System.currentTimeMillis()).putInt("bk_done", read).putString("bk_hand", hand).apply()
         } catch (e: Throwable) { android.util.Log.w("SyedGallery", "backup", e) } }
     private fun prefs(c: Context, d: File) { val o = JSONObject(); for (n in listOf("mp", "scans")) o.put(n, JSONObject().apply { for ((k, v) in c.getSharedPreferences(n, 0).all) if (n != "mp" || OUT.none { k.startsWith(it) }) when (v) { is Boolean -> put(k, JSONArray().put("b").put(v)); is Int -> put(k, JSONArray().put("i").put(v)); is Long -> put(k, JSONArray().put("l").put(v)); is Float -> put(k, JSONArray().put("f").put(v.toDouble())); is String -> put(k, JSONArray().put("s").put(v)); is Set<*> -> put(k, JSONArray().put("t").put(JSONArray(v.map { it.toString() }))) } }); val s = o.toString(); val f = File(d, "settings.json"); if (!f.isFile || f.readText() != s) put(f, s) }
     private fun prefsBack(c: Context, d: File) { val o = JSONObject(File(d, "settings.json").readText()); for (n in o.keys()) { if (n != "mp" && n != "scans") continue; val e: SharedPreferences.Editor = c.getSharedPreferences(n, 0).edit(); val x = o.getJSONObject(n); for (k in x.keys()) { if (n == "mp" && OUT.any { k.startsWith(it) }) continue; val a = x.getJSONArray(k); when (a.getString(0)) { "b" -> e.putBoolean(k, a.getBoolean(1)); "i" -> e.putInt(k, a.getInt(1)); "l" -> e.putLong(k, a.getLong(1)); "f" -> e.putFloat(k, a.getDouble(1).toFloat()); "s" -> e.putString(k, a.getString(1)); "t" -> e.putStringSet(k, a.getJSONArray(1).let { l -> (0 until l.length()).map { l.getString(it) }.toSet() }) } }; e.apply() } }
