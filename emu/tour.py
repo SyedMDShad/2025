@@ -147,6 +147,20 @@ def cell(n):
     if len(l) > n: tap(l[n].x, l[n].y); time.sleep(0.8); return True
     log('no picture', n, len(l)); return False
 def step(n): shot(n); log(n, words()[:45]); crashes(n)
+def rest():
+    fresh(); home('Photos'); up(2); cell(3); time.sleep(3); W = lambda: next((w for w in words() if ' of ' in w), ''); log('at', W())
+    for ms in (350, 200, 120, 80): sh(f'input swipe 1150 1500 250 1500 {ms}'); time.sleep(1.8); log('after a swipe of', ms, W())
+    check('a swipe shows the next picture', ' 4 of' not in W(), W()); shot('swiped'); go('More', 2.5); step('viewer more'); back(); go('Details', 3); step('details'); back(); home()
+    # themes
+    go('Settings', 3); go('Appearance', 3); step('looks'); down(); step('looks 2'); (go('Bangladesh', 4, scroll=4)); step('bangladesh'); home(); shot('bangladesh photos'); home('Tools'); shot('bangladesh tools'); home('Albums'); shot('bangladesh albums')
+    # private: a PIN, hide one, take it back
+    home('Albums'); go('Private', 4); step('private'); 
+    for k in range(2):
+        for x in '2580': go(x, 0.5, must=False)
+        time.sleep(1); step(f'pin {k}'); go('Next', 2, must=False) or go('OK', 2, must=False) or go('Save', 2, must=False)
+    step('private open'); home('Photos'); up(2); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); n = v.name.split()[-1]; sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(1.5); go('More', 2.5); step('hide menu'); go('Hide in Private', 3, must=False) or go('Hide', 3, must=False, part=True) or go('Move to Private', 3, must=False); step('hide asks'); go('Hide', 5, must=False); time.sleep(3); step('hidden'); log(sh("ls -la '/sdcard/.SYED Gallery Private' | head")); check('the picture left the gallery', n not in ' '.join(sh('ls /sdcard/DCIM/Camera').split()) , n); check('and is in the private folder', n in sh("find '/sdcard/.SYED Gallery Private' -type f"), sh("find '/sdcard/.SYED Gallery Private' -type f"))
+    home()
+
 def work():
     fresh(); T = lambda n, w=3.5: (home('Tools'), up(2), go(n, w, scroll=3))
     T('Edit a photo'); cell(1); time.sleep(6); step('editor'); go('Filters', 3); step('filters'); cells = [v for v in views() if v.y > 2300]; log([(v.name, v.b) for v in cells][:12]); go('Enhance', 2, must=False); go('Strong', 4, must=False); step('strong'); mark(); go('Save', 3); step('save asks'); go('Save as a copy', 6, must=False) or go('As a copy', 6, must=False) or go('Save a copy', 6, must=False) or go('Copy', 6, must=False); step('saved'); check('the edited photo is saved', new(), new()); home()
