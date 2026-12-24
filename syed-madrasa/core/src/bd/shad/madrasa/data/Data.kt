@@ -151,6 +151,7 @@ object Data {
                 open = opener(dbFile)
             }
             write { Money.writeMonths(this) }
+            runCatching { putAwayPhotos() }
         } finally { tmp.deleteRecursively() }
     }
     /** The last step of a restore: only moves files, and can safely run again. Photos here now stay. */
@@ -161,6 +162,15 @@ object Data {
         ready.deleteRecursively(); forgetColumns()
     }
 
+    /**
+     * Photos nobody uses any more wait 90 days beside the others, and come back by themselves when a restored backup needs them.
+     */
+    private fun putAwayPhotos() {
+        val away = File(root, "photos-old").apply { mkdirs() }; val now = System.currentTimeMillis(); val day = 86_400_000L
+        read { recs("SELECT photo FROM student WHERE photo<>'' UNION SELECT photo FROM staff WHERE photo<>''") }.forEach { r -> val f = File(photos, r["photo"]); val old = File(away, r["photo"]); if (!f.exists() && old.exists()) old.renameTo(f) }
+        write { Trash.tidy(this, photos.list()?.toList() ?: emptyList()) }.forEach { n -> val f = File(photos, n); if (now - f.lastModified() > day) { val to = File(away, n); if (f.renameTo(to)) to.setLastModified(now) } }
+        away.listFiles()?.filter { now - it.lastModified() > 90 * day }?.forEach { it.delete() }
+    }
     fun copies(): List<File> = autoDir.listFiles()?.filter { it.name.endsWith(".zip") }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
     /**
@@ -174,7 +184,7 @@ object Data {
             autoDir.listFiles()?.filter { it.name.startsWith("daily-") }?.sortedByDescending { it.name }?.drop(14)?.forEach { it.delete() }
             copies().filter { it.name.startsWith("before-restore-") }.drop(5).forEach { it.delete() }
         }
-        write { Trash.tidy(this, photos.list()?.toList() ?: emptyList()) }.forEach { File(photos, it).takeIf { p -> System.currentTimeMillis() - p.lastModified() > 86_400_000L }?.delete() }
+        putAwayPhotos()
         if (outside == null || read { Meta.get(this, "outside_day") } == Fmt.today()) return true
         val ok = runCatching { outside("Madrasa backup ${Fmt.today()}.zip") { export(it) } }.isSuccess
         if (ok) write { Meta.set(this, "outside_day", Fmt.today()); Meta.set(this, "outside_ok", Fmt.today()) }

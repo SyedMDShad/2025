@@ -153,7 +153,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: madrasa-build-${{ github.run_number }}
-          name: Madrasa ${{ github.run_number }}
+          name: Madrasa 2.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body_path: syed-madrasa/release-notes.md
           files: syed-madrasa.apk

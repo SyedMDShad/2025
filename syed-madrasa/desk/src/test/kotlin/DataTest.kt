@@ -158,4 +158,12 @@ class DataTest {
         assertEquals("এক লক্ষ পঁচিশ হাজার টাকা মাত্র", Fmt.wordsBn(12500000)); assertEquals("One Lakh Twenty Five Thousand Taka Only", Fmt.wordsEn(12500000)); assertEquals("1,25,000", Fmt.num(12500000)); assertEquals("12.50", Fmt.num(1250))
         assertEquals(50000L, Fmt.poisha("৫০০")); assertEquals(120050L, Fmt.poisha("1,200.5")); assertNull(Fmt.poisha("abc")); assertEquals("Friday", Fmt.dayName("2026-12-25"))
     }
+
+    @Test fun unusedPhotosWaitAndComeBack() {
+        start(); val s = Data.read { long("SELECT MIN(id) FROM student") }
+        val f = File(Data.photos, "photo_9.jpg").apply { writeText("x"); setLastModified(1) }; Data.write { exec("UPDATE student SET photo='photo_9.jpg' WHERE id=?", s) }
+        val z = ByteArrayOutputStream(); Data.export(z, withPhotos = false)
+        Data.write { exec("UPDATE student SET photo='' WHERE id=?", s) }; Data.daily(null); assertEquals(false, f.exists())
+        Data.restore(z.toByteArray().inputStream()); assertEquals(true, f.exists())
+    }
 }
