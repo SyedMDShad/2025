@@ -1,0 +1,68 @@
+name: Gallery on a test phone
+on:
+  push:
+    branches: [gallery-emu]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: gallery-emu
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { parts: '${{ steps.p.outputs.parts }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "parts=$(cat emu/parts.json)" >> "$GITHUB_OUTPUT"
+  phone:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { part: '${{ fromJson(needs.plan.outputs.parts) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          R=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=gallery-dev&status=success&per_page=1" -q '.workflow_runs[0].id')
+          gh run download "$R" --repo "$GITHUB_REPOSITORY" -n gallery -D apk
+          for v in 64 76; do gh release download photosearch-v1.0.$v --repo "$GITHUB_REPOSITORY" -p '*.apk' -O apk/v$v.apk || true; done
+          ls -la apk
+      - name: Things to put on the phone
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg qrencode fonts-noto-core >/dev/null
+          pip install -q pillow numpy uiautomator2 scikit-image
+          python3 emu/things.py
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 4
+          ram-size: 5120M
+          disk-size: 9000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene -camera-front emulated
+          script: timeout 1900 python3 emu/tour.py ${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'out-${{ matrix.part }}', path: out }
+  keep:
+    needs: phone
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'out-*', path: all }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd all; echo "run ${{ github.run_number }}" > run.txt; git init -q; git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout -q -b shots-gallery-emu; git add -A; git commit -qm "test phone ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" shots-gallery-emu

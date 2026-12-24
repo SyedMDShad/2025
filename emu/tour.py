@@ -1,0 +1,211 @@
+"""Drives the real app on the test phone. Every check leaves a line in results.txt and a picture."""
+import subprocess, sys, time, re, os, traceback, hashlib, io, xml.etree.ElementTree as ET
+PKG = 'com.shad.photosearch'; PART = sys.argv[1]; OUT = f'out/{PART}'; os.makedirs(OUT, exist_ok=True); RES = open(f'{OUT}/results.txt', 'w'); T0 = time.time(); N = [0]
+def log(*a): s = f'[{time.time() - T0:5.0f}] ' + ' '.join(str(x) for x in a); print(s, flush=True); RES.write(s + '\n'); RES.flush()
+def adb(*a, t=90, raw=False):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=t)
+    except subprocess.TimeoutExpired: return b'' if raw else 'TIMEOUT'
+    return r.stdout if raw else (r.stdout + r.stderr).decode('utf8', 'replace').strip()
+def sh(c, t=90): return adb('shell', c, t=t)
+def check(name, ok, note=''): log('PASS' if ok else 'FAIL', name, '' if ok and not note else f'| {str(note)[:300]}'); return ok
+U = [None]
+def u():
+    if U[0] is None:
+        import uiautomator2 as u2; U[0] = u2.connect()
+    return U[0]
+def shot(n):
+    N[0] += 1; b = adb('exec-out', 'screencap', '-p', raw=True, t=40)
+    try:
+        from PIL import Image; im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((620, 1400)); im.save(f'{OUT}/{N[0]:02d}-{re.sub("[^a-z0-9]+", "-", n.lower())[:40]}.jpg', quality=70)
+    except Exception as e: log('no picture', n, e)
+class V:
+    def __init__(s, e): s.t = e.get('text') or ''; s.d = e.get('content-desc') or ''; s.c = e.get('class') or ''; s.p = e.get('package'); s.on = e.get('checked') == 'true'; s.b = [int(x) for x in re.findall(r'-?\d+', e.get('bounds') or '0 0 0 0')]; s.scroll = e.get('scrollable') == 'true'; s.x = (s.b[0] + s.b[2]) // 2; s.y = (s.b[1] + s.b[3]) // 2; s.name = s.t or s.d
+def views():
+    for k in range(3):
+        try: return [V(e) for e in ET.fromstring(u().dump_hierarchy()).iter('node')]
+        except Exception as e: err = e; time.sleep(1); U[0] = None if k else U[0]
+    log('cannot read the screen', err); return []
+def words(): return [v.name for v in views() if v.name and v.p != 'com.android.systemui']
+def find(t, l=None, part=False):
+    l = l or views(); a = [v for v in l if v.t == t or v.d == t]; a = a or [v for v in l if v.name.lower() == t.lower()]
+    if not a and part: a = [v for v in l if t.lower() in v.name.lower()]
+    a = [v for v in a if v.b[3] > v.b[1] and v.b[2] > v.b[0]]; return a[-1] if a else None
+def tap(x, y): sh(f'input tap {x} {y}')
+def go(t, wait=1.6, part=False, scroll=0, must=True):
+    for k in range(scroll + 1):
+        for w in range(1 if scroll else 4):
+            v = find(t, part=part)
+            if v and v.y < 2780: tap(v.x, v.y); time.sleep(wait); return True
+            time.sleep(0.7)
+        if k < scroll: down()
+    if must: check(f'find "{t}"', False, words()[:45]); shot('missing-' + t)
+    return False
+def down(k=1):
+    for _ in range(k): sh('input swipe 700 2100 700 900 350'); time.sleep(0.9)
+def up(k=1):
+    for _ in range(k): sh('input swipe 700 900 700 2300 200'); time.sleep(0.5)
+def back(k=1, w=1.0):
+    for _ in range(k): sh('input keyevent 4'); time.sleep(w)
+def seen(t, wait=8, part=True):
+    e = time.time() + wait
+    while time.time() < e:
+        if find(t, part=part): return True
+        time.sleep(0.8)
+    return False
+BAD = set()
+def crashes(where):
+    s = adb('logcat', '-b', 'crash', '-d', '-v', 'brief'); l = [x for x in re.split(r'(?=E/AndroidRuntime\(\s*\d+\): FATAL EXCEPTION|F/DEBUG\s*\(\s*\d+\): \*\*\*)', s) if PKG in x]; new = [x for x in l if x not in BAD]
+    for x in new: BAD.add(x); check('no crash: ' + where, False, 'CRASH'); RES.write(x[:3500] + '\n')
+    a = sh(f'dumpsys activity processes | grep -i "not responding" | head -3'); 
+    v = find('Close app') or find('Wait')
+    if v: shot('anr-' + where); check('no hang: ' + where, False, words()[:8]); go('Wait', must=False)
+    return not new
+def alive(): return bool(sh(f'pidof {PKG}').strip())
+def install(f, grant=True):
+    r = adb('install', '-r', *(['-g'] if grant else []), f, t=300); log('install', f, r[-120:]); 
+    if grant: sh(f'appops set {PKG} MANAGE_EXTERNAL_STORAGE allow')
+    return 'Success' in r
+def opened(wait=5): sh(f'am start -n {PKG}/.MainActivity'); time.sleep(wait)
+def fresh(f='apk/SyedGallery.apk', things=True):
+    if things: push()
+    ok = check('install ' + f, install(f)); opened(9); return ok
+def push():
+    adb('push', 'things/.', '/sdcard/', t=200); sh('content call --uri content://media --method scan_volume --arg external_primary', 120); time.sleep(3)
+    n = sh('content query --uri content://media/external/images/media --projection _id | wc -l'); log('pictures the phone knows', n)
+def home(tab=None):
+    """back to the first page, whatever is open"""
+    for k in range(7):
+        l = views()
+        if find('Albums', l) and find('Tools', l) and find('Photos', l): break
+        if not any(v.p == PKG for v in l): opened(3)
+        else: back()
+    if tab: go(tab)
+def finish():
+    crashes('end'); s = adb('logcat', '-d', '-v', 'time', t=60); open(f'{OUT}/log.txt', 'w').write('\n'.join(x for x in s.splitlines() if re.search(r'SyedGallery|PhotoSearch|AndroidRuntime|ActivityManager: (ANR|Killing.*photosearch)|StrictMode|avc.*photosearch', x))[-150_000:])
+    log('done')
+
+def pages():
+    push(); check('install without permissions', install('apk/SyedGallery.apk', False)); opened(6); shot('first'); log(words()[:40])
+    sh(f'pm grant {PKG} android.permission.READ_MEDIA_IMAGES; pm grant {PKG} android.permission.READ_MEDIA_VIDEO; pm grant {PKG} android.permission.POST_NOTIFICATIONS; appops set {PKG} MANAGE_EXTERNAL_STORAGE allow'); home(); time.sleep(5); shot('photos'); l = views(); check('no Lists on the Photos page', not find('Lists', l)); log([v.name for v in l if v.name][:60])
+    row = [v for v in l if v.t in ('All', 'Recent', 'Biggest', 'Photos', 'Videos', 'Screens', 'Loved')]; log([(v.t, v.b) for v in row]); crashes('first page')
+    for t in ('Biggest', 'Biggest', 'Videos', 'All', 'Order'): go(t); shot('photos ' + t); crashes(t)
+    back(); go('Recent'); shot('recent'); back(); home('Albums'); shot('albums'); down(); shot('albums 2'); crashes('albums')
+    home('Tools'); shot('tools'); l = views(); a = find('Notes and lists', l); b = find('Send and receive', l); f = find('Files and PDF', l); check('notes stand first in Tools', a and b and f and a.y < b.y and abs(b.y - f.y) < 60, [(v.name, v.b) for v in (a, b, f) if v]); down(); shot('tools 2')
+    home('Photos'); up(3)
+    # a picture
+    tap(200, 1100); time.sleep(3); shot('viewer'); log(words()[:30]); sh('input swipe 1200 1500 200 1500 200'); time.sleep(1.5); shot('viewer next'); crashes('viewer')
+    if go('More', must=False): shot('viewer more'); back()
+    if go('Delete', must=False): shot('delete asks'); log('delete', words()[-8:]); back()
+    home(); crashes('delete'); sh('input swipe 200 1100 201 1101 900'); time.sleep(1.5); shot('hold selects'); log(words()[:25]); back(); home()
+    go('Search'); time.sleep(1); sh('input text Friday'); time.sleep(4); shot('search'); log(words()[:20]); crashes('search'); home()
+    go('Settings'); shot('settings'); log(words()[:60]); down(); shot('settings 2'); down(); shot('settings 3'); down(2); shot('settings end'); check('credit at the end of Settings', any('Syed MD Shad' in w for w in words())); crashes('settings'); home()
+    home('Tools'); go('Notes and lists'); shot('notes'); log(words()[:20])
+    if go('New list', must=False) or go('List', must=False) or go('New', must=False): time.sleep(1); shot('new list'); sh('input text Rice'); time.sleep(1); shot('list text'); log(words()[:20])
+    crashes('notes'); home()
+    time.sleep(2); sh('cmd uimode night yes'); time.sleep(3); shot('dark'); sh('cmd uimode night no'); time.sleep(2); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(4); shot('landscape'); crashes('landscape'); sh('settings put system user_rotation 0'); time.sleep(3); crashes('turning')
+
+def tools():
+    fresh(); names = ['Notes and lists', 'Send and receive', 'Files and PDF', 'Edit a photo', 'Video studio', 'Collage', 'Auto wallpaper', 'Make videos smaller', 'Audio editor', 'Music', 'Scan text and codes', 'Clean up', 'Electricity', 'Capture', 'Clean voice', 'Paper printer']
+    for n in names:
+        home('Tools'); up(2)
+        if not go(n, 3.5, scroll=3): continue
+        shot(n); log(n, words()[:40]); crashes(n)
+        if n in ('Edit a photo', 'Video studio', 'Collage', 'Make videos smaller', 'Audio editor', 'Clean voice', 'Paper printer'):
+            if n in ('Clean voice', 'Paper printer'): v = [x for x in views() if x.t.startswith('Choose') or x.t.startswith('Pick') or 'voice' == x.t.lower()]; (tap(v[0].x, v[0].y) if v else None); time.sleep(3); shot(n + ' choose'); log(words()[:30])
+            tap(200, 900); time.sleep(3); shot(n + ' 2'); log(words()[:40]); crashes(n + ' 2')
+        else: down(); shot(n + ' 2')
+        crashes(n)
+    home('Tools')
+
+def near():
+    fresh(); home('Tools'); go('Send and receive', 3); shot('page'); l = views(); s = [v for v in l if 'Switch' in v.c or v.d.lower() in ('receive', 'off', 'on')]; r = find('Receive', l); log([(v.c, v.name, v.b) for v in l if v.name or 'Switch' in v.c][:30])
+    tap(1300, r.y + 25 if r else 1400); time.sleep(4); shot('receive on'); w = words(); log(w); link = next((x for x in w if re.fullmatch(r'\d+\.\d+\.\d+\.\d+:\d+', x)), None); code = next((x.split()[-1] for x in w if x.startswith('Code  ')), None); crashes('receive')
+    if not check('receiving shows an address and a code', link and code, w[:30]): return
+    ip, port = link.split(':'); adb('push', 'things/DCIM/Camera/IMG_000.jpg', '/data/local/tmp/x.jpg'); size = int(sh('stat -c %s /data/local/tmp/x.jpg')); s = hashlib.sha256(open('things/DCIM/Camera/IMG_000.jpg', 'rb').read()).hexdigest(); C = f'curl -s -m 20 "http://{link}'
+    check('the page for a browser', '<' in sh(C + '/" | head -c 300')); check('a wrong code is refused', 'not right' in sh(C + '/info?k=0000"')); log(sh(C + f'/info?k={code}"')); j = sh(C + f'/new?k={code}&name=arrived.jpg&size={size}&time=0&from=test" -X POST'); log(j); m = re.search(r'"u":"(\w+)"', j)
+    if check('a file may start', m, j):
+        log('piece', sh(C + f'/piece?k={code}&u={m[1]}&c=0&sum={s}" -X POST --data-binary @/data/local/tmp/x.jpg -H "Expect:"')); log('end', sh(C + f'/end?k={code}&u={m[1]}" -X POST')); time.sleep(3); shot('arrived'); f = sh("find /sdcard -name 'arrived*'"); log(f); check('the file is on the phone', 'arrived' in f); check('and whole', s in sh(f"sha256sum '{f.splitlines()[0]}'") if f else False)
+    # as another phone with Gallery sends it: the owner is asked
+    p = subprocess.Popen(['adb', 'shell', C + f'/nearby?from=Other%20phone&fid=abc&n=1&total={size}&name=second.jpg" -m 60 -X POST --data-binary @/data/local/tmp/x.jpg -H "Expect:"'], stdout=subprocess.PIPE); ok = seen('wants to send you', 12); shot('asks'); check('the owner is asked', ok); go('Accept', 4, must=False) or go('Take', 4, must=False) or go('Receive', 4)
+    try: a = p.communicate(timeout=40)[0].decode()
+    except Exception: a = 'no answer'
+    check('a phone sends', '"ok":true' in a and s in a, a); shot('second'); crashes('near'); home('Tools'); go('Send and receive', 3); go('Photos and videos', 4); shot('choose pictures'); log(words()[:20]); tap(200, 900); time.sleep(1); shot('chosen'); log(words()[:20]); crashes('send')
+    (go('Send', 4, must=False) or go('Next', 4, must=False) or go('Done', 4, must=False)); shot('sending'); log(words()[:25]); crashes('sending')
+
+def capture():
+    fresh(); home('Tools'); go('Capture', 3, scroll=3); shot('page'); down(); shot('page 2'); up(2)
+    def files(): return set(sh("find /sdcard -newer /data/local/tmp/mark -type f \\( -name '*.mp4' -o -name '*.m4a' -o -name '*.png' -o -name '*.aac' \\) 2>/dev/null").split('\n')) - {''}
+    sh('touch /data/local/tmp/mark'); time.sleep(1); go('Audio', 6); shot('audio on'); log(words()[:12]); go('Stop and save', 4); shot('audio saved'); f = files(); check('a sound was saved', any(x.endswith('.m4a') for x in f), f); crashes('audio')
+    up(2); go('Video', 9); shot('video on'); log(words()[:12]); go('Stop and save', 6); shot('video saved'); g = files() - f; check('a video was saved', any(x.endswith('.mp4') for x in g), g); crashes('video')
+    for x in g | f: adb('pull', x, f'{OUT}/'); log(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,width,height,duration', '-of', 'csv', f'{OUT}/' + os.path.basename(x)], capture_output=True, text=True).stdout.replace('\n', ' / ') if x.strip() else '')
+    up(2); go('3 times', scroll=2); shot('power 3'); w = words(); log(w[-30:])
+    # the helper; from here on without the reader of the screen, because Android stops helpers while that runs
+    u().stop_uiautomator() if hasattr(u(), 'stop_uiautomator') else None; sh('am force-stop com.github.uiautomator'); sh('pkill -f uiautomator; pkill -f u2.jar'); sh(f'settings put secure enabled_accessibility_services {PKG}/{PKG}.CaptureTouch; settings put secure accessibility_enabled 1'); time.sleep(3)
+    sh('input keyevent 3'); time.sleep(2); s = sh('dumpsys accessibility | grep -i -A3 "Bound services"'); log(s[:400]); check('the helper runs', 'Capture' in s, s[:300]); log(sh('dumpsys display | grep -o "DisplayCutout{[^}]*}" | head -1'))
+    a = files(); tap(720, 40); time.sleep(5); shot('after one touch'); b = files() - a; check('one touch makes a screenshot', any(x.endswith('.png') for x in b), b)
+    a = files(); sh('input tap 720 40 & input tap 720 40'); time.sleep(6); shot('after two touches'); s = sh(f'dumpsys activity services {PKG} | grep -c "CaptureService"'); log('service', s); sh('input tap 720 40 & input tap 720 40'); time.sleep(4); b = files() - a; check('two touches make a sound', any(x.endswith('.m4a') for x in b), b); crashes('two touches')
+    a = files(); sh('input swipe 720 40 720 40 900'); time.sleep(8); shot('after holding'); sh('input swipe 720 40 720 40 900'); time.sleep(5); b = files() - a; check('holding makes a video', any(x.endswith('.mp4') for x in b), b); crashes('holding')
+    a = files(); sh('input swipe 720 20 720 1400 200'); time.sleep(2); shot('pulled down'); back()
+    sh('settings put secure lockscreen.disabled 1; locksettings set-disabled true'); sh('input keyevent 26; sleep 0.25; input keyevent 26; sleep 0.25; input keyevent 26'); time.sleep(8); shot('after power'); log(sh(f'dumpsys activity services {PKG} | grep "ServiceRecord"')); sh('input keyevent 26; sleep 0.25; input keyevent 26; sleep 0.25; input keyevent 26'); time.sleep(6); b = files() - a; check('three presses make a video', any(x.endswith('.mp4') for x in b), b); crashes('power')
+    # with the screen off
+    sh('input keyevent 224; wm dismiss-keyguard'); sh(f'settings put secure enabled_accessibility_services ""'); time.sleep(1); U[0] = None; opened(4); home('Tools'); go('Electricity', 3, scroll=3); shot('electricity'); go('Make one now', 45); shot('electricity made'); w = words(); log(w); f = sh("ls -la /sdcard/Pictures/Electricity"); check('a picture of the balance', '.jpg' in f, f + str(w[:12])); crashes('electricity')
+    x = re.findall(r'\S+\.jpg', f); 
+    if x: adb('pull', '/sdcard/Pictures/Electricity/' + x[-1], f'{OUT}/balance.jpg')
+    log(sh('curl -s -m 25 -o /dev/null -w "%{http_code} %{time_total}" https://customer.nesco.gov.bd/pre/panel')); sw = find('Every day by itself')
+    if sw: tap(1300, sw.y + 30); time.sleep(2); shot('electricity on'); log(sh(f'dumpsys jobscheduler | grep -A12 "{PKG}/.PowerJob" | head -30'))
+
+def keep():
+    push(); old = 'apk/v64.apk'; check('the older version 1.0.64', install(old)); opened(10); shot('old'); home('Tools'); go('Notes and lists', 3); shot('old notes'); log(words()[:20]); home('Albums'); shot('old albums'); go('Settings', 3, must=False); shot('old settings')
+    sh('dumpsys battery set ac 1; dumpsys battery set level 100'); time.sleep(20); check('the new version goes over it', install('apk/SyedGallery.apk')); log(sh(f'dumpsys package {PKG} | grep versionCode')); opened(10); shot('new'); crashes('after the update'); home('Tools'); shot('new tools')
+    # reading everything, then remove and install again
+    def db(q): return sh(f"ls -la '/sdcard/.Gallery Backup' 2>/dev/null")
+    home(); go('Settings', 3); log(words()[:70]); found = False
+    for k in range(6):
+        v = next((x for x in views() if re.search(r'read (everything|all|now)|start reading|scan (now|all|everything)', x.name.lower())), None)
+        if v: log('found', v.name); tap(v.x, v.y); found = True; time.sleep(3); shot('reading'); break
+        if go('Search inside photos', 2, must=False) or go('Text in pictures', 2, must=False): shot('text page'); log(words()[:40])
+        down()
+    for k in range(30):
+        s = db(''); log('backup', re.sub(r'\s+', ' ', s)[-300:])
+        if 'info.json' in s: break
+        time.sleep(12)
+    check('the hidden backup is there', 'info.json' in s, s); log(sh("cat '/sdcard/.Gallery Backup/info.json'")); log(sh("cat '/sdcard/.Gallery Backup/settings.json'")[:600]); time.sleep(60); shot('before removing'); was = sh("cat '/sdcard/.Gallery Backup/info.json'")
+    log(adb('uninstall', PKG)); sh('logcat -c'); check('install again', install('apk/SyedGallery.apk')); opened(12); shot('again'); log(words()[:20]); time.sleep(25); s = adb('logcat', '-d', '-s', 'SyedGallery', 'PhotoSearch'); log(s[-1500:]); shot('again 2'); home(); go('Search', 2); sh('input text Friday'); time.sleep(5); shot('search after coming back'); w = words(); log(w[:20]); log(was, sh("cat '/sdcard/.Gallery Backup/info.json'")); crashes('coming back')
+
+def update():
+    check('an old number of the new code', install('apk/Old.apk')); push(); opened(9); log(sh(f'dumpsys package {PKG} | grep versionName')); shot('start'); l = words(); offered = any('is ready' in w for w in l); log('offered by itself', offered, l[:12])
+    if not offered: home(); go('Settings', 3); go('Update', 6, scroll=5)
+    shot('offer'); log(words()[-10:]); go('Update', 4); shot('allow'); log(words()[-10:])
+    if go('Open settings', 4, must=False): shot('settings page'); log(words()[:20]); v = next((x for x in views() if 'Switch' in x.c), None) or find('Allow from this source'); (tap(v.x, v.y) if v else None); time.sleep(2); back(1, 3)
+    for k in range(40):
+        s = sh(f'dumpsys package {PKG} | grep versionName'); 
+        if k % 4 == 0: shot(f'getting {k}'); log(s, words()[-6:])
+        if '1.0.70' not in s and 'versionName' in s: break
+        if find('Update') and k > 3 and find('Cancel'): shot('phone asks'); go('Update', 3, must=False)
+        time.sleep(5)
+    check('it brought itself up to date', '1.0.70' not in s and 'versionName' in s, s); time.sleep(4); shot('after'); opened(6); shot('opened again'); home(); crashes('update')
+
+def camera():
+    fresh(); home(); l = views(); v = find('Camera', l); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(8); shot('camera'); log(words()[:50]); crashes('camera'); sh('touch /data/local/tmp/mark'); new = lambda: sh("find /sdcard/DCIM -newer /data/local/tmp/mark -type f 2>/dev/null")
+    for t in ('Take a picture', 'Shutter', 'Take', 'Photo'):
+        v = find(t)
+        if v and v.d: tap(v.x, v.y); break
+    else: tap(720, 2700)
+    time.sleep(7); shot('taken'); check('a photo was saved', '.jpg' in new() or '.heic' in new(), new())
+    w = [x for x in views() if x.name]; log([(x.name, x.b) for x in w][:60])
+    for t in ('Read', 'Portrait', 'Pro', 'Night', 'Looks', 'Filters', 'Video', 'Photo', 'MP', 'Default', 'Settings', 'Switch camera', 'Turn the camera'):
+        v = find(t, part=(t == 'MP'))
+        if v: tap(v.x, v.y); time.sleep(3.5); shot('cam ' + t); log(t, words()[:40]); crashes('cam ' + t); (back() if t in ('MP', 'Settings') else None)
+        if not sh('dumpsys activity activities | grep -m1 topResumed').count('CameraActivity'): opened(3); home(); v = find('Camera'); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(5)
+    back(); time.sleep(2); crashes('leaving the camera'); shot('after camera')
+
+def monkey():
+    fresh(); sh('settings put global policy_control immersive.full=*')
+    for s in range(1, 9):
+        r = sh(f'monkey -p {PKG} -s {s * 17} --throttle 90 --pct-syskeys 0 --pct-appswitch 3 --pct-trackball 0 --ignore-security-exceptions 1800 2>&1 | tail -4', 400); log(s, r[-260:].replace('\n', ' ')); crashes(f'wild touches {s}'); shot(f'after {s}'); sh(f'am force-stop {PKG}'); sh('settings put system user_rotation 0'); opened(4)
+
+try:
+    sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82')
+    globals()[PART]()
+except Exception: log('FAIL the test itself broke'); RES.write(traceback.format_exc()); shot('broke')
+finally: finish()
