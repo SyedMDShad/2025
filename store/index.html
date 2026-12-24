@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shad's app downloads</title>
+<meta name="description" content="Six Android apps by Syed MD Shad, always in their newest version.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff5a1f">
+<link rel="icon" href="icons/map.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#150d09);--ink:light-dark(#17100c,#fbeee7);--soft:light-dark(#6a5b52,#bba79b);--line:light-dark(#eee4de,#33251d);--field:#ff5a1f;--btn:light-dark(#17100c,#ff5a1f);--on:light-dark(#fff,#150d09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-inline:max(5vw,20px)}
+.in{max-width:1120px;margin:auto}
+h1,h2,h3,p,ol{margin:0}
+header{background:var(--field);color:#17100c;overflow:hidden}
+header .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;min-height:330px}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.02;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+header p{font-size:18px;margin-top:14px;max-width:30ch}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;transform:rotate(-9deg) scale(1.12);padding-block:8px}
+.wall img{width:100%;box-shadow:0 14px 0 -4px #c93f0c}
+img{display:block;aspect-ratio:1;border-radius:24%;object-fit:cover}
+main{padding-block:clamp(12px,3vw,36px)}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
+article{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 18px;padding-block:28px;border-bottom:1px solid var(--line);align-content:start}
+article img{width:84px;grid-row:span 2}
+h3{font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+article p{color:var(--soft);margin-top:5px}
+.get{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}
+a.btn,button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border:0;border-radius:14px;background:var(--btn);color:var(--on);font:600 17px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+a.btn:not([href]){opacity:.35;cursor:default}
+a.btn:active,button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--field);outline-offset:3px}
+.v{font-size:14px;color:var(--soft)}
+.note{grid-column:2;font-size:15px;color:var(--ink)!important}
+.bar{background:light-dark(#ffe9df,#33180c);border-radius:16px;padding:16px 18px;margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.bar p{flex:1 1 240px}
+[hidden]{display:none!important}
+.help{background:light-dark(#fff4ee,#1f130d);padding-block:clamp(32px,5vw,60px)}
+h2{font-size:clamp(25px,4vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin-bottom:20px}
+ol{padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+li{counter-increment:s}
+li::before{content:counter(s);display:block;font-size:40px;line-height:1;font-weight:800;color:var(--field);margin-bottom:8px}
+.after{margin-top:26px;color:var(--soft);max-width:66ch}
+footer{padding-block:30px 40px;text-align:center;color:var(--soft);font-size:14px}
+footer b{color:var(--ink)}
+@media(max-width:820px){.apps{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){header .in{grid-template-columns:minmax(0,1fr);gap:26px;min-height:0;padding-top:34px}.wall{grid-template-columns:repeat(6,1fr);gap:10px;transform:none;padding-bottom:26px}.wall img{box-shadow:0 7px 0 -2px #c93f0c}article{grid-template-columns:68px minmax(0,1fr);gap:4px 16px}article img{width:68px}.get,.note{grid-column:1/-1}.btn{width:100%}ol{grid-template-columns:minmax(0,1fr);gap:18px}li{display:grid;grid-template-columns:44px minmax(0,1fr)}li::before{font-size:32px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <div><h1>Android apps by Syed MD Shad</h1><p>Tap Download, open the file, press Install.</p></div>
+  <div class="wall" aria-hidden="true"><img src="icons/map.svg" alt=""><img src="icons/gallery.webp" alt=""><img src="icons/islam.svg" alt=""><img src="icons/privacy.webp" alt=""><img src="icons/cctv.webp" alt=""><img src="icons/macbook.svg" alt=""></div>
+</div></header>
+
+<main class="band"><div class="in">
+  <div class="bar" id="inapp" hidden><p>You are inside another app's browser, where downloads often fail. Open this page in Chrome.</p><a class="btn" id="chrome">Open in Chrome</a></div>
+  <div class="bar" id="fail" role="alert" hidden><p>The list of versions could not be loaded. Check the internet and try again.</p><button id="again">Try again</button></div>
+  <div class="apps" id="apps"></div>
+</div></main>
+
+<section class="help band"><div class="in">
+  <h2>First time installing from Chrome</h2>
+  <ol>
+    <li><div><b>Download.</b> If Chrome says the file might be harmful, tap Download anyway.</div></li>
+    <li><div><b>Open the file.</b> Tap Open, or find it in Chrome's menu under Downloads.</div></li>
+    <li><div><b>Allow Chrome once.</b> Tap Settings, turn on Allow from this source, then go back.</div></li>
+    <li><div><b>Install.</b> If the phone scans the app first, let it finish, then tap Install.</div></li>
+  </ol>
+  <p class="after">You need this page only once for each app. After that, every app finds its own new versions and updates from inside, and your data stays.</p>
+</div></section>
+
+<footer class="band"><b>Developed by Syed MD Shad</b><br>Shad.Linux@Gmail.Com<br>+8801756684429</footer>
+
+<script>
+{
+// To add an app: one line here, and its icon in icons/. Version, size and link come from the newest release by themselves.
+const APPS = [
+  {tag:'privacy-build-',    icon:'privacy.webp', name:'Internet & Privacy', text:'See which app uses data right now, your internet speed, and which apps used the camera, mic or files.', android:8},
+  {tag:'map-build-',        icon:'map.svg',      name:'BD Map',             text:'All of Bangladesh offline: map, directions, Dhaka buses, metro and trains.', android:10},
+  {tag:'macbook-build-',    icon:'macbook.svg',  name:'SYED MacBook',       text:'Control a MacBook from the phone. It works only with a Mac that has SyedPlus and gives you its PIN.', android:10},
+  {tag:'photosearch-v1.0.', icon:'gallery.webp', name:'Gallery',            text:'Photos, albums, hidden files, photo editor, PDF tools, notes, and search for words inside pictures.', android:12},
+  {tag:'islam-build-',      icon:'islam.svg',    name:'Islam',              text:'Prayer times, Quran with tafsir, hadith in Bangla, duas, tasbih, qibla and Ramadan.', android:10},
+  {tag:'cctv-build-',       icon:'cctv.webp',    name:'SYED CCTV',          text:'Hikvision recorders: live view, playback and long downloads, also from far away.', android:10},
+];
+const REPO = 'SyedMDShad/2025', FILES = 'https://github.com/' + REPO + '/releases/download/';
+// The same list the phone Store reads. If one place does not answer, the next one is asked.
+const LISTS = [
+  'https://raw.githubusercontent.com/' + REPO + '/store-index/index.json',
+  'https://api.github.com/repos/' + REPO + '/releases?per_page=100',
+  'https://cdn.jsdelivr.net/gh/' + REPO + '@store-index/index.json',
+];
+const $ = id => document.getElementById(id);
+const box = $('apps');
+for (const a of APPS) {
+  const el = document.createElement('article');
+  el.innerHTML = '<img alt=""><div><h3></h3><p></p></div><div class="get"><a class="btn">Download</a><span class="v">Loading</span></div><p class="note" role="status" hidden>Downloading. When it is done, tap Open and then Install.</p>';
+  el.querySelector('img').src = 'icons/' + a.icon;
+  el.querySelector('h3').textContent = a.name;
+  el.querySelector('p').textContent = a.text;
+  a.el = el; a.btn = el.querySelector('.btn'); a.v = el.querySelector('.v');
+  a.btn.setAttribute('aria-label', 'Download ' + a.name);
+  a.btn.onclick = () => { if (a.btn.hasAttribute('href')) el.querySelector('.note').hidden = false; };
+  box.append(el);
+}
+const newest = (list, tag) => {
+  let best = null;
+  for (const r of list) {
+    if (r.draft || r.prerelease || !r.tag_name.startsWith(tag)) continue;
+    const n = r.tag_name.slice(tag.length);
+    if (!/^\d+$/.test(n) || (best && best.n >= +n)) continue;
+    const f = (r.assets || []).find(x => x.browser_download_url.startsWith(FILES) && x.browser_download_url.endsWith('.apk'));
+    if (f) best = {n: +n, url: f.browser_download_url, size: f.size, ver: (String(r.name).match(/\d+(\.\d+)+/) || [n])[0], at: r.published_at};
+  }
+  return best;
+};
+const show = list => {
+  let all = true;
+  for (const a of APPS) {
+    const b = newest(list, a.tag);
+    if (!b) { all = false; continue; }
+    a.btn.href = b.url;
+    const day = new Date(b.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+    a.v.textContent = 'Version ' + b.ver + ', ' + (b.size / 1048576).toFixed(1) + ' MB, ' + day + '. Android ' + a.android + ' or newer.';
+  }
+  return all;
+};
+const load = async () => {
+  $('fail').hidden = true;
+  for (const u of LISTS) {
+    try {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+      const r = await fetch(u, {signal: c.signal, cache: 'no-cache'});
+      const list = r.ok ? await r.json() : null;
+      clearTimeout(t);
+      if (!Array.isArray(list) || !list.length) continue;
+      if (show(list)) return;
+    } catch (e) { /* the next place is asked */ }
+  }
+  for (const a of APPS) if (!a.btn.hasAttribute('href')) a.v.textContent = 'Not available right now';
+  if (APPS.some(a => !a.btn.hasAttribute('href'))) $('fail').hidden = false;
+};
+$('again').onclick = load;
+if (/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(navigator.userAgent) && /Android/.test(navigator.userAgent)) {
+  $('chrome').href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
+  $('inapp').hidden = false;
+}
+load();
+}
+</script>
+</body>
+</html>
