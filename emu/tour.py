@@ -88,7 +88,7 @@ def home(tab=None):
     if tab: go(tab)
 def finish():
     crashes('end'); s = adb('logcat', '-d', '-v', 'time', t=60); open(f'{OUT}/log.txt', 'w').write('\n'.join(x for x in s.splitlines() if re.search(r'SyedGallery|PhotoSearch|AndroidRuntime|ActivityManager: (ANR|Killing.*photosearch)|StrictMode|avc.*photosearch', x))[-150_000:])
-    log('done')
+    a = sh('dumpsys dropbox --print data_app_anr; dumpsys dropbox --print data_app_crash; dumpsys dropbox --print system_server_watchdog', 60); open(f'{OUT}/anr.txt', 'w').write(a[:400_000]); log(sh(f'dumpsys activity exit-info {PKG} | grep -E "reason=|description=" | head -30')); log('done')
 
 def pages():
     push(); check('install without permissions', install('apk/SyedGallery.apk', False)); opened(6); shot('first'); log(words()[:40]); go('Allow all', 4, must=False); shot('allowed'); log(words()[:40])
@@ -232,7 +232,7 @@ def camera():
 
 def monkey():
     fresh(); sh('settings put global policy_control immersive.full=*')
-    for s in range(1, 6):
+    for s in (4, 7, 8, 9, 4):
         r = sh(f'monkey -p {PKG} -s {s * 17} --throttle 90 --pct-syskeys 0 --pct-flip 0 --pct-appswitch 3 --pct-trackball 0 --ignore-security-exceptions 1800 2>&1 | tail -4', 400); log(s, r[-260:].replace('\n', ' ')); crashes(f'wild touches {s}'); shot(f'after {s}'); sh(f'am force-stop {PKG}'); sh('settings put system user_rotation 0'); opened(4)
 
 try:
