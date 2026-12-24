@@ -14,16 +14,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val RELEASES_API = "https://api.github.com/repos/SyedMDShad/2025/releases?per_page=100&page="
+private const val REPO_API = "https://api.github.com/repos/SyedMDShad/2025"
 private const val TAG_PREFIX = "gold-build-"
 
 data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
 
-/** Finds new SYED Gold builds on GitHub and installs them from inside the app. Your data stays. */
+/** Finds new Gold Update builds on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -35,27 +36,18 @@ object Updater {
         } finally { c.disconnect() }
     }
 
+    /** Asks only for this app's own releases, so a check costs a few kilobytes. */
     fun latest(): AppRelease? {
-        var best: AppRelease? = null
-        for (page in 1..3) {
-            val arr = JSONArray(get(RELEASES_API + page))
-            for (i in 0 until arr.length()) {
-                val r = arr.getJSONObject(i)
-                if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
-                val tag = r.optString("tag_name")
-                if (!tag.startsWith(TAG_PREFIX)) continue
-                val n = tag.removePrefix(TAG_PREFIX).toIntOrNull() ?: continue
-                val assets = r.optJSONArray("assets") ?: continue
-                for (j in 0 until assets.length()) {
-                    val a = assets.getJSONObject(j)
-                    if (a.optString("name").endsWith(".apk") && (best == null || n > best.build)) {
-                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
-                    }
-                }
-            }
-            if (best != null || arr.length() < 100) break
+        val refs = JSONArray(get("$REPO_API/git/matching-refs/tags/$TAG_PREFIX"))
+        val builds = (0 until refs.length()).mapNotNull { refs.getJSONObject(it).optString("ref").substringAfterLast(TAG_PREFIX).toIntOrNull() }.sortedDescending()
+        for (n in builds.take(3)) {
+            if (n <= BuildConfig.VERSION_CODE) return AppRelease(n, "", 0)
+            val r = runCatching { JSONObject(get("$REPO_API/releases/tags/$TAG_PREFIX$n")) }.getOrNull() ?: continue
+            if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
+            val a = r.optJSONArray("assets")?.objects()?.firstOrNull { it.optString("name").endsWith(".apk") } ?: continue
+            return AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
         }
-        return best
+        return null
     }
 
     fun download(ctx: Context, rel: AppRelease, progress: (Float) -> Unit): File {
@@ -110,12 +102,14 @@ class UpdateState {
     var progress by mutableFloatStateOf(-1f)
 
     fun check(scope: CoroutineScope, manual: Boolean) {
-        if (busy) return
+        // By itself it asks once a day; SYED Store looks for updates too.
+        if (busy || (!manual && System.currentTimeMillis() - Prefs.updateAt < 24 * 3600_000L)) return
         busy = true; if (manual) msg = ""
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { Updater.latest() } }
             busy = false
             r.onSuccess { rel ->
+                Prefs.updateAt = System.currentTimeMillis()
                 if (rel != null && rel.build > BuildConfig.VERSION_CODE) newRelease = rel
                 else if (manual) msg = "You have the newest version."
             }.onFailure { if (manual) msg = "Could not check right now. Try again later." }
@@ -125,7 +119,7 @@ class UpdateState {
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED Gold to install updates, then come back and press the button again."
+            msg = "Allow Gold Update to install updates, then come back and press the button again."
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""

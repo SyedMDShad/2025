@@ -43,6 +43,15 @@ object Units {
     }
 }
 
+/** A shop bill: metal, making charge on the metal, VAT on both. Weight in vori, rate in Taka per vori. */
+class Bill(val vori: Double, val rate: Double, val makingPct: Double, val vatPct: Double) {
+    val metal = vori * rate
+    val making = metal * makingPct / 100
+    val vat = (metal + making) * vatPct / 100
+    val total = metal + making + vat
+    val perGram get() = if (vori > 0) total / Units.voriToGram(vori) else 0.0
+}
+
 enum class Metal { GOLD, SILVER }
 
 /** The four BAJUS grades, used for both gold and silver. */
@@ -65,6 +74,8 @@ data class RateSet(
 ) {
     fun price(metal: Metal, grade: Grade): Double? = (if (metal == Metal.GOLD) gold else silver)[grade]
     val isLocal get() = source == SOURCE_BAJUS
+    /** Not older than a day. Anything older is shown as an old rate with its date. */
+    fun fresh(now: Long = System.currentTimeMillis()) = isLocal && now - fetchedAt < 24 * 3600_000L
 
     fun sameAs(o: RateSet?): Boolean {
         if (o == null) return false

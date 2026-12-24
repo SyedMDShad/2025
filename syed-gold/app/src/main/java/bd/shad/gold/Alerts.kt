@@ -33,15 +33,15 @@ object Alerts {
     }
 
     /** Starts (or restarts) the background price check. Needs internet; Android picks the exact moment. */
-    fun schedule(ctx: Context, replace: Boolean = false) {
+    fun schedule(ctx: Context) {
         val needed = Prefs.alertChange || Prefs.alertBelow > 0 || Prefs.alertAbove > 0
         val wm = WorkManager.getInstance(ctx)
         if (!needed) { wm.cancelUniqueWork(WORK); return }
         val hours = Prefs.checkHours.coerceIn(1, 12).toLong()
         val req = PeriodicWorkRequestBuilder<RateWorker>(hours, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
             .build()
-        wm.enqueueUniquePeriodicWork(WORK, if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, req)
+        wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, req)
     }
 
     fun canNotify(ctx: Context): Boolean =
@@ -54,7 +54,7 @@ object Alerts {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_note)
-            .setColor(0xFFD4AF37.toInt())
+            .setColor(0xFFB8860B.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open).setAutoCancel(true).build()
@@ -101,9 +101,7 @@ object Alerts {
 class RateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Repo.init(applicationContext)
-        if (Net.webUa == null) Net.webUa = runCatching { android.webkit.WebSettings.getDefaultUserAgent(applicationContext) }.getOrNull()
-        val out = runCatching { Repo.refresh(null) }.getOrElse { Log.w(TAG, "worker: ${it.message}"); return Result.retry() }
-        Log.i(TAG, "worker check done, local=${out.local != null} changed=${out.changed}")
+        val out = runCatching { Repo.refresh(background = true) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; Log.w(TAG, "worker: ${it.message}"); return Result.success() }
         Alerts.afterRefresh(applicationContext, out)
         return Result.success()
     }
