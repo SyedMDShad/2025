@@ -2,6 +2,7 @@ package bd.shad.islam
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -28,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String, val bnp: String = "")
+data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String, val bnp: String = "", val tbn: String = "")
 data class DuaCat(val name: String, val bn: String, val icon: String, val items: List<Dua>)
 data class AllahName(val n: Int, val ar: String, val tr: String, val en: String, val bn: String, val bnp: String = "")
 data class GuideItem(val h: String, val en: String, val bn: String, val ar: String, val bnp: String = "", val hbn: String = "")
@@ -48,7 +49,7 @@ object Learn {
     fun duas(ctx: Context): List<DuaCat> = duas ?: JSONObject(text(ctx, "duas.json")).getJSONArray("cats").objs().map { c ->
         DuaCat(c.getString("name"), c.optString("bn"), c.optString("icon"), c.getJSONArray("items").objs().map { d ->
             Dua(d.getString("title"), d.optString("ar"), d.optJSONArray("q")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
-                d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"), d.optString("bnp"))
+                d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"), d.optString("bnp"), d.optString("tbn"))
         })
     }.also { duas = it }
 
@@ -92,7 +93,7 @@ fun LearnHome() {
     val ctx = LocalContext.current
     val duaCount = remember { Learn.duas(ctx).sumOf { it.items.size } }
     val list = listOf(
-        Entry("Duas", "$duaCount daily duas with Bangla meaning", Icons.Filled.FrontHand, Route.Duas()),
+        Entry("Duas", "$duaCount daily duas from the Quran and hadith", Icons.Filled.FrontHand, Route.Duas()),
         Entry("99 Names of Allah", "Al-Asma al-Husna", Icons.Filled.AutoAwesome, Route.Names),
         Entry("Hadith explained", "Bangla translation, explanation and lessons", Icons.Filled.Lightbulb, Route.Enc()),
         Entry("Wudu", "Step by step, Hanafi", Icons.Filled.WaterDrop, Route.Guide("wudu")),
@@ -110,7 +111,7 @@ fun LearnHome() {
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(tr(e.title), style = MaterialTheme.typography.titleMedium)
-                        SmallNote(if (e.go is Route.Duas) (if (Lang.bn) num(duaCount) + "টি দৈনন্দিন দোয়া, বাংলা অর্থসহ" else e.sub) else tr(e.sub))
+                        SmallNote(if (e.go is Route.Duas) (if (Lang.bn) num(duaCount) + "টি দৈনন্দিন দোয়া, কুরআন ও হাদীস থেকে" else e.sub) else tr(e.sub))
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -127,6 +128,23 @@ fun DuaCategories() {
     val cats = remember { Learn.duas(ctx) }
     Page {
         item { PageHeader("Duas", "From the Quran and authentic hadith", app.nav::back) }
+        val encCats = remember(Library.version) { Enc.findCats(ctx, listOf("যিকির", "যিকর", "দো‘আ", "দোয়া", "দু‘আ", "দুআ")) }
+        if (encCats.isNotEmpty()) {
+            item { SectionLabel("More duas and dhikr with explanation") }
+            items(encCats.size) { i ->
+                val c = encCats[i]
+                GroupRow(first = i == 0, last = i == encCats.lastIndex, onClick = { app.nav.go(Route.Enc(c.id)) }) {
+                    Bubble(Icons.Filled.Lightbulb, size = 40.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(c.title, style = MaterialTheme.typography.titleMedium)
+                        SmallNote(num(c.count) + " " + tr("hadith") + " · HadeethEnc.com")
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            item { SectionLabel("Daily duas") }
+        }
         items(cats.size) { i ->
             val c = cats[i]
             GroupRow(first = i == 0, last = i == cats.lastIndex, onClick = { app.nav.go(Route.Duas(i)) }) {
@@ -157,8 +175,8 @@ fun DuaList(cat: Int) {
             } else d.ar
             GlassCard(Modifier.padding(bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(d.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    val all = listOf(arabic, d.bn, d.en, "(${d.ref})").filter { it.isNotBlank() }.joinToString("\n\n")
+                    Text(if (Lang.bn) d.tbn.ifBlank { d.title } else d.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    val all = listOf(arabic, "(${refText(d.ref)})").filter { it.isNotBlank() }.joinToString("\n\n")
                     SmallIcon(Icons.Filled.ContentCopy, "Copy ${d.title}") { copyText(ctx, all) }
                     SmallIcon(Icons.Filled.Share, "Share ${d.title}") { shareText(ctx, all) }
                 }
@@ -167,10 +185,7 @@ fun DuaList(cat: Int) {
                     val p = if (d.q.isNotEmpty() && Quran.ready) d.q.joinToString(" ") { r -> val (su, a) = r.split(":").map { it.toInt() }; Quran.pron(su, a) } else d.bnp
                     PronText(p, s.textSize + 2)
                 }
-                Spacer(Modifier.height(8.dp))
-                BodyText(d.bn, s.textSize)
-                Spacer(Modifier.height(6.dp))
-                BodyText(d.en, s.textSize - 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DuaMeaning(d)
                 if (d.note.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     if (d.note.any { it in '؀'..'ۿ' } && d.note.none { it in 'a'..'z' }) ArabicText(d.note, 20) else SmallNote(d.note)
@@ -330,5 +345,59 @@ fun WordsScreen() {
             }
         }
         item { PageSpace() }
+    }
+}
+
+
+private val QuranRef = Regex("Quran (\\d+):(\\d+)(?:-(\\d+))?")
+private val BookRefs = listOf("Sahih al-Bukhari" to "bukhari", "Sahih Muslim" to "muslim", "Sunan Abu Dawud" to "abudawud",
+    "Jami at-Tirmidhi" to "tirmidhi", "Sunan Ibn Majah" to "ibnmajah", "an-Nasai" to "nasai")
+
+/**
+ * The meaning of a dua, never written by us: for a Quran dua, the Quran translation; for a dua from hadith,
+ * the published Bangla translation of the hadith it comes from, found in the library by its Arabic words.
+ */
+@Composable
+fun DuaMeaning(d: Dua) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val s = app.settings
+    val qm = QuranRef.find(d.ref)
+    if (d.q.isNotEmpty() || (qm != null && d.ref.trim().startsWith("Quran"))) {
+        val refs = if (d.q.isNotEmpty()) d.q.map { r -> r.split(":").map { it.toInt() } }
+            else { val su = qm!!.groupValues[1].toInt(); val a = qm.groupValues[2].toInt(); val b = qm.groupValues[3].toIntOrNull() ?: a; (a..b).map { listOf(su, it) } }
+        if (!Quran.ready) return
+        Spacer(Modifier.height(8.dp))
+        BodyText(refs.joinToString(" ") { (su, a) -> if (Lang.bn || s.showBangla) Quran.bangla(su, a) else Quran.english(su, a) }, s.textSize)
+        return
+    }
+    val v = Library.version
+    var hit by remember(d.ar, v) { mutableStateOf<HadithItem?>(null) }
+    var looked by remember(d.ar, v) { mutableStateOf(false) }
+    LaunchedEffect(d.ar, v) {
+        if (!Library.ready(ctx) || d.ar.isBlank()) { looked = true; return@LaunchedEffect }
+        hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val words = searchNorm(d.ar).split(' ').filter { it.length >= 3 }.distinct().take(5).joinToString(" ")
+            val books = BookRefs.filter { d.ref.contains(it.first) }.map { it.second }
+            runCatching {
+                books.firstNotNullOfOrNull { b -> HadithStore.search(ctx, words, 1, b).firstOrNull() }
+                    ?: HadithStore.search(ctx, words, 1).firstOrNull()
+            }.getOrNull()
+        }
+        looked = true
+    }
+    val h = hit
+    Spacer(Modifier.height(8.dp))
+    if (h != null) {
+        val b = hadithBook(h.book)
+        SmallNote(tr("The hadith it comes from") + " · " + (if (Lang.bn) b.bangla else b.name) + " " + num(h.number))
+        Spacer(Modifier.height(4.dp))
+        var open by remember { mutableStateOf(false) }
+        val text = if (Lang.bn) h.bangla.ifBlank { h.english } else h.english.ifBlank { h.bangla }
+        androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = (s.textSize - 1).sp),
+            maxLines = if (open) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clickable { open = !open })
+    } else if (looked && !Library.ready(ctx)) {
+        SmallNote("Download the Islamic library to see the hadith this dua comes from, in Bangla.")
     }
 }

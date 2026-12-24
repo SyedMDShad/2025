@@ -137,7 +137,7 @@ for k, v in qeds.items():
     if v.get("language") in ("Bengali", "English") and not k.endswith(("_la", "_lad")):
         say("quran-ed", k, "|", v.get("author"), "|", v.get("source"), "|", v.get("comments", "")[:80])
 # Bangla: every full translation there. English: Mufti Taqi Usmani (Hanafi), Pickthall and Yusuf Ali.
-want = [k for k, v in qeds.items() if v.get("language") == "Bengali" and not k.endswith(("_la", "_lad"))]
+want = [k for k, v in qeds.items() if v.get("language") == "Bengali" and not k.endswith(("_la", "_lad")) and "muhiuddin" not in k]
 want += [k for k in ("eng_muftitaqiusmani", "eng_mohammedmarmadu", "eng_abdullahyusufal") if k in qeds]
 say("quran want", want)
 for k in want:
@@ -179,11 +179,14 @@ for e in pick:
     for s, j in res:
         if not j: say("  tafsir missing", sl, s); continue
         arr = j.get("ayahs") if isinstance(j, dict) else j
-        for x in arr or []:
+        prev = None
+        # A tafsir that explains several ayahs together repeats the same text on each; keep it once, on the first.
+        for x in sorted(arr or [], key=lambda x: int(x.get("ayah") or x.get("verse") or 0)):
             t = (x.get("text") or "").strip()
             a = int(x.get("ayah") or x.get("verse") or 0)
-            if t and a:
+            if t and a and t != prev:
                 db.execute("INSERT OR REPLACE INTO tafsir VALUES(?,?,?,?)", (sl, s, a, t)); n += 1
+            if t: prev = t
     db.execute("INSERT OR REPLACE INTO tafsir_eds VALUES(?,?,?,?,?)",
                (sl, "bn" if e["language_name"].lower() == "bengali" else "en", e.get("name", sl), e.get("author_name", ""), "spa5k/tafsir_api (quran.com / QUL)"))
     db.commit()

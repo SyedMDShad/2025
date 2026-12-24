@@ -169,6 +169,8 @@ fun editionLabel(e: Edition): String {
         "mokhtasar" in k -> if (bn) "সংক্ষিপ্ত তাফসীর (মুখতাসার)" else "Mukhtasar (short tafsir)"
         "ahsanul" in k -> if (bn) "তাফসীর আহসানুল বায়ান" else "Tafsir Ahsanul Bayaan"
         "fathul" in k -> if (bn) "তাফসীর ফাতহুল মাজীদ" else "Tafsir Fathul Majid"
+        "maarif" in k -> if (bn) "মাআরিফুল কুরআন (ইংরেজি)" else "Maarif-ul-Quran (Mufti Muhammad Shafi)"
+        "jalalayn" in k -> if (bn) "তাফসীরে জালালাইন (ইংরেজি)" else "Tafsir al-Jalalayn"
         else -> e.name.ifBlank { e.author.ifBlank { e.id } }
     }
 }
@@ -192,6 +194,16 @@ object Enc {
             if (c.moveToFirst()) EncCat(c.getInt(0), c.getInt(1), c.getString(2) ?: "", c.getInt(3)) else null
         }
     }
+    /** Categories whose names contain any of these words, such as the remembrance and supplication ones. */
+    fun findCats(ctx: Context, words: List<String>): List<EncCat> {
+        val db = Library.db(ctx) ?: return emptyList()
+        val where = words.joinToString(" OR ") { "c.title LIKE ?" }
+        return db.rawQuery("SELECT c.id, c.parent, c.title, (SELECT count(*) FROM enc_in i WHERE i.cat=c.id) FROM enc_cats c WHERE $where ORDER BY c.id",
+            words.map { "%$it%" }.toTypedArray()).use { c ->
+            buildList { while (c.moveToNext()) add(EncCat(c.getInt(0), c.getInt(1), c.getString(2) ?: "", c.getInt(3))) }
+        }.filter { it.count > 0 }
+    }
+
     fun titles(ctx: Context, cat: Int): List<Pair<Int, String>> {
         val db = Library.db(ctx) ?: return emptyList()
         return db.rawQuery("SELECT e.id, e.title FROM enc_in i JOIN enc e ON e.id=i.id WHERE i.cat=? ORDER BY e.id", arrayOf(cat.toString())).use { c ->
