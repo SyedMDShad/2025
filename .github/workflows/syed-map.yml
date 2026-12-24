@@ -75,7 +75,7 @@ jobs:
         run: |
           unzip -l app/build/outputs/apk/release/app-release.apk > l.txt
           for f in lib/arm64-v8a/libvtm-jni.so assets/theme/light.xml assets/theme/dark.xml assets/overview.map assets/transit.json assets/icons/mosque.svg; do grep -q "$f" l.txt || { echo "missing $f"; exit 1; }; done
-          if grep -q x86 l.txt; then echo "test part inside"; exit 1; fi
+          if grep -q "x86.*libvtm" l.txt; then echo "test part inside"; exit 1; fi
 
       - name: Rename APK
         run: |

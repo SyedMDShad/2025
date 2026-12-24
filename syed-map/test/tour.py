@@ -186,7 +186,7 @@ d = u2.connect(); d.settings['wait_timeout'] = 12
 W, H = d.window_size(); say('screen', W, H)
 sh('shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', '7'); sh('logcat', '-c')
 if sys.argv[1] == 'update':
-    install('old.apk'); allow()
+    install('old.apk', '--abi', 'arm64-v8a'); allow()
     for f in (first_open, get_map, save_place, has_place, over, has_place, inside, has_place, newest): step(f)
 else:
     install('b.apk'); allow()
