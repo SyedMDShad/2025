@@ -20,6 +20,9 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      # The test phone's files: kept between builds, because Maven sometimes refuses to give them again
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository/org/robolectric, key: robolectric-413-34 }
       - name: Fetch Bengali reading data
         run: |
           mkdir -p photosearch/app/src/main/assets/tessdata
