@@ -44,7 +44,7 @@ fun BookLine(x: Rec, f: Boolean, l: Boolean) = Line(x["title"], join(Money.srcNa
 fun BookPage(r: Route) {
     val fund = r["fund"].toLongOrNull(); var limit by rememberSaveable { mutableStateOf(200) }
     val d = live(limit) { Money.book(this, r["from"], r["to"].ifBlank { "9999" }, fund, limit) } ?: return Loading("Cash book")
-    Page("Cash book", r["label"], actions = { if (d.isNotEmpty()) IconBtn(Icons.Rounded.Print, "Print the cash book") { Papers.go { cashBook(this, Money.book(this, r["from"], r["to"].ifBlank { "9999" }, fund).reversed(), r["label"]) } } }) {
+    Page("Cash book", r["label"], actions = { if (d.isNotEmpty()) IconBtn(Icons.Rounded.Print, "Print the cash book") { Papers.go { cashBook(this, Money.book(this, r["from"], r["to"].ifBlank { "9999" }, fund).reversed(), r["label"], Money.before(this, r["from"], fund)) } } }) {
         if (d.isEmpty()) item { Empty("Nothing written yet.", Icons.Rounded.AccountBalance) }
         lines(d) { x, f, l -> BookLine(x, f, l) }
         if (d.size == limit) item { LaunchedEffect(limit) { limit += 400 }; Note("Reading more...") }

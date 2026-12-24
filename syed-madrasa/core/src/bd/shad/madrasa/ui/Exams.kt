@@ -37,8 +37,8 @@ fun ExamPage(r: Route) {
         bottom = { AddBtn("Add a class") { pickFrom("Which class?", d.other.map { it["id"] to it["name"] }) { c -> save { School.addExamClass(this, id, c.toLong()) } } } }) {
         if (d.classes.isEmpty()) item { Empty("Add the classes that sit this exam. A class brings its subjects from its last exam.", Icons.Rounded.School) }
         d.classes.forEach { c -> item(key = c.c.id) { Card(Modifier.padding(bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(c.c["name"], style = T.title); Text(join("${c.students} students", "${c.subs.size} subjects"), style = T.small, color = C.soft) }; TextBtn("Subjects") { Nav.go("subjects", "id" to id, "class" to c.c.id) } }
-            if (c.subs.isNotEmpty() && c.students > 0) { Gap(8); Bar(1f - c.left.toFloat() / c.students); Note(if (c.left > 0) "${c.left} students still miss marks." else "All marks are in: ${c.pass} passed, ${c.fail} failed.") }; Gap(8)
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(c.c["name"], style = T.title); Text(join(many(c.students, "student"), many(c.subs.size, "subject")), style = T.small, color = C.soft) }; TextBtn("Subjects") { Nav.go("subjects", "id" to id, "class" to c.c.id) } }
+            if (c.subs.isNotEmpty() && c.students > 0) { Gap(8); Bar(1f - c.left.toFloat() / c.students); Note(if (c.left > 0) many(c.left, "student") + " without all marks yet." else "All marks are in: ${c.pass} passed, ${c.fail} failed.") }; Gap(8)
             Acts(if (c.subs.isEmpty()) listOf(Act("Add subjects", Icons.Rounded.Add) { Nav.go("subjects", "id" to id, "class" to c.c.id) }) else listOf(Act("Type marks", Icons.Rounded.EditNote) { Nav.go("marks", "id" to id, "class" to c.c.id) }, Act("Results", Icons.Rounded.Leaderboard) { Nav.go("results", "id" to id, "class" to c.c.id) }))
         } } }
     }
@@ -52,7 +52,7 @@ fun SubjectsPage(r: Route) {
         save { save("exam_subject", if (s != null) n.with("id" to s.id) else n.with("exam_id" to id, "class_id" to cls, "sort" to long("SELECT COALESCE(MAX(sort),0)+1 FROM exam_subject WHERE exam_id=? AND class_id=?", id, cls))) } }
     Page("Subjects", d.name, actions = { IconBtn(Icons.Rounded.DeleteOutline, "Take this class out of the exam") { Over.ask("Take ${d.name} out of this exam?", if (d.marks > 0) "${d.marks} marks of this class would be deleted for good." else "Its subjects here go too.", "Take out", danger = true) { save({ _: Any -> Nav.done() }) { exec("DELETE FROM exam_subject WHERE exam_id=? AND class_id=?", id, cls); exec("DELETE FROM exam_class WHERE exam_id=? AND class_id=?", id, cls) } } } }, bottom = { AddBtn("Add subject") { edit(null) } }) {
         if (d.subs.isEmpty()) item { Empty("Add each subject with its full and pass marks.", Icons.Rounded.Grading) }
-        lines(d.subs, { it.id }) { s, f, l -> Line(s["name"], "Pass ${s["pass_marks"]}", f, l, s["full_marks"], end = { IconBtn(Icons.Rounded.KeyboardArrowUp, "Move ${s["name"]} up", C.soft) { val i = d.subs.indexOf(s); if (i > 0) save { val o = d.subs.toMutableList(); o.removeAt(i); o.add(i - 1, s); o.forEachIndexed { n, b -> exec("UPDATE exam_subject SET sort=? WHERE id=?", n, b.id) } } } }) { edit(s) } }
+        lines(d.subs, { it.id }) { s, f, l -> Line(s["name"], "Pass ${s["pass_marks"]}", f, l, s["full_marks"], end = { IconBtn(Icons.Rounded.ArrowUpward, "Move ${s["name"]} up", C.soft) { val i = d.subs.indexOf(s); if (i > 0) save { val o = d.subs.toMutableList(); o.removeAt(i); o.add(i - 1, s); o.forEachIndexed { n, b -> exec("UPDATE exam_subject SET sort=? WHERE id=?", n, b.id) } } } }) { edit(s) } }
     }
 }
 
@@ -66,7 +66,7 @@ fun MarksPage(r: Route) {
     val x = d.value ?: return Loading("Marks"); val typed = remember { mutableStateMapOf<Pair<Long, Long>, String>().apply { putAll(x.marks) } }
     val s = x.subs.firstOrNull { it.id == sub } ?: x.subs.firstOrNull() ?: return Page("Marks") { item { Empty("This class has no subjects in this exam yet.", Icons.Rounded.Grading, "Add subjects") { Nav.swap("subjects", *r.args.toList().toTypedArray()) } } }
     val full = s.num("full_marks"); val n = x.students.count { !typed[s.id to it.id].isNullOrBlank() }
-    Page("Marks", x.name, big = false, bottom = { Btn("See the results", Icons.Rounded.Leaderboard, Modifier.fillMaxWidth()) { Nav.go("results", "id" to id, "class" to cls) } }) {
+    Page("Marks", x.name, big = false, solid = true, bottom = { Btn("See the results", Icons.Rounded.Leaderboard, Modifier.fillMaxWidth()) { Nav.go("results", "id" to id, "class" to cls) } }) {
         item(key = "subs") { Chips(x.subs.map { b -> b["id"] to b["name"] + if (x.students.all { !typed[b.id to it.id].isNullOrBlank() } && x.students.isNotEmpty()) "  ✓" else "" }, s["id"], Modifier.padding(top = 6.dp, bottom = 6.dp)) { sub = it.toLong() }; Note("Full marks ${s["full_marks"]}, pass ${s["pass_marks"]}. Press AB for a student who was away. $n of ${x.students.size} typed; everything saves by itself."); Gap(6) }
         if (x.students.isEmpty()) item { Empty("Nobody is in this class.", Icons.Rounded.School) }
         lines(x.students, { "${s.id}-${it.id}" }) { st, f, l -> val key = s.id to st.id; val v = typed[key] ?: ""; val num = Fmt.enDigits(v).toDoubleOrNull(); val bad = v.isNotBlank() && v != "AB" && (num == null || num > full)
@@ -85,7 +85,7 @@ fun ResultsPage(r: Route) {
     val pass = d.res.count { it.state == "pass" }; val fail = d.res.count { it.state == "fail" }; val miss = d.res.count { it.state == "missing" }
     Page("Results", d.x["name"]) {
         item { if (d.classes.size > 1) Chips(d.classes.map { it["id"] to it["name"] }, d.c.toString(), Modifier.padding(bottom = 12.dp)) { cls = it.toLong() }
-            Facts(Triple("$pass", "passed", C.good), Triple("$fail", "failed", if (fail > 0) C.bad else null), Triple("$miss", "miss marks", if (miss > 0) C.warn else null)); Gap(10)
+            Facts(Triple("$pass", "passed", C.good), Triple("$fail", "failed", if (fail > 0) C.bad else null), Triple("$miss", "not complete", if (miss > 0) C.warn else null)); Gap(10)
             Acts(listOf(Act("Result sheet", Icons.Rounded.TableChart) { Papers.go { resultSheet(this, id, d.c) } }, Act("All marksheets", Icons.Rounded.Print) { Papers.go { marksheets(this, id, d.c, 0) } })); Gap(12) }
         if (d.res.isEmpty()) item { Empty("Nobody is in this class.", Icons.Rounded.School) }
         lines(d.res, { it.student.id }) { x, f, l -> Line((if (x.state == "pass") "${x.position}.  " else "") + x.student["name"], join("${Fmt.plain(x.total)} of ${Fmt.plain(x.full)}", when (x.state) { "missing" -> "misses " + x.marks.filter { it.missing }.joinToString { it.subject["name"] }; "fail" -> "failed in " + x.marks.filter { it.fail }.joinToString { it.subject["name"] }; else -> "" }), f, l, when (x.state) { "pass" -> "%.2f  %s".format(java.util.Locale.US, x.gpa, x.grade); "fail" -> "F"; else -> "" }, if (x.state == "pass") C.good else C.bad) { Papers.go { marksheets(this, id, d.c, x.student.id) } } }

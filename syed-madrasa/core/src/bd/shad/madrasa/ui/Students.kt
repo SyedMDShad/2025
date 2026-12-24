@@ -124,7 +124,7 @@ fun StudentForm(r: Route) {
         val rec = fromForm(studentFields, v).with(*(if (id != 0L) arrayOf<Pair<String, Any?>>("id" to id) else emptyArray()))
         work({ who: String -> if (who.isBlank()) store(rec, again) else Over.ask("Roll ${rec["roll"]} is taken", "$who has this roll in the same class. Save it anyway?", "Save anyway", no = "Change the roll") { store(rec, again) } }) { if (rec.long("roll") > 0) School.rollTaken(this, rec.long("class_id"), rec.long("roll"), id) else "" }
     }
-    Page(if (id == 0L) "New student" else "Edit student", bottom = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (id == 0L) SoftBtn("Save and add another", modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { go(true) }; Btn("Save", Icons.Rounded.Check, Modifier.weight(1f)) { go(false) } } }) {
+    Page(if (id == 0L) "New student" else "Edit student", solid = true, bottom = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (id == 0L) SoftBtn("Save and add another", modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { go(true) }; Btn("Save", Icons.Rounded.Check, Modifier.weight(1f)) { go(false) } } }) {
         item(key = "form") { FormFields(r.key, studentFields, v, errors, mapOf("class" to d.classes.map { it["id"] to it["name"] })) { errors = errors - it } }
     }
 }
@@ -148,7 +148,7 @@ fun AttendancePage(r: Route) {
     fun store() { val all = d.list.associate { it.id to (now[it.id] ?: "P") }; val c = d.cls; val day = date; save { School.saveAttendance(this, day, c, all) } }
     val future = date > Fmt.today()
     Page("Attendance", actions = { if (d.cls != 0L) IconBtn(Icons.Rounded.Print, "Print this month") { val c = d.cls; val m = date.take(7); Papers.go { attendanceMonth(this, m, c) } } },
-        bottom = if (d.list.isNotEmpty() && d.marks == null && !future) ({ Btn("Everybody else is present: save", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { store() } }) else null) {
+        solid = true, bottom = if (d.list.isNotEmpty() && d.marks == null && !future) ({ Btn("Everybody else is present: save", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { store() } }) else null) {
         item(key = "day") { Stepper(Fmt.date(date), join(if (date == Fmt.today()) "Today" else "", Fmt.dayName(date), if (Fmt.dayName(date) == d.off) "Weekly holiday" else ""), "Day before", "Next day", { date = Fmt.plusDays(date, -1) }, { date = Fmt.plusDays(date, 1) }, date < Fmt.today()) { pickDate(date) { date = it } } }
         if (d.classes.isEmpty()) item { Empty("Add students first. Attendance uses the students list.", Icons.Rounded.FactCheck, "Go to students") { Nav.pick(Tab.STUDENTS) } }
         else item(key = "cls") { Chips(d.classes.map { it["id"] to it["name"] + if (it.id in d.taken) "  ✓" else "" }, d.cls.toString(), Modifier.padding(bottom = 12.dp)) { cls = it } }

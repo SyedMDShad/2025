@@ -51,7 +51,7 @@ fun ListPage(r: Route) {
         if (d.n > 0 && k.print.isNotEmpty()) IconBtn(Icons.Rounded.Print, "Print this list") { Papers.go { list(this, k, Ask(k, preset, q, filter, month).rows(this, 5000), note) } }
     }, bottom = { AddBtn("Add " + k.one.lowercase()) { Nav.go("form", "kind" to k.table, *preset.toList().toTypedArray()) } }) {
         if (d.all > 8 || q.isNotBlank()) item(key = "search") { Search(q, { q = it; limit = 100 }, "Search " + k.title.lowercase()) }
-        if (k.dateCol.isNotBlank() && d.all > 8) item(key = "month") { Chips(listOf("" to "Always", Fmt.thisMonth() to "This month", Fmt.shiftMonth(Fmt.thisMonth(), -1) to "Last month") + (if (month.isNotBlank() && month !in listOf(Fmt.thisMonth(), Fmt.shiftMonth(Fmt.thisMonth(), -1))) listOf(month to Fmt.monthShort(month)) else emptyList()) + listOf("pick" to "Another month"), month, Modifier.padding(bottom = 10.dp)) { m -> if (m == "pick") pickFrom("Which month?", (0..59).map { Fmt.shiftMonth(Fmt.thisMonth(), -it) }.map { it to Fmt.month(it) }, month) { month = it } else month = m } }
+        if (k.dateCol.isNotBlank() && d.all > 8) item(key = "month") { Chips(listOf("" to "All time", Fmt.thisMonth() to "This month", Fmt.shiftMonth(Fmt.thisMonth(), -1) to "Last month") + (if (month.isNotBlank() && month !in listOf(Fmt.thisMonth(), Fmt.shiftMonth(Fmt.thisMonth(), -1))) listOf(month to Fmt.monthShort(month)) else emptyList()) + listOf("pick" to "Another month"), month, Modifier.padding(bottom = 10.dp)) { m -> if (m == "pick") pickFrom("Which month?", (0..59).map { Fmt.shiftMonth(Fmt.thisMonth(), -it) }.map { it to Fmt.month(it) }, month) { month = it } else month = m } }
         if (d.opts.size > 1) item(key = "filter") { Chips(listOf("" to "All") + d.opts, filter, Modifier.padding(bottom = 12.dp)) { filter = it; limit = 100 } }
         if (k.sumCol.isNotBlank() && d.n > 0) item(key = "sum") { Row(Modifier.fillMaxWidth().padding(bottom = 10.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.Bottom) { Text(Fmt.tk(d.sum), style = T.figure, color = if (d.sum < 0) C.bad else C.ink, modifier = Modifier.weight(1f)); Text("${d.n} " + if (d.n == 1L) "entry" else "entries", style = T.small, color = C.soft) } }
         if (d.all == 0L) item(key = "empty") { Empty(k.empty.ifBlank { "Nothing here yet." }, k.icon) }
@@ -71,7 +71,7 @@ fun RecordPage(r: Route) {
     class D(val x: Rec?, val shown: List<Pair<String, String>>, val kids: List<Pair<Kid, List<Rec>>>)
     val d = live(id) {
         val x = rec("SELECT * FROM (${k.sql}) WHERE id=?", id)
-        D(x, if (x == null) emptyList() else k.fields.filter { it.type != FT.PHOTO }.map { f -> f.label to show(this, f, x[f.key]) }.filter { it.second.isNotBlank() },
+        D(x, if (x == null) emptyList() else k.fields.filter { it.type != FT.PHOTO }.map { f -> f.label to show(this, f, x[f.key]) }.filter { it.second.isNotBlank() && it.second != k.name(x) },
             k.kids.map { c -> val ck = Kinds[c.kind]; c to recs("SELECT * FROM (${ck.sql}) WHERE ${c.parent}=? ORDER BY ${ck.order}", id) })
     } ?: return Loading()
     val x = d.x ?: return Page("Not here any more") { item { Note("This was deleted. You can put it back in Settings, Recently deleted.") } }
@@ -135,7 +135,7 @@ private fun Extras(k: Kind, x: Rec) {
         Card(Modifier.padding(bottom = 14.dp)) { Row { Column(Modifier.weight(1f)) { Text("Came in", style = T.small, color = C.soft); Text(Fmt.tk(d[3]), style = T.head, color = C.good) }; Column(Modifier.weight(1f)) { Text("Spent", style = T.small, color = C.soft); Text(Fmt.tk(d[4]), style = T.head, color = C.bad) } }
             if (x.long("budget") > 0) { Gap(12); Bar(d[4].toFloat() / x.long("budget")); Note("${Fmt.tk(d[4])} of the ${Fmt.tk(x.long("budget"))} budget") } }
     }
-    if (k.table == "receipt") Note(Fmt.wordsEn(x.long("amount")), Modifier.padding(bottom = 10.dp))
+    if (k.table == "receipt") { Text(Fmt.tk(x.long("amount")), style = T.display); Note(Fmt.wordsEn(x.long("amount")), Modifier.padding(bottom = 10.dp)) }
     if (k.table == "stock") Card(Modifier.padding(bottom = 14.dp)) { Text(k.trail(x), style = T.figure, color = if (k.tone(x) == "bad") C.bad else C.ink); Text("in stock now", style = T.small, color = C.soft) }
 }
 
@@ -211,7 +211,7 @@ fun FormPage(r: Route) {
         }
     }
     Page((if (id == 0L) "New " else "Edit ") + k.one.lowercase(), actions = { if (id != 0L && k.table in setOf("event_program", "event_task", "loan", "stock_move", "qp_item")) IconBtn(Icons.Rounded.DeleteOutline, "Delete", C.bad) { askDelete(k, fromForm(k.fields, v).with("id" to id)) { Nav.done() } } },
-        bottom = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        solid = true, bottom = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (id == 0L && k.table in setOf("qp_item", "event_program", "event_task", "volunteer", "speaker", "book", "stock_move", "alumni", "money", "receipt")) SoftBtn("Save and add another", modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { go(true) }
             Btn("Save", Icons.Rounded.Check, Modifier.weight(1f)) { go(false) } } }) {
         item(key = "form") { FormFields(r.key, k.fields, v, errors, d.refs) { errors = errors - it } }

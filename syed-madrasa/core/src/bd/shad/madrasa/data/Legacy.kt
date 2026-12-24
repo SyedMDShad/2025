@@ -8,6 +8,7 @@ import java.io.File
  * The old files are only read, never changed or deleted. Old ids are kept, so every link stays right.
  */
 object Legacy {
+    val names: List<String> get() = labels.values.toList()
     class Report(val counts: Map<String, Int>, val notes: List<String>) { val total get() = counts.values.sum() }
     private val labels = linkedMapOf("students" to "Students", "staff" to "Teachers and staff", "receipts" to "Donation receipts", "fee_pay" to "Fee payments", "salary_pay" to "Salary entries",
         "attendance" to "Attendance days", "hifz_log" to "Hifz lessons", "exams" to "Exams", "exam_subject" to "Exam subjects", "marks" to "Mark lists", "events" to "Events", "event_program" to "Program items",

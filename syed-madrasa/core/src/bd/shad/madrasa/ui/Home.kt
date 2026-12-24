@@ -45,7 +45,7 @@ fun HomePage() {
             if (sal.isNotEmpty() && Fmt.now().dayOfMonth >= 25) add(Todo(Icons.Rounded.AccountBalanceWallet, "Pay ${sal.size} " + if (sal.size == 1) "salary" else "salaries", Fmt.tk(sal.sumOf { it.long("net") }) + " for ${Fmt.month(Fmt.thisMonth())}") { Nav.go("salary") })
             if (low.isNotEmpty()) add(Todo(Icons.Rounded.Inventory2, "Kitchen runs low", low.take(3).joinToString { it["name"] } + if (low.size > 3) " and ${low.size - 3} more" else "") { Nav.go("list", "kind" to "stock") })
             if (late > 0) add(Todo(Icons.Rounded.LocalLibrary, "$late library " + if (late == 1L) "book is late" else "books are late", "See who has them") { Nav.go("list", "kind" to "loan") })
-            if (y["finish"] < Fmt.plusDays(t, 21)) add(Todo(Icons.Rounded.EventRepeat, "Start the new school year", if (y["finish"] < t) "${y["name"]} is over" else "${y["name"]} ends on ${Fmt.date(y["finish"])}") { Nav.go("new-year") })
+            if (y["finish"] < Fmt.plusDays(t, 21) && (y["finish"] < t || long("SELECT COUNT(*) FROM student") > 0)) add(Todo(Icons.Rounded.EventRepeat, "Start the new school year", if (y["finish"] < t) "${y["name"]} is over" else "${y["name"]} ends on ${Fmt.date(y["finish"])}") { Nav.go("new-year") })
         }
         D(Meta.get(this, "p_nameEn").ifBlank { Meta.get(this, "p_nameBn") }, n, y["name"], (if (off) -1 else taken) to classes.size, owing.sumOf { it.long("due") }, owing.size, Money.sum(this, "${Fmt.thisMonth()}-01", t), todo, ev, long("SELECT COUNT(*) FROM speaker WHERE event_id=? AND status='Confirmed'", ev?.id ?: 0), long("SELECT COUNT(*) FROM event_task WHERE event_id=? AND done=0", ev?.id ?: 0), heard to hz.size, n == 0L)
     }
@@ -56,7 +56,7 @@ fun HomePage() {
                 Text(Fmt.dayName(Fmt.today()) + ", " + Fmt.date(Fmt.today()), style = T.small, color = Color(0xFFE6C98F))
                 Gap(4)
                 Text(d?.name?.ifBlank { "Madrasa" } ?: "", style = T.display, color = C.onHero, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }); Gap(16)
-                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(R14).background(Color.White.copy(alpha = .13f)).clickable { Nav.go("search") }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Search, null, tint = C.onHero, modifier = Modifier.size(20.dp)); GapW(10); Text("Find a student, donor or receipt", style = T.body, color = C.onHero.copy(alpha = .88f)) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(R14).background(Color.White.copy(alpha = .13f)).clickable { Nav.go("search") }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Search, null, tint = C.onHero, modifier = Modifier.size(20.dp)); GapW(10); Text("Find a student, donor or receipt", style = T.body, color = C.onHero.copy(alpha = .88f)) }
                 if (d != null && !d.empty) { Gap(16); Row { HeroFact("${d.students}", if (d.students == 1L) "student" else "students", Modifier.weight(1f)) { Nav.pick(Tab.STUDENTS) }; HeroFact(if (d.today.first < 0) "Off" else "${d.today.first}/${d.today.second}", if (d.today.first < 0) "weekly holiday" else "classes taken", Modifier.weight(1f)) { Nav.go("attendance") }; HeroFact(Fmt.tk(d.owed), "fees owed", Modifier.weight(1.25f)) { Nav.go("fees") } } }
             }
         }
@@ -81,7 +81,7 @@ fun pickStudent(title: String, then: (Long) -> Unit) = work({ l: List<Pair<Strin
 fun ToolsPage(root: Boolean) {
     var q by rememberSaveable { mutableStateOf("") }
     val shown = Tools.all.filter { q.isBlank() || (it.title + " " + it.words + " " + it.group).contains(q.trim(), true) }
-    Page("Tools", root = root) {
+    Page("Tools", root = root, acts = false) {
         item(key = "s") { Search(q, { q = it }, "Find a tool") }
         Tools.groups.forEach { g -> val l = shown.filter { it.group == g }; if (l.isNotEmpty()) { item(key = g) { Section(g) }
             item(key = "$g-t") { l.chunked(2).forEach { row -> Row(Modifier.padding(bottom = 8.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { t -> Row(Modifier.weight(1f).fillMaxHeight().heightIn(min = 66.dp).clip(R20).background(C.card).border(1.dp, C.line, R20).clickable(onClick = t.open).padding(10.dp), verticalAlignment = Alignment.CenterVertically) { ArchIcon(t.icon, 38.dp); GapW(10); Text(t.title, style = T.label, maxLines = 2) } }; if (row.size == 1) Spacer(Modifier.weight(1f)) } } } } }

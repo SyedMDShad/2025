@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
 
 val R20 = RoundedCornerShape(20.dp)
 val R14 = RoundedCornerShape(14.dp)
@@ -52,12 +54,12 @@ val R14 = RoundedCornerShape(14.dp)
 
 /** A page: a slim bar on top that shows the title once the big one scrolled away, and a list under it. */
 @Composable
-fun Page(title: String, sub: String = "", root: Boolean = false, big: Boolean = true, actions: @Composable RowScope.() -> Unit = {}, bottom: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+fun Page(title: String, sub: String = "", root: Boolean = false, big: Boolean = true, acts: Boolean = true, solid: Boolean = false, actions: @Composable RowScope.() -> Unit = {}, bottom: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     val scrolled by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 90 } }
     val barTitle = !big || scrolled
     Column(Modifier.fillMaxSize().background(C.bg).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         val line = C.line
-        Row(Modifier.fillMaxWidth().height(56.dp).drawBehind { if (scrolled) drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(if (root && !acts) 26.dp else 56.dp).drawBehind { if (scrolled) drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!root) IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Nav.back() } else GapW(14)
             Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                 androidx.compose.animation.AnimatedVisibility(barTitle, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) { Text(title, style = T.head, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -74,10 +76,13 @@ fun Page(title: String, sub: String = "", root: Boolean = false, big: Boolean = 
                 }
                 content()
             }
+            val bg = C.bg
+            if (bottom != null && solid) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.35f to bg, 1f to bg)))
             if (bottom != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if (root) Modifier.padding(bottom = 76.dp) else Modifier).navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.BottomEnd) { bottom() }
         }
     }
 }
+fun many(n: Int, what: String) = "$n $what" + if (n == 1) "" else "s"
 /** While the first records are being read. */
 @Composable fun Loading(title: String = "", root: Boolean = false) = Page(title, root = root) { }
 
@@ -179,7 +184,7 @@ fun Wrap(opts: List<Pair<String, String>>, sel: String, onPick: (String) -> Unit
 @Composable
 fun Fact(value: String, label: String, modifier: Modifier = Modifier, color: Color = C.ink, onClick: (() -> Unit)? = null) =
     Column(modifier.clip(R20).background(C.card).border(1.dp, C.line, R20).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(value, style = T.figure.copy(fontSize = if (value.length > 9) T.title.fontSize else T.figure.fontSize), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(label, style = T.small, color = C.soft)
+        Text(value, style = T.figure.copy(fontSize = (if (value.length < 5) 24f else (if (value.length > 10) 15f else if (value.length > 7) 19f else 24f) / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(label, style = T.small, color = C.soft)
     }
 @Composable fun Facts(vararg f: Triple<String, String, Color?>) = Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) { f.forEach { Fact(it.first, it.second, Modifier.weight(1f).fillMaxHeight(), it.third ?: C.ink) } }
 

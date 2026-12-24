@@ -114,7 +114,10 @@ object Money {
         return l + if (none != null && (none.first != 0L || none.second != 0L)) listOf(Rec("id" to 0, "name" to "Not linked to a fund", "name_bn" to "খাত ছাড়া", "got" to none.first, "spent" to none.second, "left" to none.first - none.second, "active" to 1)) else emptyList()
     }
     /** The cash book: each entry in order. */
-    fun book(db: Sql, from: String, to: String, fund: Long? = null, limit: Int = 5000) = db.recs("SELECT * FROM ledger WHERE date>=? AND date<=? AND amount<>0 " + (when (fund) { null -> ""; 0L -> "AND fund_id IS NULL "; else -> "AND fund_id=$fund " }) + "ORDER BY date DESC, ref DESC LIMIT $limit", from, to)
+    fun book(db: Sql, from: String, to: String, fund: Long? = null, limit: Int = Int.MAX_VALUE) = db.recs("SELECT * FROM ledger WHERE date>=? AND date<=? AND amount<>0 " + (when (fund) { null -> ""; 0L -> "AND fund_id IS NULL "; else -> "AND fund_id=$fund " }) + "ORDER BY date DESC, ref DESC LIMIT $limit", from, to)
+    /** What there was before this day: what the funds began with and everything written since. */
+    fun before(db: Sql, day: String, fund: Long? = null): Long = db.long("SELECT COALESCE(SUM(amount),0) FROM ledger WHERE date<? " + (when (fund) { null -> ""; 0L -> "AND fund_id IS NULL"; else -> "AND fund_id=$fund" }), day) +
+        db.long("SELECT COALESCE(SUM(opening),0) FROM fund" + if (fund != null) " WHERE id=$fund" else "")
     fun srcName(src: String) = when (src) { "receipt" -> "Donation"; "fee" -> "Student fee"; "salary" -> "Salary"; "advance" -> "Salary advance"; "meal" -> "Boarding bazaar"; "stock" -> "Kitchen stock"; else -> "Other" }
     fun srcNameBn(src: String) = when (src) { "receipt" -> "দান"; "fee" -> "ছাত্র বেতন"; "salary" -> "বেতন-ভাতা"; "advance" -> "অগ্রিম বেতন"; "meal" -> "বোর্ডিং বাজার"; "stock" -> "রান্নাঘরের মালামাল"; else -> "অন্যান্য" }
 }

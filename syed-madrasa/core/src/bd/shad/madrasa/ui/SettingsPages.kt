@@ -22,7 +22,7 @@ fun SettingsPage(root: Boolean) {
     class D(val m: Map<String, String>, val year: Rec, val trash: Long)
     val d = live { D(Meta.all(this), byId("year", School.year(this))!!, long("SELECT COUNT(*) FROM trash")) } ?: return Loading("Settings", root)
     fun m(k: String) = d.m[k].orEmpty()
-    Page("Settings", root = root) {
+    Page("Settings", root = root, acts = false) {
         item {
             Line(m("p_nameEn").ifBlank { m("p_nameBn") }.ifBlank { "Name of the madrasa" }, "Name, address, phone, who signs", true, true, lead = { ArchIcon(Icons.Rounded.Mosque) }) { Nav.go("details") }
             Section("School"); Line("School year", "${d.year["name"]}, ${Fmt.date(d.year["start"])} to ${Fmt.date(d.year["finish"])}", true, false, lead = { ArchIcon(Icons.Rounded.EventRepeat) }) { Nav.go("years") }
@@ -51,7 +51,7 @@ fun DetailsPage(r: Route) {
     val d = live { Meta.all(this) } ?: return Loading("The madrasa")
     LaunchedEffect(Unit) { if (!ready) { fields.forEach { v[it.key] = d[it.key].orEmpty(); start[it.key] = v[it.key]!! }; ready = true } }
     DisposableEffect(Unit) { val g = { fields.all { (v[it.key] ?: "") == (start[it.key] ?: "") } }; Nav.guard = g; onDispose { if (Nav.guard === g) Nav.guard = null } }
-    Page("The madrasa", "Stands on top of every printed paper", bottom = { Btn("Save", Icons.Rounded.Check, Modifier.fillMaxWidth()) { save({ _: Unit -> Nav.done(); P.toast("Saved") }) { fields.forEach { Meta.set(this, it.key, v[it.key].orEmpty()) } } } }) { item(key = "f") { FormFields(r.key, fields, v, emptyMap(), emptyMap()) } }
+    Page("The madrasa", "Stands on top of every printed paper", solid = true, bottom = { Btn("Save", Icons.Rounded.Check, Modifier.fillMaxWidth()) { save({ _: Unit -> Nav.done(); P.toast("Saved") }) { fields.forEach { Meta.set(this, it.key, v[it.key].orEmpty()) } } } }) { item(key = "f") { FormFields(r.key, fields, v, emptyMap(), emptyMap()) } }
 }
 
 @Composable
@@ -64,7 +64,7 @@ fun EditClasses() {
         OnOff("In use", c.yes("active"), "Switched off, it stays in old years") { on -> close(); save { exec("UPDATE class SET active=? WHERE id=?", if (on) 1 else 0, c.id) } }
         if (c.long("used") == 0L) TextBtn("Delete this class", C.bad, Modifier.fillMaxWidth()) { close(); save { exec("DELETE FROM class WHERE id=?", c.id) } } } }) { n -> save { save("class", if (c != null) n.with("id" to c.id) else n.with("sort" to long("SELECT COALESCE(MAX(sort),0)+10 FROM class"))) } }
     Page("Classes", "Tap one to change it", bottom = { AddBtn("Add a class") { edit(null) } }) {
-        lines(d, { it.id }) { c, f, l -> Line(c["name"], join(c["name_bn"], if (c.long("fee") > 0) Fmt.tk(c.long("fee")) + " a month" else "", if (c.has("next")) "then ${c["next"]}" else "", if (!c.yes("active")) "Off" else ""), f, l, strike = !c.yes("active"), end = { IconBtn(Icons.Rounded.KeyboardArrowUp, "Move ${c["name"]} up", C.soft) { val i = d.indexOf(c); if (i > 0) save { val o = d.toMutableList(); o.removeAt(i); o.add(i - 1, c); o.forEachIndexed { n, b -> exec("UPDATE class SET sort=? WHERE id=?", n * 10, b.id) } } } }) { edit(c) } }
+        lines(d, { it.id }) { c, f, l -> Line(c["name"], join(c["name_bn"], if (c.long("fee") > 0) Fmt.tk(c.long("fee")) + " a month" else "", if (c.has("next")) "then ${c["next"]}" else "", if (!c.yes("active")) "Off" else ""), f, l, strike = !c.yes("active"), end = { IconBtn(Icons.Rounded.ArrowUpward, "Move ${c["name"]} up", C.soft) { val i = d.indexOf(c); if (i > 0) save { val o = d.toMutableList(); o.removeAt(i); o.add(i - 1, c); o.forEachIndexed { n, b -> exec("UPDATE class SET sort=? WHERE id=?", n * 10, b.id) } } } }) { edit(c) } }
     }
 }
 @Composable
@@ -105,7 +105,7 @@ fun NewYearPage(r: Route) {
     val byClass = d.students.groupBy { it["class_id"] }; fun cn(id: String) = d.classes.firstOrNull { it["id"] == id }?.get("name") ?: ""
     fun set(s: Rec, a: String) { act[s["id"]] = a; to[s["id"]] = if (a == "Promoted") d.classes.firstOrNull { it.id == s.long("class_id") }?.get("next_id").orEmpty().ifBlank { s["class_id"] } else s["class_id"] }
     val n = act.values.groupingBy { it }.eachCount()
-    Page("New school year", "After ${d.old["name"]}", bottom = { Btn("Start $name", Icons.Rounded.Check, Modifier.fillMaxWidth(), name.isNotBlank() && !busy) {
+    Page("New school year", "After ${d.old["name"]}", solid = true, bottom = { Btn("Start $name", Icons.Rounded.Check, Modifier.fillMaxWidth(), name.isNotBlank() && !busy) {
         if (end <= start || start <= d.old["start"]) { P.toast("Check the first and last day"); return@Btn }
         Over.ask("Start the year $name?", join("${n["Promoted"] ?: 0} go up a class", "${n["Same class"] ?: 0} stay", "${n["Completed"] ?: 0} complete", "${n["Left"] ?: 0} leave").replace(" · ", ", ") + ". The year ${d.old["name"]} stays as it is, and a backup is made first.", "Start $name") { busy = true
             save({ _: Long -> Nav.done(); P.toast("$name has begun") }, { busy = false }) {
@@ -137,7 +137,7 @@ fun BackupPage() {
                 Text(if (P.folderName.isBlank()) "Choose a folder once, like Documents. The app then saves a full backup there each day you use it, and it stays even if the app or this phone's data is removed." else "A full backup with photos goes to ${P.folderName} each day you use the app." + if (d.last.isNotBlank()) " The last one: ${Fmt.date(d.last)}." else "", style = T.body, color = C.soft); Gap(12)
                 SoftBtn(if (P.folderName.isBlank()) "Choose a folder" else "Change the folder", Icons.Rounded.CreateNewFolder, Modifier.fillMaxWidth()) { P.chooseFolder() } }; Gap(12)
             Btn("Save a backup now", Icons.Rounded.SaveAlt, Modifier.fillMaxWidth()) { P.saveBackup() }; Note("Save it to Google Drive, so your records are safe even if the phone is lost."); Gap(6)
-            SoftBtn("Put a backup back", Icons.Rounded.SettingsBackupRestore, Modifier.fillMaxWidth()) { P.openBackup() }; Note("Backups made with SYED Madrasa, the old app, work too."); Section("Copies on this phone") }
+            SoftBtn("Restore a backup", Icons.Rounded.SettingsBackupRestore, Modifier.fillMaxWidth()) { P.openBackup() }; Note("Backups made with SYED Madrasa, the old app, work too."); Section("Copies on this phone") }
         if (d.copies.isEmpty()) item { Note("The app keeps a copy of each of the last 14 days here. The first one comes once you have some records.") }
         lines(d.copies.take(24)) { f, a, l -> val n = f.name.removeSuffix(".zip"); Line(when { n.startsWith("daily-") -> Fmt.date(n.removePrefix("daily-")); n.startsWith("before-restore") -> "Before a restore"; n.startsWith("before-year") -> "Before a new school year"; else -> n }, join(if (n.startsWith("daily-")) "Daily copy" else Fmt.date(Regex("\\d{4}-\\d\\d-\\d\\d").find(n)?.value ?: ""), "${maxOf(1, f.length() / 1024)} KB"), a, l, end = { TextBtn("Put back") { restoreFrom { f.inputStream() } } }) }
     }
@@ -156,7 +156,7 @@ fun MovedPage() {
     val o = runCatching { JSONObject(d) }.getOrNull() ?: JSONObject(); val c = o.optJSONObject("counts") ?: JSONObject()
     Page("Your records are here", "Everything from SYED Madrasa came over") {
         item { Note("The old files are still kept on this phone, untouched.") }
-        lines(c.keys().asSequence().toList()) { k, f, l -> Line(k, "", f, l, c.optString(k)) }
+        lines(c.keys().asSequence().toList().sortedBy { Legacy.names.indexOf(it).let { i -> if (i < 0) 99 else i } }) { k, f, l -> Line(k, "", f, l, c.optString(k)) }
         val notes = o.optString("notes").lines().filter { it.isNotBlank() }
         if (notes.isNotEmpty()) { item { Section("Please look at these") }; lines(notes) { n, f, l -> Line(n, "", f, l) } }
         item { Section("What is new"); listOf("Each school year keeps its own classes, rolls and results.", "Fees that were not paid add up month after month.", "Every fund shows what it has left.", "Deleted things can be put back for 90 days.").forEach { Row(Modifier.padding(vertical = 5.dp)) { Icon(Icons.Rounded.Check, null, tint = C.good, modifier = Modifier.size(20.dp)); GapW(10); Text(it, style = T.body) } }; Gap(16); Btn("Go on", modifier = Modifier.fillMaxWidth()) { Nav.back() } }
