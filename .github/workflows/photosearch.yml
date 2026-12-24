@@ -99,7 +99,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Updating from inside the app now also works on Xiaomi, Redmi and POCO phones: the phone's own installer opens there. All your photos, notes and settings stay."
+          --notes "New video player: size, rotate, swipe for sound and brightness, two touches jump 10 seconds, small window over other apps, goes on where you left, subtitles from the web, sound tracks and Dolby. New music player: equalizer, albums, lists, song words, sleep timer, plays on in the background."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
