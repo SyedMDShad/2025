@@ -37,14 +37,10 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun MeshBackground(modifier: Modifier = Modifier) {
     val dark = isDark()
-    val base = if (dark) Color(0xFF130A0F) else Parchment
-    val blobs = if (dark) listOf(
-        Color(0xFF7A1736) to Offset(0.05f, -0.02f), Color(0xFF5A4318) to Offset(1.05f, 0.32f),
-        Color(0xFF4A1030) to Offset(0.0f, 0.8f), Color(0xFF6A1A3A) to Offset(1.0f, 1.02f)
-    ) else listOf(
-        Color(0xFFF7C9D6) to Offset(0.0f, 0.0f), Color(0xFFF3E1B8) to Offset(1.05f, 0.3f),
-        Color(0xFFF9DCE3) to Offset(0.05f, 0.78f), Color(0xFFEEDDBA) to Offset(1.0f, 1.0f)
-    )
+    val p = ThemeState.pal
+    val base = if (dark) p.darkBg else p.paper
+    val spots = listOf(Offset(0.05f, -0.02f), Offset(1.05f, 0.32f), Offset(0.0f, 0.8f), Offset(1.0f, 1.02f))
+    val blobs = (if (dark) p.darkBlobs else p.lightBlobs).zip(spots)
     Canvas(modifier.fillMaxSize().background(base)) {
         val r = size.maxDimension * 0.6f
         blobs.forEach { (c, o) ->
@@ -55,8 +51,8 @@ fun MeshBackground(modifier: Modifier = Modifier) {
 }
 
 object Glass {
-    @Composable fun fill(): Color = if (isDark()) Color(0xFFFFE3EA).copy(alpha = 0.07f) else Color(0xFFFFFCFA).copy(alpha = 0.64f)
-    @Composable fun strongFill(): Color = if (isDark()) Color(0xFFFFE3EA).copy(alpha = 0.12f) else Color(0xFFFFFCFA).copy(alpha = 0.88f)
+    @Composable fun fill(): Color = if (isDark()) ThemeState.pal.glassTint.copy(alpha = 0.07f) else Color(0xFFFFFCFA).copy(alpha = 0.64f)
+    @Composable fun strongFill(): Color = if (isDark()) ThemeState.pal.glassTint.copy(alpha = 0.12f) else Color(0xFFFFFCFA).copy(alpha = 0.88f)
     @Composable fun edge(): Brush = if (isDark())
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f)))
     else Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.4f)))
@@ -72,7 +68,7 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     var m = modifier.fillMaxWidth()
-        .shadow(if (isDark()) 0.dp else 12.dp, shape, ambientColor = Color(0x228C1D40), spotColor = Color(0x228C1D40))
+        .shadow(if (isDark()) 0.dp else 12.dp, shape, ambientColor = Wine.copy(alpha = 0.13f), spotColor = Wine.copy(alpha = 0.13f))
         .clip(shape)
         .background(if (strong) Glass.strongFill() else Glass.fill())
         .border(1.dp, Glass.edge(), shape)

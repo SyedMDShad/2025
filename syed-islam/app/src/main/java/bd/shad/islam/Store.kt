@@ -68,6 +68,16 @@ class Settings(ctx: Context) {
     var tafsir by Str("tafsir", "")
     /** false: Hanafi Asr (shadow twice its length). true: Shafi, Maliki and Hanbali (once its length). */
     var asrShafi by BoolP("asrShafi", false)
+    /** Minutes added to Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha, as "0,0,0,0,0,0". */
+    var adjust by Str("adjust", "")
+    fun offsets(): IntArray = IntArray(6) { i -> adjust.split(",").getOrNull(i)?.trim()?.toIntOrNull() ?: 0 }
+    fun setOffset(i: Int, v: Int) { val o = offsets(); o[i] = v.coerceIn(-30, 30); adjust = o.joinToString(",") }
+    var theme by Str("theme", "rose")
+    var themeMode by Str("themeMode", "system")
+    var silentOn by BoolP("silentOn", false)
+    var silentMin by IntP("silentMin", 20)
+    var silentMode by Str("silentMode", "vibrate")
+    var speakMeaning by BoolP("speakMeaning", true)
     /** Times each ayah plays in the Quran player. */
     var repeat by IntP("repeat", 1)
     /** Khatm plan: finish the Quran in this many days from the start date; 0 is off. */

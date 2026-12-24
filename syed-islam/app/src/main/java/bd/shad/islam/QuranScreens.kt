@@ -77,6 +77,7 @@ fun QuranHome() {
             }
         }
         item { KhatmCard() }
+        item { WholeQuranCard() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 listOf("Surah", "Juz", "Bookmarks").forEachIndexed { i, t ->
@@ -158,6 +159,12 @@ fun QuranReader(surahN: Int, startAyah: Int) {
         withContext(Dispatchers.IO) {
             trBn = if (s.bnEdition.isBlank()) emptyMap() else runCatching { Lib.quranSurah(ctx, s.bnEdition, surahN) }.getOrDefault(emptyMap())
             trEn = if (s.enEdition.isBlank()) emptyMap() else runCatching { Lib.quranSurah(ctx, s.enEdition, surahN) }.getOrDefault(emptyMap())
+        }
+    }
+    SideEffect {
+        QuranPlayer.meaning = { s0, a0 ->
+            if (s0 != surahN) (if (Lang.bn) Quran.bangla(s0, a0) else Quran.english(s0, a0))
+            else if (Lang.bn) trBn[a0] ?: Quran.bangla(s0, a0) else trEn[a0] ?: Quran.english(s0, a0)
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -330,6 +337,19 @@ private fun ListenCard(su: Surah) {
             listOf(1, 3, 5, 10).forEach { n ->
                 GlassChip(num(n) + " " + tr("times"), s.repeat == n, { s.repeat = n; QuranPlayer.repeat = n }, Modifier.weight(1f), compact = true)
             }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Then say the meaning"), style = MaterialTheme.typography.titleSmall)
+                SmallNote(if (Lang.bn) "বাংলা অর্থ ফোনের কণ্ঠে পড়া হবে" else "The translation is read by the phone's voice")
+            }
+            androidx.compose.material3.Switch(s.speakMeaning, { s.speakMeaning = it; QuranPlayer.speakMeaning = it })
+        }
+        if (s.speakMeaning && Speaker.missing) {
+            SmallNote(if (Lang.bn) "ফোনে বাংলা কণ্ঠ নেই। ফোনের টেক্সট টু স্পিচ সেটিংসে বাংলা ভাষা যোগ করুন।" else "The phone has no voice for this language yet. Add it in the phone's text-to-speech settings.",
+                Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.error)
+            GhostButton("Open voice settings", { Speaker.openVoiceSettings(ctx) }, Modifier.padding(top = 6.dp), icon = Icons.Filled.RecordVoiceOver)
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

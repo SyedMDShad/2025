@@ -11,8 +11,9 @@ data class Place(val id: String, val name: String, val area: String, val lat: Do
 
 val Places = listOf(
     Place("dhaka", "Dhaka", "Dakshin Khan, near the airport", 23.8525, 90.4176),
-    Place("domar", "Domar", "Chilahati, Nilphamari", 26.1006, 88.8364),
-    Place("gournadi", "Gournadi", "Sanuhar, Barishal", 22.9712, 90.2283),
+    // Ids stay the same so a saved choice keeps working.
+    Place("domar", "Chilahati", "Domar, Nilphamari", 26.2417, 88.8026),
+    Place("gournadi", "Sanuhar", "Batajor, Gournadi, Barishal", 22.900, 90.267),
     Place("ctg", "Chattogram", "City", 22.3569, 91.7832),
     Place("rajshahi", "Rajshahi", "City", 24.3745, 88.6042),
     Place("khulna", "Khulna", "City", 22.8456, 89.5403),
@@ -26,6 +27,8 @@ val PrayerNames = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
 
 /** One day's times as minutes after midnight (local time of the place). */
 data class DayTimes(val date: LocalDate, val minutes: List<Int>) {
+    /** The same day with the user's own minutes added to each time (Settings, adjust prayer times). */
+    fun adjusted(o: IntArray): DayTimes = if (o.all { it == 0 }) this else DayTimes(date, minutes.mapIndexed { i, m -> m + (o.getOrNull(i) ?: 0) })
     val fajr get() = minutes[0]
     val sunrise get() = minutes[1]
     val maghrib get() = minutes[4]
@@ -85,7 +88,7 @@ object PrayerCalc {
 
     fun forPlace(date: LocalDate, s: Settings): DayTimes {
         val (lat, lon) = s.coords()
-        return times(date, lat, lon, s.tzHours(date), if (s.asrShafi) 1.0 else 2.0)
+        return times(date, lat, lon, s.tzHours(date), if (s.asrShafi) 1.0 else 2.0).adjusted(s.offsets())
     }
 }
 

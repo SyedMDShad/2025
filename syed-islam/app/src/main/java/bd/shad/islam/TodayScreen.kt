@@ -113,6 +113,7 @@ fun TodayScreen() {
                 }
             }
         }
+        item { AutoSilentCard() }
         item {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

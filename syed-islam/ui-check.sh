@@ -64,8 +64,11 @@ alive "opens after a fresh install"
 launch; alive "opens a second time"
 
 # 3. Walk through the app.
+tap "Silent at prayer times"; shot 02b_silent; alive "silent page"
+tap "Silent at prayer times" last; shot 02c_silent_on; alive "silent on"; back
 up; shot 03_today_more; up; shot 04_today_end
 tap "Quran"; shot 05_quran; alive "Quran tab"
+up; shot 05b_quran_whole; adb shell input swipe 540 700 540 1900 300; sleep 1
 tap "Al-Faatiha"; shot 06_reader; alive "reader"
 tap "Tafsir of ayah 1"; shot 07_tafsir; alive "tafsir page"; back; back
 tap "Hadith"; shot 08_hadith; alive "Hadith tab"
@@ -90,6 +93,9 @@ adb shell am broadcast -n $PKG/.PrayerAlarmReceiver >/dev/null; sleep 3
 if adb logcat -b crash -d | grep -q "$PKG"; then echo "FAIL widget or alert receivers crashed" >> $RES; FAIL=1; else echo "PASS widget and alert receivers" >> $RES; fi
 tap "Islamic calendar"; shot 20_calendar; alive "calendar"; back
 up; tap "Settings"; shot 21_settings; alive "settings"
+tap "Emerald"; shot 21b_theme_emerald; alive "theme change"
+tap "Dark"; shot 21c_dark; alive "dark mode"
+tap "Ocean"; shot 21d_ocean_dark; tap "Rose"; tap "Like the phone"; alive "theme back"
 up; up; up; shot 22_settings_end; alive "settings end"
 back
 adb logcat -b crash -d >> shots/crash.txt

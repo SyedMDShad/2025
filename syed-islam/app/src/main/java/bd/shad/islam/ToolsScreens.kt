@@ -205,7 +205,7 @@ fun PlaceChips(selected: String, onSelect: (String) -> Unit) {
 
 fun timesFor(date: LocalDate, placeId: String, s: Settings): DayTimes {
     val p = Places.firstOrNull { it.id == placeId }
-    return if (p != null) PrayerCalc.times(date, p.lat, p.lon, 6.0, if (s.asrShafi) 1.0 else 2.0) else PrayerCalc.forPlace(date, s)
+    return if (p != null) PrayerCalc.times(date, p.lat, p.lon, 6.0, if (s.asrShafi) 1.0 else 2.0).adjusted(s.offsets()) else PrayerCalc.forPlace(date, s)
 }
 
 fun fmtShort(min: Int, use24: Boolean): String {
@@ -227,9 +227,8 @@ fun RamadanScreen() {
     val todayIdx = days.indexOfFirst { it.first == today }
     val state = rememberLazyListState()
     LaunchedEffect(todayIdx) { if (todayIdx > 3) state.scrollToItem(todayIdx + 2) }
-    val fmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
     Page(state) {
-        item { PageHeader("Ramadan $year", "Begins about ${start.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))}", app.nav::back) }
+        item { PageHeader(tr("Ramadan") + " " + num(year.toString()), tr("Begins about") + " " + fmtDate(start, "d MMMM yyyy"), app.nav::back) }
         item {
             PlaceChips(placeId) { placeId = it }
             SmallNote("Dates follow the Hijri setting and may move by a day when the moon is sighted. Sehri ends at Fajr; keep a few minutes of margin. Times use the Karachi method.",
@@ -244,7 +243,7 @@ fun RamadanScreen() {
             val on = i == todayIdx
             GroupRow(first = i == 0, last = i == days.lastIndex) {
                 Text("${i + 1}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(44.dp))
-                Text(if (on) "Today" else d.format(fmt), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                Text(if (on) tr("Today") else fmtDate(d, "EEE d MMM"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 Text(fmtShort(t.fajr, s.use24h) + if (s.use24h) "" else " am", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(84.dp))
                 Text(fmtShort(t.maghrib, s.use24h) + if (s.use24h) "" else " pm", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(64.dp))
@@ -267,14 +266,14 @@ fun MonthScreen() {
     var placeId by rememberSaveable { mutableStateOf("here") }
     val rows = remember(ym, placeId, s.hijriAdjust, s.myLat, s.myLon, s.autoLoc, s.placeId) { (1..ym.lengthOfMonth()).map { ym.atDay(it) }.map { it to timesFor(it, placeId, s) } }
     val h1 = HijriCal.of(ym.atDay(1), s.hijriAdjust); val h2 = HijriCal.of(ym.atEndOfMonth(), s.hijriAdjust)
-    val hText = if (h1.month == h2.month) "${HijriMonths[h1.month - 1]} ${h1.year}" else "${HijriMonths[h1.month - 1]} – ${HijriMonths[h2.month - 1]} ${h2.year}"
+    val hText = num(if (h1.month == h2.month) "${hijriMonth(h1.month)} ${h1.year}" else "${hijriMonth(h1.month)} ও ${hijriMonth(h2.month)} ${h2.year}".let { if (Lang.bn) it else it.replace(" ও ", " and ") })
     Page {
         item { PageHeader("Prayer times", hText, app.nav::back) }
         item {
             PlaceChips(placeId) { placeId = it }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
                 GlassCircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Previous month", { ym = ym.minusMonths(1) }, size = 40.dp)
-                Text(ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)), style = MaterialTheme.typography.titleMedium,
+                Text(fmtDate(ym.atDay(1), "MMMM yyyy"), style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 GlassCircleButton(Icons.AutoMirrored.Filled.ArrowForward, "Next month", { ym = ym.plusMonths(1) }, size = 40.dp)
             }
@@ -294,8 +293,8 @@ fun MonthScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1.3f)) {
-                    Text(d.format(DateTimeFormatter.ofPattern("d EEE", Locale.ENGLISH)), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                    Text("${hj.day} ${HijriMonths[hj.month - 1].take(6)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(fmtDate(d, "d EEE"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                    Text(num(hj.day.toString()) + " " + hijriMonth(hj.month).take(if (Lang.bn) 7 else 6), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 listOf(0, 2, 3, 4, 5).forEach { k ->
                     Text(fmtShort(t.minutes[k], s.use24h), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

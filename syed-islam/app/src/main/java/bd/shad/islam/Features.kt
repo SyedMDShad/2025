@@ -99,7 +99,7 @@ fun PrayedMark(day: LocalDate, rowIndex: Int) {
     }
 }
 
-private val FivePrayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+val FivePrayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
 @Composable
 fun TrackerScreen() {
@@ -449,6 +449,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         PrayerAlerts.schedule(ctx)
+        AutoSilent.schedule(ctx)
         runCatching { PrayerWidget.refresh(ctx) }
     }
 }

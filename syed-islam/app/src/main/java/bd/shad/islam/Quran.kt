@@ -145,6 +145,13 @@ object QuranPlayer {
     private var played = 0
     /** Set by the app so downloaded recitation plays without internet. */
     var filesDir: java.io.File? = null
+    var appCtx: Context? = null
+    /** Read the meaning aloud after each ayah (Settings, on unless turned off). */
+    var speakMeaning = true
+    /** The translation text the reader shows, given by the open surah page. */
+    var meaning: ((Int, Int) -> String)? = null
+    var speaking by mutableStateOf(false); private set
+    private var gen = 0
 
     val playing get() = surah > 0
 
@@ -154,6 +161,7 @@ object QuranPlayer {
         reciter = Reciters.firstOrNull { it.id == reciterId } ?: Reciters[0]
         triedBackup = false
         repeat = times.coerceAtLeast(1); played = 0
+        gen++; Speaker.stop(); speaking = false
         start(s, a)
     }
 
@@ -177,7 +185,7 @@ object QuranPlayer {
                 triedBackup = false
                 played++
                 if (played < repeat) start(s, a)
-                else { played = 0; if (a < Quran.surah(s).count) start(s, a + 1) else stop() }
+                else { played = 0; afterAyah(s, a) }
             }
             p.setOnErrorListener { mp2, what, extra ->
                 Log.w(TAG, "audio error $what/$extra for $s:$a backup=$triedBackup")
@@ -194,6 +202,18 @@ object QuranPlayer {
         }
     }
 
+    /** After the recitation of an ayah: its meaning, if turned on, then the next ayah. */
+    private fun afterAyah(s: Int, a: Int) {
+        val next = { if (a < Quran.surah(s).count) start(s, a + 1) else stop() }
+        val text = meaning?.let { f -> runCatching { f(s, a) }.getOrNull() }
+        val ctx = appCtx
+        if (!speakMeaning || text.isNullOrBlank() || ctx == null) { next(); return }
+        release()
+        val g = gen
+        speaking = true
+        Speaker.say(ctx, text, Lang.bn) { if (g == gen && surah == s && ayah == a) { speaking = false; next() } }
+    }
+
     private fun release() {
         mp?.let { runCatching { it.reset(); it.release() } }
         mp = null
@@ -202,6 +222,7 @@ object QuranPlayer {
     fun clearError() { error = "" }
 
     fun stop() {
+        gen++; Speaker.stop(); speaking = false
         release()
         surah = 0; ayah = 0; loading = false
     }
@@ -227,6 +248,28 @@ object AudioStore {
     fun remove(dir: java.io.File, reciter: String, s: Int) {
         (1..Quran.surah(s).count).forEach { file(dir, reciter, s, it).delete() }
         version++
+    }
+
+    /** Saves one ayah's recitation; true when the file is there. */
+    fun fetchOne(dir: java.io.File, r: Reciter, s: Int, a: Int): Boolean {
+        val f = file(dir, r.id, s, a)
+        if (f.length() > 0) return true
+        f.parentFile?.mkdirs()
+        val tmp = java.io.File(f.path + ".part")
+        val ok = listOf("https://everyayah.com/data/${r.everyAyah}/%03d%03d.mp3".format(s, a),
+            "https://cdn.islamic.network/quran/audio/128/${r.islamicNetwork}/${Quran.index(s, a) + 1}.mp3").any { u ->
+            runCatching {
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15000; c.readTimeout = 30000
+                try {
+                    if (c.responseCode != 200) error("HTTP ${c.responseCode}")
+                    c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                } finally { c.disconnect() }
+                tmp.length() > 1000 && tmp.renameTo(f)
+            }.getOrDefault(false)
+        }
+        if (!ok) tmp.delete()
+        return ok
     }
 
     fun download(dir: java.io.File, reciterId: String, s: Int) {

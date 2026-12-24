@@ -9,7 +9,18 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
@@ -72,6 +83,12 @@ fun SettingsScreen() {
         locMsg = Loc.msg
     }
 
+    // Alerts, silent mode and the widget follow any change to the place or the times.
+    LaunchedEffect(s.placeId, s.asrShafi, s.adjust, s.myLat, s.myLon) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            PrayerAlerts.schedule(ctx); AutoSilent.schedule(ctx); runCatching { PrayerWidget.refresh(ctx) }
+        }
+    }
     Page {
         item { PageHeader("Settings", "", app.nav::back) }
         item {
@@ -79,6 +96,32 @@ fun SettingsScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassChip("English", s.lang == "en", { s.lang = "en"; Lang.bn = false }, Modifier.weight(1f))
                 GlassChip("বাংলা", s.lang == "bn", { s.lang = "bn"; Lang.bn = true }, Modifier.weight(1f))
+            }
+        }
+
+        item {
+            SectionLabel("Theme")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Palettes.forEach { p ->
+                    val on = ThemeState.id == p.id
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clip(RoundedCornerShape(18.dp)).clickable { s.theme = p.id; ThemeState.id = p.id }.padding(6.dp)) {
+                        Box(Modifier.size(50.dp).clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(p.soft, p.mid, p.main)))
+                            .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.onBackground else Color.White.copy(alpha = 0.6f), CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            if (on) Icon(Icons.Filled.Check, null, tint = Color.White)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(tr(p.name), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("system" to "Like the phone", "light" to "Light", "dark" to "Dark").forEach { (k, l) ->
+                    GlassChip(l, ThemeState.mode == k, { s.themeMode = k; ThemeState.mode = k }, Modifier.weight(1f), compact = true)
+                }
             }
         }
 
@@ -176,6 +219,23 @@ fun SettingsScreen() {
                 GlassChip("Shafi, Maliki, Hanbali", s.asrShafi, { s.asrShafi = true }, Modifier.weight(1f))
             }
             SmallNote("Hanafi Asr starts when a shadow is twice its length. Most people in Bangladesh follow it.", Modifier.padding(start = 6.dp, top = 8.dp))
+        }
+
+        item {
+            SectionLabel("Adjust prayer times")
+            val o = s.offsets()
+            PrayerNames.forEachIndexed { i, name ->
+                GroupRow(first = i == 0, last = i == PrayerNames.lastIndex) {
+                    Text(tr(name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    GlassCircleButton(Icons.Filled.Remove, tr("Earlier"), { s.setOffset(i, o[i] - 1) }, size = 36.dp)
+                    Text((if (o[i] > 0) "+" else "") + num(o[i]) + " " + tr("min"), style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center, modifier = Modifier.width(78.dp))
+                    GlassCircleButton(Icons.Filled.Add, tr("Later"), { s.setOffset(i, o[i] + 1) }, size = 36.dp)
+                }
+            }
+            SmallNote("Moves a time by up to 30 minutes, for example to match your mosque. Alerts, silent mode and the widget use the new times.",
+                Modifier.padding(start = 6.dp, top = 8.dp))
+            if (o.any { it != 0 }) GhostButton("Reset to calculated times", { s.adjust = "" }, Modifier.padding(top = 8.dp), icon = Icons.Filled.Refresh)
         }
 
         item {

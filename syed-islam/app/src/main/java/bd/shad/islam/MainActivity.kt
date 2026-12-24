@@ -73,6 +73,7 @@ sealed interface Route {
     data object Tasbih : Route { override val key = "tasbih" }
     data object Qibla : Route { override val key = "qibla" }
     data object Alerts : Route { override val key = "alerts" }
+    data object Silent : Route { override val key = "silent" }
     data object Calendar : Route { override val key = "calendar" }
 }
 
@@ -102,10 +103,14 @@ class App(ctx: android.content.Context) {
     val bg = kotlinx.coroutines.MainScope()
     init {
         Lang.bn = settings.lang == "bn"
+        ThemeState.id = settings.theme
+        ThemeState.mode = settings.themeMode
         val ac = ctx.applicationContext
         WebGrab.appCtx = ac
         QuranPlayer.filesDir = ac.filesDir
         QuranPlayer.repeat = settings.repeat
+        QuranPlayer.appCtx = ac
+        QuranPlayer.speakMeaning = settings.speakMeaning
         runCatching { FatwaStore.init(ac) }
         runCatching { MbIndex.init(ac) }
     }
@@ -167,7 +172,7 @@ fun Root(app: App) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
         Library.autoStart(ctx)
-        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) }; runCatching { PrayerWidget.refresh(ctx) } }
+        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) }; runCatching { AutoSilent.schedule(ctx) }; runCatching { PrayerWidget.refresh(ctx) } }
     }
     val s = app.settings
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -241,6 +246,7 @@ private fun RouteContent(r: Route) {
         Route.Tasbih -> TasbihScreen()
         Route.Qibla -> QiblaScreen()
         Route.Alerts -> AlertsScreen()
+        Route.Silent -> SilentScreen()
         Route.Calendar -> CalendarScreen()
     }
 }
@@ -250,8 +256,9 @@ private fun TabBar(selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 10.dp, vertical = 10.dp).fillMaxWidth().height(66.dp)
-            .shadow(if (isDark()) 0.dp else 18.dp, shape, ambientColor = Color(0x338C1D40), spotColor = Color(0x338C1D40))
-            .clip(shape).background(Glass.strongFill()).border(1.dp, Glass.edge(), shape).padding(horizontal = 4.dp),
+            .shadow(if (isDark()) 0.dp else 18.dp, shape, ambientColor = Wine.copy(alpha = 0.2f), spotColor = Wine.copy(alpha = 0.2f))
+            // Nearly solid, so text scrolling behind it never shows through the tab names.
+            .clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.985f)).border(1.dp, Glass.edge(), shape).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Tabs.forEachIndexed { i, t ->
@@ -264,8 +271,9 @@ private fun TabBar(selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
             ) {
                 Icon(t.icon, null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp))
-                Text(tr(t.label), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Clip,
-                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(t.label), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Clip,
+                    fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
             }
         }
     }
