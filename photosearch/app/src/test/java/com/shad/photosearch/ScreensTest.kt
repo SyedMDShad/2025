@@ -32,7 +32,7 @@ class ScreensTest {
     @Test fun documents() { val para = "The committee met in the main office and agreed that the work on the northern building will begin after the monsoon season with the money already collected from donors and members of the society. "
         assertEquals(listOf("g:docs"), words("Government of Bangladesh. Subject: permission. Dear Sir, $para$para Signature and date, authorized officer."))
         assertTrue(words(para + para).isEmpty())   // a long post without any sign of a paper
-        val noise = StringBuilder(); val r = java.util.Random(4); repeat(400) { repeat(1 + r.nextInt(4)) { noise.append("কখগঘচছজঝটঠডঢ।|.,-০১২"[r.nextInt(22)]) }; noise.append(' ') }; assertTrue("a reader's nonsense", words(noise.toString() + " তারিখ").isEmpty())
+        val noise = StringBuilder(); val r = java.util.Random(4); repeat(400) { repeat(1 + r.nextInt(4)) { "কখগঘচছজঝটঠডঢ।|.,-০১২".let { x -> noise.append(x[r.nextInt(x.length)]) } }; noise.append(' ') }; assertTrue("a reader's nonsense", words(noise.toString() + " তারিখ").isEmpty())
         assertTrue(words("beautiful sunset with memory of the decgh serums").isEmpty())
         assertEquals(listOf("g:medical"), words("Dr Rahman MBBS, FCPS. Patient name Karim. Tab napa 500 mg")) }
     @Test fun paper() { val n = 64; val r = java.util.Random(1); fun rgb(a: Int, b: Int, c: Int) = (255 shl 24) or (a shl 16) or (b shl 8) or c
