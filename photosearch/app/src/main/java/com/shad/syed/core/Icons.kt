@@ -33,7 +33,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
     fun set(k: String, t: Int) { kind = k; tint = t; invalidate() }
     private fun rr(c: Canvas, l: Float, t: Float, r: Float, b: Float, rad: Float = 2.5f) = c.drawRoundRect(RectF(l, t, r, b), rad, rad, p)
     private fun ln(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float) = c.drawLine(x1, y1, x2, y2, p)
-    private fun number(c: Canvas, s: String) { f.textSize = 7.6f; f.textAlign = Paint.Align.CENTER; f.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); c.drawText(s, 12f, 15.3f, f) }
+    private fun number(c: Canvas, s: String) { f.textSize = 7.6f; f.textAlign = Paint.Align.CENTER; f.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); c.drawText(s, 12f, 15.8f, f) }
     override fun onDraw(c: Canvas) {
         val s = width / 24f; c.scale(s, s); p.color = tint; f.color = tint; p.strokeWidth = 1.8f
         when (kind) {
@@ -145,8 +145,8 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "volume" -> { val pa = Path(); pa.moveTo(3.5f, 9.5f); pa.lineTo(7f, 9.5f); pa.lineTo(11.5f, 5.5f); pa.lineTo(11.5f, 18.5f); pa.lineTo(7f, 14.5f); pa.lineTo(3.5f, 14.5f); pa.close(); c.drawPath(pa, p); c.drawArc(RectF(10f, 8f, 17f, 16f), 300f, 120f, false, p); c.drawArc(RectF(9f, 5f, 21f, 19f), 305f, 110f, false, p) }
             "mute" -> { val pa = Path(); pa.moveTo(3.5f, 9.5f); pa.lineTo(7f, 9.5f); pa.lineTo(11.5f, 5.5f); pa.lineTo(11.5f, 18.5f); pa.lineTo(7f, 14.5f); pa.lineTo(3.5f, 14.5f); pa.close(); c.drawPath(pa, p); ln(c, 15.5f, 9.5f, 20.5f, 14.5f); ln(c, 20.5f, 9.5f, 15.5f, 14.5f) }
             "sun" -> { c.drawCircle(12f, 12f, 4f, p); for (k in 0 until 8) { val a = Math.toRadians(k * 45.0); ln(c, (12 + 6.8 * cos(a)).toFloat(), (12 + 6.8 * sin(a)).toFloat(), (12 + 9 * cos(a)).toFloat(), (12 + 9 * sin(a)).toFloat()) } }
-            "ten-" -> { c.drawArc(RectF(3.5f, 4f, 20.5f, 21f), 285f, 290f, false, p); ln(c, 14.4f, 4.4f, 11f, 1.8f); ln(c, 14.4f, 4.4f, 11.2f, 7f); number(c, "10") }
-            "ten+" -> { c.drawArc(RectF(3.5f, 4f, 20.5f, 21f), -35f, 290f, false, p); ln(c, 9.6f, 4.4f, 13f, 1.8f); ln(c, 9.6f, 4.4f, 12.8f, 7f); number(c, "10") }
+            "ten-" -> { c.drawArc(RectF(3.5f, 4.5f, 20.5f, 21.5f), 270f, 292f, false, p); ln(c, 11.6f, 4.5f, 14.8f, 1.8f); ln(c, 11.6f, 4.5f, 14.8f, 7.2f); number(c, "10") }
+            "ten+" -> { c.drawArc(RectF(3.5f, 4.5f, 20.5f, 21.5f), 270f, -292f, false, p); ln(c, 12.4f, 4.5f, 9.2f, 1.8f); ln(c, 12.4f, 4.5f, 9.2f, 7.2f); number(c, "10") }
             "sliders" -> { for ((x, y) in listOf(5.5f to 14f, 12f to 8f, 18.5f to 13f)) { ln(c, x, 4f, x, y - 2.4f); ln(c, x, y + 2.4f, x, 20f); c.drawCircle(x, y, 2.3f, p) } }
             "repeat", "repeatone" -> { val a = Path(); a.moveTo(4f, 11.5f); a.lineTo(4f, 9.5f); a.quadTo(4f, 6.5f, 7f, 6.5f); a.lineTo(19.5f, 6.5f); c.drawPath(a, p); ln(c, 16.8f, 3.8f, 19.8f, 6.5f); ln(c, 19.8f, 6.5f, 16.8f, 9.2f); val b = Path(); b.moveTo(20f, 12.5f); b.lineTo(20f, 14.5f); b.quadTo(20f, 17.5f, 17f, 17.5f); b.lineTo(4.5f, 17.5f); c.drawPath(b, p); ln(c, 7.2f, 14.8f, 4.2f, 17.5f); ln(c, 4.2f, 17.5f, 7.2f, 20.2f); if (kind == "repeatone") { ln(c, 10.8f, 10.8f, 12.3f, 9.8f); ln(c, 12.3f, 9.8f, 12.3f, 14.4f) } }
             "shuffle" -> { val a = Path(); a.moveTo(3.5f, 7f); a.lineTo(6.5f, 7f); a.cubicTo(11.5f, 7f, 11.5f, 17f, 16.5f, 17f); a.lineTo(20f, 17f); c.drawPath(a, p); val b = Path(); b.moveTo(3.5f, 17f); b.lineTo(6.5f, 17f); b.cubicTo(11.5f, 17f, 11.5f, 7f, 16.5f, 7f); b.lineTo(20f, 7f); c.drawPath(b, p); ln(c, 17.6f, 4.4f, 20.3f, 7f); ln(c, 20.3f, 7f, 17.6f, 9.6f); ln(c, 17.6f, 14.4f, 20.3f, 17f); ln(c, 20.3f, 17f, 17.6f, 19.6f) }
