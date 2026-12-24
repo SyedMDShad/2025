@@ -161,6 +161,7 @@ fun RamadanTopicScreen(index: Int) {
     val t = remember { RamadanData.topics(ctx)[index] }
     Page {
         item { PageHeader(if (Lang.bn) t.bn else t.en, if (Lang.bn) t.subBn else t.subEn, app.nav::back) }
+        item { SummaryNote("ramadan") }
         items(t.items.size) { i ->
             val it = t.items[i]
             GlassCard(Modifier.padding(bottom = 12.dp), padding = 16.dp) {
@@ -169,6 +170,7 @@ fun RamadanTopicScreen(index: Int) {
                 if (s.showPron) PronText(it.bnp, s.textSize + 1)
                 Spacer(Modifier.height(8.dp))
                 BodyText(if (Lang.bn) it.bn.ifBlank { it.en } else it.en, s.textSize)
+                if (it.ar.isNotBlank() && it.ref.isNotBlank()) DuaMeaning(Dua(it.h, it.ar, emptyList(), "", "", it.ref, ""))
                 if (it.ref.isNotBlank()) { Spacer(Modifier.height(10.dp)); Pill(refText(it.ref)) }
             }
         }

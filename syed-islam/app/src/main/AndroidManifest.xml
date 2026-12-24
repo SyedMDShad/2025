@@ -31,6 +31,12 @@
         </activity>
 
         <receiver android:name=".PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Islam prayer times">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prayer_info" />
+        </receiver>
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

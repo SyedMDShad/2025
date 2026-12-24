@@ -243,6 +243,7 @@ fun GuideScreen(file: String) {
     val g = remember { Learn.guide(ctx, file) }
     Page {
         item { PageHeader(if (Lang.bn) g.titleBn.ifBlank { g.title } else g.title, if (Lang.bn) g.subBn.ifBlank { g.sub } else g.sub, app.nav::back) }
+        item { SummaryNote(file) }
         item {
             GlassCard(strong = true) {
                 BodyText(if (Lang.bn) g.introBn.ifBlank { g.intro } else g.intro, s.textSize - 1)
@@ -280,6 +281,7 @@ fun TimelineScreen(file: String) {
     Page {
         item { PageHeader(if (Lang.bn) t.titleBn.ifBlank { t.title } else t.title, if (Lang.bn) t.subBn.ifBlank { t.sub } else t.sub, app.nav::back) }
         item { SmallNote(if (Lang.bn) t.introBn.ifBlank { t.intro } else t.intro, Modifier.padding(start = 6.dp, bottom = 12.dp)) }
+        item { SummaryNote(file) }
         items(t.items.size) { i ->
             val it = t.items[i]
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -355,7 +357,7 @@ fun WordsScreen() {
 
 
 private val QuranRef = Regex("Quran (\\d+):(\\d+)(?:-(\\d+))?")
-private val BookRefs = listOf("Sahih al-Bukhari" to "bukhari", "Sahih Muslim" to "muslim", "Sunan Abu Dawud" to "abudawud",
+private val BookRefs = listOf("Sahih al-Bukhari" to "bukhari", "Sahih Muslim" to "muslim", "Sunan Abu Dawud" to "abudawud", "Sunan Abi Dawud" to "abudawud",
     "Jami at-Tirmidhi" to "tirmidhi", "Sunan Ibn Majah" to "ibnmajah", "an-Nasai" to "nasai")
 
 /**

@@ -1,5 +1,7 @@
 package bd.shad.islam
 
+import kotlinx.coroutines.launch
+
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
@@ -53,6 +55,12 @@ object Quran {
     }
 
     fun index(s: Int, a: Int) = start[s - 1] + a - 1
+    /** Surah and ayah of a 0-based index into the whole Quran. */
+    fun ofIndex(i: Int): Pair<Int, Int> {
+        var su = 1
+        while (su < 114 && start[su] <= i) su++
+        return su to (i - start[su - 1] + 1)
+    }
     fun arabic(s: Int, a: Int) = ar[index(s, a)]
     fun bangla(s: Int, a: Int) = bn[index(s, a)]
     fun english(s: Int, a: Int) = en[index(s, a)]
@@ -132,14 +140,20 @@ object QuranPlayer {
     private var mp: MediaPlayer? = null
     private var reciter: Reciter = Reciters[0]
     private var triedBackup = false
+    /** Times each ayah is played, for memorising. */
+    var repeat = 1
+    private var played = 0
+    /** Set by the app so downloaded recitation plays without internet. */
+    var filesDir: java.io.File? = null
 
     val playing get() = surah > 0
 
     fun isOn(s: Int, a: Int) = surah == s && ayah == a
 
-    fun play(s: Int, a: Int, reciterId: String) {
+    fun play(s: Int, a: Int, reciterId: String, times: Int = repeat) {
         reciter = Reciters.firstOrNull { it.id == reciterId } ?: Reciters[0]
         triedBackup = false
+        repeat = times.coerceAtLeast(1); played = 0
         start(s, a)
     }
 
@@ -155,12 +169,15 @@ object QuranPlayer {
         try {
             p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            p.setDataSource(url(s, a, triedBackup))
+            val local = filesDir?.let { AudioStore.file(it, reciter.id, s, a) }
+            if (local != null && local.length() > 0) p.setDataSource(local.path) else p.setDataSource(url(s, a, triedBackup))
             p.setOnPreparedListener { if (mp === it) { loading = false; it.start() } }
             p.setOnCompletionListener {
                 if (mp !== it) return@setOnCompletionListener
                 triedBackup = false
-                if (a < Quran.surah(s).count) start(s, a + 1) else stop()
+                played++
+                if (played < repeat) start(s, a)
+                else { played = 0; if (a < Quran.surah(s).count) start(s, a + 1) else stop() }
             }
             p.setOnErrorListener { mp2, what, extra ->
                 Log.w(TAG, "audio error $what/$extra for $s:$a backup=$triedBackup")
@@ -193,3 +210,58 @@ object QuranPlayer {
 fun surahName(s: Surah): String = if (Lang.bn && s.bn.isNotBlank()) s.bn else s.en
 
 fun surahMeaning(s: Surah): String = if (Lang.bn && s.bnMeaning.isNotBlank()) s.bnMeaning else s.meaning
+
+
+/** Recitation saved on the phone, one file per ayah, so a surah plays without internet. */
+object AudioStore {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    val progress = androidx.compose.runtime.mutableStateMapOf<String, Float>()
+    var version by mutableIntStateOf(0)
+
+    fun file(dir: java.io.File, reciter: String, s: Int, a: Int) = java.io.File(dir, "audio/$reciter/%03d%03d.mp3".format(s, a))
+    fun key(reciter: String, s: Int) = "$reciter/$s"
+    fun saved(dir: java.io.File, reciter: String, s: Int): Boolean {
+        val n = Quran.surah(s).count
+        return (1..n).all { file(dir, reciter, s, it).length() > 0 }
+    }
+    fun remove(dir: java.io.File, reciter: String, s: Int) {
+        (1..Quran.surah(s).count).forEach { file(dir, reciter, s, it).delete() }
+        version++
+    }
+
+    fun download(dir: java.io.File, reciterId: String, s: Int) {
+        val k = key(reciterId, s)
+        if (progress.containsKey(k)) return
+        val r = Reciters.firstOrNull { it.id == reciterId } ?: Reciters[0]
+        progress[k] = 0f
+        scope.launch {
+            try {
+                val n = Quran.surah(s).count
+                for (a in 1..n) {
+                    val f = file(dir, r.id, s, a)
+                    if (f.length() > 0) { progress[k] = a.toFloat() / n; continue }
+                    f.parentFile?.mkdirs()
+                    val tmp = java.io.File(f.path + ".part")
+                    val ok = listOf("https://everyayah.com/data/${r.everyAyah}/%03d%03d.mp3".format(s, a),
+                        "https://cdn.islamic.network/quran/audio/128/${r.islamicNetwork}/${Quran.index(s, a) + 1}.mp3").any { u ->
+                        runCatching {
+                            val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                            c.connectTimeout = 15000; c.readTimeout = 30000
+                            try {
+                                if (c.responseCode != 200) error("HTTP ${c.responseCode}")
+                                c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                            } finally { c.disconnect() }
+                            tmp.length() > 1000 && tmp.renameTo(f)
+                        }.getOrDefault(false)
+                    }
+                    if (!ok) { tmp.delete(); error("download failed at $s:$a") }
+                    progress[k] = a.toFloat() / n
+                }
+            } catch (e: Throwable) {
+                Log.w(TAG, "audio download", e)
+            } finally {
+                progress.remove(k); version++
+            }
+        }
+    }
+}

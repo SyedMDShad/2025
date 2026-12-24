@@ -104,6 +104,8 @@ class App(ctx: android.content.Context) {
         Lang.bn = settings.lang == "bn"
         val ac = ctx.applicationContext
         WebGrab.appCtx = ac
+        QuranPlayer.filesDir = ac.filesDir
+        QuranPlayer.repeat = settings.repeat
         runCatching { FatwaStore.init(ac) }
         runCatching { MbIndex.init(ac) }
     }
@@ -133,6 +135,11 @@ class MainActivity : ComponentActivity() {
         app?.let { it.resumes++ }
     }
 
+    override fun onStop() {
+        super.onStop()
+        runCatching { PrayerWidget.refresh(applicationContext) }
+    }
+
     override fun onDestroy() {
         if (isFinishing) QuranPlayer.stop()
         super.onDestroy()
@@ -160,7 +167,7 @@ fun Root(app: App) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
         Library.autoStart(ctx)
-        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) } }
+        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) }; runCatching { PrayerWidget.refresh(ctx) } }
     }
     val s = app.settings
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(

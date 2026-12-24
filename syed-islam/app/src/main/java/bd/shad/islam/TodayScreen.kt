@@ -173,6 +173,24 @@ fun TodayScreen() {
             }
         }
         item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val v = Library.version
+            var hod by remember { mutableStateOf<EncItem?>(null) }
+            LaunchedEffect(today, v) { hod = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Enc.ofTheDay(ctx, today.toEpochDay()) }.getOrNull() } }
+            val h = hod
+            if (h != null) {
+                SectionLabel("Hadith of the day")
+                GlassCard(onClick = { app.nav.go(Route.EncOne(h.id)) }) {
+                    if (h.grade.isNotBlank()) Pill(h.grade)
+                    Spacer(Modifier.height(10.dp))
+                    Text(h.bn, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), maxLines = 7, overflow = TextOverflow.Ellipsis)
+                    if (h.attribution.isNotBlank()) { Spacer(Modifier.height(8.dp)); SmallNote(h.attribution) }
+                    Spacer(Modifier.height(6.dp))
+                    SmallNote("Tap for the explanation · HadeethEnc.com")
+                }
+            }
+        }
+        item {
             SectionLabel("Quick open")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTile("Duas", Icons.Filled.FrontHand, Modifier.weight(1f)) { app.nav.go(Route.Duas()) }

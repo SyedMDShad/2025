@@ -76,6 +76,7 @@ fun QuranHome() {
                 }
             }
         }
+        item { KhatmCard() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 listOf("Surah", "Juz", "Bookmarks").forEachIndexed { i, t ->
@@ -181,6 +182,7 @@ fun QuranReader(surahN: Int, startAyah: Int) {
                     }
                 }
             }
+            item { ListenCard(su) }
             items(su.count, key = { it }) { i -> AyahCard(su, i + 1, trBn[i + 1], trEn[i + 1]) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -306,5 +308,77 @@ fun QuranSearchScreen() {
             }
         }
         item { PageSpace() }
+    }
+}
+
+
+/** Repeat each ayah (for memorising) and keep this surah's recitation on the phone. */
+@Composable
+private fun ListenCard(su: Surah) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val s = app.settings
+    val dir = ctx.filesDir
+    val v = AudioStore.version
+    val key = AudioStore.key(s.reciter, su.n)
+    val p = AudioStore.progress[key]
+    val saved = remember(v, s.reciter, su.n) { AudioStore.saved(dir, s.reciter, su.n) }
+    GlassCard(Modifier.padding(bottom = 12.dp), padding = 14.dp) {
+        Text(tr("Play each ayah"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1, 3, 5, 10).forEach { n ->
+                GlassChip(num(n) + " " + tr("times"), s.repeat == n, { s.repeat = n; QuranPlayer.repeat = n }, Modifier.weight(1f), compact = true)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr(if (saved) "Recitation saved on this phone" else "Listen without internet"), style = MaterialTheme.typography.titleSmall)
+                SmallNote(Reciters.firstOrNull { it.id == s.reciter }?.name ?: "")
+            }
+            when {
+                p != null -> Text(num((p * 100).toInt()) + "%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                saved -> SmallIcon(Icons.Filled.DeleteOutline, tr("Remove saved recitation")) { AudioStore.remove(dir, s.reciter, su.n) }
+                else -> SmallIcon(Icons.Filled.Download, tr("Save this surah's recitation")) { AudioStore.download(dir, s.reciter, su.n) }
+            }
+        }
+    }
+}
+
+/** A plan to finish the Quran in a set number of days, measured by where you stopped reading. */
+@Composable
+fun KhatmCard() {
+    val app = LocalApp.current
+    val s = app.settings
+    val today = placeNow(s).toLocalDate()
+    GlassCard(Modifier.padding(bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Bubble(Icons.Filled.Flag, size = 38.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(tr("Khatm plan"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (s.khatmDays > 0) SmallIcon(Icons.Filled.Close, tr("Stop the plan")) { s.khatmDays = 0 }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (s.khatmDays <= 0) {
+            SmallNote("Finish the whole Quran in")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(7, 15, 30, 60).forEach { d ->
+                    GlassChip(num(d) + " " + tr("days"), false, { s.khatmDays = d; s.khatmStart = today.toString() }, Modifier.weight(1f), compact = true)
+                }
+            }
+        } else {
+            val start = runCatching { java.time.LocalDate.parse(s.khatmStart) }.getOrDefault(today)
+            val day = (java.time.temporal.ChronoUnit.DAYS.between(start, today).toInt() + 1).coerceAtLeast(1)
+            val doneIdx = if (s.lastSurah > 0) Quran.index(s.lastSurah, s.lastAyah.coerceAtLeast(1)) + 1 else 0
+            val targetIdx = (6236L * day.coerceAtMost(s.khatmDays) / s.khatmDays).toInt().coerceIn(1, 6236)
+            val (ts, ta) = Quran.ofIndex(targetIdx - 1)
+            val done = doneIdx / 6236f
+            androidx.compose.material3.LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Text(tr("Day") + " " + num(day) + " / " + num(s.khatmDays) + " · " + num((done * 100).toInt()) + "% " + tr("read"), style = MaterialTheme.typography.bodyMedium)
+            SmallNote(if (doneIdx >= targetIdx) tr("You are on plan for today.") else tr("Today, read up to") + " " + surahName(Quran.surah(ts)) + " " + num("$ts:$ta") + " (" + tr("Juz") + " " + num(Quran.juzOf(ts, ta)) + ")")
+        }
     }
 }

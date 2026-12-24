@@ -150,10 +150,10 @@ fun TrackerScreen() {
             SectionLabel("Qaza to make up")
             SmallNote("Count the prayers you missed and lower the number as you make each one up. Witr qaza is counted with Isha.", Modifier.padding(start = 6.dp, bottom = 8.dp))
         }
-        items(5) { p ->
+        items(6) { p ->
             val q = remember(v) { app.log.qaza(p) }
-            GroupRow(first = p == 0, last = p == 4) {
-                Text(tr(FivePrayers[p]), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            GroupRow(first = p == 0, last = p == 5) {
+                Text(tr(if (p < 5) FivePrayers[p] else "Fasts (roza)"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 GlassCircleButton(Icons.Filled.Remove, tr("One made up"), { app.log.setQaza(p, q - 1) }, size = 38.dp)
                 Text(num(q), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
                 GlassCircleButton(Icons.Filled.Add, tr("Add one"), { app.log.setQaza(p, q + 1) }, size = 38.dp)
@@ -333,6 +333,8 @@ fun QiblaScreen() {
                 if (accuracyLow) SmallNote("Move the phone in a figure 8 a few times to settle the compass.", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(10.dp))
                 SmallNote("Hold the phone flat, away from metal and magnets. Check with the mosque direction when you can.", Modifier.padding(horizontal = 12.dp))
+                Spacer(Modifier.height(14.dp))
+                GhostButton("Mosques near me", { openMosques(ctx, lat, lon) }, icon = Icons.Filled.Place)
             }
         }
         item { PageSpace() }
@@ -354,7 +356,10 @@ object PrayerAlerts {
     fun before(ctx: Context): Int = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).getInt("before", 0)
     fun set(ctx: Context, p: Int, v: Boolean) { ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).edit().putBoolean("on$p", v).apply(); schedule(ctx) }
     fun setBefore(ctx: Context, m: Int) { ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).edit().putInt("before", m).apply(); schedule(ctx) }
-    fun anyOn(ctx: Context) = (0..4).any { on(ctx, it) }
+    fun anyOn(ctx: Context) = (0..6).any { on(ctx, it) }
+    /** Minutes before Fajr for the sehri reminder. */
+    fun sehriBefore(ctx: Context): Int = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).getInt("sehriBefore", 30)
+    fun setSehriBefore(ctx: Context, m: Int) { ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).edit().putInt("sehriBefore", m).apply(); schedule(ctx) }
     fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
@@ -373,10 +378,14 @@ object PrayerAlerts {
         for (dd in 0..2) {
             val date = now.toLocalDate().plusDays(dd.toLong())
             val t = PrayerCalc.forPlace(date, s)
-            for (p in 0..4) {
+            for (p in 0..6) {
                 if (!on(ctx, p)) continue
-                val row = listOf(0, 2, 3, 4, 5)[p]
-                val at = date.atStartOfDay(zone).plusMinutes((t.minutes[row] - before).toLong())
+                val min = when (p) {
+                    5 -> t.fajr - sehriBefore(ctx)
+                    6 -> t.maghrib
+                    else -> t.minutes[listOf(0, 2, 3, 4, 5)[p]] - before
+                }
+                val at = date.atStartOfDay(zone).plusMinutes(min.toLong())
                 if (at.isAfter(now.atZone(zone).plusSeconds(20))) {
                     val ms = at.toInstant().toEpochMilli()
                     if (best == null || ms < best.first) best = ms to p
@@ -401,10 +410,14 @@ object PrayerAlerts {
             })
         }
         if (!canNotify(ctx)) return
-        val name = tr(FivePrayers[p])
         val before = before(ctx)
-        val text = if (before > 0) (if (Lang.bn) num("$before মিনিট পর $name-এর সময়") else "$name starts in $before minutes")
-            else (if (Lang.bn) "$name-এর সময় হয়েছে" else "It is time for $name")
+        val name = when (p) { 5 -> tr("Sehri"); 6 -> tr("Iftar"); else -> tr(FivePrayers[p]) }
+        val text = when {
+            p == 5 -> if (Lang.bn) num("${sehriBefore(ctx)} মিনিট পর সেহরির সময় শেষ") else "Sehri ends in ${sehriBefore(ctx)} minutes"
+            p == 6 -> if (Lang.bn) "ইফতারের সময় হয়েছে" else "It is time for iftar"
+            before > 0 -> if (Lang.bn) num("$before মিনিট পর $name-এর সময়") else "$name starts in $before minutes"
+            else -> if (Lang.bn) "$name-এর সময় হয়েছে" else "It is time for $name"
+        }
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_notify)
@@ -422,13 +435,16 @@ object PrayerAlerts {
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val p = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE).getInt("nextP", -1)
-        if (p in 0..4 && PrayerAlerts.on(ctx, p)) PrayerAlerts.notify(ctx, p)
+        if (p in 0..6 && PrayerAlerts.on(ctx, p)) PrayerAlerts.notify(ctx, p)
         PrayerAlerts.schedule(ctx)
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) { PrayerAlerts.schedule(ctx) }
+    override fun onReceive(ctx: Context, intent: Intent) {
+        PrayerAlerts.schedule(ctx)
+        runCatching { PrayerWidget.refresh(ctx) }
+    }
 }
 
 @Composable
@@ -451,6 +467,19 @@ fun AlertsScreen() {
             SwitchRow(FivePrayers[p], "", on, p == 0, p == 4) {
                 PrayerAlerts.set(ctx, p, it); tick++
                 if (it && !PrayerAlerts.canNotify(ctx) && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        item {
+            SectionLabel("Fasting")
+            val sOn = remember(tick) { PrayerAlerts.on(ctx, 5) }
+            val iOn = remember(tick) { PrayerAlerts.on(ctx, 6) }
+            SwitchRow("Sehri reminder", tr("Before sehri ends") + ": " + num(PrayerAlerts.sehriBefore(ctx)) + " " + tr("min"), sOn, true, false) { PrayerAlerts.set(ctx, 5, it); tick++ }
+            SwitchRow("Iftar", "At sunset", iOn, false, true) { PrayerAlerts.set(ctx, 6, it); tick++ }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 45, 60).forEach { m ->
+                    GlassChip(num(m) + " " + tr("min"), PrayerAlerts.sehriBefore(ctx) == m, { PrayerAlerts.setSehriBefore(ctx, m); tick++ }, Modifier.weight(1f), compact = true)
+                }
             }
         }
         item {
@@ -533,5 +562,17 @@ fun CalendarScreen() {
             }
         }
         item { PageSpace() }
+    }
+}
+
+
+// ======================= Nearby mosques
+
+/** Opens the phone's map app with mosques around you; nothing is sent from this app. */
+fun openMosques(ctx: Context, lat: Double, lon: Double) {
+    val uri = android.net.Uri.parse("geo:$lat,$lon?q=" + android.net.Uri.encode("mosque"))
+    val i = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { ctx.startActivity(i) }.onFailure {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/search/mosque/@$lat,$lon,15z")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }

@@ -1,6 +1,7 @@
 package bd.shad.islam
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
@@ -224,6 +225,17 @@ object Enc {
         val a = JSONArray(s ?: "[]")
         (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { o -> o.optString("word") to o.optString("meaning") } }
     }.getOrDefault(emptyList())
+    /** The same hadith all day, a different one each day. */
+    fun ofTheDay(ctx: Context, day: Long): EncItem? {
+        val db = Library.db(ctx) ?: return null
+        val n = db.rawQuery("SELECT count(*) FROM enc", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        if (n == 0) return null
+        val id = db.rawQuery("SELECT id FROM enc ORDER BY id LIMIT 1 OFFSET ?", arrayOf((Math.floorMod(day * 7919, n.toLong())).toString())).use {
+            if (it.moveToFirst()) it.getInt(0) else null
+        } ?: return null
+        return one(ctx, id)
+    }
+
     fun one(ctx: Context, id: Int): EncItem? {
         val db = Library.db(ctx) ?: return null
         return db.rawQuery("SELECT id, title, bn, ar, attribution, grade, expl, hints, words FROM enc WHERE id=?", arrayOf(id.toString())).use { c ->
@@ -344,5 +356,52 @@ fun EncScreen(id: Int) {
         }
         item { SmallNote("Source: HadeethEnc.com, Encyclopedia of Translated Prophetic Hadiths. Shown without changes.", Modifier.padding(start = 6.dp)) }
         item { PageSpace() }
+    }
+}
+
+
+/** Words that find the HadeethEnc categories behind a guide page. */
+val TopicWords = mapOf(
+    "wudu" to listOf("পবিত্রতা", "অজু", "ওযু", "ওজু", "গোসল", "তায়াম্মুম"),
+    "salah" to listOf("সালাত", "নামাজ", "নামায", "আযান"),
+    "ramadan" to listOf("সিয়াম", "সাওম", "রোজা", "রোযা", "রমযান", "রমজান", "ইতিকাফ"),
+    "sirah" to listOf("সীরাত", "জীবনী", "নবী ﷺ", "শামায়েল"),
+    "history" to listOf("সাহাবী", "ফযীলত", "ফজিলত"),
+)
+
+/**
+ * Pages we wrote ourselves say so plainly at the top, and point to the hadith on the same topic
+ * in the library, which are published text with their sources.
+ */
+@Composable
+fun SummaryNote(topic: String, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val v = Library.version
+    val cats = remember(v, topic) { TopicWords[topic]?.let { Enc.findCats(ctx, it) }?.take(6) ?: emptyList() }
+    GlassCard(modifier.padding(bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Summary, not text from a book"), style = MaterialTheme.typography.titleSmall)
+        }
+        Spacer(Modifier.height(6.dp))
+        SmallNote(if (topic == "sirah" || topic == "history") "Short summary written for this app from well-known history books. Years are approximate."
+            else "Short summary written for this app from the Hanafi books of fiqh. For the exact words, read the hadith on this topic below, or ask a trusted alim.")
+        if (cats.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(tr("Hadith on this topic"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            cats.forEach { c ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).clickable { app.nav.go(Route.Enc(c.id)) }, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Lightbulb, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(c.title + " · " + num(c.count), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+        } else if (!Library.ready(ctx) && topic in setOf("wudu", "salah", "ramadan")) {
+            Spacer(Modifier.height(6.dp))
+            SmallNote("Download the Islamic library to see the hadith on this topic.")
+        }
     }
 }

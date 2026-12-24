@@ -69,6 +69,20 @@ fun ToolsHome() {
                 }
             }
         }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            GlassCard(Modifier.padding(bottom = 12.dp), onClick = { val (la, lo) = s.coords(); openMosques(ctx, la, lo) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bubble(Icons.Filled.Mosque, size = 46.dp, filled = true)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Mosques near me"), style = MaterialTheme.typography.titleMedium)
+                        SmallNote("Opens your map app")
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         item { TabBarSpace() }
     }
 }

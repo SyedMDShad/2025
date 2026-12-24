@@ -68,6 +68,11 @@ class Settings(ctx: Context) {
     var tafsir by Str("tafsir", "")
     /** false: Hanafi Asr (shadow twice its length). true: Shafi, Maliki and Hanbali (once its length). */
     var asrShafi by BoolP("asrShafi", false)
+    /** Times each ayah plays in the Quran player. */
+    var repeat by IntP("repeat", 1)
+    /** Khatm plan: finish the Quran in this many days from the start date; 0 is off. */
+    var khatmDays by IntP("khatmDays", 0)
+    var khatmStart by Str("khatmStart", "")
 
     // Zakat calculator: last numbers typed, kept so next year is quick.
     var zGoldPrice by Str("zGoldPrice", "")
