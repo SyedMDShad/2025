@@ -34,6 +34,7 @@ def step(f):
         say('FAILED', f.__name__, repr(e)[:300]); bad.append(f.__name__)
         try: shot('failed-' + f.__name__); open(OUT + '/failed-%s.xml' % f.__name__, 'w').write(d.dump_hierarchy())
         except Exception as x: say(repr(x)[:200])
+        sh('shell', 'am', 'force-stop', PKG); open_app(6)
 def film(name, sec):
     """Films the screen while the caller goes on. Returns what waits for the end."""
     p = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', str(sec), '--bit-rate', '12000000', '--size', '720x1560', '/sdcard/%s.mp4' % name])
@@ -130,7 +131,7 @@ def follow():
     end(); shot('followed')
 def trip():
     tap('From, to'); shot('from-to')
-    tap('To '); time.sleep(1); shot('to')
+    tap('To: '); time.sleep(1); shot('to')
     d(className='android.widget.EditText').set_text('motijheel'); time.sleep(3); shot('to-search')
     d(textStartsWith='Motijheel').click(); time.sleep(5); shot('ways')
 def guide():

@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Follow() {
         val at = Locator.last
+        LaunchedEffect(Engine.follow) { Locator.often(applicationContext, Engine.follow) }
         LaunchedEffect(Guide.on, Guide.route?.travel) { Engine.guide(Guide.on, Guide.route?.travel == bd.shad.map.route.Travel.WALK) }
         LaunchedEffect(at, Guide.on, Ui.waiting, Locator.away) {
             if (at == null) return@LaunchedEffect
@@ -213,7 +214,7 @@ class MainActivity : ComponentActivity() {
                 Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
                 if (t == Tab.MORE && Updater.newRelease != null) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.red))
             }
-            Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
+            Text(label, fontSize = tight(12), lineHeight = tight(16), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
         }
     }
 }

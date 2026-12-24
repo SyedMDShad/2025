@@ -52,6 +52,12 @@ object Locator {
         // A rough position from the network must not push away a fresh one from GPS
         val rough = old != null && l.provider != LocationManager.GPS_PROVIDER && age < 12_000 && l.accuracy > old.accuracy * 1.3f
         if (rough) return
+        // Some phones leave out the way and the speed. Two positions tell both.
+        if (old != null && age in 500..10_000 && l.provider == LocationManager.GPS_PROVIDER) {
+            val far = old.distanceTo(l)
+            if (!l.hasSpeed()) l.speed = far / (age / 1000f)
+            if (!l.hasBearing() && far > 6 && l.speed > 2f) l.bearing = (old.bearingTo(l) + 360) % 360
+        }
         last = l
         hear.toList().forEach { it(l) }
     }
@@ -59,12 +65,12 @@ object Locator {
     fun listen(f: (Location) -> Unit) { hear += f }
     fun quiet(f: (Location) -> Unit) { hear -= f }
 
-    /** [who] needs the position. "guide" asks for every second, "map" for less. */
+    /** [who] needs the position. "guide" and a map that goes along ask for every second, a still map for less. */
     @SuppressLint("MissingPermission")
     fun start(ctx: Context, who: String) {
         open += who
         val m = lm ?: ctx.applicationContext.getSystemService(LocationManager::class.java).also { lm = it }
-        val want = if ("guide" in open) 1000L else 3000L
+        val want = if ("guide" in open || along) 1000L else 3000L
         off = !m.isLocationEnabled
         if (pace == want) return
         runCatching {
@@ -77,6 +83,14 @@ object Locator {
             }
             pace = want
         }
+    }
+
+    private var along = false
+
+    /** The map goes along with the position, so it should come every second. */
+    fun often(ctx: Context, on: Boolean) {
+        along = on
+        if (open.isNotEmpty()) start(ctx, open.first())
     }
 
     fun stop(ctx: Context, who: String) {

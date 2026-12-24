@@ -1,7 +1,7 @@
-- The map stays in Bangladesh. When a VPN app gives the phone a made-up position in another country, the app says so and tells what to turn off. The VPN itself can stay on.
-- Search is much better: long names, wrong spelling and a village plus a road now find the right place. Not in the list? "Add it yourself" is right under the results.
-- About 54,000 km of small village roads were missing. They are now on the map and in directions, found on satellite pictures.
-- New "From, to" button: choose any start and any goal, press Start, and the app follows you on the way.
-- Calmer map: one airport for Dhaka, a thin metro line that shows only close up, small ponds only close up.
-- Saved has Home and Work, set with one touch on the map. Your saved places stay.
-- The new roads need the new offline map: open More and press Download. It is about 225 MB, once, on Wi-Fi if you like, and the old map works until then.
+- Smoother map: names no longer blink while you move and zoom, new parts come without a flash, and a throw glides on.
+- Tracking glides: the map and your dot move together all the time, not one jump each second. Your own zoom stays.
+- Metro: the official times of 19 November 2026, how often a train comes right now, and the whole fare chart.
+- Trains: the new Pabna trains 807 and 808, and the new ticket rule from 1 January.
+- Buses: news about the company routes and the 23 more from 1 January, each with its source and date.
+- Updating from inside the app: a card on the map tells you when a new version is here. New bus, metro and train lists come by themselves.
+- Your saved places and the offline map stay. No new map download.

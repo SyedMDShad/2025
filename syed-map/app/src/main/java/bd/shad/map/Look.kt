@@ -318,3 +318,10 @@ fun savedColor(k: Kind): Color = when (k) {
     Kind.MOSQUE -> Color(0xFF2E8B57)
     Kind.OTHER -> Color(0xFFE0912B)
 }
+
+/** Letters for narrow places, such as five words side by side: they grow with the phone's setting only a little, so none is cut. */
+@Composable
+fun tight(size: Int): androidx.compose.ui.unit.TextUnit {
+    val f = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    return (size * minOf(f, 1.08f) / f).sp
+}

@@ -26,7 +26,8 @@ import org.oscim.event.Gesture
 import org.oscim.event.GestureListener
 import org.oscim.event.MotionEvent
 import org.oscim.layers.Layer
-import org.oscim.layers.LocationTextureLayer
+import org.oscim.renderer.GLViewport
+import org.oscim.renderer.LocationTextureRenderer
 import org.oscim.layers.PathLayer
 import org.oscim.layers.marker.ItemizedLayer
 import org.oscim.layers.marker.MarkerInterface
@@ -58,7 +59,7 @@ object Engine {
     private var view: MapView? = null
     private var base: VectorTileLayer? = null
     private var marks: ItemizedLayer? = null
-    private var here: LocationTextureLayer? = null
+    private var here: Dot? = null
     private var cam: Camera? = null
     private val lines = ArrayList<PathLayer>()
     private var built = ""
@@ -208,7 +209,7 @@ object Engine {
 
                     override fun onItemLongPress(i: Int, item: MarkerInterface) = false
                 }).also { m.layers().add(it) }
-                here = LocationTextureLayer(m).also { l ->
+                here = Dot(m).also { l ->
                     l.locationRenderer.apply {
                         setBitmapMarker(AndroidBitmap(dot(false)))
                         setBitmapArrow(AndroidBitmap(dot(true)))
@@ -239,6 +240,18 @@ object Engine {
             error = "The map can't be drawn: ${e.message}"
         }
         m.updateMap(true)
+    }
+
+    /** The dot of the position. VTM shows a green glow at the edge of the screen while the position is outside it. Here nothing shows then. */
+    private class Dot(m: VMap) : Layer(m) {
+        val locationRenderer = object : LocationTextureRenderer(m, this) {
+            override fun update(v: GLViewport) {
+                super.update(v)
+                if (buckets.get() == null) setReady(false)
+            }
+        }
+
+        init { mRenderer = locationRenderer }
     }
 
     private class Touch(m: VMap) : Layer(m), GestureListener {

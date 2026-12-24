@@ -375,14 +375,14 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(icon(t), null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
-                        Text(word(t), fontSize = 12.sp, color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        Text(word(t), fontSize = tight(12), color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                     if (t == Travel.CAR) Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (Ui.byBus) C.soft else Color.Transparent).tap("Bus and train") { Ui.byBus() }.padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(Icons.Rounded.DirectionsBus, null, tint = if (Ui.byBus) C.main else C.dim, modifier = Modifier.size(23.dp))
-                        Text("Bus, train", fontSize = 12.sp, color = if (Ui.byBus) C.onSoft else C.dim, fontWeight = if (Ui.byBus) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        Text("Bus, train", fontSize = tight(12), color = if (Ui.byBus) C.onSoft else C.dim, fontWeight = if (Ui.byBus) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                 }
             }
