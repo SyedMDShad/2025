@@ -85,7 +85,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     /** begins to choose at a picture; the finger goes on and takes what it touches */
     private fun pull(i: Int, m: Media, x: Float, y: Float) { choosing = true; before = LinkedHashSet(chosen); adding = true; from = i; last = -1; drag = true; px = x; py = y; chosen += m; marks(); onChoose() }
 
-    private fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
+    fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
     fun choose(on: Boolean) { if (choosing == on && !on) return; choosing = on; chosen.clear(); marks(); onChoose() }
     /** starts choosing with these already chosen */
     fun preset(l: Collection<Media>) { chosen.clear(); chosen += l; choosing = true; marks(); onChoose() }
@@ -141,7 +141,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
-        private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }
+        private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); if (m.video) { val w = Watch.of(m); h.mark.seen(w?.part ?: 0f, w?.done == true) } else h.mark.seen(0f, false); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) { when (val x = cells[i]) {
             is Media -> { h as Cell; h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
             is Head -> { h as Line; h.text.text = x.text; h.count.text = x.items.size.toString(); h.itemView.setOnClickListener { if (choosing && limit == 0) { if (chosen.containsAll(x.items)) chosen.removeAll(x.items.toSet()) else chosen += x.items; marks(); onChoose() } } }
@@ -170,7 +170,11 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
 class Mark(c: Context) : View(c) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var show = false; private var on = false; private val d = resources.displayMetrics.density
     fun set(s: Boolean, o: Boolean) { if (s == show && o == on) return; show = s; on = o; invalidate() }
-    override fun onDraw(cv: Canvas) { if (!show) return; val x = width - 14 * d; val y = 14 * d; val r = 9.5f * d
+    private var part = 0f; private var done = false
+    /** how far a film was watched: a line below, or a tick when it was seen to the end */
+    fun seen(t: Float, all: Boolean) { val k = if (t in 0.001f..0.02f) 0.02f else t; if (k == part && all == done) return; part = k; done = all; invalidate() }
+    private fun film(cv: Canvas) { p.style = Paint.Style.FILL; if (part > 0f) { p.color = 0x80000000.toInt(); cv.drawRect(0f, height - 4 * d, width.toFloat(), height.toFloat(), p); p.color = 0xFFFF4B4B.toInt(); cv.drawRect(0f, height - 4 * d, width * part, height.toFloat(), p) } else if (done) { val x = 14 * d; val y = 14 * d; p.color = 0x99000000.toInt(); cv.drawCircle(x, y, 8.5f * d, p); p.style = Paint.Style.STROKE; p.strokeWidth = 1.8f * d; p.strokeCap = Paint.Cap.ROUND; p.color = Color.WHITE; cv.drawLine(x - 3.6f * d, y + 0.3f * d, x - 1f * d, y + 2.9f * d, p); cv.drawLine(x - 1f * d, y + 2.9f * d, x + 3.8f * d, y - 2.7f * d, p) } }
+    override fun onDraw(cv: Canvas) { film(cv); if (!show) return; val x = width - 14 * d; val y = 14 * d; val r = 9.5f * d
         p.style = Paint.Style.FILL; p.color = if (on) Ui.fill1 else 0x55000000; cv.drawCircle(x, y, r, p); p.style = Paint.Style.STROKE; p.strokeWidth = 1.8f * d; p.color = if (on) Ui.onFill else Color.WHITE; cv.drawCircle(x, y, r, p)
         if (on) { p.strokeCap = Paint.Cap.ROUND; cv.drawLine(x - 4 * d, y + 0.3f * d, x - 1.2f * d, y + 3.2f * d, p); cv.drawLine(x - 1.2f * d, y + 3.2f * d, x + 4.2f * d, y - 3 * d, p) } }
 }

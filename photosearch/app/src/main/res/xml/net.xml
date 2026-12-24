@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gallery talks to a phone or computer next to it, to GitHub for its own updates, and to NESCO when the electricity picture is on.
+<!-- Gallery talks to a phone or computer next to it, to GitHub for its own updates, to NESCO when the electricity picture is on,
+     and, only when the owner searches, to Cinemeta and OpenSubtitles for the words of a film and to LRCLIB for the words of a song.
      No other website is trusted, so no library in here can send anything over the internet. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false"><trust-anchors /></base-config>
@@ -7,6 +8,10 @@
         <domain includeSubdomains="false">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
         <domain includeSubdomains="false">customer.nesco.gov.bd</domain>
+        <domain includeSubdomains="true">strem.io</domain>
+        <domain includeSubdomains="true">opensubtitles.org</domain>
+        <domain includeSubdomains="true">opensubtitles.com</domain>
+        <domain includeSubdomains="false">lrclib.net</domain>
         <trust-anchors><certificates src="system" /></trust-anchors>
     </domain-config>
 </network-security-config>
