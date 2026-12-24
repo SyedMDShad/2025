@@ -9,7 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Calendar
 
-@RunWith(RobolectricTestRunner::class) @Config(sdk = [34])
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [34], application = android.app.Application::class)
 class PowerTest {
     private fun page(b: String, at: String, vararg pays: Triple<String, String, String>) = JSONObject().put("balance", b).put("asOf", at).put("recharges", JSONArray().apply { for ((d, a, e) in pays) put(JSONObject().put("date", d).put("amount", a).put("energy", e)) })
     @Test fun twoDays() { val s = Power.State(Power.Meter("A", "1")); val p = arrayOf(Triple("28-NOV-2026 11:20 AM", "500", "300.00"), Triple("05-DEC-2026 09:00 AM", "500", "476.19"))
