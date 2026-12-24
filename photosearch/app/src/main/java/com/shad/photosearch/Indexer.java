@@ -73,12 +73,14 @@ final class Indexer {
             if (!run.cancel) {
                 running = true;
                 try {
+                    Backup.back(app);
                     finished = work(app, run);
                 } catch (Throwable t) {
                     Log.e("PhotoSearch", "reading failed", t);
                 } finally {
-                    running = false;
                     status = "";
+                    Backup.after(app);
+                    running = false;
                 }
             }
             synchronized (Indexer.class) {
@@ -182,6 +184,7 @@ final class Indexer {
         String column = bn ? "bn" : "en";
         int total = db.count(column + "=0 AND gone=0"), done = 0;
         while (true) {
+            Backup.during(c);
             List<Db.Doc> batch = db.pending(column, 50);
             if (batch.isEmpty()) return true;
             for (Db.Doc d : batch) {

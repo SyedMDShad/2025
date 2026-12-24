@@ -140,6 +140,10 @@ class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, 
     @Synchronized fun byHand(): List<Pair<Long, String>> = readableDatabase.rawQuery("SELECT person,uri FROM byhand", null).use { val o = ArrayList<Pair<Long, String>>(); while (it.moveToNext()) o += it.getLong(0) to it.getString(1); o }
     class Shot(val id: Long, val uri: String, val at: RectF)
     @Synchronized fun all(each: (Long, Shot, Float) -> Unit) { readableDatabase.rawQuery("SELECT person,id,uri,x,y,w,h,score FROM faces", null).use { while (it.moveToNext()) { val x = it.getFloat(3); val y = it.getFloat(4); each(it.getLong(0), Shot(it.getLong(1), it.getString(2), RectF(x, y, x + it.getFloat(5), y + it.getFloat(6))), it.getFloat(7) * it.getFloat(5) * it.getFloat(6)) } } }
+    /** everything another installation of the app knew comes in the place of the little that is here */
+    @Synchronized fun takeBack(old: SQLiteDatabase) { val d = writableDatabase; d.beginTransaction(); try { for (t in listOf("pics", "faces", "people", "nots", "apart", "byhand")) { val q = try { old.rawQuery("SELECT * FROM $t", null) } catch (_: Exception) { null } ?: continue; d.execSQL("DELETE FROM $t"); q.use { while (it.moveToNext()) { val v = android.content.ContentValues(); for (k in 0 until it.columnCount) { val n = it.getColumnName(k); when (it.getType(k)) { android.database.Cursor.FIELD_TYPE_NULL -> v.putNull(n); android.database.Cursor.FIELD_TYPE_INTEGER -> v.put(n, it.getLong(k)); android.database.Cursor.FIELD_TYPE_FLOAT -> v.put(n, it.getDouble(k)); android.database.Cursor.FIELD_TYPE_BLOB -> v.put(n, it.getBlob(k)); else -> v.put(n, it.getString(k)) } }; d.insertWithOnConflict(t, null, v, SQLiteDatabase.CONFLICT_REPLACE) } } }; d.setTransactionSuccessful() } finally { d.endTransaction() }; ready = false; who.clear() }
+    @Synchronized fun mark() = "${one("SELECT count(*) FROM pics")}-${one("SELECT count(*) FROM faces")}-${one("SELECT count(*) FROM people WHERE name<>''")}-${one("SELECT count(*) FROM byhand")}-${one("SELECT count(*) FROM apart")}"
+    @Synchronized fun saved(work: (SQLiteDatabase) -> Unit) = work(writableDatabase)
     @Synchronized fun wipe() { whole { for (t in listOf("pics", "faces", "people", "nots", "apart", "byhand")) writableDatabase.execSQL("DELETE FROM $t") }; who.clear(); try { writableDatabase.execSQL("VACUUM") } catch (_: Exception) { } }
     companion object { /** on test pictures the same person gave 0.52 and more, two people 0.30 and less */ const val JOIN = 0.50f; const val SAME = 0.62f; const val ASK = 0.42f }
 }
@@ -153,6 +157,9 @@ object People {
     var on get() = Api.sp.getBoolean("people", true); set(v) = Api.sp.edit().putBoolean("people", v).apply()
     @Synchronized private fun db(c: Context) = db ?: FaceDb(c.applicationContext).also { db = it }
     private fun prefs(c: Context) = c.getSharedPreferences("mp", 0).getBoolean("people", true)
+    fun mark(c: Context) = try { db(c).mark() } catch (_: Exception) { "" }
+    fun save(c: Context, work: (SQLiteDatabase) -> Unit) = db(c).saved(work)
+    fun takeBack(c: Context, old: SQLiteDatabase) = db(c).takeBack(old)
     /** pictures that can show people: no screenshots */
     private fun pics(c: Context): List<FaceDb.Pic> { val o = ArrayList<FaceDb.Pic>(); Db.get(c).readableDatabase.rawQuery("SELECT uri,name,size,folder FROM docs WHERE gone=0 AND mime LIKE 'image/%' ORDER BY mtime DESC", null).use { while (it.moveToNext()) { val n = it.getString(1) ?: ""; if (!(it.getString(3) ?: "").contains("screenshot", true) && !n.startsWith("screenshot", true)) o += FaceDb.Pic(it.getString(0), n, it.getLong(2)) } }; return o }
     /** how much of the picture its biggest face fills, for pictures that were looked at */

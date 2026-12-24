@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp">
+    <TextView android:id="@+id/cap_btn" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+        android:background="@drawable/capture_widget_bg" android:text="●  Rec" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
+</FrameLayout>
