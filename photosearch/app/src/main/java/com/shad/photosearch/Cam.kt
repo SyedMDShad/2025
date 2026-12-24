@@ -55,7 +55,7 @@ class Cam(private val a: Host) {
         if (look != null) l += ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).setTargetRotation(spin).setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build()).build().apply { setAnalyzer(eyes) { look(it) } }
         val s = if (extra != 0 && offers(front, extra)) try { ext!!.getExtensionEnabledCameraSelector(side(front), extra) } catch (_: Exception) { side(front) } else side(front)
         // not every phone can do all of it at once: what only looks goes first, then the extra
-        for ((sel, use) in listOf(s to l, s to l.filter { it !is ImageAnalysis }, side(front) to l, side(front) to l.filter { it !is ImageAnalysis }).distinct()) try { p.unbindAll(); camera = p.bindToLifecycle(a, sel, *use.toTypedArray()); pre.surfaceProvider = view.surfaceProvider; return true } catch (x: Exception) { android.util.Log.w("SyedGallery", "bind", x) }
+        for ((sel, use) in listOf(s to l, s to l.filter { it !is ImageAnalysis }, side(front) to l, side(front) to l.filter { it !is ImageAnalysis }).distinct()) try { p.unbindAll(); camera = p.bindToLifecycle(a, sel, *use.toTypedArray()); pre.setSurfaceProvider(view.surfaceProvider); return true } catch (x: Exception) { android.util.Log.w("SyedGallery", "bind", x) }
         camera = null; a.toast("The camera could not start"); return false }
     fun close() { turn++; try { provider?.unbindAll() } catch (_: Exception) { }; camera = null; image = null; video = null }
     fun end() { close(); eyes.shutdown() }

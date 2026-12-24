@@ -130,6 +130,7 @@
         </activity>
         <activity android:name=".LiveActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".CollageActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
+        <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Dark" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".CutoutActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".FileActivity" android:exported="true" android:label="Gallery" android:windowSoftInputMode="stateHidden|adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>

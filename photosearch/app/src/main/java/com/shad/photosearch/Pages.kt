@@ -19,6 +19,8 @@ import java.io.File
 
 /** The app: three pages behind one floating bar, and everything else opens over them. */
 open class MainActivity : Host() {
+    /** the camera button beside the bar */
+    private var shot: View? = null
     private lateinit var tabs: List<Screen>; private var bar: FloatBar? = null; private var look = ""; private var now = 0
     override fun home(): Screen { tabs = listOf(PhotosTab(this), AlbumsTab(this), ToolsTab(this)); return Tabs() }
     /** the first page of the stack: shows one of the three */
@@ -29,7 +31,7 @@ open class MainActivity : Host() {
     private fun tab(i: Int) { val t = stack[0].second as Tabs; if (i == now) { (t.cur as? PhotosTab)?.grid?.top(); return }; t.stop(); now = i; t.start(); headline(); t.cur.view.apply { alpha = 0f; animate().alpha(1f).setDuration(160).start() }; changed() }
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); look = AppTheme.look?.key ?: ""; now = (b?.getInt("tab") ?: if (fresh()) Api.sp.getInt("was_tab", 0) else 0).coerceIn(0, 2); super.onCreate(b); Lib.watch(this)
         val labels = listOf("image" to "Photos", "folder" to "Albums", "wand" to "Tools"); val f = FloatBar(this, labels, now, frame) { tab(it) }; bar = f
-        root.addView(f, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); insets(); changed()
+        root.addView(f, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); shot = FrameLayout(this).apply { background = Ui.fillBg(context, 99); elevation = Ui.dp(context, 10).toFloat(); contentDescription = "Camera"; isFocusable = true; Ui.pressable(this); addView(IconView(context, "camera", Ui.onFill, 27), FrameLayout.LayoutParams(Ui.dp(context, 27), Ui.dp(context, 27), Gravity.CENTER)); setOnClickListener { startActivity(Intent(context, CameraActivity::class.java)) } }; root.addView(shot, FrameLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 60), Gravity.BOTTOM or Gravity.END)); insets(); changed()
         if (Opt.bool("go_look", false)) { Opt.set("go_look", false); open("Settings", SettingsPage(this)); open("Appearance", LookPage(this)) }
         else { val again = b?.getStringArrayList("pages") ?: if (fresh()) ArrayList((Api.sp.getString("was_pages", "") ?: "").split("\n").filter { it.isNotEmpty() }) else null
             again?.forEach { t -> again(t)?.let { if (it is AlbumPage && it.spot == Api.sp.getString("pg_key", "")) it.back = Api.sp.getLong("pg_id", 0) to Api.sp.getInt("pg_top", 0); open(it.title, it) } }
@@ -45,9 +47,9 @@ open class MainActivity : Host() {
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
     private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "recent" -> RecentPage(this); t == "clean" -> CleanPage(this); t == "home" -> HomePage(this); t == "notes" -> NotesPage(this); t == "files" -> FilesPage(this); t == "people" -> PeoplePage(this); t == "search" -> SearchPage(this); t == "near" -> SharePage(this); t.startsWith("album:") -> t.substring(6).let { r -> val i = r.indexOf(':', if (r.startsWith("g:") || r.startsWith("p:")) 2 else 0); if (r.startsWith("p:") && !People.loaded) People.show(this); if (i < 0) null else AlbumPage(this, r.substring(0, i), r.substring(i + 1)) }; else -> null }
-    override fun insets() { val f = bar ?: return; (f.layoutParams as? FrameLayout.LayoutParams)?.let { val m = Ui.dp(this, 22); it.setMargins(m, 0, m, bottomInset + Ui.dp(this, 12)); f.layoutParams = it } }
+    override fun insets() { val f = bar ?: return; (f.layoutParams as? FrameLayout.LayoutParams)?.let { val m = Ui.dp(this, 22); it.setMargins(m, 0, m + Ui.dp(this, 74), bottomInset + Ui.dp(this, 12)); f.layoutParams = it }; (shot?.layoutParams as? FrameLayout.LayoutParams)?.let { it.setMargins(0, 0, Ui.dp(this, 20), bottomInset + Ui.dp(this, 12)); shot!!.layoutParams = it } }
     /** the bar shows only on the three pages, and not while pictures are being chosen */
-    override fun changed() { val f = bar ?: return; val show = depth == 1 && !choosing(); f.visibility = if (show) View.VISIBLE else View.GONE
+    override fun changed() { val f = bar ?: return; val show = depth == 1 && !choosing(); f.visibility = if (show) View.VISIBLE else View.GONE; shot?.visibility = f.visibility
         // private pages stay out of the list of recent apps and out of screenshots
         val hide = Lock.app || stack.any { it.second is Hidden && (it.second as Hidden).secret }; if (hide) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
     private fun choosing() = ((stack[0].second as Tabs).cur as? Chooser)?.choosing == true
