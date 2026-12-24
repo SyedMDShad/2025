@@ -66,6 +66,9 @@ sealed interface Route {
     data class Answer(val url: String) : Route { override val key get() = "ans$url" }
     data object AskSaved : Route { override val key = "asksaved" }
     data class RamadanTopic(val index: Int) : Route { override val key get() = "rtopic$index" }
+    data class Tafsir(val surah: Int, val ayah: Int) : Route { override val key get() = "tafsir$surah-$ayah" }
+    data class Enc(val parent: Int = 0) : Route { override val key get() = "enc$parent" }
+    data class EncOne(val id: Int) : Route { override val key get() = "encone$id" }
 }
 
 class Nav {
@@ -149,6 +152,7 @@ fun Root(app: App) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
+        Library.autoStart(ctx)
     }
     val s = app.settings
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -215,6 +219,9 @@ private fun RouteContent(r: Route) {
         is Route.Answer -> FatwaAnswerScreen(r.url)
         Route.AskSaved -> AskSavedScreen()
         is Route.RamadanTopic -> RamadanTopicScreen(r.index)
+        is Route.Tafsir -> TafsirScreen(r.surah, r.ayah)
+        is Route.Enc -> EncHome(r.parent)
+        is Route.EncOne -> EncScreen(r.id)
     }
 }
 

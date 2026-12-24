@@ -342,7 +342,7 @@ fun FatwaAnswerScreen(url: String) {
                 Spacer(Modifier.height(12.dp))
                 MuftiNote()
                 Spacer(Modifier.height(8.dp))
-                SmallNote(tr("Text read from %s. SYED Islam does not write or change answers.").format(src?.name ?: tr("the original website")), Modifier.padding(horizontal = 6.dp))
+                SmallNote(tr("Text read from %s. Islam does not write or change answers.").format(src?.name ?: tr("the original website")), Modifier.padding(horizontal = 6.dp))
             }
         }
         item { PageSpace() }

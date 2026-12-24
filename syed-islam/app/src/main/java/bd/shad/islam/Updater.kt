@@ -23,7 +23,7 @@ private const val TAG_PREFIX = "islam-build-"
 
 data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
 
-/** Finds new SYED Islam builds on GitHub and installs them from inside the app. Your data stays. */
+/** Finds new Islam builds on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -125,7 +125,7 @@ class UpdateState {
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED Islam to install updates, then come back and press the button again."
+            msg = "Allow Islam to install updates, then come back and press the button again."
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""

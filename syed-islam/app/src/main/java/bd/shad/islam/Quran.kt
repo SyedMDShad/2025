@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.text.Normalizer
 
 data class Surah(
-    val n: Int, val ar: String, val en: String, val meaning: String, val type: String, val count: Int, val sajda: List<Int>, val bn: String = ""
+    val n: Int, val ar: String, val en: String, val meaning: String, val type: String, val count: Int, val sajda: List<Int>, val bn: String = "", val bnMeaning: String = ""
 )
 
 /** The whole Quran, offline: Tanzil Uthmani Arabic, Bangla by Muhiuddin Khan, English by Saheeh International. */
@@ -36,7 +36,7 @@ object Quran {
             val o = sa.getJSONObject(i)
             val sj = o.getJSONArray("sajda")
             Surah(o.getInt("n"), o.getString("ar"), o.getString("en"), o.getString("tr"), o.getString("type"), o.getInt("count"),
-                (0 until sj.length()).map { sj.getInt(it) }, o.optString("bn"))
+                (0 until sj.length()).map { sj.getInt(it) }, o.optString("bn"), o.optString("bnm"))
         }
         val ja = meta.getJSONArray("juz")
         juzStarts = (0 until ja.length()).map { ja.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }
@@ -191,3 +191,5 @@ object QuranPlayer {
 }
 
 fun surahName(s: Surah): String = if (Lang.bn && s.bn.isNotBlank()) s.bn else s.en
+
+fun surahMeaning(s: Surah): String = if (Lang.bn && s.bnMeaning.isNotBlank()) s.bnMeaning else s.meaning

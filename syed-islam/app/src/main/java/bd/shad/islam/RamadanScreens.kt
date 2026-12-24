@@ -168,10 +168,8 @@ fun RamadanTopicScreen(index: Int) {
                 if (it.ar.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(it.ar, s.arabicSize - 4) }
                 if (s.showPron) PronText(it.bnp, s.textSize + 1)
                 Spacer(Modifier.height(8.dp))
-                BodyText(if (Lang.bn) it.bn else it.en, s.textSize)
-                Spacer(Modifier.height(6.dp))
-                BodyText(if (Lang.bn) it.en else it.bn, s.textSize - 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (it.ref.isNotBlank()) { Spacer(Modifier.height(10.dp)); Pill(it.ref) }
+                BodyText(if (Lang.bn) it.bn.ifBlank { it.en } else it.en, s.textSize)
+                if (it.ref.isNotBlank()) { Spacer(Modifier.height(10.dp)); Pill(refText(it.ref)) }
             }
         }
         item { SmallNote("Hanafi school. For a special case, ask a local mufti.", Modifier.padding(start = 6.dp)); PageSpace() }

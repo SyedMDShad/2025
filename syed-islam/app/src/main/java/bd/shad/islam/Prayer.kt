@@ -60,7 +60,7 @@ object PrayerCalc {
         return decl to eqt
     }
 
-    fun times(date: LocalDate, lat: Double, lon: Double, tz: Double): DayTimes {
+    fun times(date: LocalDate, lat: Double, lon: Double, tz: Double, asrFactor: Double = 2.0): DayTimes {
         val jd = julian(date.year, date.monthValue, date.dayOfMonth) - lon / (15 * 24)
         fun mid(t: Double) = fix(12 - sun(jd + t).second, 24.0)
         fun angle(a: Double, t: Double, ccw: Boolean): Double {
@@ -78,14 +78,14 @@ object PrayerCalc {
         fun p(h: Double) = h / 24
         val raw = listOf(
             angle(18.0, p(5.0), true), angle(0.833, p(6.0), true), mid(p(12.0)),
-            asr(2.0, p(13.0)), angle(0.833, p(18.0), false), angle(18.0, p(18.0), false)
+            asr(asrFactor, p(13.0)), angle(0.833, p(18.0), false), angle(18.0, p(18.0), false)
         )
         return DayTimes(date, raw.map { ((it + tz - lon / 15) * 60).roundToInt() })
     }
 
     fun forPlace(date: LocalDate, s: Settings): DayTimes {
         val (lat, lon) = s.coords()
-        return times(date, lat, lon, s.tzHours(date))
+        return times(date, lat, lon, s.tzHours(date), if (s.asrShafi) 1.0 else 2.0)
     }
 }
 
@@ -94,6 +94,7 @@ fun fmtTime(min: Int, use24: Boolean = false): String {
     val h = m / 60; val mm = m % 60
     if (use24) return num("%02d:%02d".format(h, mm))
     val h12 = if (h % 12 == 0) 12 else h % 12
+    if (Lang.bn) return dayPart(h) + " " + num("%d:%02d".format(h12, mm))
     return num("%d:%02d %s".format(h12, mm, if (h < 12) "AM" else "PM"))
 }
 
@@ -143,3 +144,14 @@ object HijriCal {
 }
 
 val Dhaka: ZoneId = ZoneId.of("Asia/Dhaka")
+
+
+/** Bangla time-of-day word, the way clocks are read in Bangladesh: ভোর ৫:১০, রাত ৮:০৫. */
+fun dayPart(h: Int): String = when (h) {
+    in 4..5 -> "ভোর"
+    in 6..11 -> "সকাল"
+    in 12..14 -> "দুপুর"
+    in 15..17 -> "বিকাল"
+    in 18..19 -> "সন্ধ্যা"
+    else -> "রাত"
+}

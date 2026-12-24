@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// SYED Islam has its own identity: illuminated manuscript. Deep wine and ruby with champagne gold,
+// Islam has its own identity: illuminated manuscript. Deep wine and ruby with champagne gold,
 // on parchment by day and on dark plum at night. No green (Seba), violet or blue (App Lock), or amber (Sleep).
 val Wine = Color(0xFF8C1D40)
 val Ruby = Color(0xFFB8325A)

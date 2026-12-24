@@ -31,13 +31,13 @@ import org.json.JSONObject
 data class Dua(val title: String, val ar: String, val q: List<String>, val bn: String, val en: String, val ref: String, val note: String, val bnp: String = "")
 data class DuaCat(val name: String, val bn: String, val icon: String, val items: List<Dua>)
 data class AllahName(val n: Int, val ar: String, val tr: String, val en: String, val bn: String, val bnp: String = "")
-data class GuideItem(val h: String, val en: String, val bn: String, val ar: String, val bnp: String = "")
-data class GuideSection(val title: String, val items: List<GuideItem>)
-data class Guide(val title: String, val sub: String, val intro: String, val introBn: String, val sections: List<GuideSection>)
-data class TimeItem(val y: String, val t: String, val en: String, val bn: String)
-data class Timeline(val title: String, val sub: String, val intro: String, val items: List<TimeItem>)
+data class GuideItem(val h: String, val en: String, val bn: String, val ar: String, val bnp: String = "", val hbn: String = "")
+data class GuideSection(val title: String, val items: List<GuideItem>, val titleBn: String = "")
+data class Guide(val title: String, val sub: String, val intro: String, val introBn: String, val sections: List<GuideSection>, val titleBn: String = "", val subBn: String = "")
+data class TimeItem(val y: String, val t: String, val en: String, val bn: String, val tbn: String = "")
+data class Timeline(val title: String, val sub: String, val intro: String, val items: List<TimeItem>, val titleBn: String = "", val subBn: String = "", val introBn: String = "")
 private data class Entry(val title: String, val sub: String, val icon: ImageVector, val go: Route)
-data class Word(val ar: String, val en: String, val bn: String, val cat: String, val bnp: String = "")
+data class Word(val ar: String, val en: String, val bn: String, val cat: String, val bnp: String = "", val catBn: String = "")
 
 /** Learning content shipped inside the app; read once and kept in memory. */
 object Learn {
@@ -61,21 +61,22 @@ object Learn {
     fun guide(ctx: Context, f: String): Guide = guides.getOrPut(f) {
         val o = JSONObject(text(ctx, "$f.json"))
         Guide(o.getString("title"), o.optString("sub"), o.optString("intro"), o.optString("introBn"), o.getJSONArray("sections").objs().map { s ->
-            GuideSection(s.getString("title"), s.getJSONArray("items").objs().map { GuideItem(it.optString("h"), it.optString("en"), it.optString("bn"), it.optString("ar"), it.optString("bnp")) })
-        })
+            GuideSection(s.getString("title"), s.getJSONArray("items").objs().map { GuideItem(it.optString("h"), it.optString("en"), it.optString("bn"), it.optString("ar"), it.optString("bnp"), it.optString("hbn")) },
+                s.optString("titleBn"))
+        }, o.optString("titleBn"), o.optString("subBn"))
     }
 
     private val timelines = HashMap<String, Timeline>()
     fun timeline(ctx: Context, f: String): Timeline = timelines.getOrPut(f) {
         val o = JSONObject(text(ctx, "$f.json"))
         Timeline(o.getString("title"), o.optString("sub"), o.optString("intro"), o.getJSONArray("items").objs().map {
-            TimeItem(it.getString("y"), it.getString("t"), it.optString("en"), it.optString("bn"))
-        })
+            TimeItem(it.getString("y"), it.getString("t"), it.optString("en"), it.optString("bn"), it.optString("tbn"))
+        }, o.optString("titleBn"), o.optString("subBn"), o.optString("introBn"))
     }
 
     private var words: List<Word>? = null
     fun words(ctx: Context): List<Word> = words ?: JSONArray(text(ctx, "words.json")).objs().map {
-        Word(it.getString("ar"), it.getString("en"), it.getString("bn"), it.getString("cat"), it.optString("bnp"))
+        Word(it.getString("ar"), it.getString("en"), it.getString("bn"), it.getString("cat"), it.optString("bnp"), it.optString("catbn"))
     }.also { words = it }
 }
 
@@ -93,6 +94,7 @@ fun LearnHome() {
     val list = listOf(
         Entry("Duas", "$duaCount daily duas with Bangla meaning", Icons.Filled.FrontHand, Route.Duas()),
         Entry("99 Names of Allah", "Al-Asma al-Husna", Icons.Filled.AutoAwesome, Route.Names),
+        Entry("Hadith explained", "Bangla translation, explanation and lessons", Icons.Filled.Lightbulb, Route.Enc()),
         Entry("Wudu", "Step by step, Hanafi", Icons.Filled.WaterDrop, Route.Guide("wudu")),
         Entry("Salah", "How to pray, Hanafi", Icons.Filled.Mosque, Route.Guide("salah")),
         Entry("Sirah", "Life of Prophet Muhammad", Icons.Filled.Timeline, Route.Timeline("sirah")),
@@ -174,7 +176,7 @@ fun DuaList(cat: Int) {
                     if (d.note.any { it in '؀'..'ۿ' } && d.note.none { it in 'a'..'z' }) ArabicText(d.note, 20) else SmallNote(d.note)
                 }
                 Spacer(Modifier.height(10.dp))
-                Pill(d.ref)
+                Pill(refText(d.ref))
             }
         }
         item { PageSpace() }
@@ -204,8 +206,7 @@ fun NamesScreen() {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(if (Lang.bn && n.bnp.isNotBlank()) n.bnp else n.tr, style = MaterialTheme.typography.titleMedium)
-                    Text(n.en, style = MaterialTheme.typography.bodyMedium)
-                    SmallNote(n.bn)
+                    Text(if (Lang.bn) n.bn else n.en, style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(n.ar, fontFamily = ArabicFont, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
             }
@@ -221,28 +222,24 @@ fun GuideScreen(file: String) {
     val s = app.settings
     val g = remember { Learn.guide(ctx, file) }
     Page {
-        item { PageHeader(g.title, g.sub, app.nav::back) }
+        item { PageHeader(if (Lang.bn) g.titleBn.ifBlank { g.title } else g.title, if (Lang.bn) g.subBn.ifBlank { g.sub } else g.sub, app.nav::back) }
         item {
             GlassCard(strong = true) {
-                BodyText(g.intro, s.textSize - 1)
-                Spacer(Modifier.height(6.dp))
-                BodyText(g.introBn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                BodyText(if (Lang.bn) g.introBn.ifBlank { g.intro } else g.intro, s.textSize - 1)
             }
         }
         g.sections.forEach { sec ->
-            item { SectionLabel(sec.title) }
+            item { SectionLabel(if (Lang.bn) sec.titleBn.ifBlank { sec.title } else sec.title) }
             items(sec.items.size) { i ->
                 val it = sec.items[i]
                 GlassCard(Modifier.padding(bottom = 10.dp), padding = 16.dp) {
                     Row(verticalAlignment = Alignment.Top) {
                         if (it.h.isNotBlank()) {
-                            if (it.h.all { c -> c.isDigit() }) StarNumber(it.h.toInt(), size = 34.dp) else Pill(it.h)
+                            if (it.h.all { c -> c.isDigit() }) StarNumber(it.h.toInt(), size = 34.dp) else Pill(if (Lang.bn) it.hbn.ifBlank { it.h } else it.h)
                             Spacer(Modifier.width(12.dp))
                         }
                         Column(Modifier.weight(1f)) {
-                            BodyText(it.en, s.textSize - 1)
-                            Spacer(Modifier.height(4.dp))
-                            BodyText(it.bn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            BodyText(if (Lang.bn) it.bn.ifBlank { it.en } else it.en, s.textSize - 1)
                         }
                     }
                     if (it.ar.isNotBlank()) { Spacer(Modifier.height(10.dp)); ArabicText(it.ar, s.arabicSize - 4) }
@@ -261,8 +258,8 @@ fun TimelineScreen(file: String) {
     val s = app.settings
     val t = remember { Learn.timeline(ctx, file) }
     Page {
-        item { PageHeader(t.title, t.sub, app.nav::back) }
-        item { SmallNote(t.intro, Modifier.padding(start = 6.dp, bottom = 12.dp)) }
+        item { PageHeader(if (Lang.bn) t.titleBn.ifBlank { t.title } else t.title, if (Lang.bn) t.subBn.ifBlank { t.sub } else t.sub, app.nav::back) }
+        item { SmallNote(if (Lang.bn) t.introBn.ifBlank { t.intro } else t.intro, Modifier.padding(start = 6.dp, bottom = 12.dp)) }
         items(t.items.size) { i ->
             val it = t.items[i]
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -272,13 +269,11 @@ fun TimelineScreen(file: String) {
                 }
                 Spacer(Modifier.width(8.dp))
                 GlassCard(Modifier.weight(1f).padding(bottom = 12.dp), padding = 16.dp) {
-                    Pill(it.y)
+                    Pill(num(it.y) + if (Lang.bn) " খ্রি." else "")
                     Spacer(Modifier.height(8.dp))
-                    Text(it.t, style = MaterialTheme.typography.titleMedium)
+                    Text(if (Lang.bn) it.tbn.ifBlank { it.t } else it.t, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
-                    BodyText(it.en, s.textSize - 1)
-                    Spacer(Modifier.height(6.dp))
-                    BodyText(it.bn, s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BodyText(if (Lang.bn) it.bn.ifBlank { it.en } else it.en, s.textSize - 1)
                 }
             }
         }
@@ -293,13 +288,14 @@ fun WordsScreen() {
     val all = remember { Learn.words(ctx) }
     val s = app.settings
     val cats = remember { listOf("All") + all.map { it.cat }.distinct() }
+    val catName = remember { all.associate { it.cat to it.catBn } }
     var cat by rememberSaveable { mutableStateOf("All") }
     var q by rememberSaveable { mutableStateOf("") }
     var card by rememberSaveable { mutableIntStateOf((System.currentTimeMillis() / 86_400_000L % all.size).toInt()) }
     var shown by rememberSaveable { mutableStateOf(false) }
     val list = all.filter { (cat == "All" || it.cat == cat) && (q.isBlank() || it.en.contains(q, true) || it.bn.contains(q) || plainArabic(it.ar).contains(plainArabic(q))) }
     Page {
-        item { PageHeader("Arabic words", "${all.size} words that come often in the Quran", app.nav::back) }
+        item { PageHeader("Arabic words", num(all.size) + " " + tr("words that come often in the Quran"), app.nav::back) }
         item {
             val w = all[card % all.size]
             GlassCard(strong = true, modifier = Modifier.padding(bottom = 14.dp)) {
@@ -309,9 +305,7 @@ fun WordsScreen() {
                 if (s.showPron && w.bnp.isNotBlank()) Text(w.bnp, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (shown) {
-                    Text(w.en, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Text(w.bn, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (Lang.bn) w.bn else w.en, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
                     PrimaryButton("Next word", { card = (card + 1 + (0..7).random()) % all.size; shown = false })
                 } else {
@@ -323,14 +317,14 @@ fun WordsScreen() {
         item {
             SearchBox(q, { q = it }, "Find a word")
             Row(Modifier.padding(vertical = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                cats.forEach { c -> GlassChip(c, c == cat, { cat = c }) }
+                cats.forEach { c -> GlassChip(if (Lang.bn && c != "All") catName[c] ?: c else c, c == cat, { cat = c }) }
             }
         }
         items(list, key = { it.ar + it.en }) { w ->
             GroupRow(first = w == list.first(), last = w == list.last()) {
                 Column(Modifier.weight(1f)) {
-                    Text(w.en, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    SmallNote(if (s.showPron && w.bnp.isNotBlank()) w.bnp + " · " + w.bn else w.bn)
+                    Text(if (Lang.bn) w.bn else w.en, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (s.showPron && w.bnp.isNotBlank()) SmallNote(w.bnp)
                 }
                 Text(w.ar, fontFamily = ArabicFont, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
             }

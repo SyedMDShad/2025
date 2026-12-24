@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -89,7 +90,7 @@ fun QuranHome() {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(surahName(su), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        SmallNote("${su.meaning} · ${su.type} · ${su.count} ayahs", Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
+                        SmallNote(surahMeaning(su) + " · " + tr(su.type) + " · " + num(su.count) + " " + tr("ayahs"), Modifier, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(su.ar, fontFamily = ArabicFont, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
                 }
@@ -100,7 +101,7 @@ fun QuranHome() {
                     StarNumber(j + 1)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Juz ${j + 1}", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Juz") + " " + num(j + 1), style = MaterialTheme.typography.titleMedium)
                         SmallNote(tr("Starts at") + " " + surahName(Quran.surah(js)) + " " + num("$js:$ja"))
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -149,9 +150,18 @@ fun QuranReader(surahN: Int, startAyah: Int) {
             if (target !in visible.dropLast(1)) state.animateScrollToItem(target)
         }
     }
+    // Translations picked in Settings that come from the library, read once per surah.
+    var trBn by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var trEn by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    LaunchedEffect(surahN, s.bnEdition, s.enEdition, Library.version) {
+        withContext(Dispatchers.IO) {
+            trBn = if (s.bnEdition.isBlank()) emptyMap() else runCatching { Lib.quranSurah(ctx, s.bnEdition, surahN) }.getOrDefault(emptyMap())
+            trEn = if (s.enEdition.isBlank()) emptyMap() else runCatching { Lib.quranSurah(ctx, s.enEdition, surahN) }.getOrDefault(emptyMap())
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Page(state) {
-            item { PageHeader(surahName(su), if (Lang.bn) num("${su.count} আয়াত") else "${su.meaning} · ${su.count} ayahs", app.nav::back) }
+            item { PageHeader(surahName(su), surahMeaning(su) + " · " + num(su.count) + " " + tr("ayahs"), app.nav::back) }
             item {
                 val shape = RoundedCornerShape(28.dp)
                 Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(shape).background(AccentBrush).padding(22.dp),
@@ -171,7 +181,7 @@ fun QuranReader(surahN: Int, startAyah: Int) {
                     }
                 }
             }
-            items(su.count, key = { it }) { i -> AyahCard(su, i + 1) }
+            items(su.count, key = { it }) { i -> AyahCard(su, i + 1, trBn[i + 1], trEn[i + 1]) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
                     if (su.n > 1) GhostButton("Previous surah", { app.nav.back(); app.nav.go(Route.Reader(su.n - 1, 1)) }, Modifier.weight(1f))
@@ -187,7 +197,7 @@ fun QuranReader(surahN: Int, startAyah: Int) {
 }
 
 @Composable
-private fun AyahCard(su: Surah, a: Int) {
+private fun AyahCard(su: Surah, a: Int, bnText: String?, enText: String?) {
     val app = LocalApp.current
     val s = app.settings
     val ctx = LocalContext.current
@@ -203,7 +213,8 @@ private fun AyahCard(su: Surah, a: Int) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StarNumber(a, size = 36.dp)
             Spacer(Modifier.width(8.dp))
-            SmallNote("${su.n}:$a" + if (a in su.sajda) " · Sajdah" else "", Modifier.weight(1f))
+            SmallNote(num("${su.n}:$a") + if (a in su.sajda) " · " + tr("Sajdah") else "", Modifier.weight(1f))
+            SmallIcon(Icons.AutoMirrored.Filled.MenuBook, "Tafsir of ayah $a") { app.nav.go(Route.Tafsir(su.n, a)) }
             SmallIcon(if (on) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (on) "Stop" else "Play ayah $a") {
                 if (on) QuranPlayer.stop() else QuranPlayer.play(su.n, a, s.reciter)
             }
@@ -216,8 +227,8 @@ private fun AyahCard(su: Surah, a: Int) {
         Spacer(Modifier.height(10.dp))
         ArabicText(Quran.arabic(su.n, a), s.arabicSize, quran = true)
         if (s.showPron) PronText(Quran.pron(su.n, a), s.textSize + 3)
-        if (s.showBangla) { Spacer(Modifier.height(10.dp)); BodyText(Quran.bangla(su.n, a), s.textSize) }
-        if (s.showEnglish) { Spacer(Modifier.height(8.dp)); BodyText(Quran.english(su.n, a), s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (s.showBangla) { Spacer(Modifier.height(10.dp)); BodyText(bnText ?: Quran.bangla(su.n, a), s.textSize) }
+        if (s.showEnglish) { Spacer(Modifier.height(8.dp)); BodyText(enText ?: Quran.english(su.n, a), s.textSize - 1, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -225,7 +236,7 @@ fun ayahText(su: Surah, a: Int, s: Settings): String = buildString {
     append(Quran.arabic(su.n, a)).append("\n\n")
     if (s.showBangla) append(Quran.bangla(su.n, a)).append("\n\n")
     if (s.showEnglish) append(Quran.english(su.n, a)).append("\n\n")
-    append("(${su.en} ${su.n}:$a)")
+    append("(" + surahName(su) + " " + num("${su.n}:$a") + ")")
 }
 
 @Composable

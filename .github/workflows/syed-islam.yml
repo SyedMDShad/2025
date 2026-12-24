@@ -131,8 +131,13 @@ jobs:
 
   release:
     needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[no release]') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: syed-islam/release-notes.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: syed-islam-apk
@@ -140,6 +145,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: islam-build-${{ github.run_number }}
-          name: SYED Islam ${{ github.run_number }}
+          name: Islam ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
+          body_path: syed-islam/release-notes.md
           files: syed-islam.apk

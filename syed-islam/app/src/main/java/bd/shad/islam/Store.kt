@@ -62,6 +62,12 @@ class Settings(ctx: Context) {
     var hadithArabic by BoolP("hadithArabic", true)
     var hadithBangla by BoolP("hadithBangla", true)
     var hadithEnglish by BoolP("hadithEnglish", true)
+    /** Quran translations: "" is the one built into the app; other ids come from the library. */
+    var bnEdition by Str("bnEdition", "")
+    var enEdition by Str("enEdition", "")
+    var tafsir by Str("tafsir", "")
+    /** false: Hanafi Asr (shadow twice its length). true: Shafi, Maliki and Hanbali (once its length). */
+    var asrShafi by BoolP("asrShafi", false)
 
     // Zakat calculator: last numbers typed, kept so next year is quick.
     var zGoldPrice by Str("zGoldPrice", "")

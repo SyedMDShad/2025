@@ -13,22 +13,22 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** A hadith book. The big ones are downloaded once inside the app and then work offline for good. */
+/** A hadith book. All of them come with the offline library; the two small ones also ship inside the app. */
 data class HadithBook(
-    val id: String, val name: String, val bangla: String, val langs: List<String>, val bundled: Boolean,
-    val count: Int, val sizeMb: Int
+    val id: String, val name: String, val bangla: String, val langs: List<String>, val bundled: Boolean, val count: Int
 )
 
 val HadithBooks = listOf(
-    HadithBook("bukhari", "Sahih al-Bukhari", "সহীহ বুখারী", listOf("ara", "ben", "eng"), false, 7589, 29),
-    HadithBook("muslim", "Sahih Muslim", "সহীহ মুসলিম", listOf("ara", "ben", "eng"), false, 7563, 23),
-    HadithBook("abudawud", "Sunan Abu Dawud", "সুনানে আবু দাউদ", listOf("ara", "ben", "eng"), false, 5274, 18),
-    HadithBook("tirmidhi", "Jami at-Tirmidhi", "জামে আত-তিরমিযী", listOf("ara", "ben", "eng"), false, 3998, 17),
-    HadithBook("nasai", "Sunan an-Nasai", "সুনানে নাসায়ী", listOf("ara", "ben", "eng"), false, 5765, 17),
-    HadithBook("ibnmajah", "Sunan Ibn Majah", "সুনানে ইবনে মাজাহ", listOf("ara", "ben", "eng"), false, 4343, 13),
-    HadithBook("malik", "Muwatta Malik", "মুয়াত্তা মালিক", listOf("ara", "ben", "eng"), false, 1858, 7),
-    HadithBook("nawawi", "Forty Hadith of an-Nawawi", "চল্লিশ হাদীস (ইমাম নববী)", listOf("ara", "ben", "eng"), true, 42, 0),
-    HadithBook("qudsi", "Forty Hadith Qudsi", "হাদীসে কুদসী (৪০টি)", listOf("ara", "eng"), true, 40, 0),
+    HadithBook("bukhari", "Sahih al-Bukhari", "সহীহ বুখারী", listOf("ara", "ben", "eng"), false, 7589),
+    HadithBook("muslim", "Sahih Muslim", "সহীহ মুসলিম", listOf("ara", "ben", "eng"), false, 7563),
+    HadithBook("abudawud", "Sunan Abu Dawud", "সুনানে আবু দাউদ", listOf("ara", "ben", "eng"), false, 5274),
+    HadithBook("tirmidhi", "Jami at-Tirmidhi", "জামে আত-তিরমিযী", listOf("ara", "ben", "eng"), false, 3998),
+    HadithBook("nasai", "Sunan an-Nasai", "সুনানে নাসায়ী", listOf("ara", "ben", "eng"), false, 5765),
+    HadithBook("ibnmajah", "Sunan Ibn Majah", "সুনানে ইবনে মাজাহ", listOf("ara", "ben", "eng"), false, 4343),
+    HadithBook("malik", "Muwatta Malik", "মুয়াত্তা মালিক", listOf("ara", "ben", "eng"), false, 1858),
+    HadithBook("nawawi", "Forty Hadith of an-Nawawi", "চল্লিশ হাদীস (ইমাম নববী)", listOf("ara", "ben", "eng"), true, 42),
+    HadithBook("qudsi", "Forty Hadith Qudsi", "হাদীসে কুদসী (৪০টি)", listOf("ara", "eng"), true, 40),
+    HadithBook("dehlawi", "Forty Hadith of Shah Waliullah Dehlawi", "চল্লিশ হাদীস (শাহ ওয়ালিউল্লাহ দেহলভী)", listOf("ara", "eng"), false, 40),
 )
 
 fun hadithBook(id: String) = HadithBooks.first { it.id == id }
@@ -41,79 +41,18 @@ data class HadithItem(
 )
 
 object HadithStore {
-    private const val CDN = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/"
-    private const val RAW = "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/"
 
     private fun dir(ctx: Context, book: String) = File(ctx.filesDir, "hadith/$book")
-    fun isReady(ctx: Context, book: String) = File(dir(ctx, book), "done").exists()
+    private fun fileReady(ctx: Context, book: String) = File(dir(ctx, book), "done").exists()
+    /** A book can be read when the library is on the phone, or when it ships inside the app. */
+    fun isReady(ctx: Context, book: String) = Library.ready(ctx) || fileReady(ctx, book)
 
     /** Bundled books are turned into the offline format the first time they are opened. */
     fun prepareBundled(ctx: Context, book: HadithBook) {
-        if (isReady(ctx, book.id)) return
+        if (fileReady(ctx, book.id)) return
         val d = dir(ctx, book.id).apply { deleteRecursively(); mkdirs() }
         for (lang in book.langs) ctx.assets.open("hadith/$lang-${book.id}.json").use { convert(it, d, lang, lang == "eng") }
         File(d, "done").writeText("1")
-    }
-
-    /** Downloads Arabic, Bangla and English, then stores them per chapter. Old files are only replaced when all worked. */
-    fun download(ctx: Context, book: HadithBook, progress: (String) -> Unit) {
-        val tmp = File(ctx.filesDir, "hadith/${book.id}.new").apply { deleteRecursively(); mkdirs() }
-        val raw = File(ctx.cacheDir, "hadith-dl").apply { mkdirs() }
-        book.langs.forEachIndexed { i, lang ->
-            val name = "$lang-${book.id}"
-            val label = when (lang) { "ara" -> "Arabic"; "ben" -> "Bangla"; else -> "English" }
-            val f = File(raw, "$name.json")
-            progress("Downloading $label (${i + 1} of ${book.langs.size})")
-            var ok = false
-            for (base in listOf(CDN, RAW)) {
-                ok = runCatching { fetch(base + "$name.min.json", f) { mb -> progress("Downloading $label (${i + 1} of ${book.langs.size}) · %.1f MB".format(mb)) } }
-                    .onFailure { Log.w(TAG, "hadith download failed from $base", it) }.isSuccess
-                if (ok) break
-            }
-            if (!ok) { tmp.deleteRecursively(); error("download failed") }
-            progress("Saving $label for offline use")
-            f.inputStream().use { convert(it, tmp, lang, lang == "eng") }
-            f.delete()
-        }
-        File(tmp, "done").writeText("1")
-        val d = dir(ctx, book.id)
-        d.deleteRecursively()
-        if (!tmp.renameTo(d)) { tmp.copyRecursively(d, true); tmp.deleteRecursively() }
-    }
-
-    fun remove(ctx: Context, book: String) { dir(ctx, book).deleteRecursively() }
-
-    fun sizeOnPhone(ctx: Context, book: String): Long = dir(ctx, book).walkBottomUp().filter { it.isFile }.sumOf { it.length() }
-
-    private fun fetch(url: String, out: File, progress: (Double) -> Unit) {
-        var u = url
-        var c: HttpURLConnection
-        var hops = 0
-        while (true) {
-            c = URL(u).openConnection() as HttpURLConnection
-            c.instanceFollowRedirects = false
-            c.connectTimeout = 20000; c.readTimeout = 60000
-            c.setRequestProperty("User-Agent", "SYED-Islam")
-            val code = c.responseCode
-            if (code in 300..399 && hops < 5) { u = c.getHeaderField("Location"); c.disconnect(); hops++; continue }
-            if (code != 200) { c.disconnect(); error("HTTP $code") }
-            break
-        }
-        try {
-            c.inputStream.use { input ->
-                out.outputStream().buffered().use { o ->
-                    val buf = ByteArray(64 * 1024); var done = 0L; var last = 0L
-                    while (true) {
-                        val n = input.read(buf); if (n < 0) break
-                        o.write(buf, 0, n); done += n
-                        if (done - last > 512 * 1024) { last = done; progress(done / 1048576.0) }
-                    }
-                }
-            }
-        } finally { c.disconnect() }
-        // A complete file ends with the closing brace; a cut-off download does not.
-        val tail = out.inputStream().use { s -> s.skip(maxOf(0, out.length() - 64)); s.readBytes() }.toString(Charsets.UTF_8).trim()
-        if (!tail.endsWith("}")) error("incomplete download")
     }
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\t", " ").replace("\r", "").replace("\n", "\\n")
@@ -212,6 +151,16 @@ object HadithStore {
     }
 
     fun sections(ctx: Context, book: String): List<HadithSection> {
+        Library.db(ctx)?.let { db ->
+            val out = ArrayList<HadithSection>()
+            db.rawQuery("SELECT n, en, count FROM chapters WHERE book=? AND count>0 ORDER BY n", arrayOf(book)).use { c ->
+                while (c.moveToNext()) {
+                    val n = c.getInt(0)
+                    out.add(HadithSection(n, chapterName(book, n, c.getString(1)), c.getInt(2)))
+                }
+            }
+            return out
+        }
         val f = File(dir(ctx, book), "sections.json")
         if (!f.exists()) return emptyList()
         val a = JSONArray(f.readText())
@@ -233,7 +182,18 @@ object HadithStore {
         return m
     }
 
+    private fun rows(c: android.database.Cursor): List<HadithItem> {
+        val out = ArrayList<HadithItem>()
+        while (c.moveToNext()) out.add(HadithItem(c.getString(0), c.getString(1), c.getInt(2), c.getString(3) ?: "", c.getString(4) ?: "",
+            c.getString(5) ?: "", c.getString(6) ?: ""))
+        return out
+    }
+    private const val COLS = "book, num, sec, ar, bn, en, grade"
+
     fun load(ctx: Context, book: String, sec: Int): List<HadithItem> {
+        Library.db(ctx)?.let { db ->
+            return db.rawQuery("SELECT $COLS FROM hadith WHERE book=? AND sec=? ORDER BY ord", arrayOf(book, sec.toString())).use { rows(it) }
+        }
         val ara = readSection(ctx, book, "ara", sec)
         val ben = readSection(ctx, book, "ben", sec)
         val eng = readSection(ctx, book, "eng", sec)
@@ -245,6 +205,9 @@ object HadithStore {
     }
 
     fun sectionOf(ctx: Context, book: String, number: String): Int? {
+        Library.db(ctx)?.let { db ->
+            return db.rawQuery("SELECT sec FROM hadith WHERE book=? AND num=?", arrayOf(book, number)).use { if (it.moveToFirst()) it.getInt(0) else null }
+        }
         val f = File(dir(ctx, book), "index.tsv")
         if (!f.exists()) return null
         f.useLines { lines -> lines.forEach { val p = it.split('\t'); if (p.size == 2 && p[0] == number) return p[1].toIntOrNull() } }
@@ -252,6 +215,9 @@ object HadithStore {
     }
 
     fun one(ctx: Context, book: String, number: String): HadithItem? {
+        Library.db(ctx)?.let { db ->
+            return db.rawQuery("SELECT $COLS FROM hadith WHERE book=? AND num=?", arrayOf(book, number)).use { rows(it).firstOrNull() }
+        }
         val sec = sectionOf(ctx, book, number) ?: return null
         return load(ctx, book, sec).firstOrNull { it.number == number }
     }
@@ -260,6 +226,13 @@ object HadithStore {
     fun search(ctx: Context, q0: String, limit: Int = 200, onlyBook: String? = null): List<HadithItem> {
         val q = q0.trim()
         if (q.length < 2) return emptyList()
+        Library.db(ctx)?.let { db ->
+            val m = ftsQuery(q) ?: return emptyList()
+            val sql = "SELECT $COLS FROM hadith WHERE id IN (SELECT docid FROM hadith_fts WHERE hadith_fts MATCH ?)" +
+                (if (onlyBook != null) " AND book=?" else "") + " ORDER BY CASE book " +
+                HadithBooks.mapIndexed { i, b -> "WHEN '${b.id}' THEN $i" }.joinToString(" ") + " END, ord LIMIT $limit"
+            return db.rawQuery(sql, if (onlyBook != null) arrayOf(m, onlyBook) else arrayOf(m)).use { rows(it) }
+        }
         val isArabic = q.any { it in '؀'..'ۿ' }
         val qa = if (isArabic) plainArabic(q) else ""
         val ql = q.lowercase()
@@ -289,4 +262,22 @@ object HadithStore {
         }
         return out
     }
+}
+
+
+private val ArabicMarks = Regex("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
+private val SearchPunct = Regex("[\\s.,;:!?\"'()\\[\\]{}\\-–—“”‘’।॥،؛؟«»ﷺ*/\\\\|]+")
+
+/** The same clean-up the library used when it built its search index. */
+fun searchNorm(s: String): String {
+    val t = ArabicMarks.replace(s, "").replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
+        .replace('ى', 'ي').replace('ة', 'ه')
+    return SearchPunct.replace(t.lowercase(), " ").trim()
+}
+
+/** Every word must be there; each word also finds longer forms ("নামাজ" finds "নামাজের"). */
+fun ftsQuery(q: String): String? {
+    val words = searchNorm(q).split(' ').filter { it.isNotBlank() }.take(8)
+    if (words.isEmpty()) return null
+    return words.joinToString(" ") { "\"" + it.replace("\"", "") + "*\"" }
 }

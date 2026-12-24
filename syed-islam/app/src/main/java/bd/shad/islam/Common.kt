@@ -155,7 +155,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = MaterialThe
 
 fun copyText(ctx: Context, text: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("SYED Islam", text))
+    cm.setPrimaryClip(ClipData.newPlainText("Islam", text))
     if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
 }
 
@@ -184,4 +184,23 @@ fun PronText(text: String, size: Int, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier.fillMaxWidth().padding(top = 6.dp),
         style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, lineHeight = (size * 1.5f).sp, fontWeight = FontWeight.Medium),
         color = MaterialTheme.colorScheme.primary)
+}
+
+
+/** Source names like "Sahih al-Bukhari 6312" or "Quran 2:255", in Bangla when the app is. */
+fun refText(r: String): String {
+    if (!Lang.bn) return r
+    var t = r
+    listOf(
+        "Sahih al-Bukhari" to "সহীহ বুখারী", "Sahih Bukhari" to "সহীহ বুখারী", "Bukhari" to "বুখারী",
+        "Sahih Muslim" to "সহীহ মুসলিম", "Muslim" to "মুসলিম",
+        "Sunan Abu Dawud" to "সুনানে আবু দাউদ", "Abu Dawud" to "আবু দাউদ",
+        "Jami at-Tirmidhi" to "জামে তিরমিযী", "Tirmidhi" to "তিরমিযী", "an-Nasai" to "নাসায়ী", "Nasai" to "নাসায়ী",
+        "Ibn Majah" to "ইবনে মাজাহ", "Muwatta Malik" to "মুয়াত্তা মালিক", "Musnad Ahmad" to "মুসনাদে আহমাদ", "Ahmad" to "আহমাদ",
+        "Riyad as-Salihin" to "রিয়াদুস সালেহীন", "al-Hakim" to "হাকিম", "Ibn Hibban" to "ইবনে হিব্বান", "Bayhaqi" to "বায়হাকী",
+        "Hisn al-Muslim" to "হিসনুল মুসলিম", "Quran" to "কুরআন", "Agreed upon" to "বুখারী ও মুসলিম",
+        "Hanafi" to "হানাফি", "Hidayah" to "হিদায়া", "Fatawa Alamgiri" to "ফাতাওয়া আলমগীরী", "Durr al-Mukhtar" to "দুররুল মুখতার"
+    ).forEach { (e, b) -> t = t.replace(e, b) }
+    t = t.replace(Regex("\\band\\b"), "ও")
+    return bnDigits(t)
 }

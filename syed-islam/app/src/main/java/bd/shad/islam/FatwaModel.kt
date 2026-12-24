@@ -1,6 +1,6 @@
 package bd.shad.islam
 
-/** A website whose Bangla fatwa answers SYED Islam can search and show (always with a link back to it). */
+/** A website whose Bangla fatwa answers Islam can search and show (always with a link back to it). */
 data class FSource(
     val id: String,
     val name: String,
@@ -64,7 +64,7 @@ data class FAnswer(
             append(title).append("\n\n")
             append(paras.joinToString("\n\n"))
             append("\n\nSource: ").append(src?.name ?: "Original page").append("\n").append(url)
-            append("\n\nShared from SYED Islam")
+            append("\n\nShared from Islam")
         }
     }
 }

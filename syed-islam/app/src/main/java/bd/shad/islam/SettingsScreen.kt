@@ -54,6 +54,7 @@ fun SettingsScreen() {
     val app = LocalApp.current
     val s = app.settings
     val ctx = LocalContext.current
+    val eds = remember(Library.version) { runCatching { Lib.quranEditions(ctx) }.getOrDefault(emptyList()) }
     val scope = rememberCoroutineScope()
     val up = app.update
     var locMsg by remember { mutableStateOf("") }
@@ -140,12 +141,49 @@ fun SettingsScreen() {
             }
             Spacer(Modifier.height(12.dp))
             SwitchRow("Bangla pronunciation", "Shown large under the Arabic (approximate)", s.showPron, true, false) { s.showPron = it }
-            SwitchRow("Quran in Bangla", "Muhiuddin Khan", s.showBangla, false, false) { s.showBangla = it }
-            SwitchRow("Quran in English", "Saheeh International", s.showEnglish, false, false) { s.showEnglish = it }
+            SwitchRow("Quran in Bangla", trName(s.bnEdition, eds, "bn"), s.showBangla, false, false) { s.showBangla = it }
+            SwitchRow("Quran in English", trName(s.enEdition, eds, "en"), s.showEnglish, false, false) { s.showEnglish = it }
             SwitchRow("Hadith in Arabic", "", s.hadithArabic, false, false) { s.hadithArabic = it }
             SwitchRow("Hadith in Bangla", "", s.hadithBangla, false, false) { s.hadithBangla = it }
             SwitchRow("Hadith in English", "", s.hadithEnglish, false, false) { s.hadithEnglish = it }
             SwitchRow("24-hour time", "", s.use24h, false, true) { s.use24h = it }
+        }
+
+        item {
+            SectionLabel("Quran translation")
+            SmallNote("More translations come with the Islamic library.", Modifier.padding(start = 6.dp, bottom = 8.dp))
+            val bnList = listOf("") + eds.filter { it.lang == "bn" }.map { it.id }
+            val enList = listOf("") + eds.filter { it.lang == "en" }.map { it.id }
+            bnList.forEachIndexed { i, id ->
+                GroupRow(first = i == 0, last = i == bnList.lastIndex, onClick = { s.bnEdition = id }) {
+                    Text(trName(id, eds, "bn"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (s.bnEdition == id) Icon(Icons.Filled.Check, tr("Selected"), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            enList.forEachIndexed { i, id ->
+                GroupRow(first = i == 0, last = i == enList.lastIndex, onClick = { s.enEdition = id }) {
+                    Text(trName(id, eds, "en"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (s.enEdition == id) Icon(Icons.Filled.Check, tr("Selected"), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+        item {
+            SectionLabel("Asr time")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassChip("Hanafi (later)", !s.asrShafi, { s.asrShafi = false }, Modifier.weight(1f))
+                GlassChip("Shafi, Maliki, Hanbali", s.asrShafi, { s.asrShafi = true }, Modifier.weight(1f))
+            }
+            SmallNote("Hanafi Asr starts when a shadow is twice its length. Most people in Bangladesh follow it.", Modifier.padding(start = 6.dp, top = 8.dp))
+        }
+
+        item {
+            SectionLabel("Islamic library")
+            if (Library.ready(ctx)) GlassCard {
+                Text(tr("On this phone"), style = MaterialTheme.typography.titleMedium)
+                SmallNote(num("%.0f".format(Library.sizeOnPhone(ctx) / 1048576.0)) + " MB · " + tr("works without internet"))
+            } else LibraryCard()
         }
 
         item { SectionLabel("Reciter (needs internet)") }
@@ -162,12 +200,12 @@ fun SettingsScreen() {
         item {
             SectionLabel("App update")
             GlassCard {
-                Text("SYED Islam ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                Text("Islam " + num(BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
                 SmallNote("Your bookmarks, downloaded books and settings stay after every update.")
                 Spacer(Modifier.height(14.dp))
                 val rel = up.newRelease
                 if (rel != null) {
-                    Text("Version 1.0.${rel.build} is ready (%.1f MB).".format(rel.size / 1048576.0), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("A new version is ready") + " (" + num("%.1f".format(rel.size / 1048576.0)) + " MB)", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(10.dp))
                     if (up.progress >= 0f) LinearProgressIndicator(progress = { up.progress }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
                     else PrimaryButton("Download and install", { up.install(ctx, scope) }, icon = Icons.Filled.SystemUpdate)
@@ -220,12 +258,14 @@ fun SourcesScreen() {
     val app = LocalApp.current
     val rows = listOf(
         "Quran text" to "Uthmani script from the Tanzil Project (tanzil.net), used under its terms: the text is kept unchanged.",
-        "Bangla Quran" to "Translation by Muhiuddin Khan, from Tanzil.",
+        "Bangla Quran" to "Translation by Muhiuddin Khan, from Tanzil. More Bangla and English translations in the library come from the open Quran API by Fawaz Ahmed (Unlicense), each under its translator's name.",
         "English Quran" to "Saheeh International translation, from Tanzil.",
-        "Hadith" to "Arabic, Bangla and English texts from the open Hadith API by Fawaz Ahmed (public domain, Unlicense). Grades are shown as given there.",
+        "Tafsir" to "Tafsir Ibn Kathir (Bangla, Tawheed Publication), Tafsir Abu Bakr Zakaria (King Fahd Complex), the short Mukhtasar tafsir and Tafsir Ibn Kathir in English, from the open tafsir collection by spa5k (quran.com texts). Shown unchanged.",
+        "Hadith books" to "Arabic, Bangla and English texts of the hadith books from the open Hadith API by Fawaz Ahmed (public domain, Unlicense). Grades are shown as given there, with the scholar who graded them.",
+        "Hadith explained" to "HadeethEnc.com, the Encyclopedia of Translated Prophetic Hadiths: Bangla translation, explanation, lessons and word meanings, shown without changes.",
         "Recitation" to "Streamed from EveryAyah and the Islamic Network audio library. Nothing is stored on the phone.",
-        "Duas, guides and history" to "Written for this app from the Quran and the hadith books named under each item. The salah and wudu guides follow the Hanafi school.",
-        "Prayer times" to "Calculated on the phone with the University of Islamic Sciences, Karachi method (Fajr and Isha at 18°) and Hanafi Asr. Bangladesh places use Bangladesh time.",
+        "Guides and history" to "The salah, wudu and Ramadan guides follow the Hanafi school and name the Quran ayah or hadith behind each point. The history pages are short summaries; years are approximate.",
+        "Prayer times" to "Calculated on the phone with the University of Islamic Sciences, Karachi method (Fajr and Isha at 18°). Asr is Hanafi unless you choose otherwise in Settings. Bangladesh places use Bangladesh time.",
         "Hijri date" to "Umm al-Qura calendar moved one day back by default to match moon sighting in Bangladesh. You can change it in Settings.",
         "Arabic font" to "Amiri and Amiri Quran by Khaled Hosny, SIL Open Font License 1.1.",
     )
@@ -233,9 +273,9 @@ fun SourcesScreen() {
         item { PageHeader("Sources and credits", "", app.nav::back) }
         items(rows.size) { i ->
             GlassCard(Modifier.padding(bottom = 10.dp), padding = 16.dp) {
-                Text(rows[i].first, style = MaterialTheme.typography.titleMedium)
+                Text(tr(rows[i].first), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
-                BodyText(rows[i].second, 14, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                BodyText(tr(rows[i].second), 14, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
@@ -243,4 +283,33 @@ fun SourcesScreen() {
             DevCredit(); PageSpace()
         }
     }
+}
+
+
+/** Name of a Quran translation: "" is the one built into the app. */
+fun trName(id: String, eds: List<Edition>, lang: String): String {
+    if (id.isBlank()) return if (lang == "bn") (if (Lang.bn) "মুহিউদ্দীন খান (অ্যাপে আছে)" else "Muhiuddin Khan (built in)")
+        else (if (Lang.bn) "সহীহ ইন্টারন্যাশনাল (অ্যাপে আছে)" else "Saheeh International (built in)")
+    val e = eds.firstOrNull { it.id == id } ?: return id
+    return translatorName(e)
+}
+
+/** Translator names as Bangla readers know them. */
+fun translatorName(e: Edition): String {
+    val k = e.id.lowercase()
+    val bn = Lang.bn
+    val known = listOf(
+        "muhiuddin" to ("মুহিউদ্দীন খান" to "Muhiuddin Khan"),
+        "zohurul" to ("জহুরুল হক" to "Zohurul Hoque"),
+        "zakaria" to ("আবু বকর যাকারিয়া" to "Abu Bakr Zakaria"),
+        "taisir" to ("তাইসীরুল কুরআন" to "Taisirul Quran"),
+        "mujibur" to ("শাইখ মুজিবুর রহমান" to "Sheikh Mujibur Rahman"),
+        "rawai" to ("রাওয়াইউল বায়ান" to "Rawai Al-bayan"),
+        "usmani" to ("মুফতি তাকি উসমানী" to "Mufti Taqi Usmani"),
+        "pickthall" to ("পিকথল" to "Pickthall"),
+        "yusufali" to ("ইউসুফ আলী" to "Yusuf Ali"),
+        "sahih" to ("সহীহ ইন্টারন্যাশনাল" to "Saheeh International"),
+    )
+    known.firstOrNull { it.first in k }?.let { return if (bn) it.second.first else it.second.second }
+    return e.author.ifBlank { e.name.ifBlank { e.id } }
 }

@@ -186,7 +186,7 @@ fun PlaceChips(selected: String, onSelect: (String) -> Unit) {
 
 fun timesFor(date: LocalDate, placeId: String, s: Settings): DayTimes {
     val p = Places.firstOrNull { it.id == placeId }
-    return if (p != null) PrayerCalc.times(date, p.lat, p.lon, 6.0) else PrayerCalc.forPlace(date, s)
+    return if (p != null) PrayerCalc.times(date, p.lat, p.lon, 6.0, if (s.asrShafi) 1.0 else 2.0) else PrayerCalc.forPlace(date, s)
 }
 
 fun fmtShort(min: Int, use24: Boolean): String {
