@@ -1,4 +1,4 @@
-name: Build SYED Map APK
+name: Build BD Map APK
 
 on:
   push:
@@ -75,7 +75,7 @@ jobs:
           fi
 
       - name: Build APK
-        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+        run: gradle assembleRelease -q --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
       - name: Check signature
         run: |
@@ -95,62 +95,22 @@ jobs:
           name: syed-map-apk
           path: syed-map/syed-map.apk
 
-  # Helper branches (map-dev-*) only build. map-dev also runs on the emulator. Only map is released.
-  ui-check:
+  # Only a push to map is released.
+  release:
     needs: build
-    if: github.ref == 'refs/heads/map' || github.ref == 'refs/heads/map-dev'
+    if: github.ref == 'refs/heads/map'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: syed-map-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator and take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
-          script: bash ./syed-map/ui-check.sh
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: map-screenshots
-          path: shots
-      - name: Publish screenshots to map-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan map-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Map screenshots for run ${{ github.run_number }}"
-          git push -f origin map-shots
-
-  release:
-    needs: [build, ui-check]
-    if: github.ref == 'refs/heads/map'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: syed-map-apk
+      - run: cp syed-map/NOTES.md notes.md
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: map-build-${{ github.run_number }}
-          name: SYED Map ${{ github.run_number }}
+          name: BD Map 1.0.${{ github.run_number }}
+          body_path: notes.md
           target_commitish: ${{ github.sha }}
           files: syed-map.apk

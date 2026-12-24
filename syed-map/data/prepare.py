@@ -3,7 +3,6 @@
 prepare.py <osm.pbf> <work dir> [overture.parquet] [geonames BD.txt] [unions.geojson]
 Writes into the work dir:
   rows.tsv    one place per line, for build_places.py
-  points.osm.pbf   the same places as map points: poi=<kind>, name, name:en, rank
   areas.json  districts, upazilas and unions with their outlines
 """
 import json
@@ -355,24 +354,9 @@ def main():
                               [x.replace("\t", " ") for x in r[6:11]] + [str(u), str(cols[6][i]), str(cols[5][i])]) + "\n")
     json.dump([(a[0], a[1], a[2]) for a in areas], open(f"{work}/areas.json", "w"), ensure_ascii=False)
 
-    # ---- map points
-    w = osmium.SimpleWriter(f"{work}/points.osm.pbf", overwrite=True)
-    nid = 100_000_000_000
-    skip = ("road", "river", "lake", "address", "forest")
-    for r in rows:
-        if r[2] in skip or r[10] == "geoboundaries":
-            continue
-        nid += 1
-        tags = {"poi": r[2]}
-        if r[0]:
-            tags["name"] = r[0]
-            if r[1]:
-                tags["name:en"] = r[1]
-        w.add_node(osmium.osm.mutable.Node(id=nid, location=(r[4], r[3]), tags=tags, version=1))
-    w.close()
     from collections import Counter
     print(Counter(r[2] for r in rows).most_common(), flush=True)
-    print("rows", len(rows), "points", nid - 100_000_000_000, flush=True)
+    print("rows", len(rows), flush=True)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -15,34 +16,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -59,144 +40,167 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import bd.shad.map.route.LL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private var tab by mutableIntStateOf(0)
     private val upd = UpdateState()
+    private var showMe = false
 
-    private val locPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) Locator.start(this)
+    private val place = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.any { it }) positionOn()
     }
-    private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val notes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    private fun hasLoc() = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun has(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+    private fun mayLocate() = has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    fun askLocation() {
-        if (hasLoc()) Locator.start(this)
-        else locPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    private fun positionOn() {
+        Locator.start(this, "map")
+        Locator.compass(this, true)
+        if (Locator.off) runCatching { startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
     }
 
-    fun askNotifications() {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+    /** Asked for by a button: get the position and go there when it comes. */
+    private fun askPosition() {
+        showMe = true
+        if (mayLocate()) positionOn()
+        else place.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        )
-        handleIntent(intent)
+        val clear = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(clear, clear)
+        if (savedInstanceState == null) shared(intent)
         setContent {
-            val dark = resolveDark(Store.themeMode)
-            MapTheme(dark) { Root(dark) }
+            val dark = wantDark()
+            LaunchedEffect(dark) {
+                val b = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(b, b)
+            }
+            Look(dark) { Root(dark) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIntent(intent)
+        shared(intent)
     }
 
-    /** Opens "geo:" links from other apps (for example a shared location). */
-    private fun handleIntent(i: Intent?) {
+    /** "geo:" links that other apps send, such as a place shared in a chat. */
+    private fun shared(i: Intent?) {
         val data = i?.data ?: return
         if (data.scheme != "geo") return
-        val ssp = data.schemeSpecificPart ?: return
-        val q = Regex("q=([-0-9.]+),([-0-9.]+)").find(ssp)
-        val m = q ?: Regex("^([-0-9.]+),([-0-9.]+)").find(ssp) ?: return
-        val lat = m.groupValues[1].toDoubleOrNull() ?: return
-        val lon = m.groupValues[2].toDoubleOrNull() ?: return
-        if (lat == 0.0 && lon == 0.0) return
-        tab = 0
-        MapUi.clearRoute()
-        MapUi.selected = Place("Shared place", "", "%.5f, %.5f".format(lat, lon), lat, lon)
-        window.decorView.post { MapEngine.goTo(lat, lon, 16) }
+        val s = java.net.URLDecoder.decode(data.schemeSpecificPart ?: return, "UTF-8")
+        val m = Regex("q=(-?[0-9.]+),\\s*(-?[0-9.]+)(?:\\((.*)\\))?").find(s) ?: Regex("^(-?[0-9.]+),(-?[0-9.]+)").find(s)
+        val lat = m?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+        val lon = m?.groupValues?.get(2)?.toDoubleOrNull() ?: 0.0
+        if (lat != 0.0 || lon != 0.0) {
+            val name = m!!.groupValues.getOrNull(3).orEmpty().ifBlank { "Shared place" }
+            window.decorView.post { Ui.open(Spotted(name, "", 199, LL(lat, lon), "%.5f, %.5f".format(java.util.Locale.US, lat, lon))) }
+        } else Regex("q=([^&]+)").find(s)?.let {
+            Ui.openSearch("")
+            Ui.type(it.groupValues[1])
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (hasLoc()) Locator.start(this)
+        Engine.resume()
+        if (mayLocate()) {
+            Locator.start(this, "map")
+            Locator.compass(this, true)
+        }
+        Pack.resume(this)
     }
 
     override fun onPause() {
         super.onPause()
-        Locator.stop()
+        Engine.pause()
+        Locator.stop(this, "map")
+        Locator.compass(this, false)
     }
 
     @Composable
     private fun Root(dark: Boolean) {
-        var barH by remember { mutableIntStateOf(0) }
-        val labels = Store.labels
-        val dv = Packs.dataVersion
-        LaunchedEffect(dark, labels, dv) {
-            if (dv > 0) Router.clear()
-            MapEngine.rebuild(dark, labels, dv)
-            MapUi.syncOverlay(kindColors)
+        var bar by remember { mutableIntStateOf(0) }
+        val english = Store.labels == 0
+        val version = Pack.changed
+        LaunchedEffect(dark, english, version) {
+            Ui.dark = dark
+            Engine.show(dark, english, version)
+            Ui.draw()
+            Ui.marks()
+            Locator.last?.let { Engine.setHere(LL(it.latitude, it.longitude), it.accuracy) }
         }
-        LaunchedEffect(Unit) {
-            withContext(Dispatchers.IO) { if (Packs.regions.isEmpty()) Packs.refresh() }
+        LaunchedEffect(Unit) { if (Pack.have == 0) withContext(Dispatchers.IO) { Pack.refresh() } }
+        LaunchedEffect(Pack.busy || Guide.on) {
+            if ((Pack.busy || Guide.on) && Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) notes.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        LaunchedEffect(Packs.states.size) { if (Packs.states.isNotEmpty()) askNotifications() }
-        BackHandler(tab != 0 || MapUi.selected != null || MapUi.routeTo != null || MapUi.measuring) {
-            when {
-                tab != 0 -> tab = 0
-                MapUi.measuring -> { MapUi.measuring = false; MapUi.measure = emptyList() }
-                MapUi.routeTo != null -> MapUi.clearRoute()
-                else -> MapUi.selected = null
+        // The screen stays on while the way is shown
+        LaunchedEffect(Guide.on) {
+            if (Guide.on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        val at = Locator.last
+        LaunchedEffect(at, Engine.follow, Guide.on) {
+            if (at == null) return@LaunchedEffect
+            val p = LL(at.latitude, at.longitude)
+            if (showMe) {
+                showMe = false
+                Engine.follow = true
+                Engine.goTo(p, 16.0)
+            } else if (Engine.follow) {
+                if (Guide.on) {
+                    val spot = Guide.spot
+                    val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p
+                    val course = if (at.hasBearing() && at.speed > 1.2f) at.bearing else -Engine.bearing
+                    val walk = Guide.route?.travel == bd.shad.map.route.Travel.WALK
+                    Engine.drive(on, course, if (walk) 18.0 else if (at.speed > 17) 16.2 else 17.2, if (walk) 20f else 45f)
+                } else Engine.goTo(p, null, 800)
             }
-            MapUi.syncOverlay(kindColors)
         }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            // the map stays alive under the other tabs, so it never reloads
-            AndroidView(factory = { MapEngine.view(it) }, modifier = Modifier.fillMaxSize())
-            if (tab == 0) MapScreen(barH, goMaps = { tab = 2 }, needLocation = { askLocation() })
-            AnimatedVisibility(tab != 0, enter = fadeIn(), exit = fadeOut()) {
-                Box(Modifier.fillMaxSize()) {
-                    SeaBackground()
-                    when (tab) {
-                        1 -> SavedScreen(barH) { p -> tab = 0; MapUi.clearRoute(); MapUi.select(p) }
-                        2 -> MapsScreen(barH)
-                        3 -> SettingsScreen(barH, upd)
-                    }
-                }
+        BackHandler(Ui.tab != Tab.MAP) { Ui.tab = Tab.MAP }
+
+        Box(Modifier.fillMaxSize().background(C.page)) {
+            // The map stays alive under the other pages, so it never has to load again
+            AndroidView({ Engine.view(it) }, Modifier.fillMaxSize())
+            if (Ui.tab == Tab.MAP) MapPage(bar) { askPosition() }
+            when (Ui.tab) {
+                Tab.SAVED -> SavedPage(bar)
+                Tab.MORE -> MorePage(bar, upd)
+                else -> {}
             }
-            if (!MapUi.searchOpen) TabBar(Modifier.align(Alignment.BottomCenter).onSizeChanged { barH = it.height })
+            if (Ui.tab != Tab.MAP || !Ui.trip && !Guide.on && Ui.picking == null) Tabs(Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height })
+            AnimatedVisibility(Ui.search != null, enter = fadeIn(), exit = fadeOut()) { SearchPage { askPosition() } }
+            Ui.save?.let { SaveDialog(it) }
         }
     }
 
     @Composable
-    private fun TabBar(modifier: Modifier) {
-        Box(modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 10.dp)) {
-            FloatPanel(shape = RoundedCornerShape(30.dp), padding = 6.dp) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TabItem(Icons.Rounded.Map, "Map", 0)
-                    TabItem(Icons.Rounded.Bookmark, "Saved", 1)
-                    TabItem(Icons.Rounded.CloudDownload, "Maps", 2)
-                    TabItem(Icons.Rounded.Settings, "Settings", 3)
-                }
+    private fun Tabs(modifier: Modifier) {
+        Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 10.dp, top = 6.dp)) {
+            Row(Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(6.dp)) {
+                One(Icons.Rounded.Map, "Map", Tab.MAP)
+                One(Icons.Rounded.Bookmark, "Saved", Tab.SAVED)
+                One(Icons.Rounded.MoreHoriz, "More", Tab.MORE)
             }
         }
     }
 
     @Composable
-    private fun androidx.compose.foundation.layout.RowScope.TabItem(icon: ImageVector, label: String, i: Int) {
-        val sel = tab == i
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
-                .background(if (sel) Lagoon.copy(alpha = if (isDark()) 0.20f else 0.14f) else Color.Transparent)
-                .clickable(remember { MutableInteractionSource() }, null) { tab = i }
-                .semantics(mergeDescendants = true) { role = Role.Tab; selected = sel; contentDescription = "$label tab" }
-                .padding(vertical = 7.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    private fun RowScope.One(icon: ImageVector, label: String, t: Tab) {
+        val on = Ui.tab == t
+        Row(
+            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.soft else Color.Transparent)
+                .tap { Ui.tab = t }.semantics { role = Role.Tab; selected = on },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, null, tint = if (sel) Lagoon else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-            Text(label, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                color = if (sel) (if (isDark()) LagoonLight else DeepTeal) else MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
         }
     }
 }

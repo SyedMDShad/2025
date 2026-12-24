@@ -44,7 +44,7 @@ object Store {
     var saved by mutableStateOf(listOf<SavedPlace>()); private set
     var themeMode by mutableIntStateOf(0); private set      // 0 system, 1 light, 2 dark
     var labels by mutableIntStateOf(0); private set         // 0 English when there is one, 1 local (Bangla)
-    var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 bike/motorbike, 2 walk
+    var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 motorbike, 2 walk, 3 bicycle
     var showSaved by mutableStateOf(true); private set
 
     fun init(ctx: Context) {
@@ -56,6 +56,12 @@ object Store {
         travelMode = prefs.getInt("travel", 0)
         showSaved = prefs.getBoolean("showSaved", true)
         saved = load()
+        speak = prefs.getBoolean("speak", true)
+        speakBangla = prefs.getBoolean("speakBangla", true)
+        runCatching {
+            val a = JSONArray(prefs.getString("recent", "[]"))
+            recent = List(a.length()) { i -> a.getJSONObject(i).run { Recent(getString("n"), optString("e"), optInt("k"), getDouble("la"), getDouble("lo"), optString("a")) } }
+        }
     }
 
     fun setTheme(v: Int) { themeMode = v; prefs.edit().putInt("theme", v).apply() }
@@ -63,13 +69,39 @@ object Store {
     fun setTravel(v: Int) { travelMode = v; prefs.edit().putInt("travel", v).apply() }
     fun chooseShowSaved(v: Boolean) { showSaved = v; prefs.edit().putBoolean("showSaved", v).apply() }
 
-    fun lastView(): Triple<Double, Double, Int>? {
-        if (!prefs.contains("lat")) return null
-        return Triple(prefs.getFloat("lat", 0f).toDouble(), prefs.getFloat("lon", 0f).toDouble(), prefs.getInt("zoom", 12))
+    /** Words of the guide: Bangla or English, and whether it speaks. */
+    var speakBangla by mutableStateOf(true); private set
+    var speak by mutableStateOf(true); private set
+    fun chooseSpeakBangla(v: Boolean) { speakBangla = v; prefs.edit().putBoolean("speakBangla", v).apply() }
+    fun chooseSpeak(v: Boolean) { speak = v; prefs.edit().putBoolean("speak", v).apply() }
+
+    /** Places looked up lately, newest first: name, second name, kind, place, area. */
+    data class Recent(val name: String, val en: String, val kind: Int, val lat: Double, val lon: Double, val area: String)
+    var recent by mutableStateOf(listOf<Recent>()); private set
+
+    fun remember(r: Recent) {
+        recent = (listOf(r) + recent.filter { it.name != r.name || it.area != r.area }).take(25)
+        keepRecent()
     }
 
-    fun saveView(lat: Double, lon: Double, zoom: Int) {
-        prefs.edit().putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).putInt("zoom", zoom).apply()
+    fun forget(r: Recent?) {
+        recent = if (r == null) emptyList() else recent - r
+        keepRecent()
+    }
+
+    private fun keepRecent() {
+        val a = JSONArray()
+        recent.forEach { a.put(JSONObject().put("n", it.name).put("e", it.en).put("k", it.kind).put("la", it.lat).put("lo", it.lon).put("a", it.area)) }
+        prefs.edit().putString("recent", a.toString()).apply()
+    }
+
+    fun lastView(): Triple<Double, Double, Double>? {
+        if (!prefs.contains("lat")) return null
+        return Triple(prefs.getFloat("lat", 0f).toDouble(), prefs.getFloat("lon", 0f).toDouble(), if (prefs.contains("zoom2")) prefs.getFloat("zoom2", 12f).toDouble() else prefs.getInt("zoom", 12).toDouble())
+    }
+
+    fun saveView(lat: Double, lon: Double, zoom: Double) {
+        prefs.edit().putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).putFloat("zoom2", zoom.toFloat()).apply()
     }
 
     // ---------------------------------------------------------------- saved places
@@ -110,7 +142,7 @@ object Store {
     // ---------------------------------------------------------------- backup
     fun exportJson(): String {
         val a = JSONArray(); saved.forEach { a.put(it.json()) }
-        return JSONObject().put("app", "SYED Map").put("version", 1).put("saved", a).toString(1)
+        return JSONObject().put("app", "BD Map").put("version", 1).put("saved", a).toString(1)
     }
 
     /** Adds the places from a backup. Places already here (same id) are kept, not doubled. */

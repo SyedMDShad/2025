@@ -1,0 +1,333 @@
+package bd.shad.map
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import bd.shad.map.find.Extra
+import bd.shad.map.find.Found
+import bd.shad.map.find.Group
+import bd.shad.map.find.Kinds
+import bd.shad.map.route.LL
+import bd.shad.map.route.Route
+import bd.shad.map.route.Travel
+import bd.shad.map.route.distance
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+/** A place on the screen: found, touched, saved or sent by another app. */
+data class Spotted(
+    val name: String, val other: String, val kind: Int, val at: LL, val area: String,
+    val extra: Extra? = null, val saved: SavedPlace? = null, val mine: Boolean = false
+) {
+    companion object {
+        fun of(f: Found): Spotted {
+            val en = Store.labels == 0
+            val first = if (en) f.en.ifEmpty { f.name } else f.name
+            val second = if (en) f.name else f.en
+            return Spotted(first, second.takeIf { it != first } ?: "", f.kind, f.at, if (en) f.areaEn else f.area, f.extra)
+        }
+
+        fun of(s: SavedPlace) = Spotted(s.name, "", 199, LL(s.lat, s.lon), s.kind.label, saved = s)
+        fun of(r: Store.Recent) = Spotted(r.name, r.en, r.kind, LL(r.lat, r.lon), r.area)
+        fun me() = Spotted("My location", "", 199, Locator.here ?: LL(0.0, 0.0), "", mine = true)
+    }
+}
+
+enum class Tab { MAP, SAVED, MORE }
+
+/** What the screen shows. It lives outside the screen, so nothing is lost when a page changes. */
+object Ui {
+    var tab by mutableStateOf(Tab.MAP)
+    var place by mutableStateOf<Spotted?>(null); private set
+    /** "" for the map's own search, "from", "to" or "stop" when a trip needs a place. */
+    var search by mutableStateOf<String?>(null)
+    var typed by mutableStateOf("")
+    var found by mutableStateOf(listOf<Spotted>()); private set
+    var finding by mutableStateOf(false); private set
+    var group by mutableStateOf<Group?>(null); private set
+    var near by mutableStateOf(listOf<Spotted>()); private set
+    var save by mutableStateOf<Spotted?>(null)
+    /** Set while he points at the map to choose the start, the goal or a stop. */
+    var picking by mutableStateOf<String?>(null)
+
+    // The trip
+    var trip by mutableStateOf(false); private set
+    var from by mutableStateOf<Spotted?>(null)
+    var to by mutableStateOf<Spotted?>(null)
+    var stops by mutableStateOf(listOf<Spotted>())
+    var travel by mutableStateOf(Travel.CAR); private set
+    var routes by mutableStateOf(listOf<Route>()); private set
+    var chosen by mutableIntStateOf(0); private set
+    var looking by mutableStateOf(false); private set
+    var trouble by mutableStateOf(""); private set
+    var steps by mutableStateOf(false)
+    /** How much of the map the panels cover, in pixels. */
+    var topPx = 0
+    var bottomPx = 0
+
+    private val work = Executors.newSingleThreadExecutor()
+    private val road = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val asked = AtomicInteger()
+    private val tripNo = AtomicInteger()
+
+    fun init() {
+        travel = when (Store.travelMode) { 1 -> Travel.BIKE; 2 -> Travel.WALK; 3 -> Travel.CYCLE; else -> Travel.CAR }
+        Engine.onTap = { p, wide -> touched(p, wide) }
+        Engine.onLong = { p -> if (!Guide.on) if (picking != null) pick(p) else drop(p) }
+    }
+
+    // ---------------------------------------------------------------- places
+    private fun touched(p: LL, wide: Double) {
+        if (Guide.on) return
+        if (picking != null) return pick(p)
+        if (trip) return
+        work.execute {
+            val f = if (Engine.zoom() >= 11) runCatching { Atlas.places()?.at(p, wide) }.getOrNull() else null
+            main.post {
+                if (f != null) open(Spotted.of(f), false) else if (place != null) close()
+            }
+        }
+    }
+
+    private fun named(p: LL): Spotted {
+        val r = Atlas.road(p)
+        val a = Atlas.area(p)
+        return Spotted(r.ifEmpty { "Point on the map" }, "", 199, p, a.ifEmpty { "%.5f, %.5f".format(java.util.Locale.US, p.lat, p.lon) })
+    }
+
+    fun drop(p: LL) {
+        if (trip) return
+        work.execute { val s = named(p); main.post { open(s, false) } }
+    }
+
+    private fun pick(p: LL) {
+        val what = picking ?: return
+        picking = null
+        work.execute { val s = named(p); main.post { use(what, s) } }
+    }
+
+    fun open(s: Spotted, move: Boolean = true) {
+        tab = Tab.MAP
+        search = null
+        place = s
+        Engine.follow = false
+        if (move) Engine.goTo(s.at, if (Kinds.isArea(s.kind)) 13.5 else 16.5)
+        marks()
+    }
+
+    fun close() {
+        place = null
+        marks()
+    }
+
+    fun show(g: Group?) {
+        group = g
+        near = emptyList()
+        place = null
+        if (g == null) return marks()
+        val at = Engine.center() ?: return
+        val z = Engine.zoom()
+        val me = Locator.here
+        work.execute {
+            val centre = if (me != null && distance(me, at) < 3000) me else at
+            var l = runCatching { Atlas.places()?.nearby(g, centre, if (z > 14) 3000.0 else 8000.0, 60) }.getOrNull() ?: emptyList()
+            if (l.size < 8) l = runCatching { Atlas.places()?.nearby(g, centre, 30_000.0, 60) }.getOrNull() ?: emptyList()
+            val out = l.map { Spotted.of(it) }
+            main.post {
+                if (group == g) {
+                    near = out
+                    marks()
+                    if (out.isNotEmpty()) Engine.fit(out.take(12).map { it.at }, topPx, bottomPx)
+                }
+            }
+        }
+    }
+
+    /** Puts the pins and badges on the map. */
+    fun marks() {
+        val list = ArrayList<Mark>()
+        if (Store.showSaved && !Guide.on) for (s in Store.saved)
+            list += Mark(LL(s.lat, s.lon), savedColor(s.kind).argb(), s.kind.letter, false) { if (!trip && !Guide.on) open(Spotted.of(s), false) }
+        if (!trip && !Guide.on) for (s in near) list += Mark(s.at, kindColor(s.kind).argb(), "", true) { open(s, false) }
+        if (trip || Guide.on) {
+            from?.let { if (!it.mine) list += Mark(it.at, 0xFF00754F.toInt(), "A", false) }
+            stops.forEachIndexed { i, s -> list += Mark(s.at, 0xFF5B6B7A.toInt(), "${i + 1}", false) }
+            to?.let { list += Mark(it.at, 0xFFE02B3C.toInt(), "", true) }
+        } else place?.let { list += Mark(it.at, 0xFFE02B3C.toInt(), "", true) }
+        Engine.setMarks(list)
+    }
+
+    private fun androidx.compose.ui.graphics.Color.argb() =
+        (0xFF shl 24) or ((red * 255).toInt() shl 16) or ((green * 255).toInt() shl 8) or (blue * 255).toInt()
+
+    // ---------------------------------------------------------------- search
+    fun type(text: String) {
+        typed = text
+        val no = asked.incrementAndGet()
+        if (text.isBlank()) {
+            found = emptyList()
+            finding = false
+            return
+        }
+        finding = true
+        val near = Locator.here ?: Engine.center()
+        work.execute {
+            if (no != asked.get()) return@execute
+            val l = runCatching { Atlas.places()?.search(text, near) }.getOrNull() ?: emptyList()
+            // His own places first
+            val q = text.trim().lowercase()
+            val own = Store.saved.filter { it.name.lowercase().contains(q) || it.kind != Kind.OTHER && it.kind.label.lowercase().startsWith(q) }
+            val out = own.map { Spotted.of(it) } + l.map { Spotted.of(it) }
+            main.post {
+                if (no == asked.get()) {
+                    found = out
+                    finding = false
+                }
+            }
+        }
+    }
+
+    fun openSearch(what: String) {
+        search = what
+        typed = ""
+        found = emptyList()
+    }
+
+    fun take(s: Spotted) {
+        val what = search ?: ""
+        search = null
+        if (!s.mine && s.saved == null) Store.remember(Store.Recent(s.name, s.other, s.kind, s.at.lat, s.at.lon, s.area))
+        if (what.isEmpty()) {
+            group = null
+            near = emptyList()
+            open(s)
+        } else use(what, s)
+    }
+
+    private fun use(what: String, s: Spotted) {
+        when (what) {
+            "from" -> from = s
+            "to" -> to = s
+            "stop" -> stops = stops + s
+        }
+        trip = true
+        plan()
+    }
+
+    // ---------------------------------------------------------------- trips
+    fun go(s: Spotted?) {
+        to = s
+        if (from == null || from!!.mine) from = if (Locator.here != null) Spotted.me() else null
+        stops = emptyList()
+        place = null
+        group = null
+        near = emptyList()
+        trip = true
+        tab = Tab.MAP
+        plan()
+    }
+
+    fun swap() {
+        val a = from
+        from = to
+        to = a
+        stops = stops.reversed()
+        plan()
+    }
+
+    fun by(t: Travel) {
+        travel = t
+        Store.setTravel(when (t) { Travel.BIKE -> 1; Travel.WALK -> 2; Travel.CYCLE -> 3; else -> 0 })
+        plan()
+    }
+
+    fun dropStop(i: Int) {
+        stops = stops.filterIndexed { j, _ -> j != i }
+        plan()
+    }
+
+    fun plan() {
+        val no = tripNo.incrementAndGet()
+        routes = emptyList()
+        chosen = 0
+        steps = false
+        trouble = ""
+        marks()
+        draw()
+        val a = from?.let { if (it.mine) Locator.here else it.at }
+        val b = to?.let { if (it.mine) Locator.here else it.at }
+        if (a == null || b == null) {
+            looking = false
+            return
+        }
+        looking = true
+        val t = travel
+        val all = listOf(a) + stops.map { it.at } + b
+        road.execute {
+            val r = runCatching { Atlas.router()?.routes(all, t, null, 2) { no != tripNo.get() } }
+            main.post {
+                if (no != tripNo.get()) return@post
+                looking = false
+                routes = r.getOrNull() ?: emptyList()
+                if (routes.isEmpty()) trouble = when {
+                    Pack.have == 0 -> "Directions need the offline map. Get it in More."
+                    r.isFailure -> "The way could not be worked out: ${r.exceptionOrNull()?.message}"
+                    else -> "No road joins these places on the map. One of them may be on an island or a char."
+                }
+                draw()
+                if (routes.isNotEmpty()) Engine.fit(routes[0].points, topPx, bottomPx)
+            }
+        }
+    }
+
+    fun choose(i: Int) {
+        chosen = i
+        draw()
+        routes.getOrNull(i)?.let { Engine.fit(it.points, topPx, bottomPx) }
+    }
+
+    var dark = false
+
+    fun draw() {
+        val guided = Guide.route
+        if (Guide.on && guided != null) Engine.drawRoutes(guided.points, emptyList(), dark, guided.travel == Travel.WALK)
+        else {
+            val r = routes.getOrNull(chosen)
+            Engine.drawRoutes(r?.points, routes.filterIndexed { i, _ -> i != chosen }.map { it.points }, dark, travel == Travel.WALK)
+        }
+    }
+
+    fun endTrip() {
+        tripNo.incrementAndGet()
+        trip = false
+        looking = false
+        from = null
+        to = null
+        stops = emptyList()
+        routes = emptyList()
+        trouble = ""
+        steps = false
+        draw()
+        marks()
+    }
+
+    fun startGuide(ctx: Context) {
+        val r = routes.getOrNull(chosen) ?: return
+        val goal = to ?: return
+        Guide.start(ctx, r, stops.map { it.at } + goal.at, goal.name)
+        steps = false
+        draw()
+        marks()
+    }
+
+    fun stopGuide() {
+        Guide.stop()
+        Engine.north()
+        endTrip()
+    }
+}

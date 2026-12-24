@@ -1,0 +1,332 @@
+package bd.shad.map
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import bd.shad.map.route.distance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun Ask(title: String, text: String, yes: String, close: () -> Unit, danger: Boolean = true, go: () -> Unit) = AlertDialog(
+    onDismissRequest = close, containerColor = C.card, title = { Text(title) }, text = { Text(text, color = C.dim) },
+    confirmButton = { TextButton({ close(); go() }) { Text(yes, color = if (danger) C.red else C.main, fontWeight = FontWeight.SemiBold) } },
+    dismissButton = { TextButton(close) { Text("Cancel", color = C.dim) } }
+)
+
+// ---------------------------------------------------------------- search
+@Composable
+fun SearchPage(askPosition: () -> Unit) {
+    val what = Ui.search ?: return
+    val focus = remember { FocusRequester() }
+    BackHandler { Ui.search = null }
+    LaunchedEffect(what) { runCatching { focus.requestFocus() } }
+    Column(Modifier.fillMaxSize().background(C.page).statusBarsPadding().imePadding()) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).floating(RoundedCornerShape(28.dp), 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", size = 54.dp) { Ui.search = null }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (Ui.typed.isEmpty()) Text(
+                    when (what) { "from" -> "Start from"; "to" -> "Where to?"; "stop" -> "Stop on the way"; else -> "Place, road, shop, বাংলা বা English" },
+                    color = C.dim, fontSize = 16.sp, maxLines = 1
+                )
+                BasicTextField(
+                    Ui.typed, { Ui.type(it) }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+                    textStyle = TextStyle(color = C.text, fontSize = 17.sp), cursorBrush = SolidColor(C.main),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { Ui.found.firstOrNull()?.let { Ui.take(it) } })
+                )
+            }
+            if (Ui.typed.isNotEmpty()) InIcon(Icons.Rounded.Close, "Clear", size = 52.dp) { Ui.type("") }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+            if (Ui.typed.isBlank()) {
+                if (what.isNotEmpty()) {
+                    item { Row1(Icons.Rounded.MyLocation, "My position") { if (Locator.here != null) Ui.take(Spotted.me()) else askPosition() } }
+                    item { Row1(Icons.Rounded.TouchApp, "Choose on the map") { Ui.search = null; Ui.picking = what } }
+                }
+                if (Store.saved.isNotEmpty()) item { Box(Modifier.padding(horizontal = 12.dp)) { Head("Saved") } }
+                items(Store.saved.sortedBy { it.kind.ordinal }) { s -> SavedLine(s, {}) { Ui.take(Spotted.of(s)) } }
+                if (Store.recent.isNotEmpty()) item {
+                    Row(Modifier.padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Head("Lately") }
+                        TextButton({ Store.forget(null) }) { Text("Clear", color = C.dim) }
+                    }
+                }
+                items(Store.recent) { r ->
+                    Line(r.kind, r.name, r.area, end = { InIcon(Icons.Rounded.Close, "Forget ${r.name}") { Store.forget(r) } }) { Ui.take(Spotted.of(r)) }
+                }
+                if (Pack.have == 0) item { Box(Modifier.padding(16.dp)) { Card { PackPanel() } } }
+            } else {
+                items(Ui.found) { s ->
+                    val far = Locator.here?.let { distanceText(distance(it, s.at)) }
+                    if (s.saved != null) SavedLine(s.saved, {}) { Ui.take(s) }
+                    else Line(s.kind, s.name, listOfNotNull(bd.shad.map.find.Kinds.label(s.kind).takeIf { s.kind != 199 }, s.area.ifEmpty { null }, far).joinToString(" · ")) { Ui.take(s) }
+                }
+                if (Ui.found.isEmpty() && !Ui.finding) item {
+                    Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.SearchOff, null, tint = C.dim, modifier = Modifier.size(44.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Nothing found for \"${Ui.typed}\"", fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        Dim(if (Pack.have == 0) "Search needs the offline map." else "Try a shorter word, or the village or road near it. You can also touch the map and save the place yourself.", modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Row1(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(C.soft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(22.dp)) }
+        Spacer(Modifier.width(14.dp))
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun SavedLine(s: SavedPlace, end: @Composable () -> Unit, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(savedColor(s.kind)), contentAlignment = Alignment.Center) {
+            Icon(savedIcon(s.kind), null, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val far = Locator.here?.let { distanceText(distance(it.lat, it.lon, s.lat, s.lon)) + " away" }
+            Dim(listOfNotNull(s.kind.label, far, s.note.ifBlank { null }).joinToString(" · "), 13, 1)
+        }
+        end()
+    }
+}
+
+// ---------------------------------------------------------------- saved places
+@Composable
+fun SavedPage(bar: Int) {
+    LazyColumn(
+        Modifier.fillMaxSize().background(C.page).statusBarsPadding(),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = with(LocalDensity.current) { bar.toDp() } + 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { Title("Saved") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (k in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA)) {
+                    val s = Store.quick(k)
+                    val ctx = LocalContext.current
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(C.card).tap("${k.label} directions") {
+                            if (s != null) Ui.go(Spotted.of(s))
+                            else Toast.makeText(ctx, "Find the place on the map, press Save and choose ${k.label}", Toast.LENGTH_LONG).show()
+                        }.padding(vertical = 14.dp, horizontal = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(Modifier.size(46.dp).clip(CircleShape).background(savedColor(k).copy(alpha = if (s != null) 1f else 0.35f)), contentAlignment = Alignment.Center) {
+                            Icon(savedIcon(k), null, tint = Color.White)
+                        }
+                        Text(k.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                        Dim(if (s != null) "Go there" else "Not set", 12, 1)
+                    }
+                }
+            }
+        }
+        val list = Store.saved.sortedByDescending { it.created }
+        if (list.isEmpty()) item {
+            Card { Text("No places yet", fontWeight = FontWeight.SemiBold); Dim("Touch a place on the map, or keep a finger on any spot, then press Save.") }
+        } else item {
+            Card(pad = 0.dp) {
+                Spacer(Modifier.height(6.dp))
+                for (s in list) SavedLine(s, { InIcon(Icons.Rounded.Edit, "Edit ${s.name}") { Ui.save = Spotted.of(s) } }) { Ui.open(Spotted.of(s)) }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+    }
+}
+
+/** Saves a place, or changes one that is saved. */
+@Composable
+fun SaveDialog(p: Spotted) {
+    val old = p.saved
+    var name by remember(p) { mutableStateOf(p.name) }
+    var note by remember(p) { mutableStateOf(old?.note ?: "") }
+    var kind by remember(p) { mutableStateOf(old?.kind ?: Kind.OTHER) }
+    val close = { Ui.save = null }
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.main, cursorColor = C.main, focusedLabelColor = C.main, unfocusedBorderColor = C.line)
+    AlertDialog(
+        onDismissRequest = close, containerColor = C.card,
+        title = { Text(if (old == null) "Save this place" else "Saved place") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = colors)
+                OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth(), label = { Text("Note, if you like") }, maxLines = 3, shape = RoundedCornerShape(14.dp), colors = colors)
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (k in Kind.entries) Choice(if (k == Kind.OTHER) "Other" else k.label, kind == k) { kind = k }
+                }
+                val there = Store.quick(kind)
+                if (kind in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA) && there != null && there.id != old?.id) Dim("${kind.label} is now ${there.name}. It will be replaced.", 13)
+                if (old != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).tap { Store.remove(old.id); close(); if (Ui.place != null) Ui.close() else Ui.marks() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Delete, null, tint = C.red, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Remove from saved", color = C.red)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({
+                val s = SavedPlace(old?.id ?: System.currentTimeMillis(), name.trim(), kind, p.at.lat, p.at.lon, note.trim(), old?.created ?: System.currentTimeMillis())
+                Store.put(s)
+                close()
+                if (Ui.place != null) Ui.open(Spotted.of(s), false) else Ui.marks()
+            }, enabled = name.isNotBlank()) { Text("Save", color = C.main, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = { TextButton(close) { Text("Cancel", color = C.dim) } }
+    )
+}
+
+// ---------------------------------------------------------------- more
+@Composable
+fun MorePage(bar: Int, upd: UpdateState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var used by remember { mutableLongStateOf(0L) }
+    var remove by remember { mutableStateOf(false) }
+    LaunchedEffect(Pack.changed) { used = withContext(Dispatchers.IO) { Pack.used() } }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Pack.refresh() }; upd.check(scope, false) }
+    val out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching { ctx.contentResolver.openOutputStream(uri)!!.use { it.write(Store.exportJson().toByteArray()) } }
+            .onSuccess { Toast.makeText(ctx, "Saved places are backed up", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(ctx, "The backup could not be written", Toast.LENGTH_SHORT).show() }
+    }
+    val back = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching { Store.importJson(ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }) }
+            .onSuccess { Ui.marks(); Toast.makeText(ctx, "$it places added", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(ctx, "That file is not a backup of this app", Toast.LENGTH_SHORT).show() }
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().background(C.page).statusBarsPadding(),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = with(LocalDensity.current) { bar.toDp() } + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item { Title("More") }
+        item {
+            Head("Offline map")
+            Card {
+                if (Pack.have > 0 && !Pack.hasUpdate() && !Pack.busy) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CheckCircle, null, tint = C.main, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("All Bangladesh is on the phone", fontWeight = FontWeight.SemiBold)
+                            Dim("${sizeText(used)}, map of ${Pack.haveDate}", 13)
+                        }
+                        InIcon(Icons.Rounded.Delete, "Remove the map") { remove = true }
+                    }
+                } else PackPanel()
+            }
+        }
+        item {
+            Head("Look")
+            Card {
+                Text("Colours", fontWeight = FontWeight.Medium)
+                Row(Modifier.padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Like the phone", "Light", "Dark").forEachIndexed { i, t -> Choice(t, Store.themeMode == i) { Store.setTheme(i) } }
+                }
+                Text("Names on the map", fontWeight = FontWeight.Medium)
+                Row(Modifier.padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice("English", Store.labels == 0) { Store.chooseLabels(0) }
+                    Choice("বাংলা", Store.labels == 1) { Store.chooseLabels(1) }
+                }
+                SwitchLine("Saved places on the map", "", Store.showSaved) { Store.chooseShowSaved(it); Ui.marks() }
+            }
+        }
+        item {
+            Head("Voice on the way")
+            Card {
+                SwitchLine("Speak the turns", "", Store.speak) { Store.chooseSpeak(it) }
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice("বাংলা", Store.speakBangla) { Store.chooseSpeakBangla(true) }
+                    Choice("English", !Store.speakBangla) { Store.chooseSpeakBangla(false) }
+                    Choice("Hear it", false) { Store.chooseSpeak(true); Guide.test(ctx) }
+                }
+                Dim("The voice comes from the phone. If it has no Bangla voice, it speaks English.", 13, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        item {
+            Head("Saved places")
+            Card(pad = 6.dp) {
+                Row1(Icons.Rounded.FileUpload, "Back up to a file") { out.launch("bd-map-places.json") }
+                Row1(Icons.Rounded.FileDownload, "Bring back from a file") { back.launch(arrayOf("*/*")) }
+            }
+        }
+        item {
+            Head("App update")
+            Card {
+                Text("BD Map ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
+                Dim("Updates keep your saved places and the map.", 13, modifier = Modifier.padding(bottom = 12.dp))
+                val rel = upd.newRelease
+                when {
+                    upd.progress >= 0f -> LinearProgressIndicator({ upd.progress }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
+                    rel != null -> MainButton("Install version 1.0.${rel.build}", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth()) { upd.install(ctx, scope) }
+                    else -> SoftButton(if (upd.busy) "Checking" else "Check for update", Icons.Rounded.Refresh, Modifier.fillMaxWidth()) { upd.check(scope, true) }
+                }
+                if (upd.msg.isNotEmpty()) Dim(upd.msg, 13, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        item {
+            Head("Where the map comes from")
+            Card {
+                Dim(
+                    "Roads, water and most places: © OpenStreetMap contributors, Open Database License.\n" +
+                        "More shops and places: Overture Maps Foundation (Meta, Microsoft, Foursquare and others), CDLA Permissive 2.0 and Apache 2.0.\n" +
+                        "Village names: GeoNames, CC BY 4.0.\n" +
+                        "Unions: Bangladesh Bureau of Statistics and OCHA through geoBoundaries, CC BY 3.0 IGO.\n" +
+                        "Map drawing: VTM and Mapsforge, LGPL 3.0. Icons: Google Material Icons, Apache 2.0.", 13
+                )
+                Dim("People make this map, so a small shop or a new road can be missing or wrong. Times of a trip are estimates without traffic.", 13, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Developed by Syed MD Shad", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Dim("Shad.Linux@Gmail.Com", 13)
+                Dim("+8801756684429", 13)
+            }
+        }
+    }
+    if (remove) Ask("Remove the map?", "Search, directions and small roads go too. Your saved places stay.", "Remove", { remove = false }) { Pack.removeAll() }
+}

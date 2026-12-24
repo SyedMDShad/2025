@@ -133,7 +133,7 @@ def main():
                 if m.type == "w":
                     level[m.ref] = min(level.get(m.ref, "9"), r.tags["admin_level"])
     for w in osmium.FileProcessor(base, osmium.osm.NODE | osmium.osm.WAY).with_locations("flex_mem"):
-        if w.is_way() and w.id in level:
+        if w.is_way() and w.id in level and w.tags.get("maritime") != "yes" and w.tags.get("natural") != "coastline":
             c = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if len(c) > 1:
                 for i in range(0, len(c) - 1, 200):

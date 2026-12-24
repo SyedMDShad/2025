@@ -69,8 +69,10 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("org.mapsforge:mapsforge-map-android:0.25.0")
-    implementation("org.mapsforge:mapsforge-themes:0.25.0")
+    implementation("org.mapsforge:vtm:0.25.0")
+    implementation("org.mapsforge:vtm-android:0.25.0")
+    runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-arm64-v8a")
+    runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-armeabi-v7a")
     implementation("com.caverock:androidsvg:1.4")
     testImplementation("junit:junit:4.13.2")
 }

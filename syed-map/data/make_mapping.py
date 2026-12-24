@@ -6,12 +6,6 @@ import sys
 
 from kinds import KINDS
 
-ZOOM = {"city": 6, "town": 9, "island": 11, "village": 12, "area": 12, "locality": 14, "airport": 11, "train": 12, "metro": 13,
-        "university": 14, "hospital": 14, "bus_station": 14, "ghat": 13, "market": 14, "mall": 14, "college": 15, "bridge": 14,
-        "beach": 13, "park": 15, "police": 15, "fuel": 15, "school": 16, "mosque": 16, "madrasa": 15, "bank": 16, "hotel": 16,
-        "pharmacy": 16, "clinic": 16, "government": 16, "historic": 15, "attraction": 14, "embassy": 15, "fire": 15,
-        "court": 15, "bus_stop": 15, "resort": 14, "temple": 16, "church": 16, "pagoda": 16, "graveyard": 16, "eidgah": 16,
-        "shrine": 15, "sports": 15, "cinema": 16, "library": 16, "diagnostic": 16}
 WAYS = """
 highway motorway 6|highway motorway_link 11|highway trunk 6|highway trunk_link 11|highway primary 8|highway primary_link 12
 highway secondary 9|highway secondary_link 12|highway tertiary 11|highway tertiary_link 13|highway unclassified 12
@@ -41,8 +35,9 @@ def main():
         out += ['<ways><osm-tag key="building" value="yes" zoom-appear="15"/></ways>']
     else:
         out.append("<pois>")
-        out += ['<osm-tag key="poi" value="%s" zoom-appear="%d"/>' % (k, ZOOM.get(k, 17)) for k in KINDS.values()
+        out += ['<osm-tag key="poi" value="%s" renderable="false"/>' % k for k in KINDS.values()
                 if k not in ("road", "river", "lake", "address", "forest")]
+        out += ['<osm-tag key="show" value="%d" zoom-appear="%d"/>' % (z, z) for z in range(6, 19)]
         out.append("</pois><ways>")
         for item in WAYS.replace("\n", "|").split("|"):
             if item.strip():

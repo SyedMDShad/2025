@@ -37,6 +37,8 @@ class Router(private val graph: RoadGraph) {
     private fun kmh(town: Float, bad: Float, wait: Float, vararg v: Int) =
         Speeds(FloatArray(v.size) { v[it] / 3.6f }, town, bad, v.max() / 3.6f, wait)
 
+    fun nameOf(hit: RoadHit): RoadName? = graph.name(hit.edge)
+
     fun nearestRoad(p: LL, most: Double = 60.0): RoadHit? = graph.nearest(p, most) { true }
 
     /** The way through all [stops]. The first one found is the quickest; others differ enough to be worth a look. */

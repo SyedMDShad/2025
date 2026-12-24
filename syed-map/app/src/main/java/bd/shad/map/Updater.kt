@@ -23,7 +23,7 @@ private const val TAG_PREFIX = "map-build-"
 
 data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
 
-/** Finds new SYED Map builds on GitHub and installs them from inside the app. Your data stays. */
+/** Finds new builds of the app on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -60,7 +60,7 @@ object Updater {
 
     fun download(ctx: Context, rel: AppRelease, progress: (Float) -> Unit): File {
         val dir = File(ctx.cacheDir, "apk").apply { mkdirs() }
-        val out = File(dir, "syed-map.apk")
+        val out = File(dir, "bd-map.apk")
         var url = rel.apkUrl
         var c: HttpURLConnection
         var hops = 0
@@ -125,7 +125,7 @@ class UpdateState {
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED Map to install updates, then come back and press the button again."
+            msg = "Allow BD Map to install updates, then come back and press the button again."
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""

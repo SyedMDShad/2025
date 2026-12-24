@@ -1,0 +1,112 @@
+package bd.shad.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import bd.shad.map.route.LL
+
+/** Where the person is. GPS works without internet. It only runs while the app is open or a trip is being guided. */
+object Locator {
+    var last by mutableStateOf<Location?>(null); private set
+    val here: LL? get() = last?.let { LL(it.latitude, it.longitude) }
+    var off by mutableStateOf(false); private set
+
+    private var lm: LocationManager? = null
+    private var pace = 0L
+    private val open = HashSet<String>()
+    private val hear = HashSet<(Location) -> Unit>()
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(l: Location) = accept(l)
+        override fun onProviderEnabled(p: String) { off = false }
+        override fun onProviderDisabled(p: String) {}
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {}
+    }
+
+    private fun accept(l: Location) {
+        val old = last
+        val age = if (old == null) Long.MAX_VALUE else l.time - old.time
+        // A rough position from the network must not push away a fresh one from GPS
+        val rough = old != null && l.provider != LocationManager.GPS_PROVIDER && age < 12_000 && l.accuracy > old.accuracy * 1.3f
+        if (rough) return
+        last = l
+        Engine.setHere(LL(l.latitude, l.longitude), if (l.hasAccuracy()) l.accuracy else 0f)
+        hear.toList().forEach { it(l) }
+    }
+
+    fun listen(f: (Location) -> Unit) { hear += f }
+    fun quiet(f: (Location) -> Unit) { hear -= f }
+
+    /** [who] needs the position. "guide" asks for every second, "map" for less. */
+    @SuppressLint("MissingPermission")
+    fun start(ctx: Context, who: String) {
+        open += who
+        val m = lm ?: ctx.applicationContext.getSystemService(LocationManager::class.java).also { lm = it }
+        val want = if ("guide" in open) 1000L else 3000L
+        off = !m.isLocationEnabled
+        if (pace == want) return
+        runCatching {
+            m.removeUpdates(listener)
+            val have = m.getProviders(true)
+            for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+                if (p !in m.allProviders) continue
+                if (p in have) m.getLastKnownLocation(p)?.let { if (System.currentTimeMillis() - it.time < 20 * 60_000) accept(it) }
+                m.requestLocationUpdates(p, if (p == LocationManager.GPS_PROVIDER) want else 5000L, 0f, listener, Looper.getMainLooper())
+            }
+            pace = want
+        }
+    }
+
+    fun stop(ctx: Context, who: String) {
+        open -= who
+        if (open.isEmpty()) {
+            runCatching { lm?.removeUpdates(listener) }
+            pace = 0
+        } else {
+            pace = 0
+            start(ctx, open.first())
+        }
+    }
+
+    // ---------------------------------------------------------------- which way the phone points
+    private var sensors: SensorManager? = null
+    private var shown = 0L
+    private val turn = object : SensorEventListener {
+        private val r = FloatArray(9)
+        private val o = FloatArray(3)
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        override fun onSensorChanged(e: SensorEvent) {
+            SensorManager.getRotationMatrixFromVector(r, e.values)
+            SensorManager.getOrientation(r, o)
+            var d = Math.toDegrees(o[0].toDouble()).toFloat()
+            last?.let { d += android.hardware.GeomagneticField(it.latitude.toFloat(), it.longitude.toFloat(), 0f, it.time).declination }
+            // While moving, GPS knows better
+            val l = last
+            if (l != null && l.hasBearing() && l.speed > 2f && System.currentTimeMillis() - l.time < 5000) d = l.bearing
+            val old = Engine.heading
+            Engine.heading = d
+            val now = System.currentTimeMillis()
+            if (now - shown > 120 && (old == null || kotlin.math.abs(old - d) > 1.5f)) {
+                shown = now
+                Engine.redraw()
+            }
+        }
+    }
+
+    fun compass(ctx: Context, on: Boolean) {
+        val s = sensors ?: ctx.applicationContext.getSystemService(SensorManager::class.java).also { sensors = it }
+        s.unregisterListener(turn)
+        if (on) s.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { s.registerListener(turn, it, SensorManager.SENSOR_DELAY_UI) }
+    }
+}
