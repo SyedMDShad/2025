@@ -19,7 +19,7 @@ import java.io.File
 class ScreensTest {
     private fun rest() { repeat(12) { Thread.sleep(40); shadowOf(Looper.getMainLooper()).idle() } }
     private fun file(n: String, t: String) = File(Safe.storage, n).apply { parentFile?.mkdirs(); writeText(t) }
-    @Before fun begin() { com.shad.syed.core.Api.init(org.robolectric.RuntimeEnvironment.getApplication()) }
+    @Before fun begin() { org.robolectric.shadows.ShadowEnvironment.addExternalDir("phone"); com.shad.syed.core.Api.init(org.robolectric.RuntimeEnvironment.getApplication()) }
 
     @Test fun textOpens() { val f = file("Download/list.txt", "rice 5 kg\nমুরগি 2 কেজি"); val c = Robolectric.buildActivity(FileActivity::class.java, Intent().putExtra("path", f.path)).setup(); rest(); assertFalse(c.get().isFinishing); c.pause().stop().destroy() }
     /** this machine cannot draw a PDF, but opening one must never end in a crash */
