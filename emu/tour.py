@@ -237,17 +237,17 @@ def keep():
     log(adb('uninstall', PKG)); sh('logcat -c'); check('install again', install('apk/SyedGallery.apk')); opened(5); shot('coming back'); time.sleep(8); shot('again'); log(words()[:20]); time.sleep(25); s = adb('logcat', '-d', '-s', 'SyedGallery', 'PhotoSearch'); log(s[-1500:]); shot('again 2'); home(); go('Search', 2); sh('input text Friday'); time.sleep(5); shot('search after coming back'); w = words(); log(w[:20]); log(was, sh("cat '/sdcard/.Gallery Backup/info.json'")); crashes('coming back')
 
 def update():
-    check('an old number of the new code', install('apk/Old.apk')); push(); opened(9); log(sh(f'dumpsys package {PKG} | grep versionName')); shot('start'); l = words(); offered = any('is ready' in w for w in l); log('offered by itself', offered, l[:12])
+    check('1.0.76 as it is on his phone', install('apk/v76.apk')); push(); opened(9); log(sh(f'dumpsys package {PKG} | grep versionName')); shot('start'); l = words(); offered = any('is ready' in w for w in l); log('offered by itself', offered, l[:12])
     if not offered: home(); go('Settings', 3); go('Update', 6, scroll=5)
     shot('offer'); log(words()[-10:]); go('Update', 4); shot('allow'); log(words()[-10:])
     if go('Open settings', 4, must=False): shot('settings page'); log(words()[:20]); v = next((x for x in views() if 'Switch' in x.c), None) or find('Allow from this source'); (tap(v.x, v.y) if v else None); time.sleep(2); back(1, 3)
     for k in range(40):
         s = sh(f'dumpsys package {PKG} | grep versionName'); 
         if k % 4 == 0: shot(f'getting {k}'); log(s, words()[-6:])
-        if '1.0.70' not in s and 'versionName' in s: break
+        if '1.0.76' not in s and 'versionName' in s: break
         if find('Update') and k > 3 and find('Cancel'): shot('phone asks'); go('Update', 3, must=False)
         time.sleep(5)
-    check('it brought itself up to date', '1.0.70' not in s and 'versionName' in s, s); time.sleep(4); shot('after'); opened(6); shot('opened again'); home(); crashes('update')
+    check('it brought itself up to date', '1.0.76' not in s and 'versionName' in s, s); time.sleep(4); shot('after'); opened(6); shot('opened again'); home(); crashes('update')
 
 def camera():
     fresh(); sh('mkdir -p /data/local/tmp/q'); log(adb('emu', 'virtualscene-image', 'wall', os.path.abspath('/tmp/qr.png'))); log(adb('emu', 'virtualscene-image', 'table', os.path.abspath('/tmp/qr.png'))); home(); l = views(); v = find('Camera', l); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(8); shot('camera'); log(words()[:50]); crashes('camera'); sh('touch /data/local/tmp/mark'); new = lambda: sh("find /sdcard/DCIM/ -newer /data/local/tmp/mark -type f 2>/dev/null")
