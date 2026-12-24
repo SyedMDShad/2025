@@ -82,7 +82,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Share now has Nearby phone or computer: send pictures, videos, PDFs, notes and text files in full quality over Wi-Fi or a hotspot, with no internet data. Works with phones that have SYED Drop or SyedPlus, and with any other phone or computer through a code. It goes on while you use other apps, continues after a broken connection and checks every file. When all have arrived you can keep them or move them to the bin. Files in Private cannot be sent this way."
+          --notes "New People page in Albums: pictures are grouped by face, all of it on your phone. Give a person a name, join two that are the same, take out a wrong picture, hide a person, and search by name. It looks through your pictures while the phone charges, or at once with Look now. You can turn it off and delete everything about faces. Groups open again after a restart."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
