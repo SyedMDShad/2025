@@ -85,7 +85,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "New: Send and receive in Tools and in Share. Photos, videos and any file go to a nearby phone or computer without internet data, and this phone can receive too, from any browser. Search is a button at the top and finds while you type. One editor: Enhance and Background are inside Edit. Before saving you see whether it becomes a copy or replaces the original; a copy is the first choice. Biggest first everywhere. Music shows folder, date, length and size. New Settings, new Order sheet, fewer themes and a red and green one. Newest first, by day, 4 in a row."
+          --notes "New: the scanner opens with its own camera, codes show by themselves and one touch reads a text. Scan to PDF: page after page, then move pages up or down, turn them, add new ones, also in a PDF you already have. Notes and lists have a completely new look, and so has the picture they are saved as. Also from the last update: Send and receive, one editor for everything, a copy is saved first, new Settings and Order."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
