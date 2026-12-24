@@ -82,6 +82,9 @@ object Lists {
     fun love(id: String): Boolean { val x = loved.toMutableSet(); val on = x.add(id); if (!on) x.remove(id); Api.sp.edit().putStringSet("songs", x).apply(); return on }
 }
 
+/** A button of a headset while nothing plays: it goes on with the last song, and does nothing when there is none (Android would stop the app for a player that starts without a song). */
+@OptIn(UnstableApi::class) class SoundButton : android.content.BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { Api.init(c.applicationContext); if ((MusicService.me?.p?.mediaItemCount ?: 0) > 0 || Jukebox.queue(c) != null) try { androidx.media3.session.MediaButtonReceiver().onReceive(c, i) } catch (_: Exception) { } } }
+
 /** Keeps the music on while the screen is off or another app is open. It stops by itself when nothing plays. */
 @OptIn(UnstableApi::class)
 class MusicService : MediaSessionService() {
