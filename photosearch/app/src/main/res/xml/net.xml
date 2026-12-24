@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gallery only talks to a phone or computer next to it. No website is trusted, so no library in here can send anything over the internet. -->
+<!-- Gallery talks to a phone or computer next to it, to GitHub for its own updates, and to NESCO when the electricity picture is on.
+     No other website is trusted, so no library in here can send anything over the internet. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false"><trust-anchors /></base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="false">customer.nesco.gov.bd</domain>
+        <trust-anchors><certificates src="system" /></trust-anchors>
+    </domain-config>
 </network-security-config>

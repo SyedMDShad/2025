@@ -33,7 +33,7 @@ object Walls {
     fun change(c: Context): Boolean { val l = pictures(c); if (l.isEmpty()) return false; val last = Api.sp.getLong("aw_lastid", 0); val m = l.filter { it.id != last }.randomOrNull() ?: l[0]; if (!put(c, m.uri, Api.sp.getInt("aw_where", 2))) return false; Api.sp.edit().putLong("aw_lastid", m.id).putLong("aw_last", System.currentTimeMillis()).apply(); return true }
 }
 class WallTick : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { Api.init(c); val r = goAsync(); Thread { try { if (Walls.on && !Walls.change(c)) Api.sp.edit().putLong("aw_last", System.currentTimeMillis()).apply() } catch (_: Exception) { } finally { Walls.schedule(c); r.finish() } }.start() } }
-class WallBoot : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; Api.init(c); Walls.schedule(c) } }
+class WallBoot : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; Api.init(c); Walls.schedule(c); Power.plan(c) } }
 
 class WallPage(private val a: MainActivity) : Screen {
     private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Wallpaper"; override val tag = "wall"

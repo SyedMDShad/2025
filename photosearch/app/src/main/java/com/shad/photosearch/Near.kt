@@ -126,6 +126,8 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
 
 /** The phone's own local networks: Wi-Fi, its hotspot, a USB cable. Every connection is tied to one of them, so it goes past a VPN and never over the SIM. */
 object Lan {
+    /** for the way beside the VPN */
+    @Volatile var app: android.content.Context? = null
     class Net(val name: String, val index: Int, val me: Inet4Address, val bits: Int) { val ip: String get() = me.hostAddress ?: ""
         val word get() = when { name.startsWith("swlan") || name.startsWith("ap") || name.startsWith("softap") || name.startsWith("wlan") && name != "wlan0" -> "This phone's hotspot"; name.startsWith("wlan") -> "Wi-Fi"; name.startsWith("rndis") || name.startsWith("usb") || name.startsWith("ncm") -> "USB cable"; name.startsWith("bt") -> "Bluetooth"; name.startsWith("eth") -> "Network cable"; else -> "Local network" } }
     private const val SO_BINDTOIFINDEX = 62
@@ -136,11 +138,13 @@ object Lan {
 
     private class Wire(private val fd: java.io.FileDescriptor) : Pipe { private var shut = false; override val input = FileInputStream(fd); override val output = FileOutputStream(fd)
         @Synchronized override fun close() { if (shut) return; shut = true; try { Os.shutdown(fd, OsConstants.SHUT_RDWR) } catch (_: Exception) { }; try { Os.close(fd) } catch (_: Exception) { } } }
-    private fun socket(index: Int): java.io.FileDescriptor { val fd = Os.socket(OsConstants.AF_INET6, OsConstants.SOCK_STREAM, 0); try { Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, SO_BINDTOIFINDEX, index) } catch (_: Exception) { /* some phones refuse this with a VPN on. A gate works without it, since answers go back the way they came; so does a call to a phone on this phone's hotspot. */ }; return fd }
+    /** through the Wi-Fi itself, where the VPN lets apps do that */
+    private fun beside(fd: java.io.FileDescriptor, index: Int) { try { val name = NetworkInterface.getByIndex(index)?.name ?: return; val cm = app?.getSystemService(android.net.ConnectivityManager::class.java) ?: return; @Suppress("DEPRECATION") cm.allNetworks.firstOrNull { cm.getLinkProperties(it)?.interfaceName == name }?.bindSocket(fd) } catch (_: Exception) { } }
+    private fun socket(index: Int, call: Boolean = false): java.io.FileDescriptor { val fd = Os.socket(OsConstants.AF_INET6, OsConstants.SOCK_STREAM, 0); try { Os.setsockoptInt(fd, OsConstants.SOL_SOCKET, SO_BINDTOIFINDEX, index) } catch (_: Exception) { if (call) beside(fd, index) /* some phones refuse this with a VPN on. A gate works without it, since answers go back the way they came; so does a call to a phone on this phone's hotspot. */ }; return fd }
     /** only a device of the same network may come in */
     private fun near(n: Net, c: java.io.FileDescriptor): Boolean = try { val b = (Os.getpeername(c) as InetSocketAddress).address.address.takeLast(4); val m = n.me.address.toList(); (0 until n.bits).all { i -> (b[i / 8].toInt() shr (7 - i % 8)) and 1 == (m[i / 8].toInt() shr (7 - i % 8)) and 1 } } catch (_: Exception) { false }
     private fun waits(fd: java.io.FileDescriptor, read: Long, write: Long) { Os.setsockoptTimeval(fd, OsConstants.SOL_SOCKET, OsConstants.SO_RCVTIMEO, StructTimeval.fromMillis(read)); Os.setsockoptTimeval(fd, OsConstants.SOL_SOCKET, OsConstants.SO_SNDTIMEO, StructTimeval.fromMillis(write)) }
-    fun dial(n: Net, host: String, port: Int, ms: Long, wait: Long = 90_000): Pipe { val fd = socket(n.index); try { waits(fd, ms, ms); Os.bind(fd, n.me, 0); Os.connect(fd, InetAddress.getByName(host), port); waits(fd, wait, wait); Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, OsConstants.TCP_NODELAY, 1); return Wire(fd) } catch (e: Exception) { try { Os.close(fd) } catch (_: Exception) { }; throw e } }
+    fun dial(n: Net, host: String, port: Int, ms: Long, wait: Long = 90_000): Pipe { val fd = socket(n.index, true); try { waits(fd, ms, ms); Os.bind(fd, n.me, 0); Os.connect(fd, InetAddress.getByName(host), port); waits(fd, wait, wait); Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, OsConstants.TCP_NODELAY, 1); return Wire(fd) } catch (e: Exception) { try { Os.close(fd) } catch (_: Exception) { }; throw e } }
 
     /** Listens on one of the networks and nowhere else. */
     class Gate(val net: Net, private val round: Door, ports: IntRange = 8765..8775, only: Boolean = false) { val port: Int; private val fd = socket(net.index); @Volatile private var open = true
