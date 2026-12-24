@@ -1,0 +1,8 @@
+PASS old app shows the records
+PASS records came over
+PASS home knows the madrasa
+PASS home counts the students
+PASS print opens: 13_print_marksheets
+PASS print opens: 15_print_receipt
+PASS picture saved: /sdcard/Pictures/Madrasa/Seal 1798145471.png
+PASS print opens: 19_print_sanad
