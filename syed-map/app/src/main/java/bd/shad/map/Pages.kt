@@ -143,6 +143,7 @@ fun SavedPage(bar: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Title("Saved") }
+        item { MainButton("Add a place", Icons.Rounded.AddLocationAlt, Modifier.fillMaxWidth()) { Ui.addPlace() } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (k in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA)) {
@@ -166,7 +167,7 @@ fun SavedPage(bar: Int) {
         }
         val list = Store.saved.sortedByDescending { it.created }
         if (list.isEmpty()) item {
-            Card { Text("No places yet", fontWeight = FontWeight.SemiBold); Dim("Touch a place on the map, or keep a finger on any spot, then press Save.") }
+            Card { Text("No places yet", fontWeight = FontWeight.SemiBold); Dim("Is a shop or a road missing on the map? Add it here and find it in search. You can also touch any place on the map and press Save.") }
         } else item {
             Card(pad = 0.dp) {
                 Spacer(Modifier.height(6.dp))
@@ -188,7 +189,7 @@ fun SaveDialog(p: Spotted) {
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.main, cursorColor = C.main, focusedLabelColor = C.main, unfocusedBorderColor = C.line)
     AlertDialog(
         onDismissRequest = close, containerColor = C.card,
-        title = { Text(if (old == null) "Save this place" else "Saved place") },
+        title = { Text(if (old != null) "Saved place" else if (p.name.isEmpty()) "Name of the place" else "Save this place") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = colors)

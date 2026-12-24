@@ -144,7 +144,7 @@ private fun PickHint() {
     ) {
         Icon(Icons.Rounded.TouchApp, null, tint = C.main)
         Spacer(Modifier.width(12.dp))
-        Text(if (Ui.picking == "from") "Touch the map where the trip starts" else "Touch the map at the place you want", Modifier.weight(1f), fontSize = 15.sp)
+        Text(if (Ui.picking == "add") "Move the map and touch the exact spot of the place" else if (Ui.picking == "from") "Touch the map where the trip starts" else "Touch the map at the place you want", Modifier.weight(1f), fontSize = 15.sp)
         InIcon(Icons.Rounded.Close, "Cancel") {
             Ui.picking = null
         }

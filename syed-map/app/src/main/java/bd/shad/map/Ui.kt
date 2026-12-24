@@ -115,6 +115,16 @@ object Ui {
     private fun pick(p: LL) {
         val what = picking ?: return
         picking = null
+        if (what == "add") {
+            work.execute {
+                val s = named(p)
+                main.post {
+                    open(s, false)
+                    save = s.copy(name = "")
+                }
+            }
+            return
+        }
         work.execute { val s = named(p); main.post { use(what, s) } }
     }
 
@@ -125,6 +135,15 @@ object Ui {
         Engine.follow = false
         if (move) Engine.goTo(s.at, if (Kinds.isArea(s.kind)) 13.5 else 16.5)
         marks()
+    }
+
+    /** He points at the map and names a place that the map does not have. */
+    fun addPlace() {
+        tab = Tab.MAP
+        close()
+        show(null)
+        if (Engine.zoom() < 15) Locator.here?.let { Engine.goTo(it, 17.0) }
+        picking = "add"
     }
 
     fun close() {

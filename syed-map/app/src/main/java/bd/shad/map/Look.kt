@@ -303,6 +303,10 @@ fun savedIcon(k: Kind): ImageVector = when (k) {
     Kind.INLAWS -> Icons.Rounded.Favorite
     Kind.MADRASA -> Icons.AutoMirrored.Rounded.MenuBook
     Kind.WORK -> Icons.Rounded.Work
+    Kind.PEOPLE -> Icons.Rounded.People
+    Kind.SHOP -> Icons.Rounded.Storefront
+    Kind.FOOD -> Icons.Rounded.Restaurant
+    Kind.MOSQUE -> Icons.Rounded.Mosque
     Kind.OTHER -> Icons.Rounded.Star
 }
 
@@ -311,5 +315,9 @@ fun savedColor(k: Kind): Color = when (k) {
     Kind.INLAWS -> Color(0xFFD9487A)
     Kind.MADRASA -> Color(0xFF0B8C8C)
     Kind.WORK -> Color(0xFF6C5DD3)
+    Kind.PEOPLE -> Color(0xFFC2527B)
+    Kind.SHOP -> Color(0xFF2F78B7)
+    Kind.FOOD -> Color(0xFFD96A2B)
+    Kind.MOSQUE -> Color(0xFF2E8B57)
     Kind.OTHER -> Color(0xFFE0912B)
 }

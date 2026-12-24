@@ -13,7 +13,8 @@ import java.io.File
 /** What kind of saved place it is. The first three are his quick places. */
 enum class Kind(val key: String, val label: String, val letter: String) {
     HOME("home", "Home", "H"), INLAWS("inlaws", "In-laws", "I"), MADRASA("madrasa", "Madrasa", "M"),
-    WORK("work", "Work", "W"), OTHER("other", "Saved", "★");
+    WORK("work", "Work", "W"), PEOPLE("people", "Family, friends", "F"), SHOP("shop", "Shop", "S"), FOOD("food", "Food", "E"),
+    MOSQUE("mosque", "Mosque", "M"), OTHER("other", "Saved", "★");
 
     companion object { fun of(k: String?) = entries.firstOrNull { it.key == k } ?: OTHER }
 }
