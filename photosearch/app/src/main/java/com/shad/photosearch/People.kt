@@ -74,14 +74,16 @@ class FaceReader(c: Context) : AutoCloseable {
 // ───────────── Who is who ─────────────
 
 /** Faces and people in a file of their own, so nothing here can harm the text index. What the owner says always wins. */
-class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, null, 1) {
+class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, null, 2) {
     init { setWriteAheadLoggingEnabled(true) }
     override fun onCreate(d: SQLiteDatabase) {
         d.execSQL("CREATE TABLE pics(uri TEXT PRIMARY KEY, name TEXT, size INTEGER, gone INTEGER DEFAULT 0)")
         d.execSQL("CREATE TABLE faces(id INTEGER PRIMARY KEY, uri TEXT, x REAL, y REAL, w REAL, h REAL, score REAL, v BLOB, person INTEGER)"); d.execSQL("CREATE INDEX faces_uri ON faces(uri)"); d.execSQL("CREATE INDEX faces_person ON faces(person)")
         d.execSQL("CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT DEFAULT '', hidden INTEGER DEFAULT 0, sum BLOB, n INTEGER DEFAULT 0)")
-        d.execSQL("CREATE TABLE nots(face INTEGER, person INTEGER, PRIMARY KEY(face, person))"); d.execSQL("CREATE TABLE apart(a INTEGER, b INTEGER, PRIMARY KEY(a, b))") }
-    override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) {}
+        d.execSQL("CREATE TABLE nots(face INTEGER, person INTEGER, PRIMARY KEY(face, person))"); d.execSQL("CREATE TABLE apart(a INTEGER, b INTEGER, PRIMARY KEY(a, b))"); hand(d) }
+    override fun onUpgrade(d: SQLiteDatabase, a: Int, b: Int) { hand(d) }
+    /** what the owner put in by hand: this person is in this picture, whatever the phone saw */
+    private fun hand(d: SQLiteDatabase) { d.execSQL("CREATE TABLE IF NOT EXISTS byhand(uri TEXT, person INTEGER, PRIMARY KEY(uri, person))") }
 
     class Who(val id: Long, var name: String, var hidden: Boolean, var sum: FloatArray, var n: Int) { private var mid: FloatArray? = null
         fun middle() = mid ?: FaceMath.unit(sum.copyOf()).also { mid = it }
@@ -108,8 +110,8 @@ class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, 
     @Synchronized fun left(now: List<Pic>, at: Long = System.currentTimeMillis() / 1000): List<Pic> { open(); val old = HashMap<String, Triple<String, Long, Long>>(); readableDatabase.rawQuery("SELECT uri,name,size,gone FROM pics", null).use { while (it.moveToNext()) old[it.getString(0)] = Triple(it.getString(1), it.getLong(2), it.getLong(3)) }
         val here = now.map { it.uri }.toHashSet(); val lost = HashMap<String, String>(); for ((u, x) in old) if (u !in here && x.second > 0) lost["${x.second}|${x.first}"] = u; val todo = ArrayList<Pic>()
         whole { val d = writableDatabase; for (p in now) { val x = old[p.uri]; if (x != null && x.second == p.size) { if (x.third != 0L) d.execSQL("UPDATE pics SET gone=0 WHERE uri=?", arrayOf(p.uri)); continue }
-                val was = if (x == null) lost.remove("${p.size}|${p.name}") else null; if (was != null) { d.execSQL("UPDATE pics SET uri=?, gone=0 WHERE uri=?", arrayOf(p.uri, was)); d.execSQL("UPDATE faces SET uri=? WHERE uri=?", arrayOf(p.uri, was)); old.remove(was) } else todo += p }
-            if (now.isNotEmpty()) for ((u, x) in old) if (u !in here) { if (x.third == 0L) d.execSQL("UPDATE pics SET gone=$at WHERE uri=?", arrayOf(u)) else if (at - x.third > 60L * 86400) { drop(u); d.execSQL("DELETE FROM pics WHERE uri=?", arrayOf(u)) } } }; return todo }
+                val was = if (x == null) lost.remove("${p.size}|${p.name}") else null; if (was != null) { d.execSQL("UPDATE pics SET uri=?, gone=0 WHERE uri=?", arrayOf(p.uri, was)); d.execSQL("UPDATE faces SET uri=? WHERE uri=?", arrayOf(p.uri, was)); d.execSQL("UPDATE OR REPLACE byhand SET uri=? WHERE uri=?", arrayOf(p.uri, was)); old.remove(was) } else todo += p }
+            if (now.isNotEmpty()) for ((u, x) in old) if (u !in here) { if (x.third == 0L) d.execSQL("UPDATE pics SET gone=$at WHERE uri=?", arrayOf(u)) else if (at - x.third > 60L * 86400) { drop(u); d.execSQL("DELETE FROM pics WHERE uri=?", arrayOf(u)); d.execSQL("DELETE FROM byhand WHERE uri=?", arrayOf(u)) } } }; return todo }
 
     /** two groups that are surely one person become one; asks nobody only when they are very near */
     @Synchronized fun gather() { open(); for (round in 1..6) { val no = apart(); val l = who.values.filter { it.n > 0 }.sortedByDescending { it.n }; val c = ArrayList<Triple<Float, Long, Long>>()
@@ -124,15 +126,21 @@ class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, 
     @Synchronized fun maybe(few: Int): Pair<Long, Long>? { open(); val no = apart(); val l = who.values.filter { !it.hidden && (it.n >= few || it.name.isNotEmpty() && it.n > 0) }.sortedByDescending { it.n }.take(150); val c = ArrayList<Triple<Float, Long, Long>>()
         for (i in l.indices) for (j in i + 1 until l.size) { if (l[i].name.isNotEmpty() && l[j].name.isNotEmpty()) continue; val q = FaceMath.like(l[i].middle(), l[j].middle()); if (q > ASK && pair(l[i].id, l[j].id) !in no) c += Triple(q, l[i].id, l[j].id) }; return c.sortedByDescending { it.first }.firstOrNull { !together(it.second, it.third) }?.let { it.second to it.third } }
     /** [from] goes into [into] */
-    @Synchronized fun join(from: Long, into: Long) { open(); if (from == into) return; val f = who[from] ?: return; val t = who[into] ?: return; whole { for (i in t.sum.indices) t.sum[i] += f.sum[i]; t.n += f.n; t.add(FloatArray(FaceMath.LEN), 0); if (t.name.isEmpty()) t.name = f.name; keep(t); val d = writableDatabase; d.execSQL("DELETE FROM nots WHERE person=$from OR person=$into AND face IN (SELECT id FROM faces WHERE person=$from)"); d.execSQL("UPDATE faces SET person=$into WHERE person=$from"); d.execSQL("DELETE FROM apart WHERE a=$from OR b=$from"); d.execSQL("DELETE FROM people WHERE id=$from"); who.remove(from) } }
+    @Synchronized fun join(from: Long, into: Long) { open(); if (from == into) return; val f = who[from] ?: return; val t = who[into] ?: return; whole { for (i in t.sum.indices) t.sum[i] += f.sum[i]; t.n += f.n; t.add(FloatArray(FaceMath.LEN), 0); if (t.name.isEmpty()) t.name = f.name; keep(t); val d = writableDatabase; d.execSQL("DELETE FROM nots WHERE person=$from OR person=$into AND face IN (SELECT id FROM faces WHERE person=$from)"); d.execSQL("UPDATE faces SET person=$into WHERE person=$from"); d.execSQL("DELETE FROM apart WHERE a=$from OR b=$from"); d.execSQL("UPDATE OR REPLACE byhand SET person=$into WHERE person=$from"); d.execSQL("DELETE FROM people WHERE id=$from"); who.remove(from) } }
     @Synchronized fun name(id: Long, t: String) { open(); val w = who[id] ?: return; w.name = t.trim(); keep(w) }
     @Synchronized fun hide(id: Long, on: Boolean) { open(); val w = who[id] ?: return; w.hidden = on; keep(w) }
     /** these pictures do not show this person: the faces look for somebody else and never come back */
-    @Synchronized fun out(id: Long, uris: List<String>) { open(); whole { for (u in uris) { val l = ArrayList<Pair<Long, FloatArray>>(); readableDatabase.rawQuery("SELECT id,v FROM faces WHERE uri=? AND person=$id", arrayOf(u)).use { while (it.moveToNext()) l += it.getLong(0) to FaceMath.unpack(it.getBlob(1)) }
+    @Synchronized fun out(id: Long, uris: List<String>) { open(); whole { for (u in uris) { writableDatabase.execSQL("DELETE FROM byhand WHERE uri=? AND person=$id", arrayOf(u)); val l = ArrayList<Pair<Long, FloatArray>>(); readableDatabase.rawQuery("SELECT id,v FROM faces WHERE uri=? AND person=$id", arrayOf(u)).use { while (it.moveToNext()) l += it.getLong(0) to FaceMath.unpack(it.getBlob(1)) }
         for ((f, v) in l) { who[id]?.let { it.add(v, -1); keep(it) }; writableDatabase.execSQL("INSERT OR IGNORE INTO nots VALUES($f,$id)"); val not = ids("SELECT person FROM nots WHERE face=$f").toSet(); val used = ids("SELECT person FROM faces WHERE uri=?", u).toSet(); val w = best(v, used, not) ?: fresh(); w.add(v, 1); keep(w); writableDatabase.execSQL("UPDATE faces SET person=${w.id} WHERE id=$f") } }; tidy() } }
+    /** the owner says that this person is in these pictures; the only face of a picture, when it had no name yet, goes to this person too, so the phone learns from it */
+    @Synchronized fun into(id: Long, uris: List<String>) { open(); val w = who[id] ?: return; whole { for (u in uris) { writableDatabase.execSQL("INSERT OR IGNORE INTO byhand VALUES(?,$id)", arrayOf(u)); val l = ArrayList<Triple<Long, Long, FloatArray>>(); readableDatabase.rawQuery("SELECT id,person,v FROM faces WHERE uri=?", arrayOf(u)).use { while (it.moveToNext()) l += Triple(it.getLong(0), it.getLong(1), FaceMath.unpack(it.getBlob(2))) }
+        val f = l.singleOrNull() ?: continue; val o = who[f.second]; if (f.second == id || o == null || o.name.isNotEmpty()) continue; o.add(f.third, -1); keep(o); w.add(f.third, 1); keep(w); writableDatabase.execSQL("DELETE FROM nots WHERE face=${f.first} AND person=$id"); writableDatabase.execSQL("UPDATE faces SET person=$id WHERE id=${f.first}") }; tidy() } }
+    /** somebody whose face the phone never found; lives by its name */
+    @Synchronized fun born(name: String): Long { open(); var id = 0L; whole { val w = fresh(); w.name = name.trim(); keep(w); id = w.id }; return id }
+    @Synchronized fun byHand(): List<Pair<Long, String>> = readableDatabase.rawQuery("SELECT person,uri FROM byhand", null).use { val o = ArrayList<Pair<Long, String>>(); while (it.moveToNext()) o += it.getLong(0) to it.getString(1); o }
     class Shot(val id: Long, val uri: String, val at: RectF)
     @Synchronized fun all(each: (Long, Shot, Float) -> Unit) { readableDatabase.rawQuery("SELECT person,id,uri,x,y,w,h,score FROM faces", null).use { while (it.moveToNext()) { val x = it.getFloat(3); val y = it.getFloat(4); each(it.getLong(0), Shot(it.getLong(1), it.getString(2), RectF(x, y, x + it.getFloat(5), y + it.getFloat(6))), it.getFloat(7) * it.getFloat(5) * it.getFloat(6)) } } }
-    @Synchronized fun wipe() { whole { for (t in listOf("pics", "faces", "people", "nots", "apart")) writableDatabase.execSQL("DELETE FROM $t") }; who.clear(); try { writableDatabase.execSQL("VACUUM") } catch (_: Exception) { } }
+    @Synchronized fun wipe() { whole { for (t in listOf("pics", "faces", "people", "nots", "apart", "byhand")) writableDatabase.execSQL("DELETE FROM $t") }; who.clear(); try { writableDatabase.execSQL("VACUUM") } catch (_: Exception) { } }
     companion object { /** on test pictures the same person gave 0.52 and more, two people 0.30 and less */ const val JOIN = 0.50f; const val SAME = 0.62f; const val ASK = 0.42f }
 }
 
@@ -161,6 +169,7 @@ object People {
             waiting = l.size - n; if (n % 150 == 0) show(c) } }; d.gather(); return true } finally { show(c) } }
     /** reads who is in which picture, for the pages */
     fun show(c: Context) { val app = c.applicationContext; line.execute { try { val d = db(app).open(); val ids = HashMap<Long, LinkedHashSet<Long>>(); val best = HashMap<Long, Pair<FaceDb.Shot, Float>>(); d.all { p, s, q -> val i = s.uri.substringAfterLast('/').toLongOrNull() ?: return@all; ids.getOrPut(p) { LinkedHashSet() } += i; if (q > (best[p]?.second ?: -1f)) best[p] = s to q }
+        for ((p, u) in d.byHand()) { ids.getOrPut(p) { LinkedHashSet() } += u.substringAfterLast('/').toLongOrNull() ?: continue; if (p !in best) best[p] = FaceDb.Shot(-p, u, RectF(0.2f, 0.12f, 0.8f, 0.7f)) to 0f }
         list = synchronized(d) { d.who.values.mapNotNull { w -> best[w.id]?.let { P(w.id, w.name, w.hidden, ids[w.id]!!, it.first) } } }; loaded = true; Lib.sort() } catch (e: Exception) { android.util.Log.w("Gallery", "people", e) } } }
     private fun change(c: Context, work: (FaceDb) -> Unit) { val app = c.applicationContext; line.execute { try { work(db(app)) } catch (e: Exception) { android.util.Log.w("Gallery", "people", e) } }; show(app) }
     fun name(c: Context, id: Long, t: String) = change(c) { it.name(id, t) }
@@ -168,6 +177,8 @@ object People {
     fun different(c: Context, a: Long, b: Long) = change(c) { it.different(a, b) }
     fun hide(c: Context, id: Long, on: Boolean) = change(c) { it.hide(id, on) }
     fun out(c: Context, id: Long, l: List<Media>) = change(c) { it.out(id, l.map { m -> "content://media/external/images/media/${m.id}" }) }
+    fun into(c: Context, id: Long, l: List<Media>) = change(c) { it.into(id, l.filter { m -> !m.video }.map { m -> "content://media/external/images/media/${m.id}" }) }
+    fun born(c: Context, t: String, l: List<Media>) = change(c) { d -> d.into(d.born(t), l.filter { m -> !m.video }.map { m -> "content://media/external/images/media/${m.id}" }) }
     fun wipe(c: Context) { File(c.cacheDir, "faces").deleteRecursively(); change(c) { it.wipe() } }
     fun maybe(c: Context, then: (Pair<Long, Long>?) -> Unit) { val app = c.applicationContext; line.execute { val r = try { db(app).maybe(FEW) } catch (_: Exception) { null }; ui { then(r) } } }
 
@@ -222,9 +233,16 @@ class PeoplePage(private val a: MainActivity) : Screen {
 fun rename(a: MainActivity, id: Long, then: (String) -> Unit = {}) { val p = People.of(id) ?: return; Act.askName(a, if (p.name.isEmpty()) "Who is this?" else "Change the name", p.name, "Name", "Save") { t -> val o = People.list.firstOrNull { it.id != id && it.name.equals(t, true) }
         if (o == null) { People.name(a, id, t); then(t) } else Sheet(a, "$t is already there", "Is this the same $t? Then both become one.").apply { row("check", "Yes, the same person") { People.join(a, id, o.id); if (a.page is AlbumPage) a.pop() }; row("people", "No, somebody else with this name") { People.name(a, id, t); then(t) } }.show(); null } }
 
+/** the owner chooses pictures of this person */
+fun addTo(a: MainActivity, id: Long) { PickActivity.many = null; a.ask(Intent(a, PickActivity::class.java).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true).putExtra("inside", true)) { val p = PickActivity.many; PickActivity.many = null; if (!p.isNullOrEmpty()) { People.into(a, id, p); a.toast("${n(p.size, "picture")} added") } } }
+/** who is in the chosen pictures: somebody known, or somebody new */
+fun whoIs(a: MainActivity, l: List<Media>, end: () -> Unit) { if (!People.loaded) People.show(a); val s = Sheet(a, "Who is in ${if (l.size == 1) "this picture" else "these ${l.size} pictures"}?"); s.row("plus", "Somebody new") { Act.askName(a, "Who is this?", "", "Name", "Save") { t -> val o = People.list.firstOrNull { it.name.equals(t, true) }; if (o != null) People.into(a, o.id, l) else People.born(a, t, l); a.toast("Added to $t"); end(); null } }
+    for ((q, k) in People.shown(true).take(200)) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(People.round(a, q.face, 54)); addView(vbox(a).apply { setPadding(Ui.dp(a, 12), 0, 0, 0); addView(Ui.label(a, q.name.ifEmpty { "No name" }, 15f, Ui.text)); addView(Ui.label(a, n(k, "picture"), 12f, Ui.muted).apply { setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close(); People.into(a, q.id, l); a.toast("Added" + if (q.name.isEmpty()) "" else " to ${q.name}"); end() } }); s.show() }
+
 fun personMenu(a: MainActivity, id: Long) { val p = People.of(id) ?: return; val open = a.page is AlbumPage; fun again(t: String) { if (open) { a.pop(); mainHandler.postDelayed({ a.open(t, AlbumPage(a, "p:$id", t)) }, 250) } }
     Sheet(a, p.name.ifEmpty { "Person" }, n(p.ids.size, "picture")).apply { row("edit", if (p.name.isEmpty()) "Add a name" else "Change the name") { rename(a, id) { again(it) } }
-        row("plus", "Join with another", "When one person is here twice") { val s = Sheet(a, "Who is the same person?"); for ((q, k) in People.shown(true).filter { it.first.id != id }.take(120)) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(People.round(a, q.face, 54)); addView(vbox(a).apply { setPadding(Ui.dp(a, 12), 0, 0, 0); addView(Ui.label(a, q.name.ifEmpty { "No name" }, 15f, Ui.text)); addView(Ui.label(a, n(k, "picture"), 12f, Ui.muted).apply { setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close()
+        row("image", "Add pictures by hand", "Where the face was not found") { addTo(a, id) }
+        row("clone", "Join with another", "When one person is here twice") { val s = Sheet(a, "Who is the same person?"); for ((q, k) in People.shown(true).filter { it.first.id != id }.take(120)) s.box.addView(hbox(a).apply { setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6)); addView(People.round(a, q.face, 54)); addView(vbox(a).apply { setPadding(Ui.dp(a, 12), 0, 0, 0); addView(Ui.label(a, q.name.ifEmpty { "No name" }, 15f, Ui.text)); addView(Ui.label(a, n(k, "picture"), 12f, Ui.muted).apply { setPadding(0, Ui.dp(a, 3), 0, 0) }) }, LinearLayout.LayoutParams(0, -2, 1f)); isFocusable = true; Ui.pressable(this); setOnClickListener { s.close()
             Sheet(a, "Make them one person?", "This cannot be taken apart again in one step.").apply { buttons("Join") { val (from, into) = if (q.name.isEmpty() && p.name.isNotEmpty()) q.id to id else id to q.id; People.join(a, from, into); if (open && from == id) a.pop(); true } }.show() } }); s.show() }
         row("moon", "Hide this person", "The pictures stay everywhere else") { People.hide(a, id, true); if (open) a.pop() }
         row("info", "Somebody else in here?", "Select those pictures, More, Not this person") { } }.show() }

@@ -124,8 +124,9 @@ class NotesPage(private val a: MainActivity, private val private: Boolean = fals
     private fun keep() = book.later { if (!it) a.toast("The note could not be saved") }
 }
 /** the shopping list, two touches from the first page */
-fun quickList(a: MainActivity) { fun go(n: Note) = a.open("", NotePage(a, n, false)); val l = Notes.open.live.filter { it.list }; Sheet(a, "Shopping lists").apply {
-    row("plus", "New list") { val n = Note(System.currentTimeMillis(), list = true); Notes.open.all().add(n); go(n) }
+fun quickList(a: MainActivity) { fun go(n: Note) { a.open("", NotePage(a, n, false)) }
+    val l = Notes.open.live.filter { it.list }; Sheet(a, "Shopping lists").apply {
+        row("plus", "New list") { val n = Note(System.currentTimeMillis(), list = true); Notes.open.all().add(n); go(n) }
     for (n in l.take(6)) { val f = n.lines.filter { it.text.isNotBlank() }; row("select", n.name, "${f.count { it.done }} of ${f.size} done") { go(n) } }
     row("doc", "All notes and lists") { a.open("Notes", NotesPage(a)) } }.show() }
 fun noteMenu(a: MainActivity, n: Note, private: Boolean, again: () -> Unit) { val b = Notes.book(private); fun keep() = b.later { if (!it) a.toast("The note could not be saved") }

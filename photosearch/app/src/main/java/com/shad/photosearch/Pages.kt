@@ -127,6 +127,7 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
                 val g = Groups.of(key); if (g != null) row("close", "Take out of this group", "It stays where it is on the phone") { Groups.move(l, key, false); end() }
                 if (key.startsWith("p:")) row("close", "Not this person", "The picture stays, the face goes to somebody else") { People.out(a, key.substring(2).toLong(), l); end() }
                 row("apps", "Put in a group") { Sheet(a, "Put in").apply { for (x in Groups.ALL) if (x.key != key) row(x.icon, x.name) { Groups.move(l, x.key, true); if (g != null && g.words && x.words) Groups.move(l, key, false); a.toast("${n(l.size)} in ${x.name}"); end() } }.show() }
+                if (l.any { !it.video }) row("people", "Who is this?", "Put them with a person by hand") { whoIs(a, l.filter { !it.video }, end) }
                 val p = l.filter { !it.video }; if (p.size in 2..9 && p.size == l.size) row("apps", "Make a collage") { CollageActivity.open(a, p.map { it.uri }); end() }
                 if (l.all { it.video }) row("cut", "Edit as one video") { StudioActivity.open(a, l.map { it.uri }); end() }
                 if (p.isNotEmpty() && p.size == l.size) row("print", "Make a PDF") { makePdf(a, p.map { it.uri }) { end() } }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, l) } }.show() })
@@ -177,7 +178,7 @@ class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPa
     var back: Pair<Long, Int>? = null
     override fun placed() { val b = back ?: return; if (grid.media.isEmpty()) return; back = null; grid.goTo(b.first, b.second) }
     override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, t) = grid.place(); Api.sp.edit().putString("pg_key", key).putLong("pg_id", id).putInt("pg_top", t).apply() }; super.stop() }
-    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(NamedBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@NamedBtn) }) else if (key.startsWith("g:")) box.addView(NamedBtn(a, "dots", "More") { groupMenu(a, key) }) else if (key.startsWith("p:")) box.addView(NamedBtn(a, "dots", "More") { personMenu(a, key.substring(2).toLong()) }) }
+    override fun more(box: LinearLayout) { box.addView(NamedBtn(a, "sort", "Order") { orders() }); box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); if (Lib.album(key)?.dir != null) box.addView(NamedBtn(a, "dots", "More") { menu(a, Lib.album(key) ?: return@NamedBtn) }) else if (key.startsWith("g:")) box.addView(NamedBtn(a, "dots", "More") { groupMenu(a, key) }) else if (key.startsWith("p:")) { box.addView(NamedBtn(a, "plus", "Add", about = "Add pictures of this person") { addTo(a, key.substring(2).toLong()) }); box.addView(NamedBtn(a, "dots", "More") { personMenu(a, key.substring(2).toLong()) }) } }
     override fun todos() = normal(a, key) { grid.choose(false) }
     companion object {
         fun open(a: MainActivity, x: Album) { if (x.locked) Lock.guard(a) { a.open(x.name, AlbumPage(a, x.key, x.name)) } else a.open(x.name, AlbumPage(a, x.key, x.name)) }
