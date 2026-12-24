@@ -4,6 +4,7 @@ API=${1:-34}; PART=${2:-1}; PKG=bd.shad.madrasa; mkdir -p shots; RES=shots/resul
 adb shell wm size 1080x2340; adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
 adb shell settings put global hidden_api_policy 1
+adb shell settings put global hide_error_dialogs 1 # the emulator's own home screen may freeze; its message must not cover the app
 shot() { sleep 1; adb exec-out screencap -p > "shots/$1.png"; }
 step() { echo "-- $1 $(date +%T)"; }
 dump() { rm -f ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; [ -s ui.xml ] || { sleep 1.5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }; [ -f ui.xml ] || echo "<none/>" > ui.xml; }
@@ -26,7 +27,7 @@ launch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActi
 printed() { # the print window with a preview
   local k; for k in $(seq 1 15); do adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler && break; sleep 1; done
   sleep 7; shot "$1"
-  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then echo "PASS print opens: $1" >> $RES; back; else echo "FAIL print did not open: $1" >> $RES; adb logcat -d | grep -iE "MadrasaPrint|print|chromium|WebView|lowmemory" | tail -40 >> $RES; fi
+  if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q printspooler; then echo "PASS print opens: $1" >> $RES; back; else echo "FAIL print did not open: $1" >> $RES; adb logcat -d | grep -iE "MadrasaPrint|chromium|printspooler" | grep -v nativeloader | cut -c1-200 | tail -20 >> $RES; fi
   for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "$PKG/" && break; sleep 1; done; [ "$k" = 6 ] && echo "note: the app was not in front after $1" >> $RES
 }
 adb root >/dev/null; sleep 3; adb wait-for-device
