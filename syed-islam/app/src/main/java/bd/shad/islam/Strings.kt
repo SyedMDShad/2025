@@ -375,4 +375,9 @@ val BnText: Map<String, String> = hashMapOf(
     "Download the Islamic library to see the hadith this dua comes from, in Bangla." to "দোয়াটি যে হাদীসে আছে তার বাংলা অনুবাদ দেখতে ইসলামিক লাইব্রেরি ডাউনলোড করুন।",
     "More duas and dhikr with explanation" to "ব্যাখ্যাসহ আরও দোয়া ও যিকির",
     "Daily duas" to "দৈনন্দিন দোয়া",
+    "ayah" to "আয়াত",
+    "Al-Asma al-Husna" to "আল-আসমাউল হুসনা",
+    "Al-Quran al-Karim" to "আল-কুরআনুল কারীম",
+    "Tap to read this hadith in Bangla." to "হাদীসটি বাংলায় পড়তে চাপুন।",
+    "Auto follows the Hanafi view: if you own only gold, the gold nisab (7.5 vori) applies; with any mix of wealth, the silver nisab (52.5 vori) applies. Zakat is 2.5% of wealth held for one full Hijri year. Ask a trusted alim if your case is not simple." to "স্বয়ংক্রিয় হিসাব হানাফি মত অনুসরণ করে: শুধু সোনা থাকলে সোনার নিসাব (সাড়ে ৭ ভরি); বিভিন্ন সম্পদ মিলিয়ে থাকলে রুপার নিসাব (সাড়ে ৫২ ভরি)। পূর্ণ এক হিজরি বছর থাকা সম্পদের ২.৫% যাকাত। জটিল ক্ষেত্রে বিশ্বস্ত আলেমকে জিজ্ঞেস করুন।",
 )

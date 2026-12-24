@@ -126,9 +126,9 @@ fun DuaCategories() {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val cats = remember { Learn.duas(ctx) }
+    val encCats = remember(Library.version) { Enc.findCats(ctx, listOf("যিকির", "যিকর", "দো‘আ", "দোয়া", "দু‘আ", "দুআ")) }
     Page {
         item { PageHeader("Duas", "From the Quran and authentic hadith", app.nav::back) }
-        val encCats = remember(Library.version) { Enc.findCats(ctx, listOf("যিকির", "যিকর", "দো‘আ", "দোয়া", "দু‘আ", "দুআ")) }
         if (encCats.isNotEmpty()) {
             item { SectionLabel("More duas and dhikr with explanation") }
             items(encCats.size) { i ->
@@ -210,8 +210,13 @@ fun NamesScreen() {
     Page {
         item { PageHeader("99 Names of Allah", "Al-Asma al-Husna", app.nav::back) }
         item {
-            GlassCard(Modifier.padding(bottom = 12.dp), padding = 16.dp) {
-                BodyText("The Prophet ﷺ said: Allah has ninety-nine names; whoever learns them and lives by them will enter Paradise. (Sahih al-Bukhari 2736, Sahih Muslim 2677)", 14, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            GlassCard(Modifier.padding(bottom = 12.dp), padding = 16.dp, onClick = {
+                if (Library.ready(ctx)) HadithStore.sectionOf(ctx, "bukhari", "2736")?.let { app.nav.go(Route.Chapter("bukhari", it, "2736")) }
+            }) {
+                ArabicText("إِنَّ لِلَّهِ تِسْعَةً وَتِسْعِينَ اسْمًا مِائَةً إِلَّا وَاحِدًا مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ", 22)
+                Spacer(Modifier.height(8.dp))
+                Pill(refText("Sahih al-Bukhari 2736"))
+                if (Library.ready(ctx)) SmallNote("Tap to read this hadith in Bangla.", Modifier.padding(top = 6.dp))
             }
             SearchBox(q, { q = it }, "Find a name or meaning"); Spacer(Modifier.height(12.dp))
         }
