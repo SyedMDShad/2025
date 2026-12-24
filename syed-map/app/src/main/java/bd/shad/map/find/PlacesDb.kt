@@ -62,10 +62,20 @@ class PlacesDb(private val db: Sql) {
         val (group, rest) = groupIn(q)
         val out = LinkedHashMap<Long, Pair<Found, Double>>()
         if (group != null) {
-            val centre = if (rest.isEmpty()) near else match(rest, near, 5).firstOrNull { Kinds.isArea(it.first.kind) || it.first.kind in 100..105 }?.first?.at
-            if (centre != null) nearby(group, centre, 8000.0, 25).forEachIndexed { i, f -> out[f.id] = f to 60.0 - i }
+            val centre = if (rest.isEmpty()) near else match(rest, near, 220).firstOrNull { Kinds.isArea(it.first.kind) || it.first.kind in 100..105 }?.first?.at
+            if (centre != null) {
+                var l = nearby(group, centre, 4000.0, 25)
+                if (l.size < 10) l = nearby(group, centre, 30000.0, 25)
+                l.forEachIndexed { i, f -> out[f.id] = f to 140.0 - i }
+            }
         }
-        for ((f, s) in match(q, near, 220)) {
+        var words = match(q, near, 220)
+        if (words.isEmpty() && out.isEmpty() && ' ' in q) {
+            // Nothing has all the words: try with one word less
+            val w = q.split(' ')
+            words = w.indices.map { i -> match(w.filterIndexed { j, _ -> j != i }.joinToString(" "), near, 60) }.flatten()
+        }
+        for ((f, s) in words) {
             val old = out[f.id]
             if (old == null || old.second < s) out[f.id] = f to s
         }
@@ -74,7 +84,7 @@ class PlacesDb(private val db: Sql) {
         for ((f, _) in list) {
             val twice = res.any { o ->
                 (o.name == f.name || o.en.isNotEmpty() && o.en == f.en) &&
-                    (Kinds.isArea(o.kind) && Kinds.isArea(f.kind) || o.kind == f.kind) && distance(o.at, f.at) < (if (Kinds.isArea(f.kind)) 3500 else 250)
+                    (Kinds.isArea(o.kind) && Kinds.isArea(f.kind) || o.kind == f.kind) && distance(o.at, f.at) < (if (Kinds.isArea(f.kind)) 3500 else if (f.kind == ROAD) 9000 else 250)
             }
             if (!twice) res.add(f)
             if (res.size >= limit) break
@@ -195,6 +205,7 @@ class PlacesDb(private val db: Sql) {
 
     companion object {
         private const val CELL = 0.1
+        private const val ROAD = 10
         private const val SELECT =
             "SELECT p.id, p.name, p.en, p.kind, p.lat, p.lon, p.w, p.u, p.z, p.d, p.phone, p.web, p.hours, p.address FROM p"
         private val FILL = setOf("near", "nearby", "in", "at", "me", "around", "close", "to", "কাছে", "কাছের", "আশেপাশে", "এর", "er", "kache")

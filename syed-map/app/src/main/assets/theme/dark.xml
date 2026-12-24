@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rendertheme xmlns="http://opensciencemap.org/rendertheme" version="1" map-background="#12181B">
+<outline-layer id="cm" stroke="#3A2614" width="0.18"/><outline-layer id="ct" stroke="#33260F" width="0.18"/><outline-layer id="cp" stroke="#29220F" width="0.18"/><outline-layer id="cs" stroke="#1F1D13" width="0.16"/><outline-layer id="cn" stroke="#0E1315" width="0.16"/>
+<m e="way" k="natural" v="nosea"><area fill="#12181B"/></m>
+<m e="way" k="natural" v="sea"><area fill="#0B2B3B"/></m>
+<m e="way" k="landuse" v="farmland|orchard" zoom-min="13"><area fill="#151D1B"/></m>
+<m e="way" k="landuse" v="residential|commercial|retail" zoom-min="12"><area fill="#171E21"/></m>
+<m e="way" k="landuse" v="industrial|military" zoom-min="12"><area fill="#1A1D25"/></m>
+<m e="way" k="natural" v="sand|beach" zoom-min="0"><area fill="#2A2718"/></m>
+<m e="way" k="landuse" v="forest" zoom-min="0"><area fill="#14281C"/></m>
+<m e="way" k="natural" v="wood|scrub" zoom-min="0"><area fill="#14281C"/></m>
+<m e="way" k="natural" v="wetland" zoom-min="0"><area fill="#102A28"/></m>
+<m e="way" k="natural" v="grassland" zoom-min="0"><area fill="#17291D"/></m>
+<m e="way" k="landuse" v="grass|meadow|recreation_ground" zoom-min="0"><area fill="#17291D"/></m>
+<m e="way" k="leisure" v="park|garden|nature_reserve|golf_course|playground" zoom-min="0"><area fill="#17291D"/></m>
+<m e="way" k="leisure" v="pitch|stadium|sports_centre" zoom-min="0"><area fill="#14281C"/></m>
+<m e="way" k="landuse" v="education" zoom-min="0"><area fill="#1B1F2E"/></m>
+<m e="way" k="amenity" v="school|college|university" zoom-min="0"><area fill="#1B1F2E"/></m>
+<m e="way" k="amenity" v="hospital" zoom-min="0"><area fill="#2A191E"/></m>
+<m e="way" k="amenity" v="grave_yard" zoom-min="0"><area fill="#18261E"/></m>
+<m e="way" k="landuse" v="cemetery" zoom-min="0"><area fill="#18261E"/></m>
+<m e="way" k="landuse" v="salt_pond|aquaculture|basin|reservoir" zoom-min="0"><area fill="#0B2B3B"/></m>
+<m e="way" k="aeroway" v="aerodrome|apron" zoom-min="11"><area fill="#1C2229"/></m>
+<m e="way" k="natural" v="water"><area fill="#0B2B3B"/></m>
+<m e="way" k="waterway" v="riverbank"><area fill="#0B2B3B"/></m>
+<m e="way" k="leisure" v="swimming_pool"><area fill="#0B2B3B"/></m>
+<m e="way" k="waterway" closed="no"><m k="waterway" v="river"><m zoom-max="11"><line stroke="#0B2B3B" width="1.2" fix="true"/></m><m zoom-min="12"><line stroke="#0B2B3B" width="1.3"/></m></m><m k="waterway" v="canal" zoom-min="12"><line stroke="#0B2B3B" width="0.8"/></m><m k="waterway" v="stream|drain|ditch" zoom-min="14"><line stroke="#0B2B3B" width="0.45"/></m></m>
+<m e="way" k="building" zoom-min="15"><area fill="#1F272B" stroke="#2B353A" stroke-width="1" fade="15"/></m>
+<m e="way" k="aeroway" v="runway"><m zoom-max="12"><line stroke="#2B323B" width="3" fix="true" cap="butt"/></m><m zoom-min="13"><line stroke="#2B323B" width="4.5" cap="butt"/></m></m>
+<m e="way" k="aeroway" v="taxiway" zoom-min="13"><line stroke="#2B323B" width="1.6" cap="butt"/></m>
+<m e="way" k="route" v="ferry"><line stroke="#00000000" stipple="8" stipple-stroke="#3E7C96" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>
+<m e="way" k="admin_level" v="5" zoom-max="13"><line stroke="#55474F" width="1" fix="true" cap="butt"/></m>
+<m e="way" k="admin_level" v="4"><line stroke="#55474F" width="1.6" fix="true" cap="butt"/></m>
+<m e="way" k="admin_level" v="2"><line stroke="#A8606E" width="2.4" fix="true" cap="butt"/></m>
+<m e="way" k="highway">
+<m v="track|construction" zoom-min="14"><line stroke="#00000000" stipple="6" stipple-stroke="#4A4433" stipple-width="1" width="1.8" fix="true" cap="butt"/></m>
+<m v="path|footway|bridleway|cycleway|steps" zoom-min="15"><line stroke="#00000000" stipple="4" stipple-stroke="#5B4C40" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>
+<m v="residential|unclassified|living_street|road" zoom-min="12" zoom-max="13"><line stroke="#2F383C" width="0.9" fix="true"/></m>
+<m v="service|pedestrian" zoom-min="15"><line outline="cn" stroke="#2F383C" width="0.55"/></m>
+<m v="service|pedestrian" zoom-min="14" zoom-max="14"><line stroke="#2F383C" width="0.8" fix="true"/></m>
+<m v="residential|unclassified|living_street|road" zoom-min="14"><line outline="cn" stroke="#2F383C" width="0.9"/></m>
+<m v="tertiary|tertiary_link" zoom-min="10" zoom-max="12"><line stroke="#3A4448" width="1.4" fix="true"/></m>
+<m v="tertiary|tertiary_link" zoom-min="13"><line outline="cn" stroke="#3A4448" width="1.35"/></m>
+<m v="motorway_link|trunk_link" zoom-min="11" zoom-max="11"><line stroke="#87602F" width="1.2" fix="true"/></m>
+<m v="motorway_link|trunk_link" zoom-min="12"><line outline="ct" stroke="#87602F" width="1.1"/></m>
+<m v="primary_link" zoom-min="12"><line outline="cp" stroke="#6E5A34" width="1.1"/></m>
+<m v="secondary|secondary_link" zoom-min="9" zoom-max="10"><line stroke="#4F4A36" width="1.3" fix="true"/></m>
+<m v="secondary|secondary_link" zoom-min="11" zoom-max="11"><line stroke="#4F4A36" width="2" fix="true"/></m>
+<m v="secondary|secondary_link" zoom-min="12"><line outline="cs" stroke="#4F4A36" width="1.45"/></m>
+<m v="primary" zoom-min="8" zoom-max="10"><line stroke="#6E5A34" width="2" fix="true"/></m>
+<m v="primary" zoom-min="11"><line outline="cp" stroke="#6E5A34" width="1.75"/></m>
+<m v="trunk" zoom-min="5" zoom-max="8"><line stroke="#87602F" width="1.8" fix="true"/></m>
+<m v="trunk" zoom-min="9" zoom-max="10"><line stroke="#87602F" width="2.6" fix="true"/></m>
+<m v="trunk" zoom-min="11"><line outline="ct" stroke="#87602F" width="1.9"/></m>
+<m v="motorway" zoom-min="5" zoom-max="8"><line stroke="#9A6231" width="2" fix="true"/></m>
+<m v="motorway" zoom-min="9" zoom-max="10"><line stroke="#9A6231" width="3" fix="true"/></m>
+<m v="motorway" zoom-min="11"><line outline="cm" stroke="#9A6231" width="2.0"/></m>
+</m>
+<m e="way" k="railway" v="rail|narrow_gauge"><m zoom-max="12"><line stroke="#6C6B7A" width="1.6" fix="true" cap="butt"/></m><m zoom-min="13"><line stroke="#6C6B7A" width="3" fix="true" cap="butt"/><line stroke="#6C6B7A" stipple="14" stipple-stroke="#1A1F24" stipple-width="0.7" width="2.2" fix="true" cap="butt"/></m></m>
+<m e="way" k="railway" v="disused" zoom-min="15"><line stroke="#6C6B7A" width="1" fix="true" cap="butt"/></m>
+<m e="way" k="railway" v="platform" zoom-min="15"><area fill="#2B323B"/></m>
+<m e="way" k="railway" v="subway|light_rail"><line stroke="#E0505F" width="3" fix="true"/></m>
+<m e="way" k="highway"><m v="motorway|trunk|primary" zoom-min="13"><text k="name" size="12" fill="#B9C1C5" stroke="#12181B" stroke-width="3" priority="14"/></m><m v="secondary|tertiary" zoom-min="14"><text k="name" size="12" fill="#B9C1C5" stroke="#12181B" stroke-width="3" priority="16"/></m><m v="residential|unclassified|living_street|pedestrian|service|road" zoom-min="16"><text k="name" size="11" fill="#B9C1C5" stroke="#12181B" stroke-width="3" priority="22"/></m><m v="motorway|trunk|primary" zoom-min="9" zoom-max="14"><caption k="ref" size="10" font-style="bold" fill="#F0C48A" stroke="#12181B" stroke-width="4" priority="18"/></m><m v="secondary" zoom-min="12" zoom-max="14"><caption k="ref" size="9" fill="#F0C48A" stroke="#12181B" stroke-width="4" priority="24"/></m></m>
+<m e="way" k="waterway" v="river|canal" zoom-min="11"><text k="name" size="12" fill="#6FB3CF" stroke="#12181B" stroke-width="3" priority="15"/></m>
+<m e="way" k="natural" v="water" zoom-min="13"><caption k="name" size="12" fill="#6FB3CF" stroke="#12181B" stroke-width="2" priority="21" area-size="0.03"/></m>
+<m e="way" k="route" v="ferry" zoom-min="13"><text k="name" size="11" fill="#6FB3CF" stroke="#12181B" stroke-width="3" priority="24"/></m>
+<m e="node" k="poi" v="city" zoom-min="6" zoom-max="8"><caption k="name" size="13" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="1" font-style="bold"/></m>
+<m e="node" k="poi" v="city" zoom-min="9" zoom-max="11"><caption k="name" size="17" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="1" font-style="bold"/></m>
+<m e="node" k="poi" v="city" zoom-min="12" zoom-max="14"><caption k="name" size="20" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="2" font-style="bold"/></m>
+<m e="node" k="poi" v="town" zoom-min="9" zoom-max="10"><caption k="name" size="12" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="4"/></m>
+<m e="node" k="poi" v="town" zoom-min="11" zoom-max="12"><caption k="name" size="14" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="4" font-style="bold"/></m>
+<m e="node" k="poi" v="town" zoom-min="13" zoom-max="15"><caption k="name" size="17" fill="#EDF1F2" stroke="#12181B" stroke-width="3.5" priority="4" font-style="bold"/></m>
+<m e="node" k="poi" v="island" zoom-min="11" zoom-max="14"><caption k="name" size="13" fill="#C9D1D4" stroke="#12181B" stroke-width="3.5" priority="8"/></m>
+<m e="node" k="poi" v="area" zoom-min="12" zoom-max="13"><caption k="name" size="12" fill="#9AA5AB" stroke="#12181B" stroke-width="3.5" priority="9" font-style="bold"/></m>
+<m e="node" k="poi" v="area" zoom-min="14" zoom-max="17"><caption k="name" size="14" fill="#9AA5AB" stroke="#12181B" stroke-width="3.5" priority="8" font-style="bold"/></m>
+<m e="node" k="poi" v="village" zoom-min="12" zoom-max="13"><caption k="name" size="11" fill="#C9D1D4" stroke="#12181B" stroke-width="3.5" priority="12"/></m>
+<m e="node" k="poi" v="village" zoom-min="14" zoom-max="17"><caption k="name" size="14" fill="#C9D1D4" stroke="#12181B" stroke-width="3.5" priority="9"/></m>
+<m e="node" k="poi" v="locality" zoom-min="14" zoom-max="17"><caption k="name" size="11" fill="#9AA5AB" stroke="#12181B" stroke-width="3.5" priority="19"/></m>
+<m e="node" k="poi" v="airport" zoom-min="10"><symbol src="assets:icons/airport.svg" symbol-width="22"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="12"/></m></m>
+<m e="node" k="poi" v="train" zoom-min="12"><symbol src="assets:icons/train.svg" symbol-width="22"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="13"/></m></m>
+<m e="node" k="poi" v="university" zoom-min="14"><symbol src="assets:icons/university.svg" symbol-width="22"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
+<m e="node" k="poi" v="metro" zoom-min="13"><symbol src="assets:icons/metro.svg" symbol-width="22"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="14"/></m></m>
+<m e="node" k="poi" v="bus_station" zoom-min="14"><symbol src="assets:icons/bus_station.svg" symbol-width="22"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
+<m e="node" k="poi" v="hospital" zoom-min="14"><symbol src="assets:icons/hospital.svg" symbol-width="22"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="15"/></m></m>
+<m e="node" k="poi" v="ghat" zoom-min="13"><symbol src="assets:icons/ghat.svg" symbol-width="22"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="beach" zoom-min="13"><symbol src="assets:icons/beach.svg" symbol-width="22"/><m zoom-min="13"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="mall" zoom-min="14"><symbol src="assets:icons/mall.svg" symbol-width="22"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="college" zoom-min="15"><symbol src="assets:icons/college.svg" symbol-width="22"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="market" zoom-min="14"><symbol src="assets:icons/market.svg" symbol-width="22"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="attraction" zoom-min="14"><symbol src="assets:icons/attraction.svg" symbol-width="22"/><m zoom-min="14"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="police" zoom-min="15"><symbol src="assets:icons/police.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="16"/></m></m>
+<m e="node" k="poi" v="fire" zoom-min="15"><symbol src="assets:icons/fire.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
+<m e="node" k="poi" v="historic" zoom-min="15"><symbol src="assets:icons/historic.svg" symbol-width="19"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
+<m e="node" k="poi" v="government" zoom-min="16"><symbol src="assets:icons/government.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
+<m e="node" k="poi" v="court" zoom-min="15"><symbol src="assets:icons/court.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="17"/></m></m>
+<m e="node" k="poi" v="embassy" zoom-min="15"><symbol src="assets:icons/embassy.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="park" zoom-min="15"><symbol src="assets:icons/park.svg" symbol-width="19"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="madrasa" zoom-min="16"><symbol src="assets:icons/madrasa.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="resort" zoom-min="15"><symbol src="assets:icons/resort.svg" symbol-width="19"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="school" zoom-min="16"><symbol src="assets:icons/school.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="fuel" zoom-min="15"><symbol src="assets:icons/fuel.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="bus_stop" zoom-min="16"><symbol src="assets:icons/bus_stop.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="hotel" zoom-min="16"><symbol src="assets:icons/hotel.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="mosque" zoom-min="16"><symbol src="assets:icons/mosque.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="clinic" zoom-min="16"><symbol src="assets:icons/clinic.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="diagnostic" zoom-min="16"><symbol src="assets:icons/diagnostic.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="bank" zoom-min="16"><symbol src="assets:icons/bank.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="18"/></m></m>
+<m e="node" k="poi" v="pharmacy" zoom-min="16"><symbol src="assets:icons/pharmacy.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="19"/></m></m>
+<m e="node" k="poi" v="building" zoom-min="17"><symbol src="assets:icons/building.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="temple" zoom-min="16"><symbol src="assets:icons/temple.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="church" zoom-min="16"><symbol src="assets:icons/church.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="pagoda" zoom-min="17"><symbol src="assets:icons/pagoda.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="graveyard" zoom-min="16"><symbol src="assets:icons/graveyard.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="eidgah" zoom-min="16"><symbol src="assets:icons/eidgah.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="shrine" zoom-min="15"><symbol src="assets:icons/shrine.svg" symbol-width="19"/><m zoom-min="15"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="training" zoom-min="17"><symbol src="assets:icons/training.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="library" zoom-min="16"><symbol src="assets:icons/library.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="doctor" zoom-min="17"><symbol src="assets:icons/doctor.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="atm" zoom-min="17"><symbol src="assets:icons/atm.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="money" zoom-min="17"><symbol src="assets:icons/money.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="restaurant" zoom-min="17"><symbol src="assets:icons/restaurant.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="fastfood" zoom-min="17"><symbol src="assets:icons/fastfood.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="cafe" zoom-min="17"><symbol src="assets:icons/cafe.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="bakery" zoom-min="17"><symbol src="assets:icons/bakery.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="tea" zoom-min="17"><symbol src="assets:icons/tea.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="shop" zoom-min="17"><symbol src="assets:icons/shop.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="grocery" zoom-min="17"><symbol src="assets:icons/grocery.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="clothes" zoom-min="17"><symbol src="assets:icons/clothes.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="electronics" zoom-min="17"><symbol src="assets:icons/electronics.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="mobile" zoom-min="17"><symbol src="assets:icons/mobile.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="hardware" zoom-min="17"><symbol src="assets:icons/hardware.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="furniture" zoom-min="17"><symbol src="assets:icons/furniture.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="books" zoom-min="17"><symbol src="assets:icons/books.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="jewellery" zoom-min="17"><symbol src="assets:icons/jewellery.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="salon" zoom-min="17"><symbol src="assets:icons/salon.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="service" zoom-min="17"><symbol src="assets:icons/service.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="repair" zoom-min="17"><symbol src="assets:icons/repair.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="parking" zoom-min="17"><symbol src="assets:icons/parking.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="vehicles" zoom-min="17"><symbol src="assets:icons/vehicles.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="taxi" zoom-min="17"><symbol src="assets:icons/taxi.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="post" zoom-min="17"><symbol src="assets:icons/post.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="office" zoom-min="17"><symbol src="assets:icons/office.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="playground" zoom-min="17"><symbol src="assets:icons/playground.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="sports" zoom-min="15"><symbol src="assets:icons/sports.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="cinema" zoom-min="16"><symbol src="assets:icons/cinema.svg" symbol-width="19"/><m zoom-min="16"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="community" zoom-min="17"><symbol src="assets:icons/community.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="factory" zoom-min="17"><symbol src="assets:icons/factory.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="place" zoom-min="17"><symbol src="assets:icons/place.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="20"/></m></m>
+<m e="node" k="poi" v="toilet" zoom-min="17"><symbol src="assets:icons/toilet.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="21"/></m></m>
+<m e="node" k="poi" v="water_point" zoom-min="17"><symbol src="assets:icons/water_point.svg" symbol-width="19"/><m zoom-min="17"><caption k="name" dy="-17" size="11" fill="#C4CCD0" stroke="#12181B" stroke-width="3" priority="22"/></m></m>
+</rendertheme>
