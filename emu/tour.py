@@ -99,10 +99,10 @@ def pages():
     home('Tools'); shot('tools'); l = views(); a = find('Notes and lists', l); b = find('Send and receive', l); f = find('Files and PDF', l); check('notes stand first in Tools', a and b and f and a.y < b.y and abs(b.y - f.y) < 60, [(v.name, v.b) for v in (a, b, f) if v]); down(); shot('tools 2')
     home('Photos'); up(3)
     # a picture
-    v = find('Photo IMG_00', part=True); tap(v.x, v.y) if v else None; time.sleep(3); shot('viewer'); log(words()[:30]); sh('input swipe 1200 1500 200 1500 200'); time.sleep(1.5); shot('viewer next'); crashes('viewer')
+    v = next((x for x in views() if x.name.startswith('Photo IMG')), None); tap(v.x, v.y) if v else None; time.sleep(3); shot('viewer'); log(words()[:30]); sh('input swipe 1200 1500 200 1500 200'); time.sleep(1.5); shot('viewer next'); crashes('viewer')
     if go('More', must=False): shot('viewer more'); back()
     if go('Delete', must=False): shot('delete asks'); log('delete', words()[-8:]); back()
-    home(); crashes('delete'); v = find('Photo IMG_00', part=True); sh(f'input swipe {v.x} {v.y} {v.x + 1} {v.y} 900') if v else None; time.sleep(1.5); shot('hold selects'); log(words()[:25]); back(); home()
+    home(); crashes('delete'); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); sh(f'input swipe {v.x} {v.y} {v.x + 1} {v.y} 900') if v else None; time.sleep(1.5); shot('hold selects'); log(words()[:25]); back(); home()
     go('Search'); time.sleep(1); sh('input text Friday'); time.sleep(4); shot('search'); log(words()[:20]); crashes('search'); home()
     go('Settings'); shot('settings'); log(words()[:60]); down(); shot('settings 2'); down(); shot('settings 3'); down(2); shot('settings end'); check('credit at the end of Settings', any('Syed MD Shad' in w for w in words())); crashes('settings'); home()
     home('Tools'); up(2); go('Notes and lists'); shot('notes'); log(words()[:20])
@@ -161,7 +161,7 @@ def work():
     home('Photos'); up(3); n = [v.name for v in views() if v.name.startswith('Photo ')][0]; log(n); go(n, 4); go('Delete', 2.5); step('delete once'); go('Delete', 2.5, must=False) or go('Move to bin', 2.5, must=False); step('delete twice'); w = words(); check('it asks a second time', any('sure' in x.lower() for x in w), w[-8:]); go('Yes, delete', 4, must=False) or go('Yes', 4, must=False) or go('Delete', 4, must=False); step('deleted'); home('Albums'); go('Bin', 3); step('bin'); check('it is in the bin', any(n.split()[-1] in x or x.startswith(('Photo ', '1 ')) for x in words())); cell(0); time.sleep(2); step('bin open'); go('Restore', 3, must=False) or go('Bring back', 3, must=False); step('restored'); home()
     # people
     home('Albums'); go('People', 4, scroll=1); step('people'); home()
-    home('Photos'); v = find('Photo IMG_00', part=True); sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(2); step('selected'); go('More', 2, must=False); step('selected more')
+    home('Photos'); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(2); step('selected'); go('More', 2, must=False); step('selected more')
 
 def capture():
     fresh(); home('Tools'); go('Capture', 3, scroll=3); shot('page'); down(); shot('page 2'); up(2)
@@ -174,10 +174,10 @@ def capture():
     u().stop_uiautomator() if hasattr(u(), 'stop_uiautomator') else None; sh('am force-stop com.github.uiautomator'); sh('pkill -f uiautomator; pkill -f u2.jar'); sh(f'settings put secure enabled_accessibility_services {PKG}/{PKG}.CaptureTouch; settings put secure accessibility_enabled 1'); time.sleep(3)
     sh('input keyevent 3'); time.sleep(2); s = sh('dumpsys accessibility | grep -i -A3 "Bound services"'); log(s[:400]); check('the helper runs', 'Capture' in s, s[:300]); log(sh('dumpsys display | grep -o "DisplayCutout{[^}]*}" | head -1'))
     a = files(); tap(720, 40); time.sleep(5); shot('after one touch'); b = files() - a; check('one touch makes a screenshot', any(x.endswith('.png') for x in b), b)
-    a = files(); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(6); shot('after two touches'); s = sh(f'dumpsys activity services {PKG} | grep -c "CaptureService"'); log('service', s); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(4); b = files() - a; check('two touches make a sound', any(x.endswith('.m4a') for x in b), b); crashes('two touches')
-    a = files(); sh('input swipe 720 40 720 40 900'); time.sleep(8); shot('after holding'); sh('input swipe 720 40 720 40 900'); time.sleep(5); b = files() - a; check('holding makes a video', any(x.endswith('.mp4') for x in b), b); crashes('holding')
+    a = files(); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(6); shot('after two touches'); log(sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp|topFullscreen|mStatusBar.*isVisible" | head -6; dumpsys activity activities | grep topResumed; dumpsys statusbar | grep -iE "disable1|mSystemUiVis|appearance" | head -5')); s = sh(f'dumpsys activity services {PKG} | grep -c "CaptureService"'); log('service', s); quick('Tap(720,40,30)', 'UserWait(90)', 'Tap(720,40,30)'); time.sleep(4); b = files() - a; check('two touches make a sound', any(x.endswith('.m4a') for x in b), b); crashes('two touches')
+    a = files(); sh('input swipe 720 40 720 40 900'); time.sleep(8); shot('after holding'); log(sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp|topFullscreen|mStatusBar.*isVisible" | head -6; dumpsys activity activities | grep topResumed; dumpsys statusbar | grep -iE "disable1|mSystemUiVis|appearance" | head -5')); sh('input swipe 720 40 720 40 900'); time.sleep(5); b = files() - a; check('holding makes a video', any(x.endswith('.mp4') for x in b), b); crashes('holding')
     a = files(); sh('input swipe 720 20 720 1400 200'); time.sleep(2); shot('pulled down'); back()
-    sh('settings put secure lockscreen.disabled 1; locksettings set-disabled true'); sh('input keyevent 26 26 26'); time.sleep(8); shot('after power'); log(sh(f'dumpsys activity services {PKG} | grep "ServiceRecord"')); sh('input keyevent 26 26 26'); time.sleep(6); b = files() - a; check('three presses make a video', any(x.endswith('.mp4') for x in b), b); crashes('power')
+    sh('settings put secure lockscreen.disabled 1; locksettings set-disabled true'); sh('input keyevent 26; sleep 0.3; input keyevent 26; sleep 0.3; input keyevent 26'); time.sleep(8); shot('after power'); log(sh(f'dumpsys activity services {PKG} | grep "ServiceRecord"')); sh('input keyevent 26; sleep 0.3; input keyevent 26; sleep 0.3; input keyevent 26'); time.sleep(6); b = files() - a; check('three presses make a video', any(x.endswith('.mp4') for x in b), b); crashes('power')
     # with the screen off
     sh('input keyevent 224; wm dismiss-keyguard'); sh(f'settings put secure enabled_accessibility_services ""'); time.sleep(1); U[0] = None; opened(4); home('Tools'); go('Electricity', 3, scroll=3); shot('electricity'); go('Make one now', 45); shot('electricity made'); w = words(); log(w); f = sh("ls -la /sdcard/Pictures/Electricity"); check('a picture of the balance', '.jpg' in f, f + str(w[:12])); crashes('electricity')
     x = re.findall(r'\S+\.jpg', f); 
@@ -200,8 +200,12 @@ def keep():
         s = db(''); log('backup', re.sub(r'\s+', ' ', s)[-300:])
         if 'info.json' in s: break
         time.sleep(12)
-    check('the hidden backup is there', 'info.json' in s, s); log(sh("cat '/sdcard/.Gallery Backup/info.json'")); log(sh("cat '/sdcard/.Gallery Backup/settings.json'")[:600]); time.sleep(60); shot('before removing'); was = sh("cat '/sdcard/.Gallery Backup/info.json'")
-    log(adb('uninstall', PKG)); sh('logcat -c'); check('install again', install('apk/SyedGallery.apk')); opened(12); shot('again'); log(words()[:20]); time.sleep(25); s = adb('logcat', '-d', '-s', 'SyedGallery', 'PhotoSearch'); log(s[-1500:]); shot('again 2'); home(); go('Search', 2); sh('input text Friday'); time.sleep(5); shot('search after coming back'); w = words(); log(w[:20]); log(was, sh("cat '/sdcard/.Gallery Backup/info.json'")); crashes('coming back')
+    check('the hidden backup is there', 'info.json' in s, s); log(sh("cat '/sdcard/.Gallery Backup/info.json'")); log(sh("cat '/sdcard/.Gallery Backup/settings.json'")[:600]); 
+    for k in range(20):
+        if '"done":75' in sh("cat '/sdcard/.Gallery Backup/info.json'"): break
+        time.sleep(10)
+    check('all 75 are in the backup', '"done":75' in sh("cat '/sdcard/.Gallery Backup/info.json'"), sh("cat '/sdcard/.Gallery Backup/info.json'")); shot('before removing'); was = sh("cat '/sdcard/.Gallery Backup/info.json'")
+    log(adb('uninstall', PKG)); sh('logcat -c'); check('install again', install('apk/SyedGallery.apk')); opened(5); shot('coming back'); time.sleep(8); shot('again'); log(words()[:20]); time.sleep(25); s = adb('logcat', '-d', '-s', 'SyedGallery', 'PhotoSearch'); log(s[-1500:]); shot('again 2'); home(); go('Search', 2); sh('input text Friday'); time.sleep(5); shot('search after coming back'); w = words(); log(w[:20]); log(was, sh("cat '/sdcard/.Gallery Backup/info.json'")); crashes('coming back')
 
 def update():
     check('an old number of the new code', install('apk/Old.apk')); push(); opened(9); log(sh(f'dumpsys package {PKG} | grep versionName')); shot('start'); l = words(); offered = any('is ready' in w for w in l); log('offered by itself', offered, l[:12])
@@ -224,7 +228,7 @@ def camera():
     else: tap(720, 2700)
     time.sleep(7); shot('taken'); check('a photo was saved', '.jpg' in new() or '.heic' in new(), new())
     w = [x for x in views() if x.name]; log([(x.name, x.b) for x in w][:60])
-    for t in ('Read', 'Portrait', 'Pro', 'Night', 'Looks', 'Filters', 'Video', 'Photo', 'MP', 'Default', 'Find codes and text by itself', 'Turn the camera around'):
+    for t in ('Read', 'Portrait', 'Pro', 'Night', 'Looks', 'Filters', 'Video', 'Photo', 'Find codes and text by itself', 'Default', 'Turn the camera around', 'MP'):
         v = find(t, part=(t == 'MP'))
         if v: tap(v.x, v.y); time.sleep(3.5); shot('cam ' + t); log(t, words()[:40]); crashes('cam ' + t); (back() if t == 'MP' else None)
         if not sh('dumpsys activity activities | grep -m1 topResumed').count('CameraActivity'): opened(3); home(); v = find('Camera'); (tap(v.x, v.y) if v else tap(1240, 2850)); time.sleep(5)
