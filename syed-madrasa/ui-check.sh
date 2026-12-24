@@ -17,9 +17,10 @@ if ms: m = ms[-1 if last else 0]; a, c, d, e = map(int, m.groups()); print((a + 
 PY
 }
 tap() { read X Y <<< "$(xy "$@")"; if [ -n "$X" ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; echo "FAIL not found: $1" >> $RES; return 1; }
-seek() { local k; for k in $(seq 1 14); do read X Y <<< "$(xy "$1")"; if [ -n "$X" ] && [ "$Y" -lt 2000 ] && [ "$Y" -gt 200 ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; adb shell input swipe 540 1800 540 700 350; sleep 0.7; done; echo "FAIL not found: $1" >> $RES; return 1; }
+seek() { local k; for k in $(seq 1 14); do read X Y <<< "$(xy "$1")"; if [ -n "$X" ] && [ "$Y" -lt 2220 ] && [ "$Y" -gt 200 ]; then adb shell input tap $X $Y; sleep 1.2; return 0; fi; adb shell input swipe 540 1800 540 700 350; sleep 0.7; done; echo "FAIL not found: $1" >> $RES; return 1; }
 check() { dump; if grep -qF "$2" ui.xml; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2')" >> $RES; shot "fail_$(echo $1 | tr ' ' '_')"; fi; }
 wait_for() { local k; for k in $(seq 1 20); do dump; grep -qF "$1" ui.xml && return 0; sleep 1; done; return 1; }
+text() { dump; if grep -qE "text=\"$2\"" ui.xml; then echo "PASS $1" >> $RES; else echo "FAIL $1 (no '$2' alone)" >> $RES; shot "fail_$(echo $1 | tr ' ' '_')"; fi; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
 launch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; for k in 1 2 3; do read X Y <<< "$(xy Wait)"; [ -n "$X" ] && grep -q "responding" ui.xml && adb shell input tap $X $Y && sleep 3 || break; done; }
 printed() { # the print window with a preview
@@ -38,13 +39,13 @@ D=/data/data/$PKG/files; U=$(adb shell stat -c %U /data/data/$PKG | tr -d '\r')
 adb exec-out screencap -p > p.png
 adb shell "rm -f $D/data/*; mkdir -p $D/data $D/photos"; for f in olddata/*.json; do adb push "$f" $D/data/ >/dev/null; done; adb push p.png $D/photos/photo_1.jpg >/dev/null
 adb shell "chown -R $U:$U $D && restorecon -RF $D"
-launch; shot 00_old_app; check "old app shows the records" "Darul Uloom"
+launch; shot 00_old_app; check "old app shows the records" "Annual Waz Mahfil"
 adb shell am force-stop $PKG
 
 # ---- the update
 adb install -r syed-madrasa.apk || { echo "FAIL the update did not install over the old app" >> $RES; cat $RES; exit 1; }
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; wait_for "Your records are here"; shot 01_moved; check "records came over" "Your records are here"
-seek "Go on"; shot 02_home; check "home knows the madrasa" "Darul Uloom Test Madrasa"; check "home counts the students" "44"
+seek "Go on"; shot 02_home; check "home knows the madrasa" "Darul Uloom Test Madrasa"; text "home counts the students" "44"
 case $PART in
 1)
 tap "Students" last; shot 03_students; check "students are there" "Abdur Rahim"
@@ -52,7 +53,7 @@ tap "Abdur Rahim"; shot 04_student; check "a student's page" "of 30 paras"
 tap "ID card"; printed 05_print_idcard
 tap "Take a fee"; shot 06_fee; tap "Take ৳"; sleep 1; shot 07_fee_saved; back; back
 launch; tap "Money"; shot 08_money; check "money adds up" "Came in"
-tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 1; check "attendance is saved" "Saved"
+tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 2; shot 10b_attendance_saved; launch; text "attendance is saved" "1/5"
 # ---- the records as they are on the phone
 adb shell am force-stop $PKG; for f in madrasa.db madrasa.db-wal; do adb pull $D/$f . >/dev/null 2>&1; done; adb shell ls -l $D > shots/files.txt
 python3 - >> $RES <<'PY'
@@ -78,8 +79,8 @@ launch; tap "Tools"; seek "Certificates"; tap "Abdur Rahim"; tap "Print"; printe
 launch; tap "Settings"; seek "Backup and restore"; shot 20_backup; tap "Save a backup now"; sleep 4; shot 21_save_window
 tap "SAVE" || tap "Save"; sleep 4; shot 22_backup_saved
 ls_zip=$(adb shell "find /sdcard/Download /sdcard/Documents -name 'Madrasa*.zip' 2>/dev/null" | tr -d '\r' | head -1); if [ -n "$ls_zip" ]; then echo "PASS backup file: $ls_zip" >> $RES; adb pull "$ls_zip" shots/backup.zip >/dev/null; else echo "FAIL no backup file" >> $RES; fi
-launch; tap "Students"; tap "Tanvir Hasan"; tap "More"; tap "Delete"; sleep 1; shot 23_delete; tap "Delete everything"; sleep 1; launch; check "one student less" "43"
-tap "Settings"; seek "Backup and restore"; tap "Restore a backup"; sleep 4; shot 24_open_window; tap "Madrasa 20"; sleep 3; shot 25_ask; tap "Put it back"; sleep 4; shot 26_restored; launch; check "the backup brought the student back" "44"
+launch; tap "Students"; tap "Tanvir Hasan"; tap "More"; tap "Delete"; sleep 1; shot 23_delete; tap "Delete everything"; sleep 1; launch; text "one student less" "43"
+tap "Settings"; seek "Backup and restore"; tap "Restore a backup"; sleep 4; shot 24_open_window; tap "Madrasa 20"; sleep 3; shot 25_ask; tap "Put it back"; sleep 4; shot 26_restored; launch; text "the backup brought the student back" "44"
 
 ;;
 4)
@@ -91,7 +92,7 @@ tap "Look for an update"; sleep 6; shot 33_update; check "update check answers" 
 
 # ---- a new person: the app with nothing in it
 adb uninstall $PKG >/dev/null; adb install -r syed-madrasa.apk; launch; shot 40_new; check "new app opens" "What is your madrasa called?"
-tap "Student" last || true; launch; tap "Students" last; tap "Add student"; tap "Name"; adb shell input text "Abdul%sKarim"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; shot 41_form; tap "Choose"; sleep 1; shot 42_pick; tap "Hifz" last; tap "Save"; sleep 1.5; shot 43_saved; check "a new student is saved" "Abdul Karim"
+tap "Student" last || true; launch; tap "Students" last; tap "Add student"; read X Y <<< "$(xy Name)"; adb shell input tap $X $((Y + 110)); sleep 1; adb shell input text "Abdul%sKarim"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; shot 41_form; tap "Choose"; sleep 1; shot 42_pick; tap "Hifz" last; tap "Save"; sleep 1.5; shot 43_saved; check "a new student is saved" "Abdul Karim"
 
 ;;
 esac

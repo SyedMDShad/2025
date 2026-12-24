@@ -66,8 +66,9 @@ fun Page(title: String, sub: String = "", root: Boolean = false, big: Boolean = 
             }
             actions()
         }
+        val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Box(Modifier.weight(1f).imePadding()) {
-            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = if (bottom != null) 110.dp else if (root) 110.dp else 40.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = nav + if (bottom != null || root) 110.dp else 40.dp)) {
                 if (big) item(key = "title") {
                     Column(Modifier.padding(start = 2.dp, bottom = 14.dp)) {
                         Text(title, style = T.display, modifier = Modifier.semantics { heading() })
@@ -77,7 +78,8 @@ fun Page(title: String, sub: String = "", root: Boolean = false, big: Boolean = 
                 content()
             }
             val bg = C.bg
-            if (bottom != null && solid) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.35f to bg, 1f to bg)))
+            if (!root && nav > 0.dp && !solid) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(nav).background(bg.copy(alpha = .94f)))
+            if (bottom != null && solid) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp + nav).background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.35f to bg, 1f to bg)))
             if (bottom != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(if (root) Modifier.padding(bottom = 76.dp) else Modifier).navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.BottomEnd) { bottom() }
         }
     }

@@ -158,7 +158,7 @@ fun MovedPage() {
         item { Note("The old files are still kept on this phone, untouched.") }
         lines(c.keys().asSequence().toList().sortedBy { Legacy.names.indexOf(it).let { i -> if (i < 0) 99 else i } }) { k, f, l -> Line(k, "", f, l, c.optString(k)) }
         val notes = o.optString("notes").lines().filter { it.isNotBlank() }
-        if (notes.isNotEmpty()) { item { Section("Please look at these") }; lines(notes) { n, f, l -> Line(n, "", f, l) } }
+        if (notes.isNotEmpty()) { item { Section("Please look at these") }; item { Card { notes.forEachIndexed { i, n -> if (i > 0) Gap(12); Text(n, style = T.body) } } } }
         item { Section("What is new"); listOf("Each school year keeps its own classes, rolls and results.", "Fees that were not paid add up month after month.", "Every fund shows what it has left.", "Deleted things can be put back for 90 days.").forEach { Row(Modifier.padding(vertical = 5.dp)) { Icon(Icons.Rounded.Check, null, tint = C.good, modifier = Modifier.size(20.dp)); GapW(10); Text(it, style = T.body) } }; Gap(16); Btn("Go on", modifier = Modifier.fillMaxWidth()) { Nav.back() } }
     }
 }
