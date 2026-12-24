@@ -38,8 +38,8 @@ adb logcat -c
 if [ "$PART" = 5 ]; then # ---- an early copy finds and installs the published version by itself
   NEW=$(curl -sfL https://raw.githubusercontent.com/SyedMDShad/2025/store-index/index.json | python3 -c "import json,sys; print(max([int(r['tag_name'][14:]) for r in json.load(sys.stdin) if r['tag_name'].startswith('madrasa-build-')] or [0]))")
   echo "published: $NEW" >> $RES; adb install -r early.apk; adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow; launch
-  tap "Student" last || true; launch; tap "Students" last; tap "Add student"; read X Y <<< "$(xy Name)"; adb shell input tap $X $((Y + 110)); sleep 1; adb shell input text "Abdul%sKarim"; adb shell input keyevent KEYCODE_ESCAPE; tap "Save"; sleep 1
-  launch; tap "Settings"; for k in 1 2 3 4; do adb shell input swipe 540 1700 540 700 250; done; sleep 1; tap "Look for an update"; sleep 6; shot 50_look
+  tap "Student" last || true; launch; tap "Students" last; tap "Add student"; read X Y <<< "$(xy Name)"; adb shell input tap $X $((Y + 110)); sleep 1; adb shell input text "Abdul%sKarim"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; tap "Choose"; sleep 1; tap "Hifz" last; tap "Save"; sleep 1.5; shot 49_saved
+  launch; tap "Students" last; check "the student is there before the update" "Abdul Karim"; tap "Settings"; for k in 1 2 3 4; do adb shell input swipe 540 1700 540 700 250; done; sleep 1; tap "Look for an update"; sleep 6; shot 50_look
   if [ "$NEW" -gt 5 ]; then
     tap "Update now"; sleep 3; shot 51_downloading; sleep 7; shot 52_ask; for b in Update UPDATE Install INSTALL; do read X Y <<< "$(xy $b)"; [ -n "$X" ] && grep -q packageinstaller ui.xml && adb shell input tap $X $Y && break; done; sleep 12; shot 53_after
     V=$(adb shell dumpsys package $PKG | grep -o 'versionCode=[0-9]*' | head -1); [ "$V" = "versionCode=$NEW" ] && echo "PASS updated from inside to $NEW" >> $RES || echo "FAIL still $V" >> $RES
