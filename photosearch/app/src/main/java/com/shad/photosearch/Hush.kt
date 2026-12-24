@@ -44,7 +44,7 @@ class Hush(private val strength: Float = 1f) {
         for (k in 0 until half) { val g = (gain[max(0, k - 1)] + gain[k] * 2 + gain[min(half - 1, k + 1)]) / 4; re[k] *= g; im[k] *= g; if (k in 1 until n / 2) { re[n - k] *= g; im[n - k] *= g } }
         fft(true); System.arraycopy(out, hop, out, 0, n); java.util.Arrays.fill(out, n, n + hop, 0f); for (i in 0 until n) out[i] += re[i] * win[i] / 2f; System.arraycopy(inn, hop, inn, 0, n - hop) }
     private fun fft(back: Boolean) { var j = 0; for (i in 1 until n) { var b = n shr 1; while (j and b != 0) { j = j xor b; b = b shr 1 }; j = j or b; if (i < j) { val a = re[i]; re[i] = re[j]; re[j] = a; val c = im[i]; im[i] = im[j]; im[j] = c } }
-        var len = 2; while (len <= n) { val h = len / 2; val step = n / len; for (i in 0 until n step len) for (k in 0 until h) { val wr = co[k * step]; val wi = if (back) si[k * step] else -si[k * step]; val a = i + k; val b = a + h; val xr = re[b] * wr - im[b] * wi; val xi = re[b] * wi + im[b] * wr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi }; len = len shl 1 }; if (back) for (i in 0 until n) { re[i] /= n; im[i] /= n } }
+        var len = 2; while (len <= n) { val h = len / 2; val step = n / len; for (i in 0 until n step len) for (k in 0 until h) { val wr = co[k * step]; val wi = if (back) si[k * step] else -si[k * step]; val a = i + k; val b = a + h; val xr = re[b] * wr - im[b] * wi; val xi = re[b] * wi + im[b] * wr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi }; len = len shl 1 }; if (back) for (i in 0 until n) { re[i] = re[i] / n.toFloat(); im[i] = im[i] / n.toFloat() } }
 }
 
 /** Cleans a whole recording: sound files become .m4a, videos keep their picture as it is. The first file is never changed. */
