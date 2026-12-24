@@ -1,0 +1,14 @@
+PASS home opens
+PASS add page
+PASS settings
+PASS developer credit
+PASS update section
+PASS share page
+PASS pair page
+PASS downloads page
+12-24 18:06:54.547  2986  6244 I SyedCctv: SELFTEST hello ok [SELFTEST1] in 1227 ms
+12-24 18:07:02.176  2986  6244 I SyedCctv: SELFTEST link open in 7629 ms
+12-24 18:07:02.181  2986  6244 I SyedCctv: SELFTEST PASS small
+12-24 18:07:02.494  2986  6244 I SyedCctv: SELFTEST PASS big 6291456 bytes in 304 ms
+12-24 18:07:02.516  2986  6244 I SyedCctv: SELFTEST PASS parallel
+12-24 18:07:02.518  2986  6244 I SyedCctv: SELFTEST DONE
