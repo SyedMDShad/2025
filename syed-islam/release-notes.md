@@ -1,8 +1,5 @@
-Islam, part 2
-- Home screen widget with the next prayer and today's times.
-- Sehri reminder and iftar alert.
-- Hadith of the day on the Today page.
-- Quran: khatm plan, repeat each ayah 1 to 10 times, save a surah's recitation to listen without internet.
-- Mosques near me, and qaza roza count in the prayer tracker.
-- Guide pages now say plainly they are summaries, with the matching hadith from the library.
-
+Islam, fix
+- Fixed: the app closed as soon as it opened. It opens normally again, and all your data stays.
+- When a new version is out, the Today page shows it, and you can update from inside the app.
+- Prayer alerts and the widget are safer and no longer stop the app.
+- Tested on an emulator before release: a fresh install and an update over the old version.

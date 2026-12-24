@@ -80,7 +80,7 @@ tap "Tasbih"; tap "SubhanAllah" last; shot 16_tasbih; alive "tasbih"; back
 tap "Qibla"; shot 17_qibla; alive "qibla"; back
 tap "Prayer tracker"; shot 18_tracker; alive "tracker"; back
 tap "Prayer alerts"; shot 19_alerts; alive "alerts page"
-tap "Fajr"; tap "Maghrib"; shot 19b_alerts_on; alive "turning alerts on"
+tap "Fajr"; sleep 1; shot 19b_permission; tap "Allow"; tap "Maghrib"; shot 19c_alerts_on; alive "turning alerts on"
 if adb shell dumpsys alarm | grep -q "$PKG"; then echo "PASS alert alarm is set" >> $RES; else echo "NOTE no alarm seen for alerts" >> $RES; fi
 back
 # Widget update, the alert receiver and the after-update receiver, sent by hand.
