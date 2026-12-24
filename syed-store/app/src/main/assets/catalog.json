@@ -1,597 +1,598 @@
 {
-  "version": 1,
-  "ignore": [
-    "apps-v",
-    "tools-v",
-    "crypto-v",
-    "map-data",
-    "cloud-tdlib",
-    "fatwa-build-",
-    "hotspot-relay-build-",
-    "v1.0.",
-    "applock-build-",
-    "internet-build-"
-  ],
-  "apps": [
-    {
-      "id": "store",
-      "name": "SYED Store",
-      "pkg": "bd.shad.store",
-      "tag": "store-build-",
-      "about": "This app. Install and update all your SYED apps in one place.",
-      "no": 1,
-      "cat": "Phone",
-      "words": "store apps update install স্টোর অ্যাপ আপডেট"
-    },
-    {
-      "id": "syedplus",
-      "name": "SyedPlus",
-      "pkg": "com.shad.macpulse",
-      "tag": "syedplus-build-",
-      "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools.",
-      "no": 6,
-      "cat": "Phone",
-      "words": "syedplus remote mac laptop screen রিমোট ল্যাপটপ"
-    },
-    {
-      "id": "madrasa",
-      "name": "SYED Madrasa",
-      "pkg": "bd.shad.madrasa",
-      "tag": "madrasa-build-",
-      "about": "Madrasa office: students, fees, receipts, attendance, salary, hifz, events, posters and more.",
-      "no": 8,
-      "cat": "Islam",
-      "words": "madrasa student hifz attendance মাদ্রাসা ছাত্র হিফজ",
-      "news": {
-        "4": "The bottom bar is easier to read over the tools."
-      }
-    },
-    {
-      "id": "islam",
-      "name": "SYED Islam",
-      "pkg": "bd.shad.islam",
-      "tag": "islam-build-",
-      "about": "Prayer times, Ramadan, Quran with Bangla pronunciation, hadith, duas and fatwa answers, in Bangla or English.",
-      "no": 9,
-      "cat": "Islam",
-      "words": "namaz prayer quran qibla নামাজ কুরআন কিবলা"
-    },
-    {
-      "id": "health",
-      "name": "SYED Health",
-      "pkg": "bd.shad.health",
-      "tag": "health-build-",
-      "about": "Medicine reminders, medicine info, family health records, doctors and an eye test.",
-      "no": 10,
-      "cat": "Health",
-      "words": "health medicine doctor report স্বাস্থ্য ওষুধ ডাক্তার"
-    },
-    {
-      "id": "pdf",
-      "name": "Removed",
-      "pkg": "removed.pdf",
-      "tag": "removed-pdf-",
-      "group": "older",
-      "about": "Taken off the store. It is part of Gallery now."
-    },
-    {
-      "id": "browser",
-      "name": "SYED Browser",
-      "pkg": "bd.shad.browser",
-      "tag": "browser-build-",
-      "about": "Fast browser with ad block, a downloader, background play, pop-up player and split screen.",
-      "no": 12,
-      "cat": "Internet",
-      "words": "browser web search adblock ব্রাউজার ওয়েব"
-    },
-    {
-      "id": "map",
-      "name": "BD Map",
-      "pkg": "bd.shad.map",
-      "tag": "map-build-",
-      "about": "All Bangladesh offline: map, directions, Dhaka buses, metro and trains.",
-      "no": 13,
-      "cat": "Travel",
-      "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র"
-    },
-    {
-      "id": "live",
-      "name": "SYED Live",
-      "pkg": "bd.shad.live",
-      "tag": "live-build-",
-      "about": "Live TV channels and online radio.",
-      "no": 14,
-      "cat": "Media",
-      "words": "live tv channel stream লাইভ টিভি চ্যানেল"
-    },
-    {
-      "id": "sports",
-      "name": "SYED Sports",
-      "pkg": "bd.shad.sports",
-      "tag": "sports-build-",
-      "about": "Cricket and football scores, fixtures and your favourite team.",
-      "no": 15,
-      "cat": "Media",
-      "words": "sports cricket football score খেলা ক্রিকেট ফুটবল",
-      "news": {
-        "6": "A failed connection is tried once more before the offline note."
-      }
-    },
-    {
-      "id": "gold",
-      "name": "Gold Update",
-      "pkg": "bd.shad.gold",
-      "tag": "gold-build-",
-      "about": "The BAJUS gold and silver rate, a price chart, a calculator and your jewellery.",
-      "no": 16,
-      "cat": "Money",
-      "words": "gold silver price vori সোনা রুপা দাম"
-    },
-    {
-      "id": "loanbook",
-      "name": "SYED Loan Book",
-      "pkg": "bd.shad.loanbook",
-      "tag": "loanbook-build-",
-      "about": "Keep track of money you lent and borrowed.",
-      "no": 17,
-      "cat": "Money",
-      "words": "loan debt due book ধার দেনা পাওনা"
-    },
-    {
-      "id": "tax",
-      "name": "SYED Tax",
-      "pkg": "bd.shad.tax",
-      "tag": "tax-build-",
-      "about": "Bangladesh income tax calculator.",
-      "no": 18,
-      "cat": "Money",
-      "words": "tax income return nbr আয়কর রিটার্ন ট্যাক্স",
-      "news": {
-        "4": "Dark theme: text and status bar follow the app."
-      }
-    },
-    {
-      "id": "kitchen",
-      "name": "SYED Kitchen",
-      "pkg": "bd.shad.kitchen",
-      "tag": "kitchen-build-",
-      "about": "Recipes and halal check.",
-      "no": 19,
-      "cat": "Home",
-      "words": "kitchen recipe cooking food রান্না রেসিপি খাবার",
-      "news": {
-        "15": "Bangla digits for times and servings."
-      }
-    },
-    {
-      "id": "launcher",
-      "name": "SYED Launcher",
-      "pkg": "bd.shad.launcher",
-      "tag": "launcher-build-",
-      "about": "Clean home screen with its own icon pack.",
-      "no": 20,
-      "cat": "Phone",
-      "words": "launcher home screen icons লঞ্চার হোম স্ক্রিন",
-      "news": {
-        "5": "The app search works with screen readers."
-      }
-    },
-    {
-      "id": "build",
-      "name": "SYED Build",
-      "pkg": "bd.shad.build",
-      "tag": "build-build-",
-      "about": "House building: paint, tiles, material, labour, costs and room design.",
-      "no": 21,
-      "cat": "Home",
-      "words": "build house brick cement বাড়ি নির্মাণ ইট",
-      "news": {
-        "2": "Plan text fits the phone.\nNew rooms are placed side by side."
-      }
-    },
-    {
-      "id": "cam",
-      "name": "SYED Cam",
-      "pkg": "bd.shad.cam",
-      "tag": "cam-build-",
-      "about": "CCTV, baby monitor and dashcam.",
-      "no": 22,
-      "cat": "Home",
-      "words": "camera security record cctv ক্যামেরা নিরাপত্তা",
-      "news": {
-        "4": "The phone's own name is the first camera name."
-      }
-    },
-    {
-      "id": "cctv",
-      "name": "SYED CCTV",
-      "pkg": "bd.shad.cctv",
-      "tag": "cctv-build-",
-      "about": "Your Hikvision recorders: live, playback and long downloads, also from far away.",
-      "no": 29,
-      "cat": "Home",
-      "words": "cctv camera hikvision dvr সিসিটিভি ক্যামেরা",
-      "news": {
-        "16": "Pastel look, light or dark.\nPages move more smoothly.\nThe live screen stays dark."
-      }
-    },
-    {
-      "id": "floorplan",
-      "name": "SYED Floor Plan",
-      "pkg": "bd.shad.floorplan",
-      "tag": "floorplan-build-",
-      "about": "Draw floor plans to scale.",
-      "no": 23,
-      "cat": "Home",
-      "words": "floor plan room house নকশা ঘর বাড়ি",
-      "news": {
-        "4": "Every tool shows in two rows.\nWider total area tile."
-      }
-    },
-    {
-      "id": "moving",
-      "name": "SYED Moving",
-      "pkg": "bd.shad.moving",
-      "tag": "moving-build-",
-      "about": "House moving checklist and planner.",
-      "no": 24,
-      "cat": "Home",
-      "words": "moving house boxes shifting বাসা বদল মালামাল",
-      "news": {
-        "3": "The moving-day buttons show only when there are boxes to move."
-      }
-    },
-    {
-      "id": "seba",
-      "name": "SYED Seba",
-      "pkg": "bd.shad.seba",
-      "tag": "seba-build-",
-      "about": "Dhaka bus routes, metro and fares.",
-      "no": 2,
-      "cat": "Travel",
-      "words": "seba service bus train ticket সেবা বাস ট্রেন",
-      "news": {
-        "12": "Each page keeps your chosen stops.\nMetro fare hint.\nBus names in natural order."
-      }
-    },
-    {
-      "id": "sleep",
-      "name": "SYED Sleep",
-      "pkg": "bd.shad.sleep",
-      "tag": "sleep-build-",
-      "about": "Sleep tracker with snore recording.",
-      "no": 4,
-      "cat": "Health",
-      "words": "sleep alarm snore rest ঘুম বিশ্রাম"
-    },
-    {
-      "id": "pods",
-      "name": "SYED Pods",
-      "pkg": "bd.shad.pods",
-      "tag": "pods-build-",
-      "about": "AirPods Pro 2 battery, low-battery alerts and controls.",
-      "no": 25,
-      "cat": "Phone",
-      "words": "airpods earbuds battery case এয়ারপড ব্যাটারি ইয়ারবাড",
-      "news": {
-        "6": "Pastel, Bento and Dashboard styles, light or dark.\nCards move smoothly.\nNew icon."
-      }
-    },
-    {
-      "id": "cloud",
-      "name": "SYED Cloud",
-      "pkg": "bd.shad.cloud",
-      "tag": "cloud-build-",
-      "about": "Encrypted Telegram storage and a pool of Google Drive accounts.",
-      "no": 26,
-      "cat": "Files",
-      "words": "cloud drive backup storage ক্লাউড ব্যাকআপ ড্রাইভ",
-      "news": {
-        "4": "Setting buttons are no longer cut."
-      }
-    },
-    {
-      "id": "voice",
-      "name": "SYED Voice",
-      "pkg": "bd.shad.voice",
-      "tag": "voice-build-",
-      "about": "Text to speech in English and Bangla with the ElevenLabs Adam voice, using your own key.",
-      "no": 27,
-      "cat": "Media",
-      "words": "voice text to speech ভয়েস কণ্ঠ",
-      "news": {
-        "5": "Several ElevenLabs accounts: name, credit left, tap to pick.\nA clear message on the free plan."
-      }
-    },
-    {
-      "id": "gallery",
-      "name": "Gallery",
-      "pkg": "com.shad.photosearch",
-      "tag": "photosearch-v1.0.",
-      "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, groups for papers, and text search inside photos.",
-      "no": 28,
-      "cat": "Media",
-      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও"
-    },
-    {
-      "id": "hotspot",
-      "name": "Removed",
-      "pkg": "removed.hotspot",
-      "tag": "removed-hotspot-",
-      "group": "older",
-      "about": "Taken off the store."
-    },
-    {
-      "id": "netpulse",
-      "name": "Removed",
-      "pkg": "removed.netpulse",
-      "tag": "removed-netpulse-",
-      "group": "older",
-      "about": "Taken off the store."
-    },
-    {
-      "id": "nesco",
-      "name": "NESCO Balance",
-      "pkg": "bd.nesco.balance",
-      "tag": "nesco-build-",
-      "about": "Check your NESCO prepaid meter balance.",
-      "note": "Built with a test key, so an update may ask you to uninstall the old copy first.",
-      "no": 32,
-      "cat": "Home",
-      "words": "nesco electricity meter bill বিদ্যুৎ মিটার বিল"
-    },
-    {
-      "id": "bazar",
-      "name": "SYED Bazar",
-      "pkg": "bd.shad.bazar",
-      "tag": "bazar-build-",
-      "about": "Bazar lists with market prices by area (Chilahati, Barishal, Dhaka), Bangla and English voice search, and lifetime spending for home, madrasa and more.",
-      "no": 30,
-      "cat": "Home",
-      "words": "bazar shopping list grocery বাজার লিস্ট কেনাকাটা",
-      "news": {
-        "12": "The search bar opens wherever you tap it.\nA search for mutton no longer shows liver or offal."
-      }
-    },
-    {
-      "id": "wallpaper",
-      "name": "SYED Wallpaper",
-      "pkg": "bd.shad.wallpaper",
-      "tag": "wallpaper-build-",
-      "about": "A new picture from your folder on the home and lock screen by itself. Settings shared with SyedPlus.",
-      "no": 33,
-      "cat": "Media",
-      "words": "wallpaper background theme photo ওয়ালপেপার ছবি"
-    },
-    {
-      "id": "silent",
-      "name": "SYED Silent",
-      "pkg": "bd.shad.silent",
-      "tag": "silent-build-",
-      "about": "Phone goes silent for the 5 namaz and Jumu'ah by real prayer times, plus your own quiet times. Shared with SyedPlus.",
-      "no": 34,
-      "cat": "Phone",
-      "words": "silent mute ringer namaz সাইলেন্ট নীরব"
-    },
-    {
-      "id": "notes",
-      "name": "SYED Notes",
-      "pkg": "bd.shad.notes",
-      "tag": "notes-build-",
-      "about": "A small personal helper.",
-      "no": 35,
-      "cat": "Files",
-      "words": "notes memo write list নোট লেখা"
-    },
-    {
-      "id": "alarm",
-      "name": "SYED Alarm",
-      "pkg": "bd.shad.alarm",
-      "tag": "alarm-build-",
-      "about": "Alarms on chosen days with a maths question to stop them. Alarms shared with SyedPlus.",
-      "no": 36,
-      "cat": "Phone",
-      "words": "alarm clock wake reminder অ্যালার্ম ঘড়ি"
-    },
-    {
-      "id": "drop",
-      "name": "SYED Drop",
-      "pkg": "bd.shad.drop",
-      "tag": "drop-build-",
-      "about": "Send files to nearby phones on the same Wi-Fi, or to a phone with no app by QR code.",
-      "no": 37,
-      "cat": "Files",
-      "words": "drop share send transfer শেয়ার ফাইল পাঠানো"
-    },
-    {
-      "id": "steps",
-      "name": "SYED Steps",
-      "pkg": "bd.shad.steps",
-      "tag": "steps-build-",
-      "about": "Every step, kept for life. Shared with SyedPlus.",
-      "no": 38,
-      "cat": "Health",
-      "words": "steps walk pedometer fitness হাঁটা কদম"
-    },
-    {
-      "id": "weather",
-      "name": "SYED Weather",
-      "pkg": "bd.shad.weather",
-      "tag": "weather-build-",
-      "about": "Weather and storm alerts. Shared with SyedPlus.",
-      "no": 39,
-      "cat": "Travel",
-      "words": "weather rain temperature forecast আবহাওয়া বৃষ্টি"
-    },
-    {
-      "id": "compass",
-      "name": "SYED Compass",
-      "pkg": "bd.shad.compass",
-      "tag": "compass-build-",
-      "about": "Compass and Qibla. Shared with SyedPlus.",
-      "no": 40,
-      "cat": "Travel",
-      "words": "compass direction qibla north কম্পাস দিক কিবলা"
-    },
-    {
-      "id": "noise",
-      "name": "SYED Noise Meter",
-      "pkg": "bd.shad.noise",
-      "tag": "noise-build-",
-      "about": "How loud is it here. Shared with SyedPlus.",
-      "no": 41,
-      "cat": "Health",
-      "words": "noise sound decibel meter শব্দ আওয়াজ"
-    },
-    {
-      "id": "noiseclean",
-      "name": "SYED Noise Clean",
-      "pkg": "bd.shad.noiseclean",
-      "tag": "noiseclean-build-",
-      "about": "Clean voice recordings. Shared with SyedPlus.",
-      "no": 42,
-      "cat": "Media",
-      "words": "noise remove audio clean শব্দ অডিও পরিষ্কার"
-    },
-    {
-      "id": "speedtest",
-      "name": "SYED Speed Test",
-      "pkg": "bd.shad.speedtest",
-      "tag": "speedtest-build-",
-      "about": "How fast is your internet. Shared with SyedPlus.",
-      "no": 43,
-      "cat": "Internet",
-      "words": "speed test internet wifi স্পিড ইন্টারনেট গতি"
-    },
-    {
-      "id": "speedmeter",
-      "name": "SYED Speedometer",
-      "pkg": "bd.shad.speedmeter",
-      "tag": "speedmeter-build-",
-      "about": "Speed on the bus, train, bike or walk. Shared with SyedPlus.",
-      "no": 44,
-      "cat": "Travel",
-      "words": "speed meter gps km গতি গাড়ি স্পিড"
-    },
-    {
-      "id": "downloader",
-      "name": "SYED Downloader",
-      "pkg": "bd.shad.downloader",
-      "tag": "downloader-build-",
-      "about": "Save files from links. Shared with SyedPlus.",
-      "no": 45,
-      "cat": "Internet",
-      "words": "download video save facebook ডাউনলোড ভিডিও"
-    },
-    {
-      "id": "print",
-      "name": "SYED Print",
-      "pkg": "bd.shad.print",
-      "tag": "print-build-",
-      "about": "Print PDFs and pictures. Shared with SyedPlus.",
-      "no": 46,
-      "cat": "Files",
-      "words": "print printer photo document প্রিন্ট প্রিন্টার"
-    },
-    {
-      "id": "camfinder",
-      "name": "SYED Cam Finder",
-      "pkg": "bd.shad.camfinder",
-      "tag": "camfinder-build-",
-      "about": "Look for hidden cameras in a room. Shared with SyedPlus.",
-      "no": 47,
-      "cat": "Phone",
-      "words": "hidden camera finder spy গোপন ক্যামেরা"
-    },
-    {
-      "id": "missedcall",
-      "name": "SYED Missed Call",
-      "pkg": "bd.shad.missedcall",
-      "tag": "missedcall-build-",
-      "about": "Reminds you of missed calls until you look. Shared with SyedPlus.",
-      "no": 48,
-      "cat": "Phone",
-      "words": "missed call reminder phone মিসড কল"
-    },
-    {
-      "id": "privacy",
-      "name": "Internet & Privacy",
-      "pkg": "bd.shad.privacy",
-      "tag": "privacy-build-",
-      "about": "Which app uses data right now, internet speed meter, data use, and apps that used the camera, mic or files.",
-      "no": 31,
-      "cat": "Internet",
-      "words": "internet privacy data firewall ইন্টারনেট প্রাইভেসি ডাটা"
-    },
-    {
-      "id": "notiflog",
-      "name": "SYED Notification Log",
-      "pkg": "bd.shad.notiflog",
-      "tag": "notiflog-build-",
-      "about": "Every notification, kept for life. Shared with SyedPlus.",
-      "no": 49,
-      "cat": "Phone",
-      "words": "notification history log deleted নোটিফিকেশন মেসেজ"
-    },
-    {
-      "id": "autodial",
-      "name": "SYED Auto Dial",
-      "pkg": "bd.shad.autodial",
-      "tag": "autodial-build-",
-      "about": "Dial codes like *121# by themselves. Shared with SyedPlus.",
-      "no": 50,
-      "cat": "Phone",
-      "words": "auto dial redial call কল ডায়াল"
-    },
-    {
-      "id": "recorder",
-      "name": "SYED Recorder",
-      "pkg": "bd.shad.recorder",
-      "tag": "recorder-build-",
-      "about": "Records video with the screen off. Shared with SyedPlus.",
-      "no": 51,
-      "cat": "Media",
-      "words": "recorder video record background রেকর্ড ভিডিও"
-    },
-    {
-      "id": "antitheft",
-      "name": "SYED Anti-Theft",
-      "pkg": "bd.shad.antitheft",
-      "tag": "antitheft-build-",
-      "about": "An alarm if someone moves, unplugs or takes your phone. Shared with SyedPlus.",
-      "no": 52,
-      "cat": "Phone",
-      "words": "theft alarm thief security চুরি চোর নিরাপত্তা"
-    },
-    {
-      "id": "phonecare",
-      "name": "SYED Phone Care",
-      "pkg": "bd.shad.phonecare",
-      "tag": "phonecare-build-",
-      "about": "Phone info, RAM and battery use. Shared with SyedPlus.",
-      "no": 53,
-      "cat": "Phone",
-      "words": "phone battery clean storage ফোন ব্যাটারি পরিষ্কার"
-    },
-    {
-      "id": "lock",
-      "name": "SYED App Lock",
-      "pkg": "bd.shad.lock",
-      "tag": "lock-build-",
-      "about": "Lock apps, Kids mode and intruder photos. Shared with SyedPlus.",
-      "no": 3,
-      "cat": "Phone",
-      "words": "app lock pin password লক পিন পাসওয়ার্ড"
-    },
-    {
-      "id": "flash",
-      "name": "SYED Flashlight",
-      "pkg": "bd.shad.flash",
-      "tag": "flash-build-",
-      "about": "Full control of the torch brightness, widgets, quick panel button and side button shortcut.",
-      "no": 59,
-      "cat": "Phone",
-      "words": "flashlight torch light lamp টর্চ লাইট আলো"
-    }
-  ]
+ "version": 1,
+ "ignore": [
+  "apps-v",
+  "tools-v",
+  "crypto-v",
+  "map-data",
+  "cloud-tdlib",
+  "fatwa-build-",
+  "hotspot-relay-build-",
+  "v1.0.",
+  "applock-build-",
+  "internet-build-",
+  "islam-library"
+ ],
+ "apps": [
+  {
+   "id": "store",
+   "name": "SYED Store",
+   "pkg": "bd.shad.store",
+   "tag": "store-build-",
+   "about": "This app. Install and update all your SYED apps in one place.",
+   "no": 1,
+   "cat": "Phone",
+   "words": "store apps update install স্টোর অ্যাপ আপডেট"
+  },
+  {
+   "id": "syedplus",
+   "name": "SyedPlus",
+   "pkg": "com.shad.macpulse",
+   "tag": "syedplus-build-",
+   "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools.",
+   "no": 6,
+   "cat": "Phone",
+   "words": "syedplus remote mac laptop screen রিমোট ল্যাপটপ"
+  },
+  {
+   "id": "madrasa",
+   "name": "SYED Madrasa",
+   "pkg": "bd.shad.madrasa",
+   "tag": "madrasa-build-",
+   "about": "Madrasa office: students, fees, receipts, attendance, salary, hifz, events, posters and more.",
+   "no": 8,
+   "cat": "Islam",
+   "words": "madrasa student hifz attendance মাদ্রাসা ছাত্র হিফজ",
+   "news": {
+    "4": "The bottom bar is easier to read over the tools."
+   }
+  },
+  {
+   "id": "islam",
+   "name": "Islam",
+   "pkg": "bd.shad.islam",
+   "tag": "islam-build-",
+   "about": "Prayer times, Quran with tafsir and Bangla pronunciation, all hadith books in Bangla, duas, tasbih, qibla, prayer tracker and alerts, Ramadan and fatwa answers.",
+   "no": 9,
+   "cat": "Islam",
+   "words": "namaz prayer quran qibla tasbih hadith tafsir নামাজ কুরআন কিবলা তাসবীহ হাদীস তাফসীর"
+  },
+  {
+   "id": "health",
+   "name": "SYED Health",
+   "pkg": "bd.shad.health",
+   "tag": "health-build-",
+   "about": "Medicine reminders, medicine info, family health records, doctors and an eye test.",
+   "no": 10,
+   "cat": "Health",
+   "words": "health medicine doctor report স্বাস্থ্য ওষুধ ডাক্তার"
+  },
+  {
+   "id": "pdf",
+   "name": "Removed",
+   "pkg": "removed.pdf",
+   "tag": "removed-pdf-",
+   "group": "older",
+   "about": "Taken off the store. It is part of Gallery now."
+  },
+  {
+   "id": "browser",
+   "name": "SYED Browser",
+   "pkg": "bd.shad.browser",
+   "tag": "browser-build-",
+   "about": "Fast browser with ad block, a downloader, background play, pop-up player and split screen.",
+   "no": 12,
+   "cat": "Internet",
+   "words": "browser web search adblock ব্রাউজার ওয়েব"
+  },
+  {
+   "id": "map",
+   "name": "BD Map",
+   "pkg": "bd.shad.map",
+   "tag": "map-build-",
+   "about": "All Bangladesh offline: map, directions, Dhaka buses, metro and trains.",
+   "no": 13,
+   "cat": "Travel",
+   "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র"
+  },
+  {
+   "id": "live",
+   "name": "SYED Live",
+   "pkg": "bd.shad.live",
+   "tag": "live-build-",
+   "about": "Live TV channels and online radio.",
+   "no": 14,
+   "cat": "Media",
+   "words": "live tv channel stream লাইভ টিভি চ্যানেল"
+  },
+  {
+   "id": "sports",
+   "name": "SYED Sports",
+   "pkg": "bd.shad.sports",
+   "tag": "sports-build-",
+   "about": "Cricket and football scores, fixtures and your favourite team.",
+   "no": 15,
+   "cat": "Media",
+   "words": "sports cricket football score খেলা ক্রিকেট ফুটবল",
+   "news": {
+    "6": "A failed connection is tried once more before the offline note."
+   }
+  },
+  {
+   "id": "gold",
+   "name": "Gold Update",
+   "pkg": "bd.shad.gold",
+   "tag": "gold-build-",
+   "about": "The BAJUS gold and silver rate, a price chart, a calculator and your jewellery.",
+   "no": 16,
+   "cat": "Money",
+   "words": "gold silver price vori সোনা রুপা দাম"
+  },
+  {
+   "id": "loanbook",
+   "name": "SYED Loan Book",
+   "pkg": "bd.shad.loanbook",
+   "tag": "loanbook-build-",
+   "about": "Keep track of money you lent and borrowed.",
+   "no": 17,
+   "cat": "Money",
+   "words": "loan debt due book ধার দেনা পাওনা"
+  },
+  {
+   "id": "tax",
+   "name": "SYED Tax",
+   "pkg": "bd.shad.tax",
+   "tag": "tax-build-",
+   "about": "Bangladesh income tax calculator.",
+   "no": 18,
+   "cat": "Money",
+   "words": "tax income return nbr আয়কর রিটার্ন ট্যাক্স",
+   "news": {
+    "4": "Dark theme: text and status bar follow the app."
+   }
+  },
+  {
+   "id": "kitchen",
+   "name": "SYED Kitchen",
+   "pkg": "bd.shad.kitchen",
+   "tag": "kitchen-build-",
+   "about": "Recipes and halal check.",
+   "no": 19,
+   "cat": "Home",
+   "words": "kitchen recipe cooking food রান্না রেসিপি খাবার",
+   "news": {
+    "15": "Bangla digits for times and servings."
+   }
+  },
+  {
+   "id": "launcher",
+   "name": "SYED Launcher",
+   "pkg": "bd.shad.launcher",
+   "tag": "launcher-build-",
+   "about": "Clean home screen with its own icon pack.",
+   "no": 20,
+   "cat": "Phone",
+   "words": "launcher home screen icons লঞ্চার হোম স্ক্রিন",
+   "news": {
+    "5": "The app search works with screen readers."
+   }
+  },
+  {
+   "id": "build",
+   "name": "SYED Build",
+   "pkg": "bd.shad.build",
+   "tag": "build-build-",
+   "about": "House building: paint, tiles, material, labour, costs and room design.",
+   "no": 21,
+   "cat": "Home",
+   "words": "build house brick cement বাড়ি নির্মাণ ইট",
+   "news": {
+    "2": "Plan text fits the phone.\nNew rooms are placed side by side."
+   }
+  },
+  {
+   "id": "cam",
+   "name": "SYED Cam",
+   "pkg": "bd.shad.cam",
+   "tag": "cam-build-",
+   "about": "CCTV, baby monitor and dashcam.",
+   "no": 22,
+   "cat": "Home",
+   "words": "camera security record cctv ক্যামেরা নিরাপত্তা",
+   "news": {
+    "4": "The phone's own name is the first camera name."
+   }
+  },
+  {
+   "id": "cctv",
+   "name": "SYED CCTV",
+   "pkg": "bd.shad.cctv",
+   "tag": "cctv-build-",
+   "about": "Your Hikvision recorders: live, playback and long downloads, also from far away.",
+   "no": 29,
+   "cat": "Home",
+   "words": "cctv camera hikvision dvr সিসিটিভি ক্যামেরা",
+   "news": {
+    "16": "Pastel look, light or dark.\nPages move more smoothly.\nThe live screen stays dark."
+   }
+  },
+  {
+   "id": "floorplan",
+   "name": "SYED Floor Plan",
+   "pkg": "bd.shad.floorplan",
+   "tag": "floorplan-build-",
+   "about": "Draw floor plans to scale.",
+   "no": 23,
+   "cat": "Home",
+   "words": "floor plan room house নকশা ঘর বাড়ি",
+   "news": {
+    "4": "Every tool shows in two rows.\nWider total area tile."
+   }
+  },
+  {
+   "id": "moving",
+   "name": "SYED Moving",
+   "pkg": "bd.shad.moving",
+   "tag": "moving-build-",
+   "about": "House moving checklist and planner.",
+   "no": 24,
+   "cat": "Home",
+   "words": "moving house boxes shifting বাসা বদল মালামাল",
+   "news": {
+    "3": "The moving-day buttons show only when there are boxes to move."
+   }
+  },
+  {
+   "id": "seba",
+   "name": "SYED Seba",
+   "pkg": "bd.shad.seba",
+   "tag": "seba-build-",
+   "about": "Dhaka bus routes, metro and fares.",
+   "no": 2,
+   "cat": "Travel",
+   "words": "seba service bus train ticket সেবা বাস ট্রেন",
+   "news": {
+    "12": "Each page keeps your chosen stops.\nMetro fare hint.\nBus names in natural order."
+   }
+  },
+  {
+   "id": "sleep",
+   "name": "SYED Sleep",
+   "pkg": "bd.shad.sleep",
+   "tag": "sleep-build-",
+   "about": "Sleep tracker with snore recording.",
+   "no": 4,
+   "cat": "Health",
+   "words": "sleep alarm snore rest ঘুম বিশ্রাম"
+  },
+  {
+   "id": "pods",
+   "name": "SYED Pods",
+   "pkg": "bd.shad.pods",
+   "tag": "pods-build-",
+   "about": "AirPods Pro 2 battery, low-battery alerts and controls.",
+   "no": 25,
+   "cat": "Phone",
+   "words": "airpods earbuds battery case এয়ারপড ব্যাটারি ইয়ারবাড",
+   "news": {
+    "6": "Pastel, Bento and Dashboard styles, light or dark.\nCards move smoothly.\nNew icon."
+   }
+  },
+  {
+   "id": "cloud",
+   "name": "SYED Cloud",
+   "pkg": "bd.shad.cloud",
+   "tag": "cloud-build-",
+   "about": "Encrypted Telegram storage and a pool of Google Drive accounts.",
+   "no": 26,
+   "cat": "Files",
+   "words": "cloud drive backup storage ক্লাউড ব্যাকআপ ড্রাইভ",
+   "news": {
+    "4": "Setting buttons are no longer cut."
+   }
+  },
+  {
+   "id": "voice",
+   "name": "SYED Voice",
+   "pkg": "bd.shad.voice",
+   "tag": "voice-build-",
+   "about": "Text to speech in English and Bangla with the ElevenLabs Adam voice, using your own key.",
+   "no": 27,
+   "cat": "Media",
+   "words": "voice text to speech ভয়েস কণ্ঠ",
+   "news": {
+    "5": "Several ElevenLabs accounts: name, credit left, tap to pick.\nA clear message on the free plan."
+   }
+  },
+  {
+   "id": "gallery",
+   "name": "Gallery",
+   "pkg": "com.shad.photosearch",
+   "tag": "photosearch-v1.0.",
+   "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, groups for papers, and text search inside photos.",
+   "no": 28,
+   "cat": "Media",
+   "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও"
+  },
+  {
+   "id": "hotspot",
+   "name": "Removed",
+   "pkg": "removed.hotspot",
+   "tag": "removed-hotspot-",
+   "group": "older",
+   "about": "Taken off the store."
+  },
+  {
+   "id": "netpulse",
+   "name": "Removed",
+   "pkg": "removed.netpulse",
+   "tag": "removed-netpulse-",
+   "group": "older",
+   "about": "Taken off the store."
+  },
+  {
+   "id": "nesco",
+   "name": "NESCO Balance",
+   "pkg": "bd.nesco.balance",
+   "tag": "nesco-build-",
+   "about": "Check your NESCO prepaid meter balance.",
+   "note": "Built with a test key, so an update may ask you to uninstall the old copy first.",
+   "no": 32,
+   "cat": "Home",
+   "words": "nesco electricity meter bill বিদ্যুৎ মিটার বিল"
+  },
+  {
+   "id": "bazar",
+   "name": "SYED Bazar",
+   "pkg": "bd.shad.bazar",
+   "tag": "bazar-build-",
+   "about": "Bazar lists with market prices by area (Chilahati, Barishal, Dhaka), Bangla and English voice search, and lifetime spending for home, madrasa and more.",
+   "no": 30,
+   "cat": "Home",
+   "words": "bazar shopping list grocery বাজার লিস্ট কেনাকাটা",
+   "news": {
+    "12": "The search bar opens wherever you tap it.\nA search for mutton no longer shows liver or offal."
+   }
+  },
+  {
+   "id": "wallpaper",
+   "name": "SYED Wallpaper",
+   "pkg": "bd.shad.wallpaper",
+   "tag": "wallpaper-build-",
+   "about": "A new picture from your folder on the home and lock screen by itself. Settings shared with SyedPlus.",
+   "no": 33,
+   "cat": "Media",
+   "words": "wallpaper background theme photo ওয়ালপেপার ছবি"
+  },
+  {
+   "id": "silent",
+   "name": "SYED Silent",
+   "pkg": "bd.shad.silent",
+   "tag": "silent-build-",
+   "about": "Phone goes silent for the 5 namaz and Jumu'ah by real prayer times, plus your own quiet times. Shared with SyedPlus.",
+   "no": 34,
+   "cat": "Phone",
+   "words": "silent mute ringer namaz সাইলেন্ট নীরব"
+  },
+  {
+   "id": "notes",
+   "name": "SYED Notes",
+   "pkg": "bd.shad.notes",
+   "tag": "notes-build-",
+   "about": "A small personal helper.",
+   "no": 35,
+   "cat": "Files",
+   "words": "notes memo write list নোট লেখা"
+  },
+  {
+   "id": "alarm",
+   "name": "SYED Alarm",
+   "pkg": "bd.shad.alarm",
+   "tag": "alarm-build-",
+   "about": "Alarms on chosen days with a maths question to stop them. Alarms shared with SyedPlus.",
+   "no": 36,
+   "cat": "Phone",
+   "words": "alarm clock wake reminder অ্যালার্ম ঘড়ি"
+  },
+  {
+   "id": "drop",
+   "name": "SYED Drop",
+   "pkg": "bd.shad.drop",
+   "tag": "drop-build-",
+   "about": "Send files to nearby phones on the same Wi-Fi, or to a phone with no app by QR code.",
+   "no": 37,
+   "cat": "Files",
+   "words": "drop share send transfer শেয়ার ফাইল পাঠানো"
+  },
+  {
+   "id": "steps",
+   "name": "SYED Steps",
+   "pkg": "bd.shad.steps",
+   "tag": "steps-build-",
+   "about": "Every step, kept for life. Shared with SyedPlus.",
+   "no": 38,
+   "cat": "Health",
+   "words": "steps walk pedometer fitness হাঁটা কদম"
+  },
+  {
+   "id": "weather",
+   "name": "SYED Weather",
+   "pkg": "bd.shad.weather",
+   "tag": "weather-build-",
+   "about": "Weather and storm alerts. Shared with SyedPlus.",
+   "no": 39,
+   "cat": "Travel",
+   "words": "weather rain temperature forecast আবহাওয়া বৃষ্টি"
+  },
+  {
+   "id": "compass",
+   "name": "SYED Compass",
+   "pkg": "bd.shad.compass",
+   "tag": "compass-build-",
+   "about": "Compass and Qibla. Shared with SyedPlus.",
+   "no": 40,
+   "cat": "Travel",
+   "words": "compass direction qibla north কম্পাস দিক কিবলা"
+  },
+  {
+   "id": "noise",
+   "name": "SYED Noise Meter",
+   "pkg": "bd.shad.noise",
+   "tag": "noise-build-",
+   "about": "How loud is it here. Shared with SyedPlus.",
+   "no": 41,
+   "cat": "Health",
+   "words": "noise sound decibel meter শব্দ আওয়াজ"
+  },
+  {
+   "id": "noiseclean",
+   "name": "SYED Noise Clean",
+   "pkg": "bd.shad.noiseclean",
+   "tag": "noiseclean-build-",
+   "about": "Clean voice recordings. Shared with SyedPlus.",
+   "no": 42,
+   "cat": "Media",
+   "words": "noise remove audio clean শব্দ অডিও পরিষ্কার"
+  },
+  {
+   "id": "speedtest",
+   "name": "SYED Speed Test",
+   "pkg": "bd.shad.speedtest",
+   "tag": "speedtest-build-",
+   "about": "How fast is your internet. Shared with SyedPlus.",
+   "no": 43,
+   "cat": "Internet",
+   "words": "speed test internet wifi স্পিড ইন্টারনেট গতি"
+  },
+  {
+   "id": "speedmeter",
+   "name": "SYED Speedometer",
+   "pkg": "bd.shad.speedmeter",
+   "tag": "speedmeter-build-",
+   "about": "Speed on the bus, train, bike or walk. Shared with SyedPlus.",
+   "no": 44,
+   "cat": "Travel",
+   "words": "speed meter gps km গতি গাড়ি স্পিড"
+  },
+  {
+   "id": "downloader",
+   "name": "SYED Downloader",
+   "pkg": "bd.shad.downloader",
+   "tag": "downloader-build-",
+   "about": "Save files from links. Shared with SyedPlus.",
+   "no": 45,
+   "cat": "Internet",
+   "words": "download video save facebook ডাউনলোড ভিডিও"
+  },
+  {
+   "id": "print",
+   "name": "SYED Print",
+   "pkg": "bd.shad.print",
+   "tag": "print-build-",
+   "about": "Print PDFs and pictures. Shared with SyedPlus.",
+   "no": 46,
+   "cat": "Files",
+   "words": "print printer photo document প্রিন্ট প্রিন্টার"
+  },
+  {
+   "id": "camfinder",
+   "name": "SYED Cam Finder",
+   "pkg": "bd.shad.camfinder",
+   "tag": "camfinder-build-",
+   "about": "Look for hidden cameras in a room. Shared with SyedPlus.",
+   "no": 47,
+   "cat": "Phone",
+   "words": "hidden camera finder spy গোপন ক্যামেরা"
+  },
+  {
+   "id": "missedcall",
+   "name": "SYED Missed Call",
+   "pkg": "bd.shad.missedcall",
+   "tag": "missedcall-build-",
+   "about": "Reminds you of missed calls until you look. Shared with SyedPlus.",
+   "no": 48,
+   "cat": "Phone",
+   "words": "missed call reminder phone মিসড কল"
+  },
+  {
+   "id": "privacy",
+   "name": "Internet & Privacy",
+   "pkg": "bd.shad.privacy",
+   "tag": "privacy-build-",
+   "about": "Which app uses data right now, internet speed meter, data use, and apps that used the camera, mic or files.",
+   "no": 31,
+   "cat": "Internet",
+   "words": "internet privacy data firewall ইন্টারনেট প্রাইভেসি ডাটা"
+  },
+  {
+   "id": "notiflog",
+   "name": "SYED Notification Log",
+   "pkg": "bd.shad.notiflog",
+   "tag": "notiflog-build-",
+   "about": "Every notification, kept for life. Shared with SyedPlus.",
+   "no": 49,
+   "cat": "Phone",
+   "words": "notification history log deleted নোটিফিকেশন মেসেজ"
+  },
+  {
+   "id": "autodial",
+   "name": "SYED Auto Dial",
+   "pkg": "bd.shad.autodial",
+   "tag": "autodial-build-",
+   "about": "Dial codes like *121# by themselves. Shared with SyedPlus.",
+   "no": 50,
+   "cat": "Phone",
+   "words": "auto dial redial call কল ডায়াল"
+  },
+  {
+   "id": "recorder",
+   "name": "SYED Recorder",
+   "pkg": "bd.shad.recorder",
+   "tag": "recorder-build-",
+   "about": "Records video with the screen off. Shared with SyedPlus.",
+   "no": 51,
+   "cat": "Media",
+   "words": "recorder video record background রেকর্ড ভিডিও"
+  },
+  {
+   "id": "antitheft",
+   "name": "SYED Anti-Theft",
+   "pkg": "bd.shad.antitheft",
+   "tag": "antitheft-build-",
+   "about": "An alarm if someone moves, unplugs or takes your phone. Shared with SyedPlus.",
+   "no": 52,
+   "cat": "Phone",
+   "words": "theft alarm thief security চুরি চোর নিরাপত্তা"
+  },
+  {
+   "id": "phonecare",
+   "name": "SYED Phone Care",
+   "pkg": "bd.shad.phonecare",
+   "tag": "phonecare-build-",
+   "about": "Phone info, RAM and battery use. Shared with SyedPlus.",
+   "no": 53,
+   "cat": "Phone",
+   "words": "phone battery clean storage ফোন ব্যাটারি পরিষ্কার"
+  },
+  {
+   "id": "lock",
+   "name": "SYED App Lock",
+   "pkg": "bd.shad.lock",
+   "tag": "lock-build-",
+   "about": "Lock apps, Kids mode and intruder photos. Shared with SyedPlus.",
+   "no": 3,
+   "cat": "Phone",
+   "words": "app lock pin password লক পিন পাসওয়ার্ড"
+  },
+  {
+   "id": "flash",
+   "name": "SYED Flashlight",
+   "pkg": "bd.shad.flash",
+   "tag": "flash-build-",
+   "about": "Full control of the torch brightness, widgets, quick panel button and side button shortcut.",
+   "no": 59,
+   "cat": "Phone",
+   "words": "flashlight torch light lamp টর্চ লাইট আলো"
+  }
+ ]
 }
