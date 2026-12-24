@@ -1,0 +1,41 @@
+name: Islam library
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Library version
+        required: true
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the library database
+        env:
+          LIB_VERSION: ${{ github.event.inputs.version }}
+        run: python3 syed-islam/prep/library/build.py /tmp/lib
+      - name: Show the log
+        if: always()
+        run: cat /tmp/lib/library-log.txt || true
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-log
+          path: /tmp/lib/library-log.txt
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="islam-library-${{ github.event.inputs.version }}"
+          gh release delete "$tag" -y --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create "$tag" /tmp/lib/islam-library.db.gz /tmp/lib/library.json /tmp/lib/library-log.txt \
+            -R "${{ github.repository }}" --target islam --title "Islam library ${{ github.event.inputs.version }}" \
+            --notes "Offline library for the Islam app: hadith books, Quran translations, tafsir and HadeethEnc.com. Sources are listed inside the app." --prerelease
