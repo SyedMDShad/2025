@@ -50,6 +50,10 @@ class MainActivity : ComponentActivity() {
 
     private val place = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) positionOn()
+        else if (Ui.waiting != null) {
+            Ui.waiting = null
+            android.widget.Toast.makeText(this, "Allow Location for BD Map in the phone's settings to see your position", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     private val notes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
