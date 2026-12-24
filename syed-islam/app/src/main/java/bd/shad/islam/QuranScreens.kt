@@ -335,7 +335,7 @@ private fun ListenCard(su: Surah) {
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1, 3, 5, 10).forEach { n ->
-                GlassChip(num(n) + " " + tr("times"), s.repeat == n, { s.repeat = n; QuranPlayer.repeat = n }, Modifier.weight(1f), compact = true)
+                GlassChip(num(n) + " " + tr(if (n == 1) "time" else "times"), s.repeat == n, { s.repeat = n; QuranPlayer.repeat = n }, Modifier.weight(1f), compact = true)
             }
         }
         Spacer(Modifier.height(10.dp))

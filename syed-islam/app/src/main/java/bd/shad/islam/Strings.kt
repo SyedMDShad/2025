@@ -461,4 +461,5 @@ val BnText: Map<String, String> = hashMapOf(
     "Coming up" to "সামনে",
     "Turn it on to see the times." to "সময় দেখতে চালু করুন।",
     "If you change the sound yourself during salah, Islam leaves it as you set it. If the phone was already quiet, nothing changes." to "নামাজের সময় আপনি নিজে শব্দ বদলালে Islam আর বদলাবে না। ফোন আগে থেকেই চুপ থাকলে কিছুই বদলাবে না।",
+    "time" to "বার",
 )
