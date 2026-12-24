@@ -591,6 +591,16 @@
       "no": 59,
       "cat": "Phone",
       "words": "flashlight torch light lamp টর্চ লাইট আলো"
+    },
+    {
+      "id": "macbook",
+      "name": "SYED MacBook",
+      "pkg": "bd.shad.macbook",
+      "tag": "macbook-build-",
+      "about": "Control a MacBook from the phone: screen, trackpad, keyboard, apps and files. It works only with a Mac that has SyedPlus and gives you its PIN.",
+      "no": 60,
+      "cat": "Phone",
+      "words": "macbook mac laptop remote screen trackpad keyboard ম্যাকবুক ল্যাপটপ রিমোট"
     }
   ]
 }
