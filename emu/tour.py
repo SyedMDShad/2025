@@ -31,12 +31,13 @@ def find(t, l=None, part=False):
     if not a and part: a = [v for v in l if t.lower() in v.name.lower()]
     a = [v for v in a if v.b[3] > v.b[1] and v.b[2] > v.b[0]]; return a[-1] if a else None
 def tap(x, y): sh(f'input tap {x} {y}')
+NAV = [False]
 def go(t, wait=1.6, part=False, scroll=0, must=True, first=False):
     for k in range(scroll + 1):
         for w in range(1 if scroll else 4):
             v = find(t, part=part)
             if v and first: v = min((x for x in views() if x.name == t and x.b[3] > x.b[1]), key=lambda x: x.y, default=v)
-            if v and v.y < 3090: tap(v.x, v.y); time.sleep(wait); return True
+            if v and (v.y < 2720 or t in ('Photos', 'Albums', 'Tools') or not NAV[0]): tap(v.x, v.y); NAV[0] = NAV[0] and t in ('Photos', 'Albums', 'Tools'); time.sleep(wait); return True
             time.sleep(0.7)
         if k < scroll: down()
     if must: check(f'find "{t}"', False, words()[:45]); shot('missing-' + t)
@@ -86,6 +87,7 @@ def home(tab=None):
         if not any(v.p == PKG for v in l): opened(3)
         else: back()
     if tab: go(tab)
+    NAV[0] = True
 def finish():
     crashes('end'); s = adb('logcat', '-d', '-v', 'time', t=60); open(f'{OUT}/log.txt', 'w').write('\n'.join(x for x in s.splitlines() if re.search(r'SyedGallery|PhotoSearch|AndroidRuntime|ActivityManager: (ANR|Killing.*photosearch)|StrictMode|avc.*photosearch', x))[-150_000:])
     a = sh('dumpsys dropbox --print data_app_anr; dumpsys dropbox --print data_app_crash; dumpsys dropbox --print system_server_watchdog', 60); open(f'{OUT}/anr.txt', 'w').write(a[:400_000]); log(sh(f'dumpsys activity exit-info {PKG} | grep -E "reason=|description=" | head -30')); log('done')
@@ -149,19 +151,19 @@ def work():
     fresh(); T = lambda n, w=3.5: (home('Tools'), up(2), go(n, w, scroll=3))
     T('Edit a photo'); cell(1); time.sleep(6); step('editor'); go('Filters', 3); step('filters'); cells = [v for v in views() if v.y > 2300]; log([(v.name, v.b) for v in cells][:12]); go('Enhance', 2, must=False); go('Strong', 4, must=False); step('strong'); mark(); go('Save', 3); step('save asks'); go('Save as a copy', 6, must=False) or go('As a copy', 6, must=False) or go('Save a copy', 6, must=False) or go('Copy', 6, must=False); step('saved'); check('the edited photo is saved', new(), new()); home()
     T('Collage'); [cell(k) for k in (0, 1, 3)]; go('Done', 6); step('collage'); mark(); go('Save', 7); step('collage saved'); check('the collage is saved', new(), new()); home()
-    T('Video studio'); go('Video VID_1.mp4', 1); go('Done', 9); step('studio'); mark(); go('Save', 4, must=False) or go('Export', 4, must=False); step('studio save'); go('Save', 4, must=False) or go('Export', 4, must=False) or go('Start', 4, must=False); time.sleep(45); step('studio saved'); check('the film is saved', any('.mp4' in x for x in new()), new()); home()
-    T('Make videos smaller'); go('Choose videos', 4); step('choose a video'); go('Video VID_1.mp4', 2, must=False) or cell(0); go('Done', 4, must=False); step('smaller'); mark(); down(); go('Compress', 4, must=False) or go('Make smaller', 4, must=False) or go('Start', 4, must=False) or go('Save', 4, must=False); time.sleep(40); step('smaller done'); check('a smaller video is saved', any('.mp4' in x for x in new()), new()); home()
+    T('Video studio'); go('Video VID_1.mp4', 1); go('Done', 9); step('studio'); mark(); go('Save', 4, must=False) or go('Export', 4, must=False); step('studio save'); go('720p', 4); step('studio saving'); time.sleep(50); step('studio saved'); check('the film is saved', any('.mp4' in x for x in new()), new()); home()
+    T('Make videos smaller'); go('Choose videos', 4); step('choose a video'); go('Video VID_1.mp4', 2, must=False) or cell(0); go('Done', 4, must=False); step('smaller'); mark(); go('Compress 1 video', 4, scroll=2); time.sleep(40); step('smaller done'); check('a smaller video is saved', any('.mp4' in x for x in new()), new()); home()
     T('Clean voice'); mark(); go('A sound', 5); step('choose a sound'); go('voice', 5, must=False) or go('voice.m4a', 5, must=False); time.sleep(20); step('clean voice done'); f = new(); check('a clean sound is saved', any(x.endswith('.m4a') for x in f), f)
     for x in f[:2]: adb('pull', x, OUT + '/')
     home(); T('Paper printer'); step('printer'); 
     T('Files and PDF'); go('paper.pdf', 6); step('pdf open'); back(); go('list.txt', 5); step('text open'); back(); v = [x for x in views() if x.name == 'More']; (tap(v[-1].x, v[-1].y) if v else None); time.sleep(2); step('pdf more'); go('Print', 6, must=False); step('print'); back(2); home()
     T('Scan text and codes', 5); go('From gallery', 4); go('Photo code.jpg', 6, must=False) or cell(2); step('scan from gallery'); check('the code is read', any('example.com' in w for w in words())); home()
-    T('Notes and lists'); go('New', 3); step('new note'); go('List', 3, must=False) or go('Shopping list', 3, must=False) or go('New list', 3, must=False); step('list'); sh('input text Bazar'); sh('input keyevent 66'); sh('input text Rice'); sh('input keyevent 66'); sh('input text Oil'); time.sleep(1); step('list written'); back(2); step('notes with one'); check('the list is kept', any('Bazar' in w for w in words())); home()
+    T('Notes and lists'); go('New', 3); step('new note'); go('List', 3, must=False) or go('Shopping list', 3, must=False) or go('New list', 3, must=False); step('list'); sh('input text Bazar'); sh('input keyevent 66'); sh('input text Rice'); time.sleep(1); step('rice'); sh('input keyevent 66'); sh('input text Oil'); time.sleep(1); step('list written'); back(2); step('notes with one'); check('the list is kept', any('Bazar' in w for w in words())); home()
     # delete asks twice, the bin gives it back
-    home('Photos'); up(3); n = [v.name for v in views() if v.name.startswith('Photo ')][0]; log(n); go(n, 4); go('Delete', 2.5); step('delete once'); go('Delete', 2.5, must=False) or go('Move to bin', 2.5, must=False); step('delete twice'); w = words(); check('it asks a second time', any('sure' in x.lower() for x in w), w[-8:]); go('Yes, delete', 4, must=False) or go('Yes', 4, must=False) or go('Delete', 4, must=False); step('deleted'); home('Albums'); go('Bin', 3); step('bin'); check('it is in the bin', any(n.split()[-1] in x or x.startswith(('Photo ', '1 ')) for x in words())); cell(0); time.sleep(2); step('bin open'); go('Restore', 3, must=False) or go('Bring back', 3, must=False); step('restored'); home()
+    home('Photos'); up(3); n = [v.name for v in views() if v.name.startswith('Photo ')][0]; log(n); go(n, 4); go('Delete', 2.5); step('delete once'); go('Delete', 2.5, must=False) or go('Move to bin', 2.5, must=False); step('delete twice'); w = words(); check('it asks a second time', any('sure' in x.lower() for x in w), w[-8:]); go('Move to bin', 5); step('deleted'); home('Albums'); go('Bin', 3); step('bin'); check('it is in the bin', any(n.split()[-1] in x or x.startswith(('Photo ', '1 ')) for x in words())); cell(0); time.sleep(2); step('bin open'); go('Restore', 3, must=False) or go('Bring back', 3, must=False); step('restored'); home()
     # people
     home('Albums'); go('People', 4, scroll=1); step('people'); home()
-    home('Photos'); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(2); step('selected'); go('More', 2, must=False); step('selected more')
+    home('Photos'); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); sh(f'input swipe {v.x} {v.y} {v.x} {v.y} 900'); time.sleep(1); step('selected'); log(words()[:12]); check('holding selects', any('1 ' in w and ('chosen' in w or 'selected' in w) for w in words()), words()[:12]); go('More', 2, must=False); step('selected more')
 
 def capture():
     fresh(); home('Tools'); go('Capture', 3, scroll=3); shot('page'); down(); shot('page 2'); up(2)
