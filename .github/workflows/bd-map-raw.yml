@@ -1,0 +1,39 @@
+name: BD Map raw data
+
+# Fetches the newest OpenStreetMap file of Bangladesh and the roads Microsoft found on satellite pictures
+# into the "map-work" prerelease, for building the offline map. Runs when syed-map/data/RAW changes.
+on:
+  push:
+    branches: [map-dev]
+    paths: ['syed-map/data/RAW']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+    steps:
+      - run: |
+          set -e
+          curl -fsSL --retry 5 https://download.geofabrik.de/asia/bangladesh-latest.osm.pbf -o bd.pbf
+          ls -la bd.pbf
+          test "$(stat -c %s bd.pbf)" -gt 300000000
+          gh release upload map-work --repo "$REPO" --clobber bd.pbf
+  roads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+    steps:
+      - run: |
+          set -e
+          df -h . | tail -1
+          curl -fsSL --retry 5 https://usaminedroads.z19.web.core.windows.net/drops/2025.04.28/Southern_Asia.zip -o r.zip
+          ls -la r.zip; unzip -l r.zip
+          for f in $(unzip -Z1 r.zip | grep -iE '\.(tsv|txt|csv|geojsonl?)$'); do unzip -p r.zip "$f" | grep -a '^BGD' || true; done | gzip > msroads-bgd.tsv.gz
+          ls -la msroads-bgd.tsv.gz; zcat msroads-bgd.tsv.gz | head -2 | cut -c1-300; zcat msroads-bgd.tsv.gz | wc -l
+          test "$(stat -c %s msroads-bgd.tsv.gz)" -gt 1000000
+          gh release upload map-work --repo "$REPO" --clobber msroads-bgd.tsv.gz
