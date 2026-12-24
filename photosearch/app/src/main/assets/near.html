@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><title>Gallery: files for you</title>
+<style>
+:root{color-scheme:light dark;--b:#f4f6fb;--c:#fff;--t:#161a24;--m:#5d6579;--l:#e2e6ef;--a:#2f6bff;--g:#15803d;--r:#b3261e}
+@media(prefers-color-scheme:dark){:root{--b:#0f1218;--c:#1a1f29;--t:#eef1f7;--m:#a0a8ba;--l:#2b3240;--a:#6b9bff;--g:#5fd08a;--r:#ff8a80}}
+*{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;background:var(--b);color:var(--t);margin:0 auto;padding:20px 16px 40px;max-width:640px}
+h1{font-size:22px;margin:4px 0 2px}.m{color:var(--m);font-size:14px}.c{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:16px;margin:16px 0}
+button{font:600 16px system-ui;color:#fff;background:#2f6bff;border:0;border-radius:14px;padding:13px 18px;width:100%;cursor:pointer}button:disabled{opacity:.55}button.s{width:auto;padding:8px 12px;font-size:14px;background:none;color:var(--a);border:1px solid var(--l)}
+.f{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--l)}.f:first-child{border:0}.n{flex:1;min-width:0;overflow-wrap:anywhere}.ok{color:var(--g)}.no{color:var(--r)}
+.bar{height:8px;border-radius:9px;background:var(--l);overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--a)}
+input{font:600 24px ui-monospace,monospace;letter-spacing:.2em;width:100%;padding:12px;border-radius:14px;border:1px solid var(--l);background:var(--b);color:var(--t);text-align:center;margin:10px 0}
+</style></head><body>
+<h1 id="h">Files for you</h1><div class="m" id="s">Opening…</div>
+<div class="c" id="ask" hidden><b>Write the code from the other phone</b><input id="code" maxlength="6" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Code"><div class="no m" id="bad"></div><button id="go">Open</button></div>
+<div class="c" id="top" hidden><button id="all">Receive all</button><div id="run" hidden><div class="bar"><i id="i"></i></div><div class="m" id="p" role="status"></div></div></div>
+<div class="c" id="list" hidden></div>
+<div class="m">Straight from phone to phone, not over the internet. Not encrypted, so use a Wi-Fi or hotspot you trust. Keep this page open until it is done. If your browser asks, let it save more than one file.</div>
+<script>
+"use strict";
+var K=(new URLSearchParams(location.search).get("k")||"").toLowerCase(),L=[],P=4194304,busy=false,got=0,sum=0,BIG=1600000000;
+function E(x){return document.getElementById(x)}
+function sz(n){return n>=1e9?(n/1e9).toFixed(2)+" GB":n>=1e6?(n/1e6).toFixed(1)+" MB":Math.max(1,Math.round(n/1e3))+" KB"}
+/* SHA-256: browsers keep their own one for https pages only */
+var KC=new Uint32Array(64);(function(){var n=2,k=0;while(k<64){var p=true;for(var i=2;i*i<=n;i++)if(n%i===0){p=false;break}if(p){var c=Math.cbrt(n);KC[k++]=((c-Math.floor(c))*4294967296)>>>0}n++}})();
+function sha(d){var H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64),n=d.length,full=n-(n%64),t=new Uint8Array(n%64<56?64:128);
+ t.set(d.subarray(full));t[n%64]=128;var v=new DataView(t.buffer);v.setUint32(t.length-8,Math.floor(n/536870912));v.setUint32(t.length-4,(n<<3)>>>0);
+ function run(b,m){for(var o=0;o<m;o+=64){var i,x,y;for(i=0;i<16;i++){var q=o+i*4;W[i]=(b[q]<<24)|(b[q+1]<<16)|(b[q+2]<<8)|b[q+3]}
+  for(i=16;i<64;i++){x=W[i-15];y=W[i-2];W[i]=(W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10)))|0}
+  var a=H[0],B=H[1],c=H[2],D=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(i=0;i<64;i++){x=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+KC[i]+W[i])|0;y=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&B)^(a&c)^(B&c)))|0;h=g;g=f;f=e;e=(D+x)|0;D=c;c=B;B=a;a=(x+y)|0}
+  H[0]+=a;H[1]+=B;H[2]+=c;H[3]+=D;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}}
+ run(d,full);run(t,t.length);var r=new Uint8Array(32),w=new DataView(r.buffer);for(var i=0;i<8;i++)w.setUint32(i*4,H[i]);return r}
+function hex(b){return Array.from(b,function(x){return (x<16?"0":"")+x.toString(16)}).join("")}
+function rest(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function url(p,q){return p+"?k="+encodeURIComponent(K)+(q||"")}
+function Stop(t){this.stop=t}
+/* one piece; asks again and again while the phone cannot be reached, so a broken connection goes on where it stopped */
+async function piece(f,c){for(var n=0;;n++){try{var r=await fetch(url("/p/"+f.i,"&c="+c),{cache:"no-store"});
+  if(r.status===403||r.status===409||r.status===410)throw new Stop(await r.text());if(r.ok){var b=new Uint8Array(await r.arrayBuffer());var s=sha(b);if(b.length===Math.min(P,f.size-c*P)&&hex(s)===r.headers.get("X-Sum"))return [b,s]}}
+ catch(e){if(e instanceof Stop)throw e}
+ if(n>400)throw new Stop("The other phone cannot be reached any more");E("p").textContent="The connection broke. Trying again, it goes on where it stopped…";await rest(Math.min(3000,300+n*300))}}
+var t0=0,b0=0,sp=0;function tick(n){got+=n;var t=Date.now();if(t-t0>1000){sp=(got-b0)*1000/(t-t0);t0=t;b0=got}E("i").style.width=(sum?Math.min(100,got*100/sum):0)+"%";E("p").textContent=sz(got)+" of "+sz(sum)+(sp>0?", "+sz(sp)+"/s":"")}
+function put(name,href){var a=document.createElement("a");a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function word(f,t,c){f.el.textContent=t;f.el.className="m "+(c||"")}
+async function take(f){
+ if(f.size>BIG){word(f,"Downloading in your browser");put(f.name,"/d/"+f.i+"/"+encodeURIComponent(f.name)+"?k="+encodeURIComponent(K));got+=f.size;tick(0);await rest(1500);f.state=2;return}
+ word(f,"Receiving…");var n=Math.max(1,Math.ceil(f.size/P)),parts=new Array(n),sums=new Uint8Array(32*n),next=0;
+ async function hand(){while(next<n){var c=next++,r=await piece(f,c);parts[c]=new Blob([r[0]]);sums.set(r[1],c*32);tick(r[0].length)}}
+ await Promise.all([hand(),hand(),hand()]);var b=new Blob(parts,{type:f.type});if(b.size!==f.size)throw new Stop("Not complete");
+ var u=URL.createObjectURL(b);put(f.name,u);setTimeout(function(){URL.revokeObjectURL(u)},180000);
+ for(var k=0;k<200;k++){try{var r=await fetch(url("/ok/"+f.i,"&sum="+hex(sha(sums))),{method:"POST"});if(r.ok){f.state=1;word(f,"Saved and checked","ok");await rest(400);return}if(r.status<500)throw new Stop(await r.text())}catch(e){if(e instanceof Stop)throw e}await rest(1500)}}
+async function go(l){if(busy||!l.length)return;busy=true;E("all").disabled=true;E("run").hidden=false;got=0;b0=0;t0=Date.now();sp=0;sum=l.reduce(function(a,f){return a+f.size},0);tick(0);var bad=0,why="";
+ for(var i=0;i<l.length;i++){try{await take(l[i])}catch(e){bad++;why=e.stop||"It did not work";word(l[i],why,"no")}}
+ busy=false;E("all").disabled=false;var d=l.length-bad;E("p").textContent=bad?d+" of "+l.length+" arrived. "+why:(l.length===1?"Done.":"All "+l.length+" are done.")+" Look in Downloads.";E("all").textContent=bad?"Try the others again":"Receive all again"}
+function draw(d){E("h").textContent="Files from "+d.from;var t=L.reduce(function(a,f){return a+f.size},0);E("s").textContent=L.length+(L.length===1?" file, ":" files, ")+sz(t)+", full quality";E("top").hidden=false;var x=E("list");x.hidden=false;x.textContent="";
+ L.forEach(function(f){var r=document.createElement("div");r.className="f";var n=document.createElement("div");n.className="n";n.textContent=f.name;f.el=document.createElement("div");word(f,f.state===1?"Saved and checked":sz(f.size),f.state===1?"ok":"");n.appendChild(f.el);r.appendChild(n);var b=document.createElement("button");b.className="s";b.textContent="Save";b.setAttribute("aria-label","Save "+f.name);b.onclick=function(){go([f])};r.appendChild(b);x.appendChild(r)});
+ E("all").textContent=L.length===1?"Receive it":"Receive all";E("all").onclick=function(){var l=L.filter(function(f){return !f.state});go(l.length?l:L)};if(L.length>1)E("p").textContent=""}
+async function open(){if(!K){E("s").textContent="";E("ask").hidden=false;return}try{var r=await fetch(url("/list"),{cache:"no-store"});if(r.status===403){E("s").textContent="";E("ask").hidden=false;E("bad").textContent="That code is not right";return}var d=await r.json();P=d.piece;L=d.files;E("ask").hidden=true;draw(d)}catch(e){E("s").textContent="The other phone is not sharing any more."}}
+E("go").onclick=function(){K=E("code").value.trim().toLowerCase();history.replaceState(null,"","/?k="+encodeURIComponent(K));open()};E("code").onkeydown=function(e){if(e.key==="Enter")E("go").click()};open();
+</script></body></html>

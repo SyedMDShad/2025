@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gallery only talks to a phone or computer next to it. No website is trusted, so no library in here can send anything over the internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false"><trust-anchors /></base-config>
+</network-security-config>

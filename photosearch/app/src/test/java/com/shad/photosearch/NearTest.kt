@@ -1,0 +1,57 @@
+package com.shad.photosearch
+
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.security.MessageDigest
+
+/** Real sending over real connections of the build machine: big files, broken connections, wrong codes. */
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [34], application = android.app.Application::class)
+class NearTest {
+    private val dir = File(System.getProperty("java.io.tmpdir"), "near-${System.nanoTime()}").apply { mkdirs() }; private val doors = ArrayList<ServerSocket>()
+    @After fun clean() { doors.forEach { it.close() }; dir.deleteRecursively() }
+    private class Net(val s: Socket) : Pipe { override val input = s.getInputStream(); override val output = s.getOutputStream(); override fun close() = s.close() }
+    private fun make(n: String, size: Int, seed: Int): File { val f = File(dir, n); val r = java.util.Random(seed.toLong()); f.outputStream().use { o -> var left = size; val b = ByteArray(1 shl 20); while (left > 0) { r.nextBytes(b); val k = minOf(left, b.size); o.write(b, 0, k); left -= k } }; return f }
+    private fun door(work: (Socket) -> Unit): Int { val s = ServerSocket(0); doors += s; Thread { while (!s.isClosed) try { val c = s.accept(); Thread { try { work(c) } catch (_: Exception) { } finally { c.close() } }.start() } catch (_: Exception) { } }.start(); return s.localPort }
+    private class Got(val code: Int, val h: Map<String, String>, val body: ByteArray)
+    private fun ask(port: Int, t: String, way: String = "GET", extra: String = "", only: Int = Int.MAX_VALUE): Got = Socket("127.0.0.1", port).use { s -> s.getOutputStream().write("$way $t HTTP/1.1\r\nHost: x\r\n$extra\r\n".toByteArray()); val i = BufferedInputStream(s.getInputStream()); val c = Round.line(i)!!.split(" ")[1].toInt(); val h = Round.headers(i); val len = h["content-length"]!!.toInt(); val n = minOf(len, only); val b = ByteArray(n); java.io.DataInputStream(i).readFully(b); Got(c, h, b) }
+    private fun round(vararg f: File) = Round(f.toList(), "Test phone", { "page".toByteArray() })
+
+    @Test fun browserTakesAll() { val a = make("film ঢাকা.mp4", 130_000_001, 1); val b = make("empty.txt", 0, 2); val r = round(a, b); val port = door { r.serve(Net(it)) }; val k = "?k=" + r.code
+        assertEquals("page", String(ask(port, "/").body)); val l = JSONObject(String(ask(port, "/list$k").body)); assertEquals(2, l.getJSONArray("files").length()); assertEquals("film ঢাকা.mp4", l.getJSONArray("files").getJSONObject(0).getString("name"))
+        for (g in r.gives) { val all = MessageDigest.getInstance("SHA-256"); val to = File(dir, "got${g.i}"); to.outputStream().use { o -> for (c in 0 until maxOf(1L, (g.size + Round.PIECE - 1) / Round.PIECE).toInt()) {
+                if (c == 7) ask(port, "/p/${g.i}$k&c=$c", only = 700_000)   // the connection breaks in the middle of a piece
+                val x = ask(port, "/p/${g.i}$k&c=$c"); assertEquals(200, x.code); val s = Round.sha(x.body); assertEquals(Round.hex(s), x.h["x-sum"]); all.update(s); o.write(x.body) } }
+            assertEquals(Give.WAIT, g.state); assertEquals(409, ask(port, "/ok/${g.i}$k&sum=abc", "POST").code); assertFalse(r.checked); assertEquals(200, ask(port, "/ok/${g.i}$k&sum=" + Round.hex(all.digest()), "POST").code); assertEquals(Give.ARRIVED, g.state)
+            assertArrayEquals(Round.sha(g.file.readBytes()), Round.sha(to.readBytes())) }
+        assertTrue(r.checked); assertEquals(r.bytes, r.sent); r.close("done"); assertTrue(try { ask(port, "/list$k"); false } catch (_: Exception) { true }) }
+
+    @Test fun ownDownloadGoesOn() { val a = make("a.pdf", 9_000_000, 3); val r = round(a); val port = door { r.serve(Net(it)) }; val u = "/d/0/a.pdf?k=" + r.code; val x = ask(port, u, only = 4_000_000); val tag = x.h["etag"]!!
+        val y = ask(port, u, extra = "Range: bytes=4000000-\r\nIf-Range: $tag\r\n"); assertEquals(206, y.code); assertArrayEquals(a.readBytes(), x.body + y.body); Thread.sleep(300); assertEquals(Give.HANDED, r.gives[0].state); assertFalse(r.checked); assertEquals(416, ask(port, u, extra = "Range: bytes=9000000-\r\n").code) }
+
+    @Test fun onlyWithTheCode() { val a = make("a.jpg", 5000, 4); val r = round(a); val port = door { r.serve(Net(it)) }; assertEquals(403, ask(port, "/list").code); assertEquals(403, ask(port, "/p/0?c=0").code); assertEquals(404, ask(port, "/p/7?k=${r.code}&c=0").code); assertEquals(404, ask(port, "/../a.jpg?k=${r.code}").code)
+        for (i in 1..12) try { assertEquals(403, ask(port, "/list?k=wrong$i").code) } catch (_: Exception) { assertEquals(12, i) }; assertTrue(r.over) }
+
+    @Test fun changedFileIsNotSent() { val a = make("a.jpg", 5000, 5); val r = round(a); val port = door { r.serve(Net(it)) }; a.appendBytes(byteArrayOf(1)); assertEquals(409, ask(port, "/p/0?k=${r.code}&c=0").code); assertEquals(Give.FAILED, r.gives[0].state); assertFalse(r.checked) }
+
+    /** receives the way SYED Drop does it; the first try of the second file breaks off half way */
+    private fun drop(into: File, broken: Int): Int { var seen = 0; return door { s -> val i = BufferedInputStream(s.getInputStream()); val q = Round.query(Round.line(i)!!.split(" ")[1]); var left = Round.headers(i)["content-length"]!!.toLong(); val k = synchronized(this) { ++seen }; val md = MessageDigest.getInstance("SHA-256"); val f = File(into, q["name"]!!); val stop = if (k == broken) left / 2 else -1
+        f.outputStream().use { o -> val b = ByteArray(65536); while (left > 0) { if (left < stop) { s.close(); f.delete(); return@door }; val n = i.read(b, 0, minOf(left, 65536L).toInt()); if (n < 0) return@door; o.write(b, 0, n); md.update(b, 0, n); left -= n } }
+        val b = JSONObject().put("ok", true).put("sha256", Round.hex(md.digest())).toString().toByteArray(); s.getOutputStream().apply { write("HTTP/1.1 200 OK\r\nContent-Length: ${b.size}\r\n\r\n".toByteArray()); write(b); flush() } } }
+    @Test fun toDrop() { val got = File(dir, "got").apply { mkdirs() }; val l = arrayOf(make("one two&three.jpg", 300_000, 6), make("film.mov", 120_000_000, 7), make("list.txt", 12, 8)); val r = round(*l); val port = drop(got, 2)
+        r.push({ Net(Socket("127.0.0.1", port)) }, "x", "Me & you", "id1", 20); assertTrue(r.checked); assertEquals("done", r.end); for (f in l) assertArrayEquals(Round.sha(f.readBytes()), Round.sha(File(got, f.name).readBytes())) }
+    @Test fun declined() { val port = door { s -> val i: InputStream = BufferedInputStream(s.getInputStream()); Round.line(i); Round.headers(i); i.skip(100000); s.getOutputStream().write("HTTP/1.1 403 No\r\nContent-Length: 2\r\n\r\n{}".toByteArray()); Thread.sleep(200) }
+        val r = round(make("a.jpg", 100_000, 9), make("b.jpg", 10, 10)); r.push({ Net(Socket("127.0.0.1", port)) }, "x", "Me", "id", 10); assertTrue(r.over); assertEquals(0, r.done); assertTrue(r.end!!.contains("did not accept"))
+        val s = round(make("c.jpg", 100, 11)); s.push({ throw IOException("no") }, "x", "Me", "id", 1); assertFalse(s.checked); assertTrue(s.over) }
+    @Test fun roads() { assertTrue(Lan.local("wlan0") && Lan.local("swlan0") && Lan.local("ap0") && Lan.local("rndis0")); assertFalse(Lan.local("tun0") || Lan.local("rmnet_data1") || Lan.local("lo") || Lan.local("v4-rmnet0")); assertEquals(6, Round.newCode().length) }
+}

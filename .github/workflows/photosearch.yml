@@ -43,7 +43,9 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
           ${BT}apksigner verify --print-certs SyedGallery.apk | tee certs.txt
           grep -qi '8725c77905addf36da31418950aaadcbd1ed124440bf341a277b13d6dbfb1d7d' certs.txt
-          ! ${BT}aapt2 dump permissions SyedGallery.apk | grep -q 'android.permission.INTERNET'
+          # INTERNET is there only for "Nearby phone". The libraries' own reporting must stay out, and no website may be trusted.
+          ! ${BT}aapt2 dump xmltree --file AndroidManifest.xml SyedGallery.apk | grep -q 'TransportBackendDiscovery'
+          ${BT}aapt2 dump xmltree --file AndroidManifest.xml SyedGallery.apk | grep -q 'networkSecurityConfig'
       - name: Save build log on failure
         if: failure()
         run: |
