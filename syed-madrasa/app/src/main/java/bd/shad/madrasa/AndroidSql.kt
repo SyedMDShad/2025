@@ -20,7 +20,7 @@ class AndroidSql(file: File) : Sql {
     override fun exec(sql: String, vararg a: Any?): Int = db.compileStatement(sql).use { s -> bind(s, a.toList()); s.executeUpdateDelete() }
     override fun insert(sql: String, vararg a: Any?): Long = db.compileStatement(sql).use { s -> bind(s, a.toList()); s.executeInsert() }
     override fun <T> query(sql: String, args: List<Any?>, map: (Row) -> T): List<T> =
-        db.rawQueryWithFactory({ _, driver, table, q -> bind(q, args); SQLiteCursor(driver, table, q) }, sql, null, null).use { c ->
+        db.rawQueryWithFactory({ _, driver, table, q -> bind(q, args); SQLiteCursor(driver, table, q) }, sql, null, "").use { c ->
             val out = ArrayList<T>(c.count); val row = R(c); while (c.moveToNext()) out.add(map(row)); out }
 
     override fun <T> tx(block: () -> T): T {

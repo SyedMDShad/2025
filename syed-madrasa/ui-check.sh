@@ -47,7 +47,7 @@ seek "Go on"; shot 02_home; check "home knows the madrasa" "Darul Uloom Test Mad
 tap "Students" last; shot 03_students; check "students are there" "Abdur Rahim"
 tap "Abdur Rahim"; shot 04_student; check "a student's page" "of 30 paras"
 tap "ID card"; printed 05_print_idcard
-tap "Take a fee"; shot 06_fee; tap "Save" last; sleep 1; shot 07_fee_saved; back; back
+tap "Take a fee"; shot 06_fee; tap "Take ৳"; sleep 1; shot 07_fee_saved; back; back
 launch; tap "Money"; shot 08_money; check "money adds up" "Came in"
 tap "Tools"; shot 09_tools; tap "Attendance"; shot 10_attendance; tap "Everybody else is present: save"; sleep 1; check "attendance is saved" "Saved"
 launch; tap "Tools"; seek "Exams and marks"; tap "2026"; shot 11_exam; tap "Results"; shot 12_results; tap "All marksheets"; printed 13_print_marksheets
