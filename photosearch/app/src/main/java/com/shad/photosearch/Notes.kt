@@ -123,12 +123,6 @@ class NotesPage(private val a: MainActivity, private val private: Boolean = fals
         if (!bin) setOnLongClickListener { noteMenu(a, n, private) { draw() }; true } }
     private fun keep() = book.later { if (!it) a.toast("The note could not be saved") }
 }
-/** the shopping list, two touches from the first page */
-fun quickList(a: MainActivity) { fun go(n: Note) { a.open("", NotePage(a, n, false)) }
-    val l = Notes.open.live.filter { it.list }; Sheet(a, "Shopping lists").apply {
-        row("plus", "New list") { val n = Note(System.currentTimeMillis(), list = true); Notes.open.all().add(n); go(n) }
-    for (n in l.take(6)) { val f = n.lines.filter { it.text.isNotBlank() }; row("select", n.name, "${f.count { it.done }} of ${f.size} done") { go(n) } }
-    row("doc", "All notes and lists") { a.open("Notes", NotesPage(a)) } }.show() }
 fun noteMenu(a: MainActivity, n: Note, private: Boolean, again: () -> Unit) { val b = Notes.book(private); fun keep() = b.later { if (!it) a.toast("The note could not be saved") }
     Sheet(a, n.name).apply { row(if (n.pin) "heart" else "hearton", if (n.pin) "Take off the top" else "Keep on top") { n.pin = !n.pin; keep(); again() }; row("clone", "Copy the text") { copyText(a, n.words()) }; row("send", "Share as text") { if (private) shareText(a, n.words()) else { val f = try { File(a.cacheDir, "note").apply { mkdirs() }.let { File(it, Safe.cleanName(n.name).ifEmpty { "Note" }.take(60) + ".txt") }.apply { writeText(n.words()) } } catch (_: Exception) { null }; Near.choose(a, listOfNotNull(f)) { shareText(a, n.words()) } } }
         row("plus", "Make a copy of it") { b.all().add(Note.of(n.json().put("id", System.currentTimeMillis()).put("changed", System.currentTimeMillis()))); keep(); again() }
