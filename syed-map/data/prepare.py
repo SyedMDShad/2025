@@ -238,7 +238,7 @@ def geonames(path, inside, near):
         lat, lon = float(f[4]), float(f[5])
         if not inside(lat, lon):
             continue
-        en = clean(f[1])
+        en = clean(f[2] or f[1])
         bn = next((clean(a) for a in f[3].split(",") if BANGLA.search(a)), "")
         k = kinds[f[7]]
         row = (bn or en, en if bn else "", k, lat, lon, weight(k) - 8, "", "", "", "", "geonames")

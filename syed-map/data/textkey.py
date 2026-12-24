@@ -27,6 +27,8 @@ def norm(s):
             out.append(chr(o - 0x09E6 + 48))
         elif ch in "\u200c\u200d'\u2019`.":
             continue
+        elif 0xC0 <= o <= 0x24F and "a" <= unicodedata.normalize("NFD", ch)[0] <= "z":
+            out.append(unicodedata.normalize("NFD", ch)[0])
         elif "a" <= ch <= "z" or "0" <= ch <= "9" or 0x0980 <= o <= 0x09E3:
             out.append(ch)
         else:
