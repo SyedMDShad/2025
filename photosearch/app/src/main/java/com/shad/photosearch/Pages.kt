@@ -120,7 +120,7 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
             Todo("dots", "More") { l -> Sheet(a, n(l.size), Lib.size(l)).apply { row("clone", "Copy to an album") { Act.put(a, l, false) { end() } }; row("lock", "Hide") { Act.hide(a, l) { end() } }
                 val g = Groups.of(key); if (g != null) row("close", "Take out of this group", "It stays where it is on the phone") { Groups.move(l, key, false); end() }
                 row("apps", "Put in a group") { Sheet(a, "Put in").apply { for (x in Groups.ALL) if (x.key != key) row(x.icon, x.name) { Groups.move(l, x.key, true); if (g != null && g.words && x.words) Groups.move(l, key, false); a.toast("${n(l.size)} in ${x.name}"); end() } }.show() }
-                val p = l.filter { !it.video }; if (p.size in 2..9 && p.size == l.size) row("apps", "Make a collage") { a.startActivity(Intent(a, ToolActivity::class.java).putExtra("tool", Tools.COLLAGE).putParcelableArrayListExtra("uris", ArrayList<Uri>(p.map { it.uri }))); end() }
+                val p = l.filter { !it.video }; if (p.size in 2..9 && p.size == l.size) row("apps", "Make a collage") { CollageActivity.open(a, p.map { it.uri }); end() }
                 if (l.all { it.video }) row("cut", "Edit as one video") { a.startActivity(Intent(a, ToolActivity::class.java).putExtra("tool", Tools.VIDEO).putParcelableArrayListExtra("uris", ArrayList<Uri>(l.map { it.uri }))); end() }
                 if (p.isNotEmpty() && p.size == l.size) row("print", "Make a PDF") { makePdf(a, p.map { it.uri }) { end() } }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, l) } }.show() })
     }

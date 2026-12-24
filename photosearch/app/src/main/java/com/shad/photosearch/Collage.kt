@@ -22,7 +22,7 @@ object Layouts {
     private fun parts(n: Int, most: Int, rows: Int): List<List<Int>> = if (n == 0) listOf(emptyList()) else if (rows == 0) emptyList() else (1..min(n, most)).flatMap { k -> parts(n - k, most, rows - 1).map { listOf(k) + it } }
     private fun rows(p: List<Int>, high: List<Float>, turn: Boolean): List<RectF> { val sum = high.sum(); var y = 0f; val o = ArrayList<RectF>(); p.forEachIndexed { i, k -> val h = high[i] / sum; for (x in 0 until k) { val a = x / k.toFloat(); val b = (x + 1) / k.toFloat(); o += if (turn) RectF(y, a, y + h, b) else RectF(a, y, b, y + h) }; y += h }; return o }
     fun of(n: Int): List<List<RectF>> { val o = LinkedHashMap<String, List<RectF>>(); val all = parts(n, if (n > 6) 4 else 3, if (n > 6) 4 else 3).sortedBy { p -> p.max() - p.min() + p.size * 0.1f }
-        for (p in all) for (t in listOf(false, true)) { val even = rows(p, p.map { 1f }, t); o.putIfAbsent(key(even), even); if (p.size > 1 && p.first() < p.last()) { val big = rows(p, p.mapIndexed { i, _ -> if (i == 0) 2f else 1f }, t); o.putIfAbsent(key(big), big) } }
+        for (p in all) for (t in listOf(false, true)) { val even = rows(p, p.map { 1f }, t); o.putIfAbsent(key(even), even); if (p.size > 1 && p.first() <= p.last()) { val big = rows(p, p.mapIndexed { i, _ -> if (i == 0) 2f else 1f }, t); o.putIfAbsent(key(big), big) } }
         return o.values.take(24) }
     private fun key(l: List<RectF>) = l.joinToString { "%.2f %.2f %.2f %.2f".format(java.util.Locale.ENGLISH, it.left, it.top, it.right, it.bottom) }
 }
