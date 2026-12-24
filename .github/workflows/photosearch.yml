@@ -72,7 +72,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Live Photos and codes. A picture with a short film in it now shows a Live button: go through every moment, see the clearest one marked and save it as a new photo. Works with Samsung and Google motion photos and with iPhone photos that came with their MOV file. The film can be saved as a video, and a picture can be taken out of any video. New group: QR and barcodes, found while the phone charges. Your pictures, private files and text index stay."
+          --notes "The editor pack is open. Photo editor: eight colours one by one, colour grading, curves, portrait with blurred background and smooth skin, remove spots and small things, double exposure. New collage with many layouts. Video studio: join, split, speed, photos, words, music, filters and colours, changes between pieces, saved up to 4K. Music player for the songs on your phone, also with the screen off. New Recent page: what came in last and everything you unhide, together in one place. Your pictures, private files and text index stay."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
