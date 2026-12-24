@@ -7,6 +7,7 @@ import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.view.View
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -28,15 +29,18 @@ object Printer {
     fun print(act: Activity, name: String, html: String, landscape: Boolean, failed: () -> Unit) {
         val w = WebView(act); web = w; val photos = File(act.filesDir, "photos"); val main = Handler(Looper.getMainLooper())
         w.settings.javaScriptEnabled = true // only for the line above; the papers hold no script and every word in them is escaped
-        w.settings.allowFileAccess = false; w.settings.allowContentAccess = false
-        var began = false
+        w.settings.allowFileAccess = false; w.settings.allowContentAccess = false; w.settings.safeBrowsingEnabled = false // nothing here comes from the internet
+        var began = false; val page = html.toByteArray()
         fun open() = runCatching {
             val at = PrintAttributes.Builder().setMediaSize(if (landscape) PrintAttributes.MediaSize.ISO_A4.asLandscape() else PrintAttributes.MediaSize.ISO_A4.asPortrait()).setColorMode(PrintAttributes.COLOR_MODE_COLOR).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
             act.getSystemService(PrintManager::class.java).print("Madrasa - $name", w.createPrintDocumentAdapter(name), at)
         }.onFailure { failed() }
         fun wait(left: Int) { w.evaluateJavascript("window.ok") { r -> if (r == "1" || left == 0) { if (!act.isFinishing && !act.isDestroyed) open() } else main.postDelayed({ wait(left - 1) }, 60) } }
         w.webViewClient = object : WebViewClient() {
+            // The paper itself is answered here too. Handed over as data, newer WebViews ask for it by a data: address, which
+            // was refused below, and the print window then showed an error page.
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse {
+                if (req.isForMainFrame) return WebResourceResponse("text/html", "utf-8", 200, "OK", emptyMap(), ByteArrayInputStream(page))
                 val path = req.url.path.orEmpty().removePrefix("/"); val file = path.substringAfter('/')
                 val found = if (!req.url.toString().startsWith(HOME) || file.contains("..") || file.contains('/')) null else runCatching {
                     when (path.substringBefore('/')) { "fonts" -> "font/woff2" to act.assets.open("fonts/$file"); "photos" -> "image/jpeg" to File(photos, file).inputStream(); else -> null } }.getOrNull()
@@ -44,9 +48,11 @@ object Printer {
                 else WebResourceResponse(found.first, null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), found.second)
             }
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest) = true
+            override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) { if (req.isForMainFrame && !began) { began = true; failed() } }
+            override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, answer: WebResourceResponse) { if (req.isForMainFrame && !began) { began = true; failed() } }
             override fun onPageFinished(view: WebView, url: String?) { if (!began) { began = true; w.evaluateJavascript(LOAD) { wait(80) } } }
         }
         w.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 1000, 1400)
-        w.loadDataWithBaseURL(HOME, html, "text/html", "utf-8", null)
+        w.loadUrl(HOME + "paper")
     }
 }
