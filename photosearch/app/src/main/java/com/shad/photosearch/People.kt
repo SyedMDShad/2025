@@ -147,6 +147,8 @@ object People {
     private fun prefs(c: Context) = c.getSharedPreferences("mp", 0).getBoolean("people", true)
     /** pictures that can show people: no screenshots */
     private fun pics(c: Context): List<FaceDb.Pic> { val o = ArrayList<FaceDb.Pic>(); Db.get(c).readableDatabase.rawQuery("SELECT uri,name,size,folder FROM docs WHERE gone=0 AND mime LIKE 'image/%' ORDER BY mtime DESC", null).use { while (it.moveToNext()) { val n = it.getString(1) ?: ""; if (!(it.getString(3) ?: "").contains("screenshot", true) && !n.startsWith("screenshot", true)) o += FaceDb.Pic(it.getString(0), n, it.getLong(2)) } }; return o }
+    /** how much of the picture its biggest face fills, for pictures that were looked at */
+    fun biggest(c: Context): Map<Long, Float> { val o = HashMap<Long, Float>(); try { db(c).all { _, s, _ -> val i = s.uri.substringAfterLast('/').toLongOrNull(); if (i != null) { val z = s.at.width() * s.at.height(); if (z > (o[i] ?: 0f)) o[i] = z } } } catch (_: Exception) { }; return o }
     @JvmStatic fun left(c: Context): Int = try { if (!prefs(c)) 0 else db(c).left(pics(c)).size.also { waiting = it } } catch (_: Exception) { 0 }
     interface Go { fun on(): Boolean; fun say(t: String) }
     /** Looks at the pictures that are left. False when it had to stop before the end. */

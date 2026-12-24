@@ -1,0 +1,45 @@
+package com.shad.photosearch
+
+import android.content.Intent
+import android.os.Looper
+import com.shad.syed.core.Host
+import com.shad.syed.core.Screen
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** Opens the pages for real, so that a page that crashes at once never reaches the Store again. */
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w412dp-h915dp-xxhdpi")
+class ScreensTest {
+    private fun rest() { repeat(12) { Thread.sleep(40); shadowOf(Looper.getMainLooper()).idle() } }
+    private fun file(n: String, t: String) = File(Safe.storage, n).apply { parentFile?.mkdirs(); writeText(t) }
+    @Before fun begin() { com.shad.syed.core.Api.init(org.robolectric.RuntimeEnvironment.getApplication()) }
+
+    @Test fun textOpens() { val f = file("Download/list.txt", "rice 5 kg\nমুরগি 2 কেজি"); val c = Robolectric.buildActivity(FileActivity::class.java, Intent().putExtra("path", f.path)).setup(); rest(); assertFalse(c.get().isFinishing); c.pause().stop().destroy() }
+    /** this machine cannot draw a PDF, but opening one must never end in a crash */
+    @Test fun pdfOpens() { val f = file("Download/paper.pdf", "%PDF-1.4 broken"); val c = Robolectric.buildActivity(FileActivity::class.java, Intent().putExtra("path", f.path)).setup(); rest(); c.pause().stop().destroy() }
+    @Test fun activities() { for (k in listOf(CollageActivity::class.java, CutoutActivity::class.java, LiveActivity::class.java, StudioActivity::class.java, PhotoEditor::class.java, PickActivity::class.java, ViewerActivity::class.java, NearActivity::class.java)) try { Robolectric.buildActivity(k).get() } catch (e: Throwable) { throw AssertionError("${k.simpleName} cannot even be made", e) } }
+    @Test fun pages() { val c = Robolectric.buildActivity(HomeActivity::class.java, Intent(Intent.ACTION_MAIN)).setup(); rest(); val a = c.get(); val m = { n: String, s: Screen -> try { a.open(n, s); rest(); a.pop() } catch (e: Throwable) { throw AssertionError("$n crashes", e) } }
+        m("Settings", SettingsPage(a)); m("Look", LookPage(a)); m("Files", FilesPage(a)); m("Clean", CleanPage(a)); m("Bin", BinPage(a)); m("Recent", RecentPage(a)); m("Notes", NotesPage(a)); m("Home", HomePage(a)); m("Walls", WallPage(a)); m("Arrange", ArrangePage(a, "tools")); m("People", PeoplePage(a)); c.pause() }
+
+    private fun words(s: String) = Groups.sort(Db.norm(s))
+    @Test fun documents() { val para = "The committee met in the main office and agreed that the work on the northern building will begin after the monsoon season with the money already collected from donors and members of the society. "
+        assertEquals(listOf("g:docs"), words("Government of Bangladesh. Subject: permission. Dear Sir, $para$para Signature and date, authorized officer."))
+        assertTrue(words(para + para).isEmpty())   // a long post without any sign of a paper
+        val noise = StringBuilder(); val r = java.util.Random(4); repeat(400) { repeat(1 + r.nextInt(4)) { noise.append("কখগঘচছজঝটঠডঢ।|.,-০১২"[r.nextInt(22)]) }; noise.append(' ') }; assertTrue("a reader's nonsense", words(noise.toString() + " তারিখ").isEmpty())
+        assertTrue(words("beautiful sunset with memory of the decgh serums").isEmpty())
+        assertEquals(listOf("g:medical"), words("Dr Rahman MBBS, FCPS. Patient name Karim. Tab napa 500 mg")) }
+    @Test fun paper() { val n = 64; val r = java.util.Random(1); fun rgb(a: Int, b: Int, c: Int) = (255 shl 24) or (a shl 16) or (b shl 8) or c
+        val page = IntArray(n * n) { val x = it % n; val y = it / n; if (x < 6 || y < 5 || x > 58 || y > 60) rgb(120, 80, 50) else if (y % 4 == 0 && r.nextInt(10) < 6) rgb(90, 90, 95) else rgb(225, 222, 214) }
+        val field = IntArray(n * n) { if (it / n < 20) rgb(120, 170, 235) else rgb(60 + r.nextInt(50), 120 + r.nextInt(40), 40) }
+        assertTrue("page ${Paper.share(page, n)}", Groups.isPaper(Paper.share(page, n), 0f)); assertFalse("field ${Paper.share(field, n)}", Groups.isPaper(Paper.share(field, n), 0f)); assertFalse(Groups.isPaper(90, 0.2f)) }
+    @Test fun lowerQuality() { fun m(w: Int, h: Int, b: Long, s: Long) = Media().apply { width = w; height = h; bucket = b; size = s }
+        val a = m(4000, 3000, 1, 5_000_000); assertTrue(Alike.maybe(a, m(1600, 1200, 2, 300_000))); assertFalse("two shots of one camera", Alike.maybe(a, m(4000, 3000, 1, 5_100_000))); assertFalse(Alike.maybe(a, m(1600, 1600, 2, 300_000))); assertEquals(a, listOf(m(1600, 1200, 2, 300_000), a).sortedWith(Alike.BEST)[0])
+        val r = java.util.Random(2); val p = IntArray(48 * 48) { r.nextInt(200) }; assertTrue(Alike.same(p, IntArray(p.size) { p[it] + r.nextInt(5) })); assertFalse("a face that moved", Alike.same(p, IntArray(p.size) { val x = it % 48; val y = it / 48; if (x in 12..17 && y in 12..17) 230 else p[it] })) }
+}

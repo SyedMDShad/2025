@@ -347,12 +347,12 @@ class PageRenderer(private val file: File) : AutoCloseable {
     val count: Int get() = r.pageCount
 
     /** Width/height of each page in points. */
-    fun sizes(): List<Pair<Int, Int>> = (0 until r.pageCount).map { i -> r.openPage(i).use { it.width to it.height } }
+    val sizes: List<Pair<Int, Int>> by lazy { (0 until r.pageCount).map { i -> synchronized(this) { r.openPage(i).use { it.width to it.height } } } }
 
     @Synchronized fun render(index: Int, widthPx: Int): Bitmap = run {
         r.openPage(index).use { p ->
             val w = widthPx.coerceIn(64, 4096)
-            val h = (w.toFloat() * p.height / p.width).toInt().coerceIn(64, 6000)
+            val h = (w.toFloat() * p.height / maxOf(1, p.width)).toInt().coerceIn(64, 6000)
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(Color.WHITE)
             p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
