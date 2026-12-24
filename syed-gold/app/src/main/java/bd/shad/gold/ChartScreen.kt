@@ -150,7 +150,7 @@ private fun LineChart(world: List<Pt>, local: List<Pt>, start: Long, modifier: M
         Canvas(modifier.onSizeChanged { widthPx = it.width }.pointerInput(Unit) {
             detectTapGestures { touchX = it.x }
         }.pointerInput(Unit) {
-            detectHorizontalDragGestures(onDragEnd = { }, onDrag = { ch, _ -> touchX = ch.position.x })
+            detectHorizontalDragGestures(onDragEnd = { }, onHorizontalDrag = { ch, _ -> touchX = ch.position.x })
         }) {
             val w = size.width; val h = size.height
             fun x(t: Long) = ((t - start).toFloat() / (end - start).coerceAtLeast(1)).coerceIn(0f, 1f) * w
