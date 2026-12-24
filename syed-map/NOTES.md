@@ -1,9 +1,7 @@
-Buses, metro and trains are now inside BD Map. All of it works with no internet.
-
-- New page "Bus, train": 183 Dhaka city buses with their stops and fares, the metro with fares and times, and 69 trains with their times and weekly days off.
-- Directions has a "Bus, train" button. It finds a bus, metro or train to where you want to go, also with one change.
-- Touch a bus stop, metro or railway station on the map to see what leaves from it.
-- More has government services (NID, passport, land, tax and others) and helplines.
-- A shop or place is missing? Saved has a new "Add a place" button: touch the spot, name it, and search finds it.
-- Train times come from a public site, not from the railway itself, so ask the station before you travel.
-- The offline map stays on the phone, there is nothing to download again.
+- The map stays in Bangladesh. When a VPN app gives the phone a made-up position in another country, the app says so and tells what to turn off. The VPN itself can stay on.
+- Search is much better: long names, wrong spelling and a village plus a road now find the right place. Not in the list? "Add it yourself" is right under the results.
+- About 54,000 km of small village roads were missing. They are now on the map and in directions, found on satellite pictures.
+- New "From, to" button: choose any start and any goal, press Start, and the app follows you on the way.
+- Calmer map: one airport for Dhaka, a thin metro line that shows only close up, small ponds only close up.
+- Saved has Home and Work, set with one touch on the map. Your saved places stay.
+- The new roads need the new offline map: open More and press Download. It asks Wi-Fi only, and the old map works until then.

@@ -38,7 +38,7 @@ jobs:
       - name: Raw files
         run: |
           mkdir -p /tmp/b && cd /tmp/b
-          gh release download map-work --repo "$REPO" --pattern bd.pbf --pattern land.gpkg --pattern geonames-BD.zip --pattern bgd-ADM4.geojson
+          gh release download map-work --repo "$REPO" --pattern bd.pbf --pattern msroads-bgd.tsv.gz --pattern land.gpkg --pattern geonames-BD.zip --pattern bgd-ADM4.geojson
           ls -la
       - name: Build
         run: cd /tmp/b && bash "$GITHUB_WORKSPACE/syed-map/data/build.sh"

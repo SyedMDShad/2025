@@ -29,7 +29,7 @@ object Kinds {
         70 to "Shop", 71 to "Market", 72 to "Shopping mall", 73 to "Grocery", 74 to "Clothes", 75 to "Electronics", 76 to "Mobile shop",
         77 to "Hardware", 78 to "Furniture", 79 to "Books and print", 80 to "Jewellery", 81 to "Salon and beauty", 82 to "Service",
         90 to "Fuel station", 91 to "Repair", 92 to "Parking", 93 to "Vehicle shop", 100 to "Bus stop", 101 to "Bus station",
-        102 to "Railway station", 103 to "Metro station", 104 to "Ghat", 105 to "Airport", 106 to "Taxi and CNG", 110 to "Hotel", 111 to "Resort",
+        102 to "Railway station", 103 to "Metro station", 104 to "Ghat", 105 to "Airport", 106 to "Taxi and CNG", 107 to "Airfield without flights", 110 to "Hotel", 111 to "Resort",
         120 to "Police", 121 to "Fire service", 122 to "Post and courier", 123 to "Government office", 124 to "Office", 125 to "Court", 126 to "Embassy",
         130 to "Park", 131 to "Playground", 132 to "Sports", 133 to "Cinema and theatre", 134 to "Attraction", 135 to "Historic place",
         136 to "Beach", 137 to "Community place", 140 to "Toilet", 141 to "Drinking water", 150 to "River", 151 to "Lake", 152 to "Bridge",

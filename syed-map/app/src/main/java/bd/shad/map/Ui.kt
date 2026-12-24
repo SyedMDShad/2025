@@ -55,6 +55,14 @@ object Ui {
     var save by mutableStateOf<Spotted?>(null)
     /** Set while he points at the map to choose the start, the goal or a stop. */
     var picking by mutableStateOf<String?>(null)
+    /** Set while the phone still looks for the position: "map" to show it, or "from", "to", "stop" for a trip, "start" to set off. */
+    var waiting by mutableStateOf<String?>(null)
+    /** What a new place is saved as, and its name when that was typed in the search. */
+    private var addAs: Pair<Kind, String> = Kind.OTHER to ""
+    var saveAs by mutableStateOf(Kind.OTHER); private set
+    /** Asks whether to set off from here, because the trip starts somewhere else. */
+    var fromHere by mutableStateOf(false)
+    private var setOff = false
 
     // The trip
     var trip by mutableStateOf(false); private set
@@ -120,7 +128,8 @@ object Ui {
                 val s = named(p)
                 main.post {
                     open(s, false)
-                    save = s.copy(name = "")
+                    saveAs = addAs.first
+                    save = s.copy(name = addAs.second)
                 }
             }
             return
@@ -138,12 +147,31 @@ object Ui {
     }
 
     /** He points at the map and names a place that the map does not have. */
-    fun addPlace() {
+    fun addPlace(kind: Kind = Kind.OTHER, name: String = "", near: LL? = null) {
         tab = Tab.MAP
+        search = null
         close()
         show(null)
-        if (Engine.zoom() < 15) Locator.here?.let { Engine.goTo(it, 17.0) }
+        addAs = kind to name
+        if (near != null) Engine.goTo(near, 15.5) else if (Engine.zoom() < 15) Locator.here?.let { Engine.goTo(it, 17.0) }
         picking = "add"
+    }
+
+    fun edit(s: Spotted) {
+        saveAs = s.saved?.kind ?: Kind.OTHER
+        save = s
+    }
+
+    /** The position came: do what waited for it. */
+    fun hereNow() {
+        val what = waiting ?: return
+        waiting = null
+        when (what) {
+            "map" -> Engine.follow = true
+            "start" -> if (trip) begin()
+            else -> use(what, Spotted.me())
+        }
+        if (what == "map") Locator.here?.let { Engine.goTo(it, 16.0) }
     }
 
     fun close() {
@@ -261,6 +289,19 @@ object Ui {
         plan()
     }
 
+    /** The trip begins at [s]; the goal is chosen next. */
+    fun startAt(s: Spotted) {
+        from = s
+        to = null
+        stops = emptyList()
+        place = null
+        group = null
+        near = emptyList()
+        trip = true
+        tab = Tab.MAP
+        plan()
+    }
+
     fun swap() {
         val a = from
         from = to
@@ -319,7 +360,10 @@ object Ui {
                     else -> "No road joins these places on the map. One of them may be on an island or a char."
                 }
                 draw()
-                if (routes.isNotEmpty()) Engine.fit(routes[0].points, topPx, bottomPx)
+                if (routes.isNotEmpty()) {
+                    if (setOff) startGuide(MapApp.app) else Engine.fit(routes[0].points, topPx, bottomPx)
+                }
+                setOff = false
             }
         }
     }
@@ -383,8 +427,29 @@ object Ui {
         trips = emptyList()
         trouble = ""
         steps = false
+        setOff = false
+        fromHere = false
+        if (waiting != "map") waiting = null
         draw()
         marks()
+    }
+
+    /** The Start button: follows him from here. A trip that starts elsewhere first asks. */
+    fun begin() {
+        val me = Locator.here
+        val a = from ?: return
+        when {
+            me == null -> waiting = "start"
+            a.mine || distance(me, a.at) < 200 -> startGuide(MapApp.app)
+            else -> fromHere = true
+        }
+    }
+
+    /** Plans the trip again from where he is, and sets off. */
+    fun beginHere() {
+        from = Spotted.me()
+        setOff = true
+        plan()
     }
 
     fun startGuide(ctx: Context) {

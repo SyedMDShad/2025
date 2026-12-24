@@ -237,6 +237,7 @@ fun kindIcon(k: Int): ImageVector = when (k) {
     104 -> Icons.Rounded.DirectionsBoat
     105 -> Icons.Rounded.Flight
     106 -> Icons.Rounded.LocalTaxi
+    107 -> Icons.Rounded.FlightLand
     110 -> Icons.Rounded.Hotel
     111 -> Icons.Rounded.HolidayVillage
     120 -> Icons.Rounded.LocalPolice
@@ -278,7 +279,7 @@ fun kindColor(k: Int): Color = Color(when (k) {
     90 -> 0xFFB4511E
     100, 101 -> 0xFF1F6FB2
     102 -> 0xFF7A4BB5
-    103 -> 0xFFC2283B
+    103 -> 0xFF6A5FA5
     104, 136, 141, 150, 151 -> 0xFF13808C
     105 -> 0xFF3D5A80
     110, 111, 133 -> 0xFF8A5BC2
@@ -300,8 +301,6 @@ fun groupIcon(g: Group): ImageVector = when (g) {
 
 fun savedIcon(k: Kind): ImageVector = when (k) {
     Kind.HOME -> Icons.Rounded.Home
-    Kind.INLAWS -> Icons.Rounded.Favorite
-    Kind.MADRASA -> Icons.AutoMirrored.Rounded.MenuBook
     Kind.WORK -> Icons.Rounded.Work
     Kind.PEOPLE -> Icons.Rounded.People
     Kind.SHOP -> Icons.Rounded.Storefront
@@ -312,8 +311,6 @@ fun savedIcon(k: Kind): ImageVector = when (k) {
 
 fun savedColor(k: Kind): Color = when (k) {
     Kind.HOME -> Color(0xFF00754F)
-    Kind.INLAWS -> Color(0xFFD9487A)
-    Kind.MADRASA -> Color(0xFF0B8C8C)
     Kind.WORK -> Color(0xFF6C5DD3)
     Kind.PEOPLE -> Color(0xFFC2527B)
     Kind.SHOP -> Color(0xFF2F78B7)

@@ -65,6 +65,13 @@ def main():
     db.executemany("INSERT INTO f(docid,n,w,c) VALUES(?,?,?,?)", (
         (i, words(r[0], r[1], r[9] if r[2] == "10" else ""),
          " ".join(aw[x] for x in (u, z, d) if x >= 0), "c%d" % cell) for i, r, lat, lon, cell, u, z, d in make()))
+    count = {}
+    for r in rows:
+        for x in {key(x) for s in (r[0], r[1]) for x in norm(s).split()}:
+            if 2 < len(x) < 14 and x.isalpha():
+                count[x] = count.get(x, 0) + 1
+    db.execute("CREATE TABLE v(k TEXT, n INT)")  # sound keys of all names, for words written a little wrong
+    db.executemany("INSERT INTO v VALUES(?,?)", sorted(count.items(), key=lambda a: (-a[1], a[0])))
     db.execute("CREATE INDEX pc ON p(cell, kind)")
     db.execute("CREATE TABLE info(k TEXT, v TEXT)")
     db.execute("INSERT INTO info VALUES('kinds',?)", (json.dumps(KINDS),))

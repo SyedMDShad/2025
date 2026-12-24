@@ -11,7 +11,7 @@ LIGHT = dict(
     apron="#E8E9EE", runway="#D3D6DE", building="#E6E0D7", buildingline="#D6CEC3",
     motorway="#F2A35E", motorwayc="#CF7F38", trunk="#F6BC74", trunkc="#D79848", primary="#FBD793", primaryc="#DDB565",
     secondary="#FFECB8", secondaryc="#DCC98C", minor="#FFFFFF", minorc="#DAD5CB", track="#B8A98A", path="#B59B86",
-    rail="#8C8896", railin="#FFFFFF", metro="#C2283B", ferry="#5C9DB8", border="#A35A68", border2="#B9A6B0",
+    rail="#8C8896", railin="#FFFFFF", metro="#8E83B8", ferry="#5C9DB8", border="#A35A68", border2="#B9A6B0",
     text="#2B2F33", halo="#FFFFFF", roadtext="#4A4F55", area="#5F666E", village="#3E444A", green="#3E7A45", poi="#4A5057", ref="#7A4A16", refbg="#FFFFFF")
 DARK = dict(
     land="#12181B", water="#0B2B3B", waterline="#12435A", watertext="#6FB3CF", wood="#14281C", grass="#17291D", farm="#151D1B",
@@ -19,7 +19,7 @@ DARK = dict(
     apron="#1C2229", runway="#2B323B", building="#1F272B", buildingline="#2B353A",
     motorway="#9A6231", motorwayc="#3A2614", trunk="#87602F", trunkc="#33260F", primary="#6E5A34", primaryc="#29220F",
     secondary="#4F4A36", secondaryc="#1F1D13", minor="#2F383C", minorc="#0E1315", track="#4A4433", path="#5B4C40",
-    rail="#6C6B7A", railin="#1A1F24", metro="#E0505F", ferry="#3E7C96", border="#A8606E", border2="#55474F",
+    rail="#6C6B7A", railin="#1A1F24", metro="#8A7FB5", ferry="#3E7C96", border="#A8606E", border2="#55474F",
     text="#EDF1F2", halo="#12181B", roadtext="#B9C1C5", area="#9AA5AB", village="#C9D1D4", green="#7FBF88", poi="#C4CCD0", ref="#F0C48A", refbg="#12181B")
 
 ICON = {l.split("\t")[0]: l.split("\t")[1] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons.tsv"), encoding="utf8") if l.strip()}
@@ -57,7 +57,7 @@ def theme(c, dark):
     area("landuse", "cemetery", c["grave"])
     area("landuse", "salt_pond|aquaculture|basin|reservoir", c["water"])
     area("aeroway", "aerodrome|apron", c["apron"], 11)
-    w(f'<m e="way" k="natural" v="water"><area fill="{c["water"]}"/></m>')
+    w(f'<m e="way" k="natural" v="water|lake|pond"><area fill="{c["water"]}"/></m>')
     w(f'<m e="way" k="waterway" v="riverbank"><area fill="{c["water"]}"/></m>')
     w(f'<m e="way" k="leisure" v="swimming_pool"><area fill="{c["water"]}"/></m>')
     w(f'<m e="way" k="waterway" closed="no"><m k="waterway" v="river"><m zoom-min="9" zoom-max="10"><line stroke="{c["water"]}" width="0.6" fix="true"/></m><m zoom-min="11" zoom-max="11"><line stroke="{c["water"]}" width="0.9" fix="true"/></m><m zoom-min="12"><line stroke="{c["water"]}" width="1.3"/></m></m>'
@@ -75,6 +75,7 @@ def theme(c, dark):
     w('<m e="way" k="highway">')
     w(f'<outline-layer id="cm" stroke="{c["motorwayc"]}" width="0.18"/><outline-layer id="ct" stroke="{c["trunkc"]}" width="0.18"/>'
       f'<outline-layer id="cp" stroke="{c["primaryc"]}" width="0.18"/><outline-layer id="cs" stroke="{c["secondaryc"]}" width="0.16"/><outline-layer id="cn" stroke="{c["minorc"]}" width="0.16"/>')
+    w(f'<m v="satellite" zoom-min="14" zoom-max="15"><line stroke="{c["minorc"]}" width="0.7" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="{c["minorc"]}" width="0.35"/></m>')
     w(f'<m v="track|construction" zoom-min="14"><line stroke="#00000000" stipple="6" stipple-stroke="{c["track"]}" stipple-width="1" width="1.8" fix="true" cap="butt"/></m>')
     w(f'<m v="path|footway|bridleway|cycleway|steps" zoom-min="15"><line stroke="#00000000" stipple="4" stipple-stroke="{c["path"]}" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>')
     def road(v, col, cas, width, zmin, thin=None):
@@ -88,26 +89,26 @@ def theme(c, dark):
     road("service|pedestrian", c["minor"], "cn", 0.55, 15)
     w(f'<m v="service|pedestrian" zoom-min="14" zoom-max="14"><line stroke="{thinc}" width="0.8" fix="true"/></m>')
     road("residential|unclassified|living_street|road", c["minor"], "cn", 0.9, 14)
-    road("tertiary|tertiary_link", c["minor"] if not dark else "#3A4448", "cn", 1.35, 13, [(10, 12, 1.4)] if dark else None)
+    road("tertiary|tertiary_link", c["minor"] if not dark else "#3A4448", "cn", 1.35, 13, [(11, 12, 1)] if dark else None)
     if not dark:
-        w(f'<m v="tertiary|tertiary_link" zoom-max="12"><line stroke="{c["minorc"]}" width="1.6" fix="true"/></m>')
+        w(f'<m v="tertiary|tertiary_link" zoom-min="11" zoom-max="12"><line stroke="{c["minorc"]}" width="1" fix="true"/></m>')
     road("motorway_link|trunk_link", c["trunk"], "ct", 1.1, 12, [(11, 11, 1.2)])
     road("primary_link", c["primary"], "cp", 1.1, 12)
     road("secondary|secondary_link", c["secondary"], "cs", 1.45, 12, [(9, 10, 1.3), (11, 11, 2)] if dark else None)
     if not dark:
-        w(f'<m v="secondary|secondary_link" zoom-max="11"><line stroke="{c["secondaryc"]}" width="1.5" fix="true"/></m>')
+        w(f'<m v="secondary|secondary_link" zoom-max="11"><line stroke="{c["secondaryc"]}" width="1.1" fix="true"/></m>')
     road("primary", c["primary"], "cp", 1.75, 11, [(8, 10, 2)] if dark else None)
     if not dark:
-        w(f'<m v="primary" zoom-max="10"><line stroke="{c["primaryc"]}" width="1.9" fix="true"/></m>')
-    road("trunk", c["trunk"], "ct", 1.9, 11, [(5, 8, 1.8), (9, 10, 2.6)])
-    road("motorway", c["motorway"], "cm", 2.0, 11, [(5, 8, 2), (9, 10, 3)])
+        w(f'<m v="primary" zoom-max="10"><line stroke="{c["primaryc"]}" width="1.4" fix="true"/></m>')
+    road("trunk", c["trunk"], "ct", 1.9, 11, [(5, 8, 1.3), (9, 10, 1.8)])
+    road("motorway", c["motorway"], "cm", 2.0, 11, [(5, 8, 1.5), (9, 10, 2.1)])
     w('</m>')
     # Railways above the roads
-    w(f'<m e="way" k="railway" v="rail|narrow_gauge"><m zoom-max="12"><line stroke="{c["rail"]}" width="1.6" fix="true" cap="butt"/></m>'
+    w(f'<m e="way" k="railway" v="rail|narrow_gauge"><m zoom-max="10"><line stroke="{c["rail"]}" width="0.8" fix="true" cap="butt"/></m><m zoom-min="11" zoom-max="12"><line stroke="{c["rail"]}" width="1.1" fix="true" cap="butt"/></m>'
       f'<m zoom-min="13"><line stroke="{c["rail"]}" width="2.2" fix="true" cap="butt"/><line stroke="{c["rail"]}" stipple="12" stipple-stroke="{c["railin"]}" stipple-width="0.7" width="1.5" fix="true" cap="butt"/></m></m>')
     w(f'<m e="way" k="railway" v="disused" zoom-min="15"><line stroke="{c["rail"]}" width="1" fix="true" cap="butt"/></m>')
     w(f'<m e="way" k="railway" v="platform" zoom-min="15"><area fill="{c["runway"]}"/></m>')
-    w(f'<m e="way" k="railway" v="subway|light_rail"><line stroke="{c["metro"]}" width="2.2" fix="true"/></m>')
+    w(f'<m e="way" k="railway" v="subway|light_rail"><m zoom-min="12" zoom-max="13"><line stroke="{c["metro"]}" width="1" fix="true"/></m><m zoom-min="14"><line stroke="{c["metro"]}" width="1.5" fix="true"/></m></m>')
     # Names on lines
     def rt(size, col=None, pr=20):
         return f'<text k="name" size="{size}" fill="{col or c["roadtext"]}" stroke="{c["halo"]}" stroke-width="3" priority="{pr}"/>'
@@ -123,10 +124,10 @@ def theme(c, dark):
         w(f'<m e="node" k="poi" v="{v}" zoom-min="{z0}" zoom-max="{z1}"><caption k="name" size="{size}" fill="{col}" stroke="{c["halo"]}" stroke-width="3.5" priority="{pr}"{" font-style=\"bold\"" if bold else ""}/></m>')
     place("city", 6, 8, 13, c["text"], 1, True); place("city", 9, 11, 17, c["text"], 1, True); place("city", 12, 14, 20, c["text"], 2, True)
     place("town", 9, 10, 12, c["text"], 4); place("town", 11, 12, 14, c["text"], 4, True); place("town", 13, 15, 17, c["text"], 4, True)
-    place("island", 11, 14, 13, c["village"], 8)
+    place("island", 13, 15, 13, c["village"], 8)
     place("area", 12, 13, 12, c["area"], 9, True); place("area", 14, 17, 14, c["area"], 8, True)
     place("village", 12, 13, 11, c["village"], 12); place("village", 14, 17, 14, c["village"], 9)
-    place("locality", 14, 17, 11, c["area"], 19)
+    place("locality", 14, 17, 11, c["area"], 19); place("airfield", 15, 18, 11, c["area"], 19)
     # Places with an icon: the important ones first
     for k in sorted(ICON, key=lambda k: -WEIGHT.get(k, 20)):
         zi, zn = FROM.get(k, (17, 17))

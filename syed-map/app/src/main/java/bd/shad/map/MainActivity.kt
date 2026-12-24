@@ -47,7 +47,6 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val upd = UpdateState()
-    private var showMe = false
 
     private val place = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) positionOn()
@@ -63,9 +62,8 @@ class MainActivity : ComponentActivity() {
         if (Locator.off) runCatching { startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
     }
 
-    /** Asked for by a button: get the position and go there when it comes. */
+    /** Asked for by a button. Ui.waiting says what happens when the position comes. */
     private fun askPosition() {
-        showMe = true
         if (mayLocate()) positionOn()
         else place.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
@@ -99,7 +97,9 @@ class MainActivity : ComponentActivity() {
         val m = Regex("q=(-?[0-9.]+),\\s*(-?[0-9.]+)(?:\\((.*)\\))?").find(s) ?: Regex("^(-?[0-9.]+),(-?[0-9.]+)").find(s)
         val lat = m?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
         val lon = m?.groupValues?.get(2)?.toDoubleOrNull() ?: 0.0
-        if (lat != 0.0 || lon != 0.0) {
+        if ((lat != 0.0 || lon != 0.0) && !Locator.onMap(lat, lon)) {
+            android.widget.Toast.makeText(this, "That place is outside Bangladesh. This map has only Bangladesh.", android.widget.Toast.LENGTH_LONG).show()
+        } else if (lat != 0.0 || lon != 0.0) {
             val name = m!!.groupValues.getOrNull(3).orEmpty().ifBlank { "Shared place" }
             window.decorView.post { Ui.open(Spotted(name, "", 199, LL(lat, lon), "%.5f, %.5f".format(java.util.Locale.US, lat, lon))) }
         } else Regex("q=([^&]+)").find(s)?.let {
@@ -146,14 +146,11 @@ class MainActivity : ComponentActivity() {
             if (Guide.on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         val at = Locator.last
-        LaunchedEffect(at, Engine.follow, Guide.on) {
+        LaunchedEffect(at, Engine.follow, Guide.on, Ui.waiting, Locator.away) {
             if (at == null) return@LaunchedEffect
             val p = LL(at.latitude, at.longitude)
-            if (showMe) {
-                showMe = false
-                Engine.follow = true
-                Engine.goTo(p, 16.0)
-            } else if (Engine.follow) {
+            if (Ui.waiting != null) { if (!Locator.away) Ui.hereNow() }
+            else if (Engine.follow) {
                 if (Guide.on) {
                     val spot = Guide.spot
                     val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p

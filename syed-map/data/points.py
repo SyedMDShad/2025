@@ -11,7 +11,7 @@ import osmium
 from kinds import KINDS
 
 SKIP = ("road", "river", "lake", "address", "forest")
-AREAS = {"city": 6, "town": 9, "island": 11, "village": 12, "area": 12, "locality": 14}
+AREAS = {"city": 6, "town": 9, "island": 13, "village": 12, "area": 12, "locality": 14, "airfield": 15}
 FLOOR = dict(airport=10, train=12, metro=13, ghat=13, university=14, hospital=14, mall=14, bus_station=14, market=14, attraction=14,
              resort=15, beach=13, park=15, college=15, police=15, fuel=15, court=15, embassy=15, fire=15, shrine=15, historic=15,
              bus_stop=16, mosque=16, school=16, madrasa=15, hotel=16, clinic=16, bank=16, eidgah=16, temple=16, church=16, pagoda=16,

@@ -56,7 +56,7 @@ object Atlas {
     @Synchronized fun transit(ctx: android.content.Context = MapApp.app): Transit =
         rides ?: Transit(ctx.assets.open("transit.json").use { it.readBytes().toString(Charsets.UTF_8) }).also { rides = it }
 
-    /** "Domar, Nilphamari" */
+    /** "Savar, Dhaka" */
     fun area(p: LL): String = runCatching { places()?.areaOf(p, Store.labels == 0) }.getOrNull() ?: ""
 
     fun road(p: LL): String {

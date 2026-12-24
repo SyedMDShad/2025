@@ -13,7 +13,7 @@ KINDS = {
     70: "shop", 71: "market", 72: "mall", 73: "grocery", 74: "clothes", 75: "electronics", 76: "mobile", 77: "hardware",
     78: "furniture", 79: "books", 80: "jewellery", 81: "salon", 82: "service",
     90: "fuel", 91: "repair", 92: "parking", 93: "vehicles",
-    100: "bus_stop", 101: "bus_station", 102: "train", 103: "metro", 104: "ghat", 105: "airport", 106: "taxi",
+    100: "bus_stop", 101: "bus_station", 102: "train", 103: "metro", 104: "ghat", 105: "airport", 106: "taxi", 107: "airfield",
     110: "hotel", 111: "resort",
     120: "police", 121: "fire", 122: "post", 123: "government", 124: "office", 125: "court", 126: "embassy",
     130: "park", 131: "playground", 132: "sports", 133: "cinema", 134: "attraction", 135: "historic", 136: "beach",
@@ -26,7 +26,7 @@ NUM = {v: k for k, v in KINDS.items()}
 
 # How well known a kind is, 0 to 100: the order of search results and which names win on a crowded map.
 WEIGHT = {
-    "city": 100, "town": 88, "airport": 84, "train": 76, "island": 66, "university": 66, "area": 64, "village": 60,
+    "city": 100, "town": 88, "airport": 84, "airfield": 30, "train": 76, "island": 66, "university": 66, "area": 64, "village": 60,
     "metro": 66, "bus_station": 62, "hospital": 60, "ghat": 56, "mall": 54, "market": 50, "college": 50,
     "locality": 46, "river": 48, "bridge": 46, "beach": 56, "historic": 44, "attraction": 50, "embassy": 40, "police": 48,
     "fire": 44, "court": 42, "government": 42, "school": 36, "madrasa": 38, "mosque": 34, "road": 40, "hotel": 36,

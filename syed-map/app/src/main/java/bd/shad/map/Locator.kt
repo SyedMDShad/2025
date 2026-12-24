@@ -21,6 +21,12 @@ object Locator {
     val here: LL? get() = last?.let { LL(it.latitude, it.longitude) }
     var off by mutableStateOf(false); private set
 
+    /** The phone gives a position outside Bangladesh. Most often a VPN app does that with a made-up position. */
+    var away by mutableStateOf(false); private set
+
+    /** The frame of the map: Bangladesh and a little around it. */
+    fun onMap(lat: Double, lon: Double) = lat in 20.3..26.8 && lon in 87.9..92.8
+
     private var lm: LocationManager? = null
     private var pace = 0L
     private val open = HashSet<String>()
@@ -35,6 +41,12 @@ object Locator {
     }
 
     private fun accept(l: Location) {
+        // The map ends at the border. A position far away must never move it there.
+        if (!onMap(l.latitude, l.longitude)) {
+            if (last == null || l.time - last!!.time > 15_000) away = true
+            return
+        }
+        away = false
         val old = last
         val age = if (old == null) Long.MAX_VALUE else l.time - old.time
         // A rough position from the network must not push away a fresh one from GPS

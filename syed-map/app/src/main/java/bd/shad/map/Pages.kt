@@ -75,7 +75,14 @@ fun SearchPage(askPosition: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
             if (Ui.typed.isBlank()) {
                 if (what.isNotEmpty()) {
-                    item { Row1(Icons.Rounded.MyLocation, "My position") { if (Locator.here != null) Ui.take(Spotted.me()) else askPosition() } }
+                    item { Row1(Icons.Rounded.MyLocation, "My position") {
+                        if (Locator.here != null) Ui.take(Spotted.me())
+                        else {
+                            Ui.waiting = what
+                            Ui.search = null
+                            askPosition()
+                        }
+                    } }
                     item { Row1(Icons.Rounded.TouchApp, "Choose on the map") { Ui.search = null; Ui.picking = what } }
                 }
                 if (Store.saved.isNotEmpty()) item { Box(Modifier.padding(horizontal = 12.dp)) { Head("Saved") } }
@@ -101,8 +108,13 @@ fun SearchPage(askPosition: () -> Unit) {
                         Icon(Icons.Rounded.SearchOff, null, tint = C.dim, modifier = Modifier.size(44.dp))
                         Spacer(Modifier.height(12.dp))
                         Text("Nothing found for \"${Ui.typed}\"", fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                        Dim(if (Pack.have == 0) "Search needs the offline map." else "Try a shorter word, or the village or road near it. You can also touch the map and save the place yourself.", modifier = Modifier.padding(top = 6.dp))
+                        Dim(if (Pack.have == 0) "Search needs the offline map." else "Try a shorter word, or the village or road near it.", modifier = Modifier.padding(top = 6.dp))
                     }
+                }
+                if (Pack.have > 0 && what.isEmpty() && !Ui.finding) item {
+                    val near = Ui.found.firstOrNull { it.saved == null }
+                    Row1(Icons.Rounded.AddLocationAlt, "Not here? Add it yourself") { Ui.addPlace(name = Ui.typed.trim().take(80), near = near?.at) }
+                    Dim("The map opens" + (near?.let { " at ${it.name}" } ?: "") + ". Touch the exact spot, and the place stays on your phone and in your search.", 13, modifier = Modifier.padding(start = 72.dp, end = 20.dp))
                 }
             }
         }
@@ -146,13 +158,12 @@ fun SavedPage(bar: Int) {
         item { MainButton("Add a place", Icons.Rounded.AddLocationAlt, Modifier.fillMaxWidth()) { Ui.addPlace() } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (k in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA)) {
+                for (k in listOf(Kind.HOME, Kind.WORK)) {
                     val s = Store.quick(k)
-                    val ctx = LocalContext.current
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(C.card).tap("${k.label} directions") {
                             if (s != null) Ui.go(Spotted.of(s))
-                            else Toast.makeText(ctx, "Find the place on the map, press Save and choose ${k.label}", Toast.LENGTH_LONG).show()
+                            else Ui.addPlace(k, k.label)
                         }.padding(vertical = 14.dp, horizontal = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -160,7 +171,7 @@ fun SavedPage(bar: Int) {
                             Icon(savedIcon(k), null, tint = Color.White)
                         }
                         Text(k.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                        Dim(if (s != null) "Go there" else "Not set", 12, 1)
+                        Dim(if (s != null) "Go there" else "Set it on the map", 12, 1)
                     }
                 }
             }
@@ -171,7 +182,7 @@ fun SavedPage(bar: Int) {
         } else item {
             Card(pad = 0.dp) {
                 Spacer(Modifier.height(6.dp))
-                for (s in list) SavedLine(s, { InIcon(Icons.Rounded.Edit, "Edit ${s.name}") { Ui.save = Spotted.of(s) } }) { Ui.open(Spotted.of(s)) }
+                for (s in list) SavedLine(s, { InIcon(Icons.Rounded.Edit, "Edit ${s.name}") { Ui.edit(Spotted.of(s)) } }) { Ui.open(Spotted.of(s)) }
                 Spacer(Modifier.height(6.dp))
             }
         }
@@ -184,7 +195,7 @@ fun SaveDialog(p: Spotted) {
     val old = p.saved
     var name by remember(p) { mutableStateOf(p.name) }
     var note by remember(p) { mutableStateOf(old?.note ?: "") }
-    var kind by remember(p) { mutableStateOf(old?.kind ?: Kind.OTHER) }
+    var kind by remember(p) { mutableStateOf(old?.kind ?: Ui.saveAs) }
     val close = { Ui.save = null }
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.main, cursorColor = C.main, focusedLabelColor = C.main, unfocusedBorderColor = C.line)
     AlertDialog(
@@ -199,7 +210,7 @@ fun SaveDialog(p: Spotted) {
                     for (k in Kind.entries) Choice(if (k == Kind.OTHER) "Other" else k.label, kind == k) { kind = k }
                 }
                 val there = Store.quick(kind)
-                if (kind in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA) && there != null && there.id != old?.id) Dim("${kind.label} is now ${there.name}. It will be replaced.", 13)
+                if (kind == Kind.HOME && there != null && there.id != old?.id) Dim("${kind.label} is now ${there.name}. It will be replaced.", 13)
                 if (old != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).tap { Store.remove(old.id); close(); if (Ui.place != null) Ui.close() else Ui.marks() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Delete, null, tint = C.red, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
@@ -320,6 +331,7 @@ fun MorePage(bar: Int, upd: UpdateState) {
             Card {
                 Dim(
                     "Roads, water and most places: © OpenStreetMap contributors, Open Database License.\n" +
+                        "Small roads that were missing: found on satellite pictures by Microsoft, Open Database License.\n" +
                         "More shops and places: Overture Maps Foundation (Meta, Microsoft, Foursquare and others), CDLA Permissive 2.0 and Apache 2.0.\n" +
                         "Village names: GeoNames, CC BY 4.0.\n" +
                         "Unions: Bangladesh Bureau of Statistics and OCHA through geoBoundaries, CC BY 3.0 IGO.\n" +

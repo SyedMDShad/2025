@@ -4,7 +4,7 @@ import java.text.Normalizer
 
 /**
  * Search keys for place names, exactly as data/textkey.py makes them for the places file (textkey_cases.tsv tests both).
- * [key] keeps the consonants of a word as they sound, so গৌরনদী, Gournadi and Gaurnadi are the same.
+ * [key] keeps the consonants of a word as they sound, so উত্তরা, Uttara and Uttora are the same.
  */
 object TextKey {
     private const val VIRAMA = '\u09cd'

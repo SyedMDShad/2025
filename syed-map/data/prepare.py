@@ -249,6 +249,34 @@ def geonames(path, inside, near):
     return out
 
 
+# The airports that passenger planes fly to. All others are old or military airfields.
+FLIGHTS = {"DAC": (23.8433, 90.3978), "CGP": (22.2496, 91.8133), "ZYL": (24.9632, 91.8668), "CXB": (21.4522, 91.9639),
+           "JSR": (23.1838, 89.1608), "RJH": (24.4372, 88.6165), "SPD": (25.7592, 88.9089), "BZL": (22.8010, 90.3012)}
+
+
+def airports(rows):
+    """One entry for each airport with flights. The rest become airfields, and terminals plain buildings."""
+    out, best = [], {}
+    for r in rows:
+        if r[2] != "airport":
+            out.append(r)
+            continue
+        code = next((c for c, (a, b) in FLIGHTS.items() if metres(r[3], r[4], a, b) < 4500), None)
+        text = (r[0] + " " + r[1]).lower()
+        name = re.search("airport|বিমানবন্দর", text)
+        if code and name and not re.search("cargo|terminal|academy|টার্মিনাল", text):
+            old = best.get(code)
+            # The entry with both names, and the longest one, is the airport itself
+            if old is None or (bool(r[1]), len(r[0])) > (bool(old[1]), len(old[0])):
+                best[code] = r
+        elif re.search("airport|বিমানবন্দর|air ?field|air ?strip|stol", text):
+            out.append(r[:2] + ("airfield", r[3], r[4], 30) + r[6:])
+        elif r[0]:
+            out.append(r[:2] + ("building", r[3], r[4], 24) + r[6:])
+    print("airports", {c: b[1] or b[0] for c, b in best.items()}, flush=True)
+    return out + list(best.values())
+
+
 def main():
     pbf, work = sys.argv[1], sys.argv[2]
     ov, gn, un = (sys.argv[3:] + ["", "", ""])[:3]
@@ -318,6 +346,8 @@ def main():
         rows += geonames(gn, inside, near)
     if ov:
         rows += overture(ov, inside, near)
+
+    rows = airports(rows)
 
     # ---- unions as places to search for
     if un:

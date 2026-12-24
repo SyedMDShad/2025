@@ -8,13 +8,13 @@ from kinds import KINDS
 
 WAYS = """
 highway motorway 6|highway motorway_link 11|highway trunk 6|highway trunk_link 11|highway primary 8|highway primary_link 12
-highway secondary 9|highway secondary_link 12|highway tertiary 11|highway tertiary_link 13|highway unclassified 12
+highway secondary 9|highway secondary_link 12|highway tertiary 11|highway satellite 13|highway tertiary_link 13|highway unclassified 12
 highway residential 12|highway living_street 13|highway road 13|highway service 14|highway track 13|highway path 14
 highway footway 15|highway pedestrian 14|highway cycleway 15|highway steps 16|highway construction 14|highway bridleway 15
 bridge yes 13|tunnel yes 13|oneway yes 16|oneway -1 16
-railway rail 8|railway narrow_gauge 12|railway subway 11|railway light_rail 11|railway platform 15|railway disused 15
+railway rail 8|railway narrow_gauge 12|railway subway 12|railway light_rail 12|railway platform 15|railway disused 15
 route ferry 10|aeroway runway 11|aeroway taxiway 13|aeroway apron 13|aeroway aerodrome 12
-natural sea 0|natural nosea 0|natural coastline 0|natural water 10|natural wood 10|natural wetland 12|natural beach 12
+natural sea 0|natural nosea 0|natural coastline 0|natural water 9|natural lake 12|natural pond 13|natural wood 10|natural wetland 12|natural beach 12
 natural sand 13|natural scrub 13|natural grassland 13|water river 8|water lake 10
 waterway river 8|waterway riverbank 8|waterway canal 12|waterway stream 14|waterway drain 15|waterway ditch 16|waterway dam 13
 landuse forest 9|landuse residential 12|landuse industrial 12|landuse commercial 13|landuse retail 13|landuse military 12

@@ -261,6 +261,7 @@ object Engine {
 
     fun goTo(p: LL, zoom: Double? = null, ms: Long = 600) {
         val m = view?.map() ?: return
+        if (!Locator.onMap(p.lat, p.lon)) return
         m.viewport().setMapViewCenter(0f, 0f)
         val now = m.mapPosition
         val z = zoom?.let { max(it, zoomOf(now.scale)) } ?: zoomOf(now.scale)
@@ -273,6 +274,7 @@ object Engine {
     /** Keeps the position low on the screen, with the way ahead up. */
     fun drive(p: LL, course: Float?, zoom: Double, tilt: Float) {
         val m = view?.map() ?: return
+        if (!Locator.onMap(p.lat, p.lon)) return
         m.viewport().setMapViewCenter(0f, if (course != null) 0.45f else 0f)
         val now = m.mapPosition
         var turn = -(course ?: 0f)
@@ -293,7 +295,7 @@ object Engine {
     /** Shows all [points] in the part of the screen between [top] and [bottom] pixels of panels. */
     fun fit(points: List<LL>, top: Int, bottom: Int) {
         val v = view ?: return
-        if (points.isEmpty()) return
+        if (points.isEmpty() || points.any { !Locator.onMap(it.lat, it.lon) }) return
         val m = v.map()
         m.viewport().setMapViewCenter(0f, 0f)
         val a = LL(points.minOf { it.lat }, points.minOf { it.lon })

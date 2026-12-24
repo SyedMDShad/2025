@@ -2,7 +2,7 @@
 
 norm(s): lower case, Bangla digits as 0-9, only letters and digits, single spaces.
 key(word): the consonants of a word as they sound, the same for Bangla and English spelling:
-           গৌরনদী, Gournadi and Gaurnadi all give "grnd".
+           উত্তরা, Uttara and Uttora all give "atr".
 """
 import unicodedata
 

@@ -123,6 +123,8 @@ class Reader(osmium.SimpleHandler):
             return
         if t.get("area") == "yes":
             return
+        if h == "satellite":  # found on satellite pictures: most likely a small village road
+            h = "track"
         fl = 0
         if ferry:
             c = CLS["ferry"]

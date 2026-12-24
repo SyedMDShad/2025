@@ -20,7 +20,7 @@
 <m e="way" k="landuse" v="cemetery" zoom-min="0"><area fill="#DBE7D6"/></m>
 <m e="way" k="landuse" v="salt_pond|aquaculture|basin|reservoir" zoom-min="0"><area fill="#B4DCEB"/></m>
 <m e="way" k="aeroway" v="aerodrome|apron" zoom-min="11"><area fill="#E8E9EE"/></m>
-<m e="way" k="natural" v="water"><area fill="#B4DCEB"/></m>
+<m e="way" k="natural" v="water|lake|pond"><area fill="#B4DCEB"/></m>
 <m e="way" k="waterway" v="riverbank"><area fill="#B4DCEB"/></m>
 <m e="way" k="leisure" v="swimming_pool"><area fill="#B4DCEB"/></m>
 <m e="way" k="waterway" closed="no"><m k="waterway" v="river"><m zoom-min="9" zoom-max="10"><line stroke="#B4DCEB" width="0.6" fix="true"/></m><m zoom-min="11" zoom-max="11"><line stroke="#B4DCEB" width="0.9" fix="true"/></m><m zoom-min="12"><line stroke="#B4DCEB" width="1.3"/></m></m><m k="waterway" v="canal" zoom-min="12"><line stroke="#B4DCEB" width="0.8"/></m><m k="waterway" v="stream|drain|ditch" zoom-min="14"><line stroke="#B4DCEB" width="0.45"/></m></m>
@@ -33,6 +33,7 @@
 <m e="way" k="admin_level" v="2"><line stroke="#A35A68" width="1.4" fix="true" cap="butt"/></m>
 <m e="way" k="highway">
 <outline-layer id="cm" stroke="#CF7F38" width="0.18"/><outline-layer id="ct" stroke="#D79848" width="0.18"/><outline-layer id="cp" stroke="#DDB565" width="0.18"/><outline-layer id="cs" stroke="#DCC98C" width="0.16"/><outline-layer id="cn" stroke="#DAD5CB" width="0.16"/>
+<m v="satellite" zoom-min="14" zoom-max="15"><line stroke="#DAD5CB" width="0.7" fix="true"/></m><m v="satellite" zoom-min="16"><line stroke="#DAD5CB" width="0.35"/></m>
 <m v="track|construction" zoom-min="14"><line stroke="#00000000" stipple="6" stipple-stroke="#B8A98A" stipple-width="1" width="1.8" fix="true" cap="butt"/></m>
 <m v="path|footway|bridleway|cycleway|steps" zoom-min="15"><line stroke="#00000000" stipple="4" stipple-stroke="#B59B86" stipple-width="1" width="1.6" fix="true" cap="butt"/></m>
 <m v="residential|unclassified|living_street|road" zoom-min="13" zoom-max="13"><line stroke="#DAD5CB" width="0.7" fix="true"/></m>
@@ -40,25 +41,25 @@
 <m v="service|pedestrian" zoom-min="14" zoom-max="14"><line stroke="#DAD5CB" width="0.8" fix="true"/></m>
 <m v="residential|unclassified|living_street|road" zoom-min="14"><line outline="cn" stroke="#FFFFFF" width="0.9"/></m>
 <m v="tertiary|tertiary_link" zoom-min="13"><line outline="cn" stroke="#FFFFFF" width="1.35"/></m>
-<m v="tertiary|tertiary_link" zoom-max="12"><line stroke="#DAD5CB" width="1.6" fix="true"/></m>
+<m v="tertiary|tertiary_link" zoom-min="11" zoom-max="12"><line stroke="#DAD5CB" width="1" fix="true"/></m>
 <m v="motorway_link|trunk_link" zoom-min="11" zoom-max="11"><line stroke="#F6BC74" width="1.2" fix="true"/></m>
 <m v="motorway_link|trunk_link" zoom-min="12"><line outline="ct" stroke="#F6BC74" width="1.1"/></m>
 <m v="primary_link" zoom-min="12"><line outline="cp" stroke="#FBD793" width="1.1"/></m>
 <m v="secondary|secondary_link" zoom-min="12"><line outline="cs" stroke="#FFECB8" width="1.45"/></m>
-<m v="secondary|secondary_link" zoom-max="11"><line stroke="#DCC98C" width="1.5" fix="true"/></m>
+<m v="secondary|secondary_link" zoom-max="11"><line stroke="#DCC98C" width="1.1" fix="true"/></m>
 <m v="primary" zoom-min="11"><line outline="cp" stroke="#FBD793" width="1.75"/></m>
-<m v="primary" zoom-max="10"><line stroke="#DDB565" width="1.9" fix="true"/></m>
-<m v="trunk" zoom-min="5" zoom-max="8"><line stroke="#F6BC74" width="1.8" fix="true"/></m>
-<m v="trunk" zoom-min="9" zoom-max="10"><line stroke="#F6BC74" width="2.6" fix="true"/></m>
+<m v="primary" zoom-max="10"><line stroke="#DDB565" width="1.4" fix="true"/></m>
+<m v="trunk" zoom-min="5" zoom-max="8"><line stroke="#F6BC74" width="1.3" fix="true"/></m>
+<m v="trunk" zoom-min="9" zoom-max="10"><line stroke="#F6BC74" width="1.8" fix="true"/></m>
 <m v="trunk" zoom-min="11"><line outline="ct" stroke="#F6BC74" width="1.9"/></m>
-<m v="motorway" zoom-min="5" zoom-max="8"><line stroke="#F2A35E" width="2" fix="true"/></m>
-<m v="motorway" zoom-min="9" zoom-max="10"><line stroke="#F2A35E" width="3" fix="true"/></m>
+<m v="motorway" zoom-min="5" zoom-max="8"><line stroke="#F2A35E" width="1.5" fix="true"/></m>
+<m v="motorway" zoom-min="9" zoom-max="10"><line stroke="#F2A35E" width="2.1" fix="true"/></m>
 <m v="motorway" zoom-min="11"><line outline="cm" stroke="#F2A35E" width="2.0"/></m>
 </m>
-<m e="way" k="railway" v="rail|narrow_gauge"><m zoom-max="12"><line stroke="#8C8896" width="1.6" fix="true" cap="butt"/></m><m zoom-min="13"><line stroke="#8C8896" width="2.2" fix="true" cap="butt"/><line stroke="#8C8896" stipple="12" stipple-stroke="#FFFFFF" stipple-width="0.7" width="1.5" fix="true" cap="butt"/></m></m>
+<m e="way" k="railway" v="rail|narrow_gauge"><m zoom-max="10"><line stroke="#8C8896" width="0.8" fix="true" cap="butt"/></m><m zoom-min="11" zoom-max="12"><line stroke="#8C8896" width="1.1" fix="true" cap="butt"/></m><m zoom-min="13"><line stroke="#8C8896" width="2.2" fix="true" cap="butt"/><line stroke="#8C8896" stipple="12" stipple-stroke="#FFFFFF" stipple-width="0.7" width="1.5" fix="true" cap="butt"/></m></m>
 <m e="way" k="railway" v="disused" zoom-min="15"><line stroke="#8C8896" width="1" fix="true" cap="butt"/></m>
 <m e="way" k="railway" v="platform" zoom-min="15"><area fill="#D3D6DE"/></m>
-<m e="way" k="railway" v="subway|light_rail"><line stroke="#C2283B" width="2.2" fix="true"/></m>
+<m e="way" k="railway" v="subway|light_rail"><m zoom-min="12" zoom-max="13"><line stroke="#8E83B8" width="1" fix="true"/></m><m zoom-min="14"><line stroke="#8E83B8" width="1.5" fix="true"/></m></m>
 <m e="way" k="highway"><m v="motorway|trunk|primary" zoom-min="13"><text k="name" size="12" fill="#4A4F55" stroke="#FFFFFF" stroke-width="3" priority="14"/></m><m v="secondary|tertiary" zoom-min="14"><text k="name" size="12" fill="#4A4F55" stroke="#FFFFFF" stroke-width="3" priority="16"/></m><m v="residential|unclassified|living_street|pedestrian|service|road" zoom-min="16"><text k="name" size="11" fill="#4A4F55" stroke="#FFFFFF" stroke-width="3" priority="22"/></m><m v="motorway|trunk|primary" zoom-min="9" zoom-max="14"><caption k="ref" size="10" font-style="bold" fill="#7A4A16" stroke="#FFFFFF" stroke-width="4" priority="18"/></m><m v="secondary" zoom-min="12" zoom-max="14"><caption k="ref" size="9" fill="#7A4A16" stroke="#FFFFFF" stroke-width="4" priority="24"/></m></m>
 <m e="way" k="waterway" v="river|canal" zoom-min="11"><text k="name" size="12" fill="#2E7391" stroke="#FFFFFF" stroke-width="3" priority="15"/></m>
 <m e="way" k="natural" v="water" zoom-min="13"><caption k="name" size="12" fill="#2E7391" stroke="#FFFFFF" stroke-width="2" priority="21" area-size="0.03"/></m>
@@ -69,12 +70,13 @@
 <m e="node" k="poi" v="town" zoom-min="9" zoom-max="10"><caption k="name" size="12" fill="#2B2F33" stroke="#FFFFFF" stroke-width="3.5" priority="4"/></m>
 <m e="node" k="poi" v="town" zoom-min="11" zoom-max="12"><caption k="name" size="14" fill="#2B2F33" stroke="#FFFFFF" stroke-width="3.5" priority="4" font-style="bold"/></m>
 <m e="node" k="poi" v="town" zoom-min="13" zoom-max="15"><caption k="name" size="17" fill="#2B2F33" stroke="#FFFFFF" stroke-width="3.5" priority="4" font-style="bold"/></m>
-<m e="node" k="poi" v="island" zoom-min="11" zoom-max="14"><caption k="name" size="13" fill="#3E444A" stroke="#FFFFFF" stroke-width="3.5" priority="8"/></m>
+<m e="node" k="poi" v="island" zoom-min="13" zoom-max="15"><caption k="name" size="13" fill="#3E444A" stroke="#FFFFFF" stroke-width="3.5" priority="8"/></m>
 <m e="node" k="poi" v="area" zoom-min="12" zoom-max="13"><caption k="name" size="12" fill="#5F666E" stroke="#FFFFFF" stroke-width="3.5" priority="9" font-style="bold"/></m>
 <m e="node" k="poi" v="area" zoom-min="14" zoom-max="17"><caption k="name" size="14" fill="#5F666E" stroke="#FFFFFF" stroke-width="3.5" priority="8" font-style="bold"/></m>
 <m e="node" k="poi" v="village" zoom-min="12" zoom-max="13"><caption k="name" size="11" fill="#3E444A" stroke="#FFFFFF" stroke-width="3.5" priority="12"/></m>
 <m e="node" k="poi" v="village" zoom-min="14" zoom-max="17"><caption k="name" size="14" fill="#3E444A" stroke="#FFFFFF" stroke-width="3.5" priority="9"/></m>
 <m e="node" k="poi" v="locality" zoom-min="14" zoom-max="17"><caption k="name" size="11" fill="#5F666E" stroke="#FFFFFF" stroke-width="3.5" priority="19"/></m>
+<m e="node" k="poi" v="airfield" zoom-min="15" zoom-max="18"><caption k="name" size="11" fill="#5F666E" stroke="#FFFFFF" stroke-width="3.5" priority="19"/></m>
 <m e="node" k="poi" v="airport" zoom-min="10">
 <m k="show" v="10" zoom-min="10"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#3D5A80" stroke="#FFFFFF" stroke-width="3" priority="12"/></m></m>
 <m k="show" v="11" zoom-min="11"><symbol src="assets:icons/airport.svg" symbol-width="21"/><m zoom-min="11"><caption k="name" dy="-17" size="11" fill="#3D5A80" stroke="#FFFFFF" stroke-width="3" priority="12"/></m></m>

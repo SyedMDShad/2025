@@ -53,10 +53,33 @@ fun MapPage(bar: Int, askPosition: () -> Unit) {
         TopShade()
         when {
             Guide.on -> GuidePanels()
-            Ui.trip -> TripPanels()
+            Ui.trip -> TripPanels(askPosition)
             else -> Explore(bar, askPosition)
         }
+        if (Ui.waiting != null && !Guide.on) Waiting(askPosition)
         if (Engine.error.isNotEmpty()) Box(Modifier.align(Alignment.Center).padding(24.dp)) { Card { Text(Engine.error) } }
+    }
+}
+
+/** Says why the position is not there yet. The map stays where it is. */
+@Composable
+private fun BoxScope.Waiting(askPosition: () -> Unit) {
+    Column(Modifier.align(Alignment.Center).padding(horizontal = 18.dp).fillMaxWidth().floating(RoundedCornerShape(24.dp), 14.dp).padding(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (Locator.away || Locator.off) Icon(Icons.Rounded.LocationOff, null, tint = C.red, modifier = Modifier.size(26.dp))
+            else CircularProgressIndicator(Modifier.size(24.dp), color = C.main, strokeWidth = 3.dp)
+            Spacer(Modifier.width(14.dp))
+            Text(if (Locator.off) "Location is off on the phone" else if (Locator.away) "This position is outside Bangladesh" else "Finding your position", Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Dim(when {
+            Locator.off -> "Turn it on, then your position shows here."
+            Locator.away -> "Some VPN apps give the phone a made-up position. Your VPN can stay on: open the VPN app, look in its settings for \"Override GPS location\" and turn only that off. Then your position shows here."
+            else -> "GPS needs no internet. Under the open sky it takes a few seconds, indoors it can take longer."
+        }, 14, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftButton("Close", modifier = Modifier.weight(1f)) { Ui.waiting = null }
+            if (Locator.off) MainButton("Turn on", modifier = Modifier.weight(1f)) { askPosition() }
+        }
     }
 }
 
@@ -106,7 +129,14 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = with(androidx.compose.ui.platform.LocalDensity.current) { bar.toDp() })) {
         Column(Modifier.align(Alignment.End).padding(end = 14.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MapButtons(askPosition)
-            if (Ui.place == null && Pack.have > 0) RoundButton(Icons.Rounded.Directions, "Directions", 60.dp, C.onMain, C.main) { Ui.go(null) }
+            if (Ui.place == null && Pack.have > 0) Row(
+                Modifier.height(56.dp).floating(RoundedCornerShape(28.dp)).background(C.main).tap { Ui.go(null) }.padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Directions, null, tint = C.onMain, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(9.dp))
+                Text("From, to", color = C.onMain, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         val p = Ui.place
         Column(Modifier.onSizeChanged { Ui.bottomPx = it.height + bar }) {
@@ -127,12 +157,20 @@ private fun MapButtons(askPosition: () -> Unit) {
             Icon(Icons.Rounded.Navigation, null, tint = C.red, modifier = Modifier.size(24.dp).rotate(Engine.bearing))
         }
     }
+    MyPosition(askPosition)
+}
+
+@Composable
+private fun MyPosition(askPosition: () -> Unit) {
     RoundButton(if (Locator.off || Locator.last == null) Icons.Rounded.LocationSearching else Icons.Rounded.MyLocation, "My position", 50.dp, if (Locator.last != null) C.main else C.text) {
         val h = Locator.here
-        if (h != null) {
+        if (h != null && !Locator.away) {
             Engine.follow = true
             Engine.goTo(h, 16.0)
-        } else askPosition()
+        } else {
+            Ui.waiting = "map"
+            askPosition()
+        }
     }
 }
 
@@ -178,10 +216,13 @@ private fun PlacePanel(p: Spotted) {
             Spacer(Modifier.height(14.dp))
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MainButton("Directions", Icons.Rounded.Directions, Modifier.weight(1.5f)) { Ui.go(p.copy(name = saved?.name ?: p.name)) }
+                SoftButton("Start here", Icons.Rounded.TripOrigin, Modifier.weight(1.35f)) { Ui.startAt(p.copy(name = saved?.name ?: p.name)) }
+            }
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SoftButton(if (saved != null) "Edit" else "Save", if (saved != null) Icons.Rounded.Edit else Icons.Rounded.BookmarkBorder, Modifier.weight(1f)) {
-                    Ui.save = if (saved != null) Spotted.of(saved) else p
+                    Ui.edit(if (saved != null) Spotted.of(saved) else p)
                 }
-                SoftButton("", Icons.Rounded.Share, Modifier.width(54.dp)) { share(ctx, p) }
+                SoftButton("Share", Icons.Rounded.Share, Modifier.weight(1f)) { share(ctx, p) }
             }
             val x = p.extra
             if (x != null) {
@@ -297,7 +338,7 @@ private fun icon(t: Travel) = when (t) {
 private fun word(t: Travel) = when (t) { Travel.CAR -> "Car"; Travel.BIKE -> "Motorbike"; Travel.CYCLE -> "Cycle"; Travel.WALK -> "Walk" }
 
 @Composable
-private fun BoxScope.TripPanels() {
+private fun BoxScope.TripPanels(askPosition: () -> Unit) {
     BackHandler {
         when {
             Ui.picking != null -> Ui.picking = null
@@ -311,14 +352,14 @@ private fun BoxScope.TripPanels() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.endTrip() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    End(Ui.from?.name, "Start: choose a place", C.main) { Ui.openSearch("from") }
+                    End(Ui.from?.name, "From: choose the start", C.main) { Ui.openSearch("from") }
                     Ui.stops.forEachIndexed { i, s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { End(s.name, "", C.dim) {} }
                             InIcon(Icons.Rounded.Close, "Remove stop", size = 36.dp) { Ui.dropStop(i) }
                         }
                     }
-                    End(Ui.to?.name, "Where to?", C.red) { Ui.openSearch("to") }
+                    End(Ui.to?.name, "To: choose the goal", C.red) { Ui.openSearch("to") }
                 }
                 Column {
                     InIcon(Icons.Rounded.SwapVert, "Swap") { Ui.swap() }
@@ -347,6 +388,7 @@ private fun BoxScope.TripPanels() {
         }
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().onSizeChanged { Ui.bottomPx = it.height + 40 }) {
+        if (Ui.picking != null) Box(Modifier.align(Alignment.End).padding(16.dp)) { MyPosition(askPosition) }
         when {
             Ui.picking != null -> {}
             Ui.looking -> Sheet {
@@ -358,9 +400,9 @@ private fun BoxScope.TripPanels() {
             }
             Ui.trouble.isNotEmpty() -> Sheet { Text(Ui.trouble, Modifier.padding(20.dp), fontSize = 15.sp, lineHeight = 21.sp) }
             Ui.trips.isNotEmpty() -> RideTrips()
-            Ui.routes.isNotEmpty() -> WaysPanel()
+            Ui.routes.isNotEmpty() -> WaysPanel(askPosition)
             Ui.from == null || Ui.to == null -> Sheet {
-                Dim(if (Ui.to == null) "Choose where to go. You can search, use a saved place or touch the map." else "Choose where to start.", modifier = Modifier.padding(20.dp))
+                Dim(if (Ui.to == null) "Touch From and To above. Search a place, take a saved one, your position, or a spot on the map." else "Choose where the trip starts.", modifier = Modifier.padding(20.dp))
             }
         }
     }
@@ -379,8 +421,7 @@ private fun End(name: String?, empty: String, dot: Color, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WaysPanel() {
-    val ctx = LocalContext.current
+private fun WaysPanel(askPosition: () -> Unit) {
     val r = Ui.routes.getOrNull(Ui.chosen) ?: return
     Sheet {
         if (Ui.steps) {
@@ -403,8 +444,12 @@ private fun WaysPanel() {
         for (n in notes) Dim(n, 13, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp))
         Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton("Steps", Icons.AutoMirrored.Rounded.List, Modifier.weight(1f)) { Ui.steps = true }
-            if (Ui.from?.mine == true) MainButton("Start", Icons.Rounded.Navigation, Modifier.weight(1.4f)) { Ui.startGuide(ctx) }
+            MainButton("Start", Icons.Rounded.Navigation, Modifier.weight(1.4f)) { Ui.begin(); if (Ui.waiting != null) askPosition() }
         }
+        if (Ui.fromHere) Ask(
+            "Start from where you are?", "This trip starts at ${Ui.from?.name ?: "another place"}. The guide follows your position, so it finds the way from here to ${Ui.to?.name ?: "the goal"}.",
+            "Start from here", { Ui.fromHere = false }, danger = false
+        ) { Ui.beginHere() }
     }
 }
 
@@ -469,6 +514,7 @@ private fun BoxScope.GuidePanels() {
                 Guide.arrived -> Big(Icons.Rounded.Flag, "You have arrived", Guide.goal)
                 Guide.searching -> Big(Icons.Rounded.Sync, "Finding a new way", "")
                 n != null -> Big(turnIcon(n.turn), distanceText(s.toNext), n.say(bangla))
+                Locator.away -> Big(Icons.Rounded.LocationOff, "Position outside Bangladesh", "Turn off \"Override GPS location\" in the VPN app")
                 else -> Big(Icons.Rounded.Navigation, "Waiting for the position", "Go where the sky can be seen")
             }
         }

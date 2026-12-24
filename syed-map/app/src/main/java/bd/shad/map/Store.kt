@@ -10,10 +10,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** What kind of saved place it is. The first three are his quick places. */
+/** What kind of saved place it is. A kind of an older version that is gone shows as "Saved"; the place stays. */
 enum class Kind(val key: String, val label: String, val letter: String) {
-    HOME("home", "Home", "H"), INLAWS("inlaws", "In-laws", "I"), MADRASA("madrasa", "Madrasa", "M"),
-    WORK("work", "Work", "W"), PEOPLE("people", "Family, friends", "F"), SHOP("shop", "Shop", "S"), FOOD("food", "Food", "E"),
+    HOME("home", "Home", "H"), WORK("work", "Work", "W"),
+    PEOPLE("people", "Family, friends", "F"), SHOP("shop", "Shop", "S"), FOOD("food", "Food", "E"),
     MOSQUE("mosque", "Mosque", "M"), OTHER("other", "Saved", "★");
 
     companion object { fun of(k: String?) = entries.firstOrNull { it.key == k } ?: OTHER }
@@ -98,7 +98,11 @@ object Store {
 
     fun lastView(): Triple<Double, Double, Double>? {
         if (!prefs.contains("lat")) return null
-        return Triple(prefs.getFloat("lat", 0f).toDouble(), prefs.getFloat("lon", 0f).toDouble(), if (prefs.contains("zoom2")) prefs.getFloat("zoom2", 12f).toDouble() else prefs.getInt("zoom", 12).toDouble())
+        val lat = prefs.getFloat("lat", 0f).toDouble()
+        val lon = prefs.getFloat("lon", 0f).toDouble()
+        // An older version could keep a view of another country, where there is no map
+        if (!Locator.onMap(lat, lon)) return null
+        return Triple(lat, lon, if (prefs.contains("zoom2")) prefs.getFloat("zoom2", 12f).toDouble() else prefs.getInt("zoom", 12).toDouble())
     }
 
     fun saveView(lat: Double, lon: Double, zoom: Double) {
@@ -128,10 +132,10 @@ object Store {
         tmp.renameTo(file())
     }
 
-    /** Adds or replaces a place. Home, In-laws and Madrasa each hold one place: setting it again moves it. */
+    /** Adds or replaces a place. There is one Home: setting it again moves it. */
     fun put(p: SavedPlace) {
         var list = saved.filter { it.id != p.id }
-        if (p.kind in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA)) list = list.filter { it.kind != p.kind }
+        if (p.kind == Kind.HOME) list = list.filter { it.kind != p.kind }
         saved = list + p
         persist()
     }
@@ -155,10 +159,10 @@ object Store {
             val p = SavedPlace.from(a.getJSONObject(i))
             if (p.id !in ids && p.name.isNotBlank()) { add += p; ids += p.id }
         }
-        // quick places from the backup only fill empty slots
+        // Home from the backup only fills an empty slot
         val final = saved.toMutableList()
         for (p in add) {
-            if (p.kind in listOf(Kind.HOME, Kind.INLAWS, Kind.MADRASA) && final.any { it.kind == p.kind }) final += p.copy(kind = Kind.OTHER)
+            if (p.kind == Kind.HOME && final.any { it.kind == p.kind }) final += p.copy(kind = Kind.OTHER)
             else final += p
         }
         saved = final
