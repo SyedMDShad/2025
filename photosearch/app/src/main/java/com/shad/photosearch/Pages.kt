@@ -37,7 +37,7 @@ open class MainActivity : Host() {
             if (b == null && fresh() && Viewing.kept() != null) startActivity(Intent(this, ViewerActivity::class.java).putExtra("again", true)) }
         if (!Lib.allowed(this)) askPictures(); if (b == null) from(intent) }
     /** a touch on one of the notifications leads to its page */
-    private fun from(i: Intent?) { if (i == null) return; if (i.getBooleanExtra("near", false)) { i.removeExtra("near"); if (page.tag != "near") open("Send and receive", SharePage(this)) } else if (i.getBooleanExtra("music", false)) { i.removeExtra("music"); if (page !is MusicPage) MusicPage.open(this) } }
+    private fun from(i: Intent?) { if (i == null) return; if (i.getBooleanExtra("near", false)) { i.removeExtra("near"); if (page?.tag != "near") open("Send and receive", SharePage(this)) } else if (i.getBooleanExtra("music", false)) { i.removeExtra("music"); if (page !is MusicPage) MusicPage.open(this) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); from(i) }
     /** closed by the phone, not long ago, and not by the owner */
     private fun fresh() = intent?.action == Intent.ACTION_MAIN && Opt.bool("stay", true) && System.currentTimeMillis() - Api.sp.getLong("was_at", 0) < 12 * 3_600_000L
