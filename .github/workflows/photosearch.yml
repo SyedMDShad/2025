@@ -99,7 +99,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery 1.0.${{ github.run_number }}"
-          --notes "Gallery now updates itself from inside the app: Settings, Update. New in Tools: Electricity makes one picture of the balance every day at the time you choose. Capture records video or sound and takes screenshots, also with the camera hole or the power button. Clean voice takes the noise out of a recording. Paper printer prints PDFs and pictures. What the app has read is kept in a hidden folder on the phone, so nothing has to be read again after a new installation."
+          --notes "Notes and lists stand first in Tools, Send and receive has its small place. Lists is off the Photos page, so the other groups have more room. The whole app was tried on a test phone, and what failed is mended: small pictures of the camera looks no longer stay black, the hidden backup is written right after a reading, fast typing in a list loses no letters, quick presses of the power button are felt better, and touching the name of a theme chooses it."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
