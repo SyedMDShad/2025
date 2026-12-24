@@ -117,7 +117,7 @@ half4 main(float2 p) {
     float up = light.w * 0.75 + light.y * 0.45; float dn = light.z * 0.6 - light.y * 0.28;
     c *= 1.0 + up * sh * 1.1; c += (up > 0.0 ? up * sh * 0.05 : 0.0);
     c = dn < 0.0 ? c * (1.0 + dn * hi * 0.55) : c + (1.0 - clamp(c, 0.0, 1.0)) * dn * hi * 0.6;
-    c = max(c, 0.0); c = c / (1.0 + max(c - 0.9, 0.0) * 0.55);
+    c = max(c, 0.0); { float roll = clamp(max(light.x, 0.0) * 2.0 + max(up, 0.0) * 1.5, 0.0, 1.0); c = mix(min(c, 1.0), c / (1.0 + max(c - 0.9, 0.0) * 0.55), roll); }
     if (tone.y != 0.0) c = pow(max(c, 0.0001), float3(exp2(-tone.y * 0.9)));
     c = (c - tone.z * 0.16) / (1.0 - tone.z * 0.16);
     float k = tone.x; if (k != 0.0) { float3 z = clamp(c, 0.0, 1.0); c = k > 0.0 ? mix(z, z * z * (3.0 - 2.0 * z), min(k, 1.0)) : mix(z, 0.5 + (z - 0.5) * 0.55, -k); }
