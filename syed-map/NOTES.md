@@ -1,5 +1,5 @@
 - Smoother map: names no longer blink while you move and zoom, new parts come without a flash, and a throw glides on.
-- Tracking glides: the map and your dot move together all the time, not one jump each second. Your own zoom stays.
+- Tracking glides: the map and your dot move together all the time, not one jump each second. On a trip the map turns with the road. Your own zoom stays.
 - Metro: the official times of 19 November 2026, how often a train comes right now, and the whole fare chart.
 - Trains: the new Pabna trains 807 and 808, and the new ticket rule from 1 January.
 - Buses: news about the company routes and the 23 more from 1 January, each with its source and date.
