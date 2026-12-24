@@ -74,7 +74,7 @@ jobs:
       - name: Check what the app needs is inside
         run: |
           unzip -l app/build/outputs/apk/release/app-release.apk > l.txt
-          for f in lib/arm64-v8a/libvtm-jni.so assets/theme/light.xml assets/theme/dark.xml assets/overview.map assets/icons/mosque.svg; do grep -q "$f" l.txt || { echo "missing $f"; exit 1; }; done
+          for f in lib/arm64-v8a/libvtm-jni.so assets/theme/light.xml assets/theme/dark.xml assets/overview.map assets/transit.json assets/icons/mosque.svg; do grep -q "$f" l.txt || { echo "missing $f"; exit 1; }; done
 
       - name: Rename APK
         run: |

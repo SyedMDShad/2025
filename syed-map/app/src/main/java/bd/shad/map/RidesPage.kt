@@ -672,7 +672,7 @@ fun RideTrips() {
             itemsIndexed(Ui.trips) { i, x -> TripRow(x, i == Ui.chosen, today) { if (i == Ui.chosen) Ui.steps = true else Ui.choose(i) } }
         }
         Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 2.dp)) {
-            MainButton("Stops and fares", Icons.Rounded.Route, Modifier.fillMaxWidth()) { Ui.steps = true }
+            MainButton("Stops and details", Icons.Rounded.Route, Modifier.fillMaxWidth()) { Ui.steps = true }
         }
     }
 }

@@ -41,6 +41,8 @@ out['metro'] = {'stops': [add(1, s['en'], s['bn'], next((v for k, v in MP.items(
                 **{k: metro[k] for k in ('fares', 'fareRule', 'fareMissing', 'hours', 'hoursSource', 'rules')}}
 def runs(l):
     o = []
+    # One list has the metro's Shewrapara where the road between MES and Kuril has the stop Shewra
+    l = ['Shewra' if x == 'Shewrapara' and 0 < i < len(l) - 1 and l[i - 1] == 'MES' and l[i + 1].startswith('Kuril') else x for i, x in enumerate(l)]
     for s in l:
         i = busstop(s)
         if not o or o[-1] != i: o.append(i)
