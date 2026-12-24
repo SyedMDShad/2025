@@ -21,6 +21,7 @@ import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.*
 import androidx.media3.transformer.*
+import com.shad.syed.core.bg
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -48,7 +49,8 @@ class Cut(val uri: String, val photo: Boolean, /** length of the whole video */ 
         /** reads what a video or a photo is; null when it cannot be used */
         fun read(c: Context, u: Uri): Cut? { val t = c.contentResolver.getType(u) ?: ""
             if (t.startsWith("image")) { val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; try { c.contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) } } catch (_: Exception) { return null }; return Cut(u.toString(), true, PHOTO, max(1, o.outWidth), max(1, o.outHeight), false).apply { end = 4000 } }
-            val r = MediaMetadataRetriever(); return try { r.setDataSource(c, u); fun g(k: Int) = r.extractMetadata(k); val d = g(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0; if (d < 100 || g(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") null else { val w = g(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 16; val h = g(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 9; val q = (g(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0) % 180 != 0; Cut(u.toString(), false, d, if (q) h else w, if (q) w else h, g(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes") } } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) { } } } }
+            val r = MediaMetadataRetriever(); return try { r.setDataSource(c, u); fun g(k: Int) = r.extractMetadata(k)
+                val d = g(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0; if (d < 100 || g(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") null else { val w = g(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 16; val h = g(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 9; val q = (g(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0) % 180 != 0; Cut(u.toString(), false, d, if (q) h else w, if (q) w else h, g(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes") } } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) { } } } }
 }
 
 /** Words on the film. [x], [y] and [size] are parts of the frame. */
