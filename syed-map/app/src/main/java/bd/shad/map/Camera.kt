@@ -174,8 +174,18 @@ class Camera(private val map: org.oscim.map.Map, private val dot: (x: Double, y:
                 if (age < 2.0) moving = true
             }
             val k = soft(dt, 0.28)
-            val dx = gx - x
-            val dy = gy - y
+            var dx = gx - x
+            var dy = gy - y
+            if (fixSpeed > 0 && c != null) {
+                // The new position lies a little behind the dot: the dot waits for it and never steps back
+                val ex = sin(Math.toRadians(c.toDouble()))
+                val ey = -cos(Math.toRadians(c.toDouble()))
+                val along = dx * ex + dy * ey
+                if (along < 0 && -along < fixSpeed * 1.5 * metre(MercatorProjection.toLatitude(fixY))) {
+                    dx -= along * ex
+                    dy -= along * ey
+                }
+            }
             val px = hypot(dx, dy) * map.mapPosition.scale * org.oscim.core.Tile.SIZE
             if (px > 0.25) {
                 x += dx * k
