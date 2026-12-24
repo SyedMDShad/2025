@@ -40,10 +40,10 @@
     },
     {
       "id": "madrasa",
-      "name": "SYED Madrasa",
+      "name": "Madrasa",
       "pkg": "bd.shad.madrasa",
       "tag": "madrasa-build-",
-      "about": "Madrasa office: students, fees, receipts, attendance, salary, hifz, events, posters and more.",
+      "about": "The office of a madrasa: students and school years, fees, donation receipts, attendance, hifz, marksheets, ID cards, salaries, accounts, mahfil and kitchen. Papers in Bangla or English.",
       "no": 8,
       "cat": "Islam",
       "words": "madrasa student hifz attendance মাদ্রাসা ছাত্র হিফজ",
