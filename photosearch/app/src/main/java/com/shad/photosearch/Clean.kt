@@ -74,7 +74,7 @@ object Clean {
         return Found(same.sortedByDescending { it[0].size * (it.size - 1) }, all.filter { it.video && it.size > 100L shl 20 }.sortedByDescending { it.size }, all.filter { Lib.shot(it) && it.taken < month }, apks.sortedByDescending { it.length() }, big.sortedByDescending { it.length() }).also { last = it; at = v } }
     fun forget() { at = -1 }
     /** what was found before, without all that is gone since; there at once, while the phone is looked through again */
-    fun soon(): Found? { val f = last ?: return null; if (at == Lib.version) return f; val here = Lib.open().associateBy { it.id }; fun l(x: List<Media>) = x.mapNotNull { here[it.id] }; return Found(f.same.map { l(it) }.filter { it.size > 1 }, l(f.videos), l(f.shots), f.apks.filter { it.isFile }, f.files.filter { it.isFile }) }
+    fun soon(): Found? { val f = last ?: return null; if (at == Lib.version) return f; val here = Lib.open().associateBy { it.id }; val l = { x: List<Media> -> x.mapNotNull { here[it.id] } }; return Found(f.same.map { l(it) }.filter { it.size > 1 }, l(f.videos), l(f.shots), f.apks.filter { it.isFile }, f.files.filter { it.isFile }) }
 }
 
 class CleanPage(private val a: MainActivity) : Screen {
