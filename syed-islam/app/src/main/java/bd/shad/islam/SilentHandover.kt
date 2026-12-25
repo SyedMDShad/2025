@@ -7,12 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
+import java.util.zip.ZipInputStream
 
 /**
- * Brings the times over from the old SYED Silent app (bd.shad.silent), once. It is signed with another key, so it (from its
- * version 1.1) hands them out through a small provider that answers only to this app's signature.
+ * Brings the times over from the old SYED Silent app (bd.shad.silent), once. It is signed with another key, so it hands its
+ * settings out through a small provider that answers only to this app's signature (private repo syedplus, satellites/core HandOver.kt).
  * If "Silent at prayer times" is already on here, the prayer times set here stay and only the own quiet times are added.
- * Then the old app's switch goes off, so two apps never change the sound at the same time. Its times stay saved there and here.
+ * The old app (from 1.2) turns its switch off when told "done", so two apps never change the sound at the same time.
  */
 object SilentHandover {
     private const val OLD = "bd.shad.silent"
@@ -23,21 +24,52 @@ object SilentHandover {
         val p = ctx.getSharedPreferences("silent", Context.MODE_PRIVATE)
         if (p.getBoolean("moved_in", false)) { note = "Your times from SYED Silent are here. You can uninstall the old app."; return }
         val uri = Uri.parse("content://$OLD.handover")
-        val raw = runCatching { ctx.contentResolver.call(uri, "get", null, null)?.getString("data") }.onFailure { Log.w(TAG, "silent handover", it) }.getOrNull()
-        if (raw == null) { note = "To bring your times from SYED Silent here, update SYED Silent in the Store once, then open this app again."; return }
-        val o = JSONObject(raw)
-        val e = p.edit().putString("old_silent", raw)
+        val raw = runCatching { read(ctx, uri) }.onFailure { Log.w(TAG, "silent handover", it) }.getOrNull()
+        // Its data is kept here first; only then the old app goes quiet. Without that, nothing changes yet.
+        val quietNow = raw != null && p.edit().putString("old_silent", raw).commit() &&
+            runCatching { ctx.contentResolver.call(uri, "done", null, null)?.getBoolean("ok") }.getOrNull() == true
+        if (raw == null || !quietNow) { note = "To bring your times from SYED Silent here, update SYED Silent in the Store once, then open this app again."; return }
+        // The first copy counts: "done" has switched the old app off since.
+        val o = JSONObject(p.getString("first_silent", null) ?: raw.also { p.edit().putString("first_silent", it).commit() })
+        fun b(k: String, d: Boolean) = o.optJSONObject(k)?.optBoolean("v", d) ?: d
+        fun n(k: String, d: Int) = o.optJSONObject(k)?.optInt("v", d) ?: d
+        val e = p.edit()
         val quiet = AutoSilent.quiet(ctx).toMutableList()
-        val q = o.getJSONArray("quiet")
-        for (i in 0 until q.length()) q.getJSONArray(i).let { quiet += it.getInt(0) to it.getInt(1) }
+        fun m(t: String) = t.substringBefore(':').toInt() * 60 + t.substringAfter(':').toInt()
+        (o.optJSONObject("as_ranges")?.optString("v") ?: "").split(';').filter { it.contains('-') }.forEach { r ->
+            runCatching { quiet += m(r.substringBefore('-')) to m(r.substringAfter('-')) }
+        }
         e.putString("quiet", quiet.distinct().joinToString(";") { "${it.first}-${it.second}" })
-        if (o.getBoolean("on") && !p.getBoolean("on", false)) {
-            for (i in 0..4) e.putBoolean("p$i", o.getJSONArray("prayers").getBoolean(i))
-            for (i in 0..5) e.putString("w$i", o.getJSONArray("windows").getString(i))
-            e.putBoolean("vibrate", o.getBoolean("vibrate")).putBoolean("on", true)
+        if (b("as_on", false) && !p.getBoolean("on", false)) {
+            val before = n("as_before", 5); val after = n("as_after", 20)
+            // the old app's own numbers: minutes from the prayer time to the azan, and from the azan to the jamaat
+            val auto = mapOf("fajr" to (5 to 30), "dhuhr" to (0 to 30), "asr" to (5 to 15), "maghrib" to (2 to 5), "isha" to (30 to 30))
+            fun window(id: String): String {
+                var az = n("as_fx_az_$id", -2); var jm = n("as_fx_jm_$id", -2)
+                if (az != -1 && !(az >= 0 && jm >= 0) && id == "dhuhr") { az = 13 * 60; jm = 13 * 60 + 30 }
+                if (az >= 0 && jm >= 0) return "f:${Math.floorMod(az - before, 1440)}:${Math.floorMod(jm + after, 1440)}"
+                val (delay, gap) = auto.getValue(id)
+                return "r:${delay - before}:${before + gap + after}"
+            }
+            auto.keys.forEachIndexed { i, id ->
+                e.putBoolean("p$i", b("as_namaz", true) && b("as_p_$id", true)); e.putString("w$i", window(id))
+            }
+            e.putString("w5", if (b("as_jumma", true)) "f:${n("as_jumma_s", 12 * 60 + 45)}:${n("as_jumma_e", 14 * 60)}" else window("dhuhr"))
+            e.putBoolean("vibrate", b("as_vibrate", true)).putBoolean("on", true)
         }
         check(e.putBoolean("moved_in", true).commit())
-        runCatching { ctx.contentResolver.call(uri, "done", null, null) }
         note = "Your times from SYED Silent are here. You can uninstall the old app."
+    }
+
+    /** The old app answers with a zip; its settings are the entry "p/mp" (name to {t, v}), and "end" proves that it came whole. */
+    private fun read(ctx: Context, uri: Uri): String? {
+        var prefs: String? = null; var whole = false
+        ZipInputStream(ctx.contentResolver.openInputStream(uri)!!.buffered()).use { z ->
+            while (true) {
+                val en = z.nextEntry ?: break
+                if (en.name == "p/mp") prefs = z.readBytes().decodeToString() else if (en.name == "end") whole = true
+            }
+        }
+        return prefs?.takeIf { whole }
     }
 }

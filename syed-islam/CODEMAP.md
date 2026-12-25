@@ -10,7 +10,7 @@ Paths start at `app/src/main/java/bd/shad/islam/`. Texts are in `app/src/main/as
 | Today tab | TodayScreen.kt; place by itself: Location.kt |
 | Prayer times maths, `fmtTime` | Prayer.kt; month page: ToolsScreens.kt |
 | Silent at prayer times, own time for a prayer, own quiet times | Extras.kt: `AutoSilent` (times and sound), `SilentScreen`, `AutoSilentCard` |
-| Times coming over from the old SYED Silent | SilentHandover.kt (other half: private repo syedplus, satellites/silent, HandoverProvider.kt) |
+| Times coming over from the old SYED Silent | SilentHandover.kt (other half: private repo syedplus, satellites/core HandOver.kt and satellites/silent App.kt) |
 | Whole Quran download, spoken meaning | Extras.kt |
 | Prayer alerts, tracker, tasbih, qibla, calendar | Features.kt; widget: Widget.kt |
 | Quran | Quran.kt (texts, player), QuranScreens.kt (pages) |
