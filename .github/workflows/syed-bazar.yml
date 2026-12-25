@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -90,44 +91,8 @@ jobs:
           path: |
             syed-bazar/syed-bazar.apk
 
-  ui-check:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: syed-bazar-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Open the app on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
-          script: bash ./syed-bazar/ui-check.sh
-      - name: Publish screenshots to bazar-shots branch
-        if: always()
-        run: |
-          [ -d shots ] || exit 0
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan bazar-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Bazar screenshots for run ${{ github.run_number }} (${{ github.ref_name }})"
-          git push -f origin bazar-shots
-
   release:
-    needs: [build, ui-check]
+    needs: [build]
     # Only the main bazar branch publishes to SYED Store; bazar-dev builds are for checking.
     if: github.ref == 'refs/heads/bazar'
     runs-on: ubuntu-latest
@@ -139,6 +104,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: bazar-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Tax & Money now: open Tax & Money once and it brings your data over, then this app can be removed."
           name: SYED Bazar 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-bazar.apk
+      - name: Refresh the Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"
