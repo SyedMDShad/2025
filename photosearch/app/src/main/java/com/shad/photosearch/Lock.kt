@@ -26,9 +26,15 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
+/** The apps that became parts of Gallery, and how their data comes over. Drop kept nothing but its name; Wallpaper's folder has to be chosen here once. */
+val OLD_APPS = listOf(
+    bd.shad.movein.Old("cloud", "bd.shad.cloud", "cloud-build-", "Cloud", extra = { c, m -> bd.shad.cloud.CloudPart.bring(c, m) }),
+    bd.shad.movein.Old("voice", "bd.shad.voice", "voice-build-", "Voice", extra = { c, m -> bd.shad.voice.bringKeys(c, m["keys"]) }),
+    bd.shad.movein.Old("drop", "bd.shad.drop", "drop-build-", "Drop", link = { true }),
+    bd.shad.movein.Old("wallpaper", "bd.shad.wallpaper", "wallpaper-build-", "Wallpaper", link = { true }))
 class App : Application() {
     companion object { @Volatile var visible = false }
-    override fun onCreate() { super.onCreate(); AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Recent.init(this); Opt.move(); Notes.init(this); restyle(this); Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
+    override fun onCreate() { super.onCreate(); bd.shad.movein.MoveIn.list = OLD_APPS; AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Recent.init(this); Opt.move(); Notes.init(this); restyle(this); Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
         try { Walls.schedule(this); Power.plan(this, false); Lan.app = this } catch (_: Exception) { } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this) }
 }

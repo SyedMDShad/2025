@@ -14,6 +14,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TG_API_ID: ${{ secrets.TG_API_ID }}
+      TG_API_HASH: ${{ secrets.TG_API_HASH }}
+      G_CLIENT_ID: ${{ secrets.G_CLIENT_ID }}
+      G_CLIENT_SECRET: ${{ secrets.G_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -35,6 +40,16 @@ jobs:
           curl -fsSL --retry 4 -o $D/know.onnx $B/face_recognition_sface/face_recognition_sface_2021dec_int8.onnx
           echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  $D/find.onnx" | sha256sum -c
           echo "2b0e941e6f16cc048c20aee0c8e31f569118f65d702914540f7bfdc14048d78a  $D/know.onnx" | sha256sum -c
+      # Telegram's own library (TDLib), built once and kept in a private draft release
+      - name: Fetch Telegram library
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ID=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "cloud-tdlib-ba53e6ae") | .id' | head -1)
+          AID=$(gh api "repos/$REPO/releases/$ID" --jq '.assets[] | select(.name == "tdlib.zip") | .id')
+          gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/tdlib.zip
+          unzip -q /tmp/tdlib.zip -d photosearch; ls photosearch/tdlib photosearch/tdlib/libs
       # The same signing key every time (kept in a private draft release), so updates install over the old app and keep all data.
       - name: Get signing key
         env:

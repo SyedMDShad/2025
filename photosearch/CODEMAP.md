@@ -1,0 +1,33 @@
+# Gallery (app 28): where things are
+Open only the file named here; every file starts its parts with a one line `/** what it is */`. Find a part with `grep -n "class NAME\|object NAME\|fun NAME"`.
+Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small helpers: `com/shad/syed/core/` (Ui, Api = settings, Store = data files, Host = window). Parts that were apps: modules `cloud/` and `voice/`.
+
+| What | File: name |
+|---|---|
+| Window, three tabs, albums, boxes of Albums and Tools | Pages.kt: MainActivity, PhotosTab, Boxes, boxGrid |
+| Picture grid, choosing | Grid.kt, Thumbs.kt; order and groups: Order.kt, Groups.kt |
+| Full screen picture, picker for other apps | Viewer.kt: ViewerActivity, PickActivity |
+| What can be done with chosen pictures, sheets | Act.kt: Act, Sheet, askDelete |
+| Reading photos of the phone | Lib.kt |
+| Private, PIN | Lock.kt: Lock, LockActivity; hidden files: Safe.kt; backup: Backup.kt |
+| Settings, app icons, themes | Settings.kt, Looks.kt |
+| Photo editor | Editor.kt, Colour.kt, Heal.kt, Cutout.kt; the save question: Save.kt |
+| Video studio | Studio.kt, Film.kt; Live Photo: Live.kt; collage: Collage.kt |
+| Film player | Video.kt, Subs.kt (subtitles), Links.kt (online links); sound and equalizer: Ear.kt |
+| Music | Music.kt, SongPage.kt |
+| Camera | CameraPage.kt: CameraActivity (bind, zoomed), Lens.kt (looks), Shots.kt, Sizes.kt, Cam.kt |
+| Quiet recorder, screenshots | Capture.kt: CaptureService, CapturePage; **0.5x / 0.6x wide: object Wide**; touch area, floating button: Touch.kt; long screenshot: Stitch.kt |
+| PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
+| Notes and lists | Notes.kt |
+| Send and receive near | Near.kt, NearPhone.kt (send); Take.kt, TakePhone.kt (receive); Google Drive: Drive.kt |
+| People, clean up, clean voice, wallpaper, electricity | People.kt, Clean.kt, Hush.kt, Walls.kt, Power.kt |
+| Update from inside | Fresh.kt |
+| Cloud (Telegram and Gmail space) | cloud/: Tabs.kt, Screens.kt (pages), Tg.kt, Drive.kt, Transfers.kt, Vault.kt, wakes in App.kt: CloudPart |
+| Text to voice | voice/: Screens.kt, Engines.kt (ElevenLabs), Store.kt |
+| Data of old apps | Lock.kt: OLD_APPS, bd/shad/movein/MoveIn.kt |
+
+Data: settings in prefs "mp" (Api.sp); parts keep theirs in files `m/cloud`, `m/voice` and prefs `cloud_*`, `voice_*` (Part.kt in each).
+
+Build and release: push to `gallery-dev` builds only; push to `photosearch` releases to both stores. Before a release: notes text (ONE line) in `.github/workflows/photosearch.yml`; `VERSION` is the name of this release, raise it by one step after it (1.9, then 2.0). Errors of a failed build: branch `shots-gallery-dev`. Test phone: branch `gallery-emu`.
+
+Traps: `res/xml/net.xml` lets only named sites through, a new site needs a line there. A method named wait() clashes with Java. `fun x() = a; next` on one line does not parse. Kotlin 1.9 here, Compose only in the two modules. Tests in app/src/test run in every build.

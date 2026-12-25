@@ -13,6 +13,10 @@
         <domain includeSubdomains="true">opensubtitles.org</domain>
         <domain includeSubdomains="true">opensubtitles.com</domain>
         <domain includeSubdomains="false">lrclib.net</domain>
+        <!-- Cloud and Text to voice, only while the owner uses them. Exact names: the reporting addresses of Google stay out. -->
+        <domain includeSubdomains="false">www.googleapis.com</domain>
+        <domain includeSubdomains="false">oauth2.googleapis.com</domain>
+        <domain includeSubdomains="false">api.elevenlabs.io</domain>
         <trust-anchors><certificates src="system" /></trust-anchors>
     </domain-config>
 </network-security-config>
