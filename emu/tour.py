@@ -159,7 +159,7 @@ def turned(k): sh(f'settings put system accelerometer_rotation 0; settings put s
 def lie():
     # a game or a film on its side, and then the phone upright again: the place must still be there
     a = shots(); turned(1); shot('lying'); sh('input tap 1338 720'); time.sleep(6); b = shots(); shot('lying shot'); check('the place works on its side', len(b) == len(a) + 1, (len(a), len(b))); time.sleep(5)
-    turned(3); sh(f'input tap {3120 - 1338} 720'); time.sleep(6); c = shots(); check('and on the other side', len(c) == len(b) + 1, (len(b), len(c))); time.sleep(5)
+    turned(3); shot('other side'); log(sh('dumpsys window displays | grep -m1 -o "mCurrentRotation=[A-Z_0-9]*"'), sh('dumpsys window windows | grep -E "Window #|frame=|mAttrs" | grep -A3 -i "photosearch" | head -24')); log(sh('logcat -d -s SyedGallery | tail -5')); sh(f'input tap {3120 - 1338} 720'); time.sleep(6); c = shots(); check('and on the other side', len(c) == len(b) + 1, (len(b), len(c))); shot('other side after'); time.sleep(5)
     turned(0); sh('input tap 720 1338'); time.sleep(6); d = shots(); shot('upright again'); check('and upright again', len(d) == len(c) + 1, (len(c), len(d))); crashes('lying')
 def ticks():
     s = sh(f'cat /proc/$(pidof {PKG})/stat').split(); return int(s[13]) + int(s[14]) if len(s) > 20 else -1
