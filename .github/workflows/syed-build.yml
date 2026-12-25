@@ -91,7 +91,7 @@ jobs:
         with:
           tag_name: build-build-${{ github.run_number }}
           # the short version here must be the same as versionName in app/build.gradle.kts
-          name: Home Build 1.1
+          name: Home Build 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-build/release-notes.md
           files: syed-build.apk

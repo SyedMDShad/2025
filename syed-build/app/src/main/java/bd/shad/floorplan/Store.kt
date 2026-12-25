@@ -26,6 +26,9 @@ object Repo {
 
     val plans = mutableStateListOf<Plan>()
 
+    /** Reads the file again after the old app's records came over. */
+    fun reload(ctx: Context) { synchronized(lock) { loaded = false; init(ctx) } }
+
     fun init(ctx: Context) {
         synchronized(lock) {
             if (loaded) return
@@ -34,7 +37,7 @@ object Repo {
             dir = File(app.filesDir, "floorplan/data").apply { mkdirs() }
             backupDir = File(app.filesDir, "floorplan/backups").apply { mkdirs() }
             val o = readJson(File(dir, "floorplan.json")) ?: readJson(File(dir, "floorplan.json.bak"))
-            if (o != null) plans.addAll(Json.plans(o))
+            if (o != null) { plans.clear(); plans.addAll(Json.plans(o)) }
             loaded = true
             dailyCopy()
         }

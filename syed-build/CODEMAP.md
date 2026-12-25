@@ -2,8 +2,8 @@
 
 Read this first, then open only the file and function you need (`grep -n "fun Name"`). Do not read the whole app.
 
-- App: `Home Build`, package `bd.shad.build`, branch `build`, folder `syed-build/`, version 1.1.
-- Host part `bd/shad/build`; parts joined Dec 25 2026: floorplan, moving. Each part keeps its own package, colours, tabs and data.
+- App: `Home Build`, package `bd.shad.build`, branch `build`, folder `syed-build/`, version 1.2.
+- Host part `bd/shad/build`; parts joined Dec 25 2026: floorplan, moving, movein. Each part keeps its own package, colours, tabs and data.
 
 ## Build and release
 1. Change the code. For a new version set `versionName` in `syed-build/app/build.gradle.kts` AND the release `name:` in `.github/workflows/syed-build.yml` to the same short number (1.1, 1.2 ... 1.9, 2.0).
@@ -22,8 +22,11 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - Joined part X: `files/X/...` and settings `X_settings`.
 - Backup marks like `"app": "SYED ..."` inside the JSON must stay: old backup files are recognised by them.
 
+## Old apps' data
+- `movein/MoveIn.kt` + `HostApp.kt` (the list): on the first page it opens "Old apps" when an old app is on the phone, copies its files to `files/<id>/` and settings to `<id>_<name>`, reloads that part (`Repo.reload`), then offers to remove the old app. The old app needs its last build, which has `HandOver` and answers only this package with this signing key.
+- Kit and how it works: `/mnt/project-files/merge-kit/README.md`. The backup files in each part's Settings still work too.
+
 ## Traps
-- Old Floor Plan and Moving have other signing keys, so records come over only through their backup files (Settings / More > Save a backup file, then Restore in the same part here).
 - Floor plan restore adds and replaces by id; Moving and Build restore replace everything (Moving keeps a `before-restore-*.json`).
 
 
@@ -36,6 +39,7 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `Export.kt`: Export
 - `Glass.kt`: MeshBackground, Glass, GlassCard, GlassCircleButton, PrimaryButton, GhostButton, LargeTitle, PageHeader, SectionLabel, SoftDivider, Bubble, SmallNote, GlassChip, Segmented, GlassField, SettingRow, BuildSwitch, GlassDialog, StatTile, EmptyState, ResultRow, RoundAddButton ...
 - `HomeScreen.kt`: HomeScreen, ToolDef, safeName, ToolTile, ProjectPicker, ProjectEditScreen, ConfirmDialog
+- `HostApp.kt`: HostApp
 - `Hub.kt`: Door, AppDoors, OldAppsCard
 - `LabourScreens.kt`: LabourNav, LabourScreen, shortRole, AttendPicker, WorkerEditScreen, WorkerScreen
 - `LogScreens.kt`: pickDate, categoryIcon, LogScreen, LogRow, LogEditScreen, PhotoViewer
@@ -82,3 +86,6 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `Theme.kt`: isDark, MovingTheme
 - `Ui.kt`: ConfirmDialog, ProgressRing, Bar, EmptyState, TickCircle, ChipRow, Tag, PickField, DayPicker, ListPickDialog, verticalScrollSafe
 - `Updater.kt`: 
+
+### bd/shad/movein
+- `MoveIn.kt`: Old, MoveIn, MoveActivity
