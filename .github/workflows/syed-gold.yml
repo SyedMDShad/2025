@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -111,7 +112,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: gold-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Tax & Money now: open Tax & Money once and it brings your data over, then this app can be removed."
           name: Gold Update ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          body_path: syed-gold/notes.md
           files: syed-gold.apk
+      - name: Refresh the Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"
