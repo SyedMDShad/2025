@@ -24,6 +24,11 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- CCTV, the app this one is now part of (HandoverProvider.kt) -->
+    <queries>
+        <package android:name="bd.shad.cctv" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -58,6 +63,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps a connection to the user's own camera phone on the home Wi-Fi to show motion and sound alerts." />
         </service>
+
+        <provider
+            android:name=".HandoverProvider"
+            android:authorities="${applicationId}.handover"
+            android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

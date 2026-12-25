@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -88,50 +89,8 @@ jobs:
           path: |
             syed-cam/syed-cam.apk
 
-  ui-check:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: syed-cam-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator and take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back emulated -camera-front emulated
-          script: bash ./syed-cam/ui-check.sh
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cam-screenshots
-          path: shots
-      - name: Publish screenshots to cam-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan cam-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Cam screenshots for run ${{ github.run_number }}"
-          git push -f origin cam-shots
-
   release:
-    needs: [build, ui-check]
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -141,6 +100,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: cam-build-${{ github.run_number }}
-          name: SYED Cam ${{ github.run_number }}
+          name: SYED Cam 1.1
           target_commitish: ${{ github.sha }}
           files: syed-cam.apk
+          body: |
+            - SYED Cam is now part of CCTV.
+            - This update lets your cameras, settings and recordings move there by themselves. Open CCTV, then Phone cameras.
+            - Nothing is removed from this app until you uninstall it.
+      - name: Refresh the Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"

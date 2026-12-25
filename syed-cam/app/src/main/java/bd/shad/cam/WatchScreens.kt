@@ -75,6 +75,7 @@ fun WatchScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
         LargeTitle("Watch", "Your cameras") {
             GlassCircleButton(Icons.Filled.Add, "Add camera", onAdd)
         }
+        SmallNote("This app is now part of CCTV. Get that one from the Store and open Phone cameras there: your cameras and recordings are copied by themselves.", Modifier.padding(bottom = 12.dp))
         if (cams.isEmpty()) {
             GlassCard {
                 Bubble(Icons.Filled.Visibility, size = 46.dp)
