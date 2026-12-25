@@ -12,12 +12,60 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 API = "https://iptv-org.github.io/api/"
 UA = "Mozilla/5.0 (Linux; Android 15) SYEDLive/1.0"
 RADIO_SERVERS = ["de1.api.radio-browser.info", "de2.api.radio-browser.info", "fi1.api.radio-browser.info",
                  "nl1.api.radio-browser.info", "at1.api.radio-browser.info"]
+
+
+# Free sports: channels whose own broadcaster gives this stream away (state TV, club and league channels, and the
+# broadcaster's own free ad-paid channel). Only the listed hosts count, so a copy on another server never gets in.
+# Left out on purpose: pay channels (beIN Sports 1-8, ESPN, Eurosport, Sky, Star ...) and betting or poker channels.
+# To add one: "iptv-org channel id": "text the stream's host must contain | another". The order here is the order in the app.
+FREE_SPORTS = {
+    "WillowSports.us": "amagi.tv", "CricketGold.au": "sofast.tv", "FIFAPlus.uk": "wurl.com", "FIFAPlusWomen.uk": "wurl.com",
+    "beINSPORTSXTRA.us": "amagi.tv", "beINSPORTSXTRAenEspanol.us": "amagi.tv", "RealMadridTVEnglish.es": "rmtv.akamaized.net",
+    "RealMadridTV.es": "rmtv.akamaized.net", "CBSSportsGolazoNetwork.us": "dai.google.com", "CBSSportsHQ.us": "cbsivideo.com",
+    "F1Channel.ie": "amagi.tv", "RedBullTV.at": "redbull.com|rbmn-live.akamaized.net|wurl.com", "RallyTV.us": "rally-tv-live.akamaized.net",
+    "TennisChannel2.us": "amagi.tv", "TennisChannel.us": "amagi.tv", "EurovisionSport.uk": "amagi.tv", "NBCSportsNOW.us": "nbcuni.com",
+    "NBATV.us": "amagi.tv", "NFLChannel.us": "akamaized.net", "MLB.us": "akamaized.net", "NHLNetwork.us": "amagi.tv",
+    "PGATour.us": "akamaized.net", "TyCSports.ar": "amagi.tv", "Sportitalia.it": "amagi.tv", "SportitaliaSolocalcio.it": "amagi.tv",
+    "Teledeporte.es": "rtve.es", "TRTSporYildiz.tr": "trt.daioncdn.net", "TRTSpor.tr": "trt.daioncdn.net", "HTSporTV.tr": "ciner.daioncdn.net",
+    "TVRSport.ro": "tvr-sport.lg.mncdn.com", "ORFSportPlus.at": "ors.at", "Esport3.es": "3catdirectes.cat",
+    "SanMarinoRTVSport.sm": "d2hrvno5bw6tg2.cloudfront.net", "RealitateaSportiva.ro": "realitatea.net", "QazSport.kz": "qazcdn.com",
+    "MNBSport.mn": "mnb.mn", "AlIraqiaSport.iq": "imn-live.esite-lab.com", "JordanSport.jo": "jrtv-live.ercdn.net",
+    "KTVSport.kw": "mangomolo.com", "KTVSportPlus.kw": "mangomolo.com", "OmanSportsTV.om": "mgmlcdn.com",
+    "BahrainSports1.bh": "5c7b683162943.streamlock.net", "BahrainSports2.bh": "5c7b683162943.streamlock.net",
+    "Africa24Sport.fr": "infomaniak.com", "TraceSportStars.fr": "amagi.tv|trace.plus", "talkSPORT.uk": "wurl.com",
+    "PFLMMA.us": "wurl.com", "GloryKickboxing.us": "wurl.com", "MMATVcom.ru": "sofast.tv", "SwerveCombat.us": "frequency.stream",
+    "FloRacing.us": "amagi.tv", "FloHockey.us": "amagi.tv", "RacerNetwork.us": "amagi.tv", "RacerSelect.us": "amagi.tv",
+    "RACERInternational.pl": "amagi.tv", "ACISportTV.it": "multistream.it", "MonsterJam.us": "wurl.com", "FUELTV.pt": "amagi.tv",
+    "InTrouble.nl": "amagi.tv", "WorldofFreesports.de": "amagi.tv", "MoreThanSportsTV.de": "iptv-playoutcenter.de",
+    "Unbeaten.us": "amagi.tv", "Stadium.us": "transmit.live", "FuboSportsNetwork.us": "wurlfubo.global.transmit.live",
+    "ACCDigitalNetwork.us": "amagi.tv", "Pac12Insider.us": "amagi.tv", "PBRRidePass.us": "amagi.tv",
+    "Strongman.us": "wurl.tv", "StrongmanChampionsLeague.uk": "wurl.tv", "BilliardTV.us": "akamaized.net", "KozoomTV.fr": "sofast.tv",
+    "PickleballTV.us": "amagi.tv", "PickleballNow.in": "vgcdn.net", "ACLCornholeTV.us": "otteravision.com",
+    "HorseTV.it": "sofast.tv", "NauticalChannel.it": "sofast.tv",
+}
+
+
+def free_sports(channels):
+    """The FREE_SPORTS channels, each with only the streams that come from its broadcaster."""
+    by_id = {c["id"]: c for c in channels}
+    out = []
+    for cid, hosts in FREE_SPORTS.items():
+        c = by_id.get(cid)
+        if not c:
+            print("free sports: not in the list now:", cid)
+            continue
+        good = [s for s in c["s"] if any(h in urllib.parse.urlparse(s["u"]).netloc for h in hosts.split("|"))]
+        if good:
+            out.append(dict(c, s=good))
+    print("free sports:", len(out), "working:", sum(any(s.get("ok", 1) for s in c["s"]) for c in out))
+    return out
 
 
 def get_json(url, tries=4):
@@ -138,6 +186,7 @@ def build_tv(check):
     used_cats = {k for c in out for k in c["k"]}
     out.sort(key=lambda c: (c["c"] != "BD", c["n"].lower()))
     return {
+        "sports": free_sports(out),
         "channels": out,
         "countries": [{"code": x["code"], "name": x["name"], "flag": x.get("flag", "")}
                       for x in countries if x.get("code") in used_countries],
