@@ -1,0 +1,35 @@
+name: Old apps hand their data over (check)
+
+# Installs the released old and new apps on one emulator and looks whether the data really arrives:
+# SYED Sports to Live Sports & TV, SYED Cam to CCTV, SYED Silent to Islam. Starts only when this file changes.
+on:
+  push:
+    branches: [live]
+    paths: [".github/workflows/handover-check.yml", ".github/handover-check.sh"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the newest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in sports live cam cctv silent islam; do
+            T=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq ".[]|select(.draft==false)|.tag_name" | grep "^$a-build-" | sort -t- -k3 -n | tail -1)
+            echo "$a $T"; gh release download "$T" --repo "$GITHUB_REPOSITORY" -p '*.apk' -O $a.apk
+          done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7_pro
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
+          script: bash ./.github/handover-check.sh
