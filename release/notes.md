@@ -1,4 +1,4 @@
-- Cam finder, Notification log and Anti-theft are inside now, on the More page. They were apps of their own before
-- Their data comes over by itself when you open the app. After that the old apps can go: More, Old apps
-- Android asks once more for two things here: notification access for the Notification log, and the camera for the Cam finder
-- Everything else works as before
+- Everything about the phone in one app: Flashlight, AirPods, Compass, Noise meter, Downloader, Smart alarm, Missed call, Auto dial, Fake call, App lock, Kids mode, Intruder selfie and This phone
+- The data of the old apps comes over by itself when you open this app. Then the old apps can go: Settings, Old apps
+- For App lock, allow its app detection once more here. Android does not let one app pass that on to another
+- Put the flashlight widget and the quick panel button on again from this app
