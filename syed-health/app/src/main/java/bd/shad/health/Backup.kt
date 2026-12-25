@@ -61,7 +61,7 @@ object Backup {
                 }
             }
         }
-        val d = data ?: error("This file is not a SYED Health backup.")
+        val d = data ?: error("This file is not a Health backup.")
         tmpDir.listFiles()?.forEach { f -> val dest = File(st.photoDir, f.name); if (!dest.exists()) f.copyTo(dest) }
         tmpDir.deleteRecursively()
         st.replaceAll(d)
@@ -95,7 +95,7 @@ fun BackupScreen(s: AppState, act: MainActivity, data: HealthData) {
             Spacer(Modifier.height(12.dp))
             PrimaryButton(if (busy) "Working..." else "Save backup file", {
                 if (busy) return@PrimaryButton
-                act.saveBackup("SYED-Health-${LocalDate.now()}.zip") { uri ->
+                act.saveBackup("Health-${LocalDate.now()}.zip") { uri ->
                     if (uri != null) scope.launch {
                         busy = true
                         msg = withContext(Dispatchers.IO) {

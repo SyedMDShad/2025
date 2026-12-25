@@ -21,7 +21,7 @@ fun WelcomeScreen(s: AppState, act: MainActivity) {
             Spacer(Modifier.height(40.dp))
             Bubble(Icons.Filled.Favorite, size = 84.dp, filled = true, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(18.dp))
-            Text("SYED Health", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground,
+            Text("Health", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("Medicines, family health and doctors in one place. Everything stays on this phone.",
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -99,7 +99,7 @@ fun AlarmCheckScreen(s: AppState, act: MainActivity) {
             PrimaryButton("Ring a test in 10 seconds", { Alarms.test(s.ctx, 10); s.toast = "Test alarm in 10 seconds." }, icon = Icons.Filled.Alarm)
         }
         Spacer(Modifier.height(14.dp))
-        SmallNote("Some phones (Xiaomi, Oppo, Vivo, Realme) also have an \"Autostart\" switch. Turn it on for SYED Health in the phone's settings if alarms ever stop after a restart.",
+        SmallNote("Some phones (Xiaomi, Oppo, Vivo, Realme) also have an \"Autostart\" switch. Turn it on for Health in the phone's settings if alarms ever stop after a restart.",
             Modifier.padding(horizontal = 4.dp))
         BottomSpace()
     }
@@ -108,7 +108,7 @@ fun AlarmCheckScreen(s: AppState, act: MainActivity) {
 @Composable
 fun MoreScreen(s: AppState, act: MainActivity, data: HealthData) {
     PageColumn {
-        LargeTitle("More", "SYED Health")
+        LargeTitle("More", "Health")
         val rows = listOf(
             Triple(Icons.Filled.LocalHospital, "Doctors", "${data.doctors.size} saved · chamber, schedule, call") to { s.open(Page.Doctors) },
             Triple(Icons.Filled.Visibility, "Eye test", "Simple vision check at reading distance") to {
@@ -125,7 +125,7 @@ fun MoreScreen(s: AppState, act: MainActivity, data: HealthData) {
             }
         }
         Spacer(Modifier.height(18.dp))
-        SmallNote("SYED Health helps you remember and keep records. It does not replace a doctor. Always follow your doctor's prescription.",
+        SmallNote("Health helps you remember and keep records. It does not replace a doctor. Always follow your doctor's prescription.",
             Modifier.padding(horizontal = 4.dp))
         TabBarSpace()
     }
@@ -197,6 +197,9 @@ fun SettingsScreen(s: AppState, act: MainActivity) {
             })
         }
         Spacer(Modifier.height(18.dp))
+        SectionLabel("Sleep and Kitchen")
+        OldAppsCard()
+        Spacer(Modifier.height(18.dp))
         SectionLabel("App update")
         GlassCard {
             val nr = s.update.newRelease
@@ -205,7 +208,7 @@ fun SettingsScreen(s: AppState, act: MainActivity) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    SmallNote(if (nr != null) "Version 1.0.${nr.build} is ready to install" else "Your medicines and records stay when you update.")
+                    SmallNote(if (nr != null) "Version ${nr.name} is ready to install" else "Your medicines and records stay when you update.")
                 }
             }
             Spacer(Modifier.height(12.dp))

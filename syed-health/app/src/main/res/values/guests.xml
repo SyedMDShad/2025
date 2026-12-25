@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Sleep" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/sleep_bg_light</item>
+    </style>
+    <color name="sleep_bg_light">#FFFFF8EE</color>
+    <color name="sleep_bg_dark">#FF0F0B08</color>
+    <style name="Theme.Kitchen" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/kitchen_bg_light</item>
+    </style>
+    <color name="kitchen_bg_light">#FFFFF6EC</color>
+    <color name="kitchen_bg_dark">#FF140D0A</color>
+</resources>

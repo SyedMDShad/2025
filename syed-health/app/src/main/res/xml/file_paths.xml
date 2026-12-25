@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="apk" path="apk/" />
     <cache-path name="camera" path="camera/" />
+    <cache-path name="shots" path="shots/" />
 </paths>

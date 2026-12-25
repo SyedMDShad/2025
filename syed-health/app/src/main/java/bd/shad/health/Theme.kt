@@ -13,9 +13,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// SYED Health has its own identity: rose and raspberry, the colour of a healthy heart, on blush glass
-// by day and deep wine glass at night. No green (SYED Seba), no violet or blue (SYED App Lock),
-// no amber (SYED Sleep).
+// Health has its own identity: rose and raspberry, the colour of a healthy heart, on blush glass
+// by day and deep wine glass at night. No green (Seba), no violet or blue (App Lock),
+// no amber (Sleep).
 val Blush = Color(0xFFFF8FB1)
 val Rose = Color(0xFFFF5C8D)
 val Raspberry = Color(0xFFE8336D)

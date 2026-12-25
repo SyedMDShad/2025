@@ -62,6 +62,7 @@ fun TodayScreen(s: AppState, act: MainActivity, data: HealthData) {
         LargeTitle("Today", Fmt.day(now)) {
             GlassCircleButton(Icons.Filled.Add, "Add a medicine", { s.open(Page.MedEdit(null, filter)) })
         }
+        AppDoors(Modifier.padding(bottom = 14.dp))
         if (!s.alarmsOk && data.meds.any { !it.asNeeded && it.active }) {
             GlassCard(strong = true, onClick = { s.open(Page.AlarmCheck) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ fun TodayScreen(s: AppState, act: MainActivity, data: HealthData) {
         }
         if (data.meds.isEmpty()) {
             EmptyCard(Icons.Filled.Medication, "No medicines yet",
-                "Add a medicine and its times. SYED Health rings a loud alarm at each time, even when the phone is locked.",
+                "Add a medicine and its times. Health rings a loud alarm at each time, even when the phone is locked.",
                 "Add a medicine") { s.open(Page.MedEdit(null)) }
             Spacer(Modifier.height(14.dp))
         } else {
