@@ -255,6 +255,12 @@ final class Indexer {
             if (run.mode == CHARGE && !plugged) return false;
             // "Now" on battery means: as long as the owner looks at it. After that the charger does it.
             if (run.mode == FULL && !plugged && !App.Companion.getVisible() && !anywhere) return false;
+            // The charger's run is for the time the phone lies still: it does not warm a phone in the hand or slow its charging.
+            if (run.mode == CHARGE && !App.Companion.getVisible() && power.isInteractive()) {
+                status = "Waits until the screen is off";
+                for (int i = 0; i < 40 && !run.cancel; i++) SystemClock.sleep(500);
+                continue;
+            }
             if (power.getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_LIGHT) return true;
             if (run.mode == OPEN) return false;
             status = "Resting, the phone is warm";
