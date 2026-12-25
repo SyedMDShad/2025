@@ -149,23 +149,21 @@ def film2():
     opened(5); shot('back in the app'); sh(f'am force-stop {PKG}'); opened(8); home(); go('Videos', 3); shot('go on row'); check('begun films stand above', bool(find('Go on watching'))); v = find('Go on with', part=True)
     if v: tap(v.x, v.y); time.sleep(6); shot('goes on'); check('it says where it goes on', bool(find('Start over', part=True)), words()[:12]); log(clock()); on(); sh('input keyevent 3'); time.sleep(4); shot('home key'); s = sh('dumpsys activity activities | grep -iE "pinned" | head -3'); check('leaving makes the small window', 'inned' in s, s)
     crashes('film')
-HELP = 'com.shad.photosearch/com.shad.photosearch.CaptureTouch'
-def helper():
-    sh(f'settings put secure enabled_accessibility_services {HELP}; settings put secure accessibility_enabled 1'); time.sleep(3)
+def blind(on):
+    # the test tool and the helper cannot run together: with the helper on there are only touches and pictures
+    if on:
+        u().stop_uiautomator() if hasattr(u(), 'stop_uiautomator') else None; sh('am force-stop com.github.uiautomator'); sh('pkill -f uiautomator; pkill -f u2.jar'); sh(f'settings put secure enabled_accessibility_services {PKG}/{PKG}.CaptureTouch; settings put secure accessibility_enabled 1'); time.sleep(4); s = sh('dumpsys accessibility | grep -i -A3 "Bound services"'); check('the helper runs', 'Capture' in s, s[:200])
+    else: sh('settings put secure enabled_accessibility_services ""'); time.sleep(1); U[0] = None
 def shots(): return sorted(x for x in sh('ls /sdcard/Pictures/Screenshots').split() if x.startswith('Screenshot'))
 def touch():
-    fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); helper(); home('Tools'); go('Capture', 3, scroll=6); shot('capture'); down(); shot('capture 2'); down(); shot('capture 3'); down(2); shot('capture 4'); log(words()[:60])
-    up(6); a = shots(); sh('input tap 720 50'); time.sleep(6); b = shots(); check('a touch on the camera takes a screenshot', len(b) == len(a) + 1, (len(a), len(b))); crashes('touch')
-    go('Where to touch', 3, scroll=6); shot('spot'); v = find('Touch area of Gallery', views()); log(v and v.b); w, h = wide()
-    slide(720, 50, 720, 900, 700); time.sleep(1); shot('spot moved'); back(); time.sleep(1); shot('page again'); a = shots(); sh('input tap 720 880'); time.sleep(6); b = shots(); check('the moved place takes a screenshot', len(b) == len(a) + 1, (len(a), len(b)))
-    go('Where to touch', 3, scroll=6); go('A floating button', 2); go('Icon heart', 1); shot('floating'); slide(1300, 1440, 300, 1000, 800); time.sleep(1); shot('floating moved'); back(); time.sleep(1); up(6); down(1); go('Show the tools below', 1.5, scroll=6); shot('tools on'); crashes('spot')
-    sh('am start -a android.settings.SETTINGS'); time.sleep(4); shot('a long page'); a = shots(); v = find('Floating button of Gallery'); log(v and v.b)
-    if v: tap(v.x, v.y)
-    time.sleep(3); shot('tools'); log(words()[-12:])
-    if go('Long', 12): shot('long'); log(words()[-12:]); go('1 page', 12, must=False); shot('long 2'); go('To the end', 25, must=False); shot('long 3'); go('Done', 3, must=False); shot('long done'); time.sleep(5)
+    fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); home('Tools'); go('Capture', 3, scroll=6); shot('capture'); down(); shot('capture 2'); down(); shot('capture 3'); down(2); shot('capture 4'); log(words()[:60]); up(6); go('Where to touch', 3, scroll=6)
+    blind(True); sh('input keyevent 3'); time.sleep(1); opened(4); shot('spot'); slide(720, 50, 720, 900, 800); time.sleep(1); shot('spot moved'); sh('input tap 720 1500'); sh('input swipe 700 2300 700 1500 300'); time.sleep(1); shot('sliders'); sh('input keyevent 4'); time.sleep(2); shot('page again'); a = shots(); sh('input tap 720 900'); time.sleep(7); b = shots(); shot('after the touch'); check('the moved place takes a screenshot', len(b) == len(a) + 1, (len(a), len(b))); crashes('spot')
+    blind(False); opened(4); home('Tools'); go('Capture', 3, scroll=6); go('Show the tools below', 1.5, scroll=6); shot('tools on'); up(6); go('Where to touch', 3, scroll=6); go('A floating button', 2)
+    blind(True); sh('input keyevent 3'); time.sleep(1); opened(4); shot('floating'); slide(1350, 1400, 300, 1000, 900); time.sleep(1); shot('floating moved'); sh('input keyevent 4'); time.sleep(1); sh('am start -a android.settings.SETTINGS'); time.sleep(5); shot('a long page'); a = shots(); sh('input tap 300 1000'); time.sleep(3.5); shot('tools'); y = 2875
+    sh(f'input tap 463 {y}'); time.sleep(14); shot('long'); sh(f'input tap 237 {y}'); time.sleep(12); shot('long 2'); sh(f'input tap 880 {y}'); time.sleep(30); shot('long 3'); sh(f'input tap 1202 {y}'); time.sleep(3); shot('long done'); time.sleep(6)
     b = shots(); new = [x for x in b if x not in a]; check('the long screenshot is there', len(new) == 1, new); crashes('long')
-    for x in new: adb('pull', f'/sdcard/Pictures/Screenshots/{x}', f'{OUT}/99-long.{x.split(".")[-1]}'); log(sh(f'ls -l "/sdcard/Pictures/Screenshots/{x}"'))
-    if v: tap(v.x, v.y); time.sleep(4); go('Edit', 7); shot('edit'); crashes('edit'); back(); back()
+    for x in new: adb('pull', f'/sdcard/Pictures/Screenshots/{x}', f'{OUT}/long-result.{x.split(".")[-1]}'); log(sh(f'ls -l "/sdcard/Pictures/Screenshots/{x}"'))
+    sh('input tap 300 1000'); time.sleep(3.5); sh(f'input tap 205 {y}'); time.sleep(8); shot('edit'); log(sh('dumpsys window | grep mCurrentFocus')); crashes('edit'); sh('input keyevent 3'); time.sleep(1); sh('input tap 300 1000'); time.sleep(3.5); sh(f'input tap 977 {y}'); time.sleep(4); shot('deleted'); sh('input tap 300 1000'); time.sleep(12); shot('gone by itself'); crashes('tools')
 def record():
     fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); home('Tools'); go('Capture', 3, scroll=6); go('Other', 2, scroll=6); shot('own length'); v = find('Minutes'); tap(v.x, v.y) if v else None; time.sleep(1); sh('input text 1'); go('Save', 2); shot('one minute'); up(6); go('Audio', 4, first=True); shot('records'); check('it records', bool(find('Stop and save'))); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('notice'); check('one line shows', bool(find('Recording a sound'))); sh('cmd statusbar collapse'); time.sleep(62); shot('after a minute'); check('it stopped by itself', not find('Stop and save')); log(sh('ls -l /sdcard/Music/Capture')); crashes('length')
     go("Open the phone's page", 4, scroll=6); shot('phone page'); log(words()[:20]); v = find('Show notifications') or find('Recording'); tap(v.x, v.y) if v else None; time.sleep(2); shot('phone page 2'); back(); time.sleep(2); up(6); go('Video', 5, first=True); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('no notice'); check('no line shows', not find('Recording a video')); sh('cmd statusbar collapse'); time.sleep(2); check('it records a video', bool(find('Stop and save'))); go('Stop and save', 4); log(sh('ls -l /sdcard/Movies/Capture')); shot('stopped'); crashes('quiet')
