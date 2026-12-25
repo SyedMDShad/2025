@@ -26,11 +26,10 @@ object SilentHandover {
         val uri = Uri.parse("content://$OLD.handover")
         val raw = runCatching { read(ctx, uri) }.onFailure { Log.w(TAG, "silent handover", it) }.getOrNull()
         // Its data is kept here first; only then the old app goes quiet. Without that, nothing changes yet.
-        val quietNow = raw != null && p.edit().putString("old_silent", raw).commit() &&
+        val quietNow = raw != null && keep(p, raw) &&
             runCatching { ctx.contentResolver.call(uri, "done", null, null)?.getBoolean("ok") }.getOrNull() == true
         if (raw == null || !quietNow) { note = "To bring your times from SYED Silent here, update SYED Silent in the Store once, then open this app again."; return }
-        // The first copy counts: "done" has switched the old app off since.
-        val o = JSONObject(p.getString("first_silent", null) ?: raw.also { p.edit().putString("first_silent", it).commit() })
+        val o = JSONObject(p.getString("old_silent", null) ?: raw)
         fun b(k: String, d: Boolean) = o.optJSONObject(k)?.optBoolean("v", d) ?: d
         fun n(k: String, d: Int) = o.optJSONObject(k)?.optInt("v", d) ?: d
         val e = p.edit()
@@ -59,6 +58,13 @@ object SilentHandover {
         }
         check(e.putBoolean("moved_in", true).commit())
         note = "Your times from SYED Silent are here. You can uninstall the old app."
+    }
+
+    /** Keeps the newest copy, but never puts one with the switch off over one with it on: "done" may have switched it off in a run that broke off. */
+    private fun keep(p: android.content.SharedPreferences, raw: String): Boolean {
+        fun on(t: String?) = runCatching { JSONObject(t!!).optJSONObject("as_on")?.optBoolean("v") == true }.getOrDefault(false)
+        if (on(p.getString("old_silent", null)) && !on(raw)) return true
+        return p.edit().putString("old_silent", raw).commit()
     }
 
     /** The old app answers with a zip; its settings are the entry "p/mp" (name to {t, v}), and "end" proves that it came whole. */
