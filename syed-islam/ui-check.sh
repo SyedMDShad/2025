@@ -14,7 +14,16 @@ adb shell wm density 450
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 shot() { sleep 1.5; adb exec-out screencap -p > "shots/$1.png"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+dump1() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+# The test phone's own home screen may hang at boot; its message then covers the app. Only that one message is closed, never one about Islam.
+dump() {
+  dump1
+  if grep -q "Pixel Launcher isn.*t responding\|System UI isn.*t responding" ui.xml; then
+    echo "NOTE home screen of the test phone hung, its message closed" >> $RES
+    adb shell input tap $(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"Wait\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',x);a=list(map(int,m.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2)")
+    sleep 2; dump1
+  fi
+}
 find_xy() {
   dump
   python3 - "$@" <<'PY'
@@ -41,7 +50,7 @@ alive() {
 }
 up() { adb shell input swipe 540 1900 540 700 400; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
-launch() { adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 7; }
+launch() { adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 7; dump; }
 
 # 1. Update over the version in the Store before this one, with its data.
 if [ -f old.apk ]; then
