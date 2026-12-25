@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Live Sports and TV, the app this one is now part of (HandoverProvider.kt) -->
+    <queries>
+        <package android:name="bd.shad.live" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -53,6 +58,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name=".HandoverProvider"
+            android:authorities="${applicationId}.handover"
+            android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

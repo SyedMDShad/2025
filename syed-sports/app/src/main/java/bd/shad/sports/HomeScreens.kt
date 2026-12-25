@@ -33,6 +33,7 @@ fun HomeScreen(s: AppState) {
         LargeTitle("SYED Sports", LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.US))) {
             GlassCircleButton(Icons.Filled.Refresh, "Refresh", { st.refresh() })
         }
+        SmallNote("This app is now part of Live Sports & TV. Get that one from the Store, open it once, and your teams move there by themselves.")
         if (Store.favourites.isEmpty()) {
             EmptyCard(Icons.Filled.Star, "Pick your teams", "Add the cricket and football teams you follow. Their matches show here first, and you get alerts for them.",
                 "Add a team") { s.tab = Tab.TEAMS }

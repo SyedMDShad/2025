@@ -162,7 +162,8 @@ object Planner {
         setAlarm(ctx, maxOf(now + 1000, next.start - 2 * 60_000L))
     }
 
-    fun anyAlertOn() = Store.alertStart.value || Store.alertGoals.value || Store.alertWickets.value || Store.alertResult.value || Store.liveBar.value
+    /** true once Live Sports & TV has taken the teams over: this app then stays quiet, so nobody is told twice. */
+    fun anyAlertOn() = Store.getBool("moved") != true && (Store.alertStart.value || Store.alertGoals.value || Store.alertWickets.value || Store.alertResult.value || Store.liveBar.value)
 }
 
 class PlanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
@@ -177,7 +178,7 @@ class PlanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 class MatchAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
-        LiveService.start(ctx)
+        if (Planner.anyAlertOn()) LiveService.start(ctx)
     }
 }
 

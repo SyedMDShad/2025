@@ -90,6 +90,7 @@ object Store {
 
     /* ----- small key/value store used by the live tracker ----- */
 
+    fun getBool(key: String): Boolean = prefs.getBoolean(key, false)
     fun getString(key: String): String? = prefs.getString(key, null)
     fun putString(key: String, v: String?) { prefs.edit().apply { if (v == null) remove(key) else putString(key, v) }.apply() }
 
