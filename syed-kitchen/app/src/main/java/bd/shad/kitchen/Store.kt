@@ -90,6 +90,8 @@ object Repo {
     fun restore(text: String): Boolean {
         val o = runCatching { JSONObject(text) }.getOrNull() ?: return false
         if (o.optString("app") != "SYED Kitchen" && !o.has("recipes")) return false
+        // What is here now is kept as a copy first, so a wrong restore can be undone.
+        runCatching { File(dir, "before-restore-${System.currentTimeMillis()}.json").writeText(toJson().toString()) }
         synchronized(lock) { apply(o, withTimers = false) }
         save(); return true
     }

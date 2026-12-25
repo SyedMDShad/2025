@@ -34,12 +34,12 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onENumbers: () -
     var backupMsg by remember { mutableStateOf("") }
     val deleted = Repo.deletedStarters()
 
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val text = Repo.backupText()
             val ok = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess
+                runCatching { Transfer.save(ctx, uri, text) }.isSuccess
             }
             backupMsg = if (ok) L.t("Backup saved.", "ব্যাকআপ সেভ হয়েছে।") else L.t("Could not save the backup.", "ব্যাকআপ সেভ করা গেল না।")
         }
@@ -47,7 +47,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onENumbers: () -
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
+            val text = withContext(Dispatchers.IO) { runCatching { Transfer.load(ctx, uri) }.getOrNull() }
             backupMsg = if (text != null && Repo.restore(text)) L.t("Backup restored: ${Repo.mine.size} of your recipes, ${Repo.shopping.size} shopping items.", "ব্যাকআপ ফেরানো হয়েছে: আপনার ${Repo.mine.size}টি রেসিপি, বাজারের ${Repo.shopping.size}টি জিনিস।")
             else L.t("This file is not a SYED Kitchen backup.", "এটি SYED Kitchen-এর ব্যাকআপ ফাইল নয়।")
         }
@@ -90,13 +90,13 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onENumbers: () -
 
         SectionLabel(L.t("Backup", "ব্যাকআপ"))
         GlassCard {
-            SmallNote(L.t("Your recipes, favourites, shopping list and past checks stay on this phone and are kept when the app updates. A backup file lets you move them to a new phone. Photos are not in the backup file.", "আপনার রেসিপি, প্রিয়, বাজারের তালিকা আর আগের যাচাই এই ফোনেই থাকে, অ্যাপ আপডেট হলেও থেকে যায়। ব্যাকআপ ফাইল দিয়ে নতুন ফোনে নেওয়া যায়। ছবি ব্যাকআপ ফাইলে থাকে না।"))
+            SmallNote(L.t("Your recipes, favourites, shopping list and past checks stay on this phone and are kept when the app updates. A backup file lets you move them to a new phone. Recipe photos are in it too.", "আপনার রেসিপি, প্রিয়, বাজারের তালিকা আর আগের যাচাই এই ফোনেই থাকে, অ্যাপ আপডেট হলেও থেকে যায়। ব্যাকআপ ফাইল দিয়ে নতুন ফোনে নেওয়া যায়। রেসিপির ছবিও ফাইলে থাকে।"))
             Spacer(Modifier.height(12.dp))
             GhostButton(L.t("Save a backup file", "ব্যাকআপ ফাইল সেভ করুন"), {
-                exporter.launch("SYED-Kitchen-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".json")
+                exporter.launch("SYED-Kitchen-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".zip")
             }, icon = Icons.Filled.Upload)
             Spacer(Modifier.height(10.dp))
-            GhostButton(L.t("Restore from a backup file", "ব্যাকআপ ফাইল থেকে ফেরান"), { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
+            GhostButton(L.t("Restore from a backup file", "ব্যাকআপ ফাইল থেকে ফেরান"), { importer.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
             if (backupMsg.isNotBlank()) SmallNote(backupMsg, Modifier.padding(top = 10.dp))
         }
 
