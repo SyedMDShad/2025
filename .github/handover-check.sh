@@ -1,5 +1,6 @@
 #!/bin/bash
 # Puts marked data into each old app, opens the new app, and looks for that data in it.
+# First run Dec 25 2026.
 FAIL=0
 adb root; sleep 4
 D=/data/data
