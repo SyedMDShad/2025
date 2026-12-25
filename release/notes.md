@@ -1,16 +1,12 @@
-A big update. All your saved steps stay.
+A new look. All your saved steps stay.
 
-- Counts all day in the background, also after the phone restarts and with battery saver on
-- Steps go to the right day and hour, and a changed clock no longer adds steps twice
-- New first page: daily goal ring, hour by hour, this week, days in a row
-- History as a calendar or bars, by day, week, month and year
-- Walks: start one yourself, or let walks of 10 minutes and more be found
-- Records: best day, week and month, lifetime numbers and marks
-- Two home screen widgets, and a quiet line with today's steps in the notifications
-- Your own height, weight and step length, with a way to measure your step
-- Counting check, reminders (off until you turn them on), backup, table for Excel, share a day as a picture
-- New versions are offered inside the app
+- 8 themes in Settings: Coral, Sky, Lilac, Honey, Night, Ocean, Rose, Black. The old green one is gone
+- First page without the big ring: steps and km on top, bars below
+- History: touch a bar or a day in the calendar and its details show below, on the same page
+- Days, weeks, months, years and all time, and all five totals together on the first page
+- Daily goal in steps or in kilometres. It starts at 5,000 steps, and you can set your own
+- Home screen widgets, the shared picture and the icon follow the new look
 
-Distance and energy are estimates. The link with SyedPlus stays.
+Distance and energy are estimates. Kilometres come from your step length.
 
 Developed by Syed MD Shad / Shad.Linux@Gmail.Com / +8801756684429
