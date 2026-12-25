@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -75,6 +76,9 @@ jobs:
           python3 -c "import json; d=json.load(open('app/src/main/assets/channels.json')); assert len(d['channels'])>500, len(d['channels']); print(len(d['channels']),'channels')"
           ls -la app/src/main/assets
 
+      - name: Unit tests (sports lists)
+        run: gradle testDebugUnitTest --no-daemon
+
       - name: Build APK
         run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
@@ -125,23 +129,16 @@ jobs:
         with:
           name: live-screenshots
           path: shots
-      - name: Publish screenshots to live-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan live-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Live screenshots for run ${{ github.run_number }}"
-          git push -f origin live-shots
 
   release:
     needs: [build, ui-check]
+    if: ${{ !contains(github.event.head_commit.message, '[no release]') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: syed-live/release-notes.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: syed-live-apk
@@ -149,6 +146,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: live-build-${{ github.run_number }}
-          name: SYED Live ${{ github.run_number }}
+          name: Live Sports & TV 1.1
           target_commitish: ${{ github.sha }}
+          body_path: syed-live/release-notes.md
           files: syed-live.apk
+      # Releases made by a workflow don't wake other workflows, so ask for the Store list to be rebuilt now.
+      - name: Refresh the Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"

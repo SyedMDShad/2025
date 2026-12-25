@@ -112,6 +112,8 @@ object Catalog {
     private const val BD_PLAYLIST = "https://iptv-org.github.io/iptv/countries/bd.m3u"
 
     var channels by mutableStateOf<List<Channel>>(emptyList()); private set
+    /** Sports channels that their own broadcaster gives away (list and rule: FREE_SPORTS in tools/make_data.py). */
+    var sports by mutableStateOf<List<Channel>>(emptyList()); private set
     var countries by mutableStateOf<List<Country>>(emptyList()); private set
     var categories by mutableStateOf<List<Category>>(emptyList()); private set
     var version by mutableStateOf(0L); private set
@@ -155,6 +157,8 @@ object Catalog {
             .sortedBy { it.name }
         categories = List(ca.length()) { ca.getJSONObject(it).let { x -> Category(x.optString("id"), x.optString("name")) } }
             .sortedBy { it.name }
+        sports = o.optJSONArray("sports").objects().mapNotNull { runCatching { Channel.from(it) }.getOrNull() }
+            .filter { it.id.isNotBlank() && it.streams.isNotEmpty() }
         checked = o.optInt("checked") == 1
         version = o.optLong("version")
         putChannels(list)

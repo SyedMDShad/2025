@@ -19,9 +19,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 private const val RELEASES_API = "https://api.github.com/repos/SyedMDShad/2025/releases?per_page=100&page="
+private const val INDEX = "https://raw.githubusercontent.com/SyedMDShad/2025/store-index/index.json"
 private const val TAG_PREFIX = "live-build-"
 
-data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
+data class AppRelease(val build: Int, val apkUrl: String, val size: Long, val name: String)
+
+/** "1.1" out of a release title such as "SYED Live 1.1 · 25 Dec 2026". */
+private fun shortName(title: String, build: Int) = Regex("""\d+\.\d+(\.\d+)?""").find(title)?.value ?: "$build"
 
 /** Finds new SYED Live builds on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
@@ -35,10 +39,13 @@ object Updater {
         } finally { c.disconnect() }
     }
 
-    fun latest(): AppRelease? {
+    /** GitHub allows 60 checks an hour per network; when that is used up, read the Store's own release list. */
+    fun latest(): AppRelease? = try { read((1..5).map { RELEASES_API + it }) } catch (e: Exception) { read(listOf(INDEX)) ?: throw e }
+
+    private fun read(pages: List<String>): AppRelease? {
         var best: AppRelease? = null
-        for (page in 1..5) {
-            val arr = JSONArray(get(RELEASES_API + page))
+        for (page in pages) {
+            val arr = JSONArray(get(page))
             for (i in 0 until arr.length()) {
                 val r = arr.getJSONObject(i)
                 if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
@@ -49,7 +56,7 @@ object Updater {
                 for (j in 0 until assets.length()) {
                     val a = assets.getJSONObject(j)
                     if (a.optString("name").endsWith(".apk") && (best == null || n > best.build)) {
-                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"), shortName(r.optString("name"), n))
                     }
                 }
             }
@@ -86,6 +93,8 @@ object Updater {
                 }
             }
         } finally { c.disconnect() }
+        // a line that broke half way must never reach the installer
+        if (rel.size > 0 && out.length() != rel.size) { out.delete(); error("The file did not arrive whole") }
         return out
     }
 
@@ -125,7 +134,7 @@ class UpdateState {
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED Live to install updates, then come back and press the button again."
+            msg = "Allow Live Sports & TV to install updates, then come back and press the button again."
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""

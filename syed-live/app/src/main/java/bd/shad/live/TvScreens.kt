@@ -56,7 +56,7 @@ fun TvTab(onPlay: (Channel) -> Unit, open: (Screen) -> Unit) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
         item {
-            LargeTitle("Live TV", subtitle = "SYED Live")
+            LargeTitle("Live TV", subtitle = "Live Sports & TV")
             SearchField(query, { query = it }, "Search channels")
         }
         if (!Catalog.loaded) item { Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }

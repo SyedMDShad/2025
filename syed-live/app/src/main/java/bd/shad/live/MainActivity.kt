@@ -44,11 +44,68 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-enum class Screen { Tabs, TvPlayer, RadioNow, TvCountries, RadioCountries }
+enum class Screen { Tabs, TvPlayer, RadioNow, TvCountries, RadioCountries, SportsAlerts }
 
 class MainActivity : ComponentActivity() {
     private val inPip = mutableStateOf(false)
     private var onPlayer = false
+
+    /** Everything the Sports tab keeps while the app is open (bd/shad/sports). */
+    lateinit var sports: bd.shad.sports.AppState
+    /** Tab a notification asked for, or -1. */
+    val wantTab = mutableIntStateOf(-1)
+    private val notePerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
+        sports.refresh(); bd.shad.sports.Planner.plan(applicationContext)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent); readIntent(intent)
+    }
+
+    private fun readIntent(i: android.content.Intent?) {
+        if (i?.getStringExtra("open") == "sports") { sports.free = false; sports.tab = bd.shad.sports.Tab.HOME; wantTab.intValue = TAB_SPORTS; i.removeExtra("open") }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        sports.refresh()
+    }
+
+    private fun startSports() {
+        bd.shad.sports.Store.init(applicationContext)
+        bd.shad.sports.Notifier.channels(applicationContext)
+        sports = bd.shad.sports.AppState(applicationContext)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            bd.shad.sports.Handover.run(applicationContext)
+            runCatching { bd.shad.sports.Planner.plan(applicationContext) }
+        }
+    }
+
+    fun askNotes() {
+        val perm = android.Manifest.permission.POST_NOTIFICATIONS
+        val p = getSharedPreferences("sports", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !(p.getBoolean("asked_notes", false) && !shouldShowRequestPermissionRationale(perm))) {
+            p.edit().putBoolean("asked_notes", true).apply()
+            notePerm.launch(perm)
+        } else runCatching {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+        }
+    }
+
+    fun openExactSettings() {
+        if (Build.VERSION.SDK_INT >= 31) runCatching {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:$packageName")))
+        }
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    fun askBattery() {
+        runCatching {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName")))
+        }.onFailure { runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Store.init(this)
@@ -57,6 +114,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        startSports()
+        readIntent(intent)
         PlayerHub.connect(this)
         lifecycleScope.launch {
             Catalog.load(this@MainActivity)
@@ -130,6 +189,9 @@ fun App(act: MainActivity, inPip: Boolean) {
     val stack = remember { mutableStateListOf(Screen.Tabs) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val top = stack.last()
+    LaunchedEffect(act.wantTab.intValue) {
+        if (act.wantTab.intValue >= 0) { tab = act.wantTab.intValue; while (stack.size > 1) stack.removeAt(stack.lastIndex); act.wantTab.intValue = -1 }
+    }
     fun open(s: Screen) { if (stack.last() != s) stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
 
@@ -145,7 +207,8 @@ fun App(act: MainActivity, inPip: Boolean) {
         MeshBackground()
         AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
             when (s) {
-                Screen.Tabs -> Tabs(tab, { tab = it }, open = ::open)
+                Screen.Tabs -> Tabs(act, tab, { tab = it }, open = ::open)
+                Screen.SportsAlerts -> bd.shad.sports.SportsTheme { bd.shad.sports.SportsAlertsScreen(act.sports, act, ::back) }
                 Screen.TvPlayer -> TvPlayerScreen(act, onBack = ::back)
                 Screen.RadioNow -> RadioNowScreen(onBack = ::back)
                 Screen.TvCountries -> CountryPickerScreen(
@@ -159,18 +222,23 @@ fun App(act: MainActivity, inPip: Boolean) {
     }
 }
 
+const val TAB_SPORTS = 1
+
 @Composable
-fun Tabs(tab: Int, onTab: (Int) -> Unit, open: (Screen) -> Unit) {
+fun Tabs(act: MainActivity, tab: Int, onTab: (Int) -> Unit, open: (Screen) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (tab) {
                 0 -> TvTab(onPlay = { c -> PlayerHub.playChannel(ctx, c); open(Screen.TvPlayer) }, open = open)
-                1 -> RadioTab(onPlay = { s -> PlayerHub.playStation(ctx, s); open(Screen.RadioNow) }, open = open)
-                2 -> FavouritesTab(
+                TAB_SPORTS -> bd.shad.sports.SportsTab(act.sports, act) {
+                    FreeSportsPage { c -> PlayerHub.playChannel(ctx, c); open(Screen.TvPlayer) }
+                }
+                2 -> RadioTab(onPlay = { s -> PlayerHub.playStation(ctx, s); open(Screen.RadioNow) }, open = open)
+                3 -> FavouritesTab(
                     onTv = { c -> PlayerHub.playChannel(ctx, c); open(Screen.TvPlayer) },
                     onRadio = { s -> PlayerHub.playStation(ctx, s); open(Screen.RadioNow) })
-                else -> SettingsTab()
+                else -> SettingsTab(onSports = { open(Screen.SportsAlerts) })
             }
         }
         MiniPlayer(onOpen = { open(if (PlayerHub.isTv) Screen.TvPlayer else Screen.RadioNow) })
@@ -219,6 +287,7 @@ fun MiniPlayer(onOpen: () -> Unit) {
 fun TabBar(tab: Int, onTab: (Int) -> Unit) {
     val items = listOf(
         Triple("TV", Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
+        Triple("Sports", Icons.Filled.SportsSoccer, Icons.Outlined.SportsSoccer),
         Triple("Radio", Icons.Filled.Radio, Icons.Outlined.Radio),
         Triple("Favourites", Icons.Filled.Star, Icons.Outlined.StarOutline),
         Triple("Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
@@ -246,7 +315,7 @@ private fun TabItem(label: String, icon: ImageVector, selected: Boolean, modifie
     ) {
         Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp))
-        Text(label, fontSize = 11.sp, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

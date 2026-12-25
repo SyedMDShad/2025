@@ -57,7 +57,7 @@ fun FavouritesTab(onTv: (Channel) -> Unit, onRadio: (Station) -> Unit) {
 }
 
 @Composable
-fun SettingsTab() {
+fun SettingsTab(onSports: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val upd = remember { UpdateState() }
@@ -83,12 +83,12 @@ fun SettingsTab() {
             }
             backupMsg = runCatching { Store.importText(text ?: error("unreadable")) }
                 .fold({ n -> if (n == 0) "Everything in that backup is already here." else "Added $n favourites." },
-                    { "That file isn't a SYED Live backup." })
+                    { "That file isn't a backup of this app." })
         }
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
-        LargeTitle("Settings", subtitle = "SYED Live")
+        LargeTitle("Settings", subtitle = "Live Sports & TV")
 
         SectionLabel("Look")
         GlassCard {
@@ -106,6 +106,16 @@ fun SettingsTab() {
             st.tvInBackground, false, false) { v -> Store.update { it.copy(tvInBackground = v) } }
         SwitchRow(Icons.Filled.VisibilityOff, "Show offline channels", "Also list channels that didn't stream at the last check.",
             st.showOffline, false, true) { v -> Store.update { it.copy(showOffline = v) } }
+
+        SectionLabel("Sports")
+        GroupRow(true, true, onClick = onSports) {
+            Bubble(Icons.Filled.SportsSoccer, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Sports alerts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("Match start, goals, wickets, result and the live score bar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
 
         SectionLabel("Channel list")
         GlassCard {
@@ -143,7 +153,7 @@ fun SettingsTab() {
                 Column(Modifier.weight(1f)) {
                     Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     val rel = upd.newRelease
-                    SmallNote(if (rel != null) "New version 1.0.${rel.build} is ready." else "Updates install over this app. Favourites and settings stay.")
+                    SmallNote(if (rel != null) "New version ${rel.name} is ready." else "Updates install over this app. Favourites and settings stay.")
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -162,7 +172,7 @@ fun SettingsTab() {
         SectionLabel("About")
         GlassCard {
             SmallNote("TV channels come from iptv-org, a public list of channels that broadcasters offer free on the internet. " +
-                "Radio comes from the free Radio Browser directory. SYED Live only plays these free public streams, and needs the internet.")
+                "Radio comes from the free Radio Browser directory. Scores, fixtures and tables come from ESPN.")
         }
         DevCredit()
     }
