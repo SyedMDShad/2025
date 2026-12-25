@@ -33,15 +33,25 @@
     "cloud-build-",
     "voice-build-",
     "drop-build-",
-    "wallpaper-build-"
+    "wallpaper-build-",
+    "compass-build-",
+    "noise-build-",
+    "missedcall-build-",
+    "autodial-build-",
+    "alarm-build-",
+    "notes-build-",
+    "downloader-build-",
+    "lock-build-",
+    "flash-build-",
+    "pods-build-"
   ],
   "apps": [
     {
       "id": "store",
-      "name": "SYED Store",
+      "name": "Store",
       "pkg": "bd.shad.store",
       "tag": "store-build-",
-      "about": "This app. Install and update all your SYED apps in one place.",
+      "about": "This app. Install and update all your apps in one place.",
       "no": 1,
       "cat": "Phone",
       "words": "store apps update install স্টোর অ্যাপ আপডেট"
@@ -261,16 +271,11 @@
     },
     {
       "id": "pods",
-      "name": "SYED Pods",
-      "pkg": "bd.shad.pods",
-      "tag": "pods-build-",
-      "about": "AirPods Pro 2 battery, low-battery alerts and controls.",
-      "no": 25,
-      "cat": "Phone",
-      "words": "airpods earbuds battery case এয়ারপড ব্যাটারি ইয়ারবাড",
-      "news": {
-        "6": "Pastel, Bento and Dashboard styles, light or dark.\nCards move smoothly.\nNew icon."
-      }
+      "name": "Removed",
+      "pkg": "removed.pods",
+      "tag": "removed-pods-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "cloud",
@@ -353,23 +358,19 @@
     },
     {
       "id": "notes",
-      "name": "SYED Notes",
-      "pkg": "bd.shad.notes",
-      "tag": "notes-build-",
-      "about": "A small personal helper.",
-      "no": 35,
-      "cat": "Files",
-      "words": "notes memo write list নোট লেখা"
+      "name": "Removed",
+      "pkg": "removed.notes",
+      "tag": "removed-notes-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "alarm",
-      "name": "SYED Alarm",
-      "pkg": "bd.shad.alarm",
-      "tag": "alarm-build-",
-      "about": "Alarms on chosen days with a maths question to stop them. Alarms shared with SyedPlus.",
-      "no": 36,
-      "cat": "Phone",
-      "words": "alarm clock wake reminder অ্যালার্ম ঘড়ি"
+      "name": "Removed",
+      "pkg": "removed.alarm",
+      "tag": "removed-alarm-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "drop",
@@ -399,23 +400,19 @@
     },
     {
       "id": "compass",
-      "name": "SYED Compass",
-      "pkg": "bd.shad.compass",
-      "tag": "compass-build-",
-      "about": "Compass and Qibla. Shared with SyedPlus.",
-      "no": 40,
-      "cat": "Travel",
-      "words": "compass direction qibla north কম্পাস দিক কিবলা"
+      "name": "Removed",
+      "pkg": "removed.compass",
+      "tag": "removed-compass-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "noise",
-      "name": "SYED Noise Meter",
-      "pkg": "bd.shad.noise",
-      "tag": "noise-build-",
-      "about": "How loud is it here. Shared with SyedPlus.",
-      "no": 41,
-      "cat": "Health",
-      "words": "noise sound decibel meter শব্দ আওয়াজ"
+      "name": "Removed",
+      "pkg": "removed.noise",
+      "tag": "removed-noise-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "noiseclean",
@@ -445,13 +442,11 @@
     },
     {
       "id": "downloader",
-      "name": "SYED Downloader",
-      "pkg": "bd.shad.downloader",
-      "tag": "downloader-build-",
-      "about": "Save files from links. Shared with SyedPlus.",
-      "no": 45,
-      "cat": "Internet",
-      "words": "download video save facebook ডাউনলোড ভিডিও"
+      "name": "Removed",
+      "pkg": "removed.downloader",
+      "tag": "removed-downloader-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "print",
@@ -471,13 +466,11 @@
     },
     {
       "id": "missedcall",
-      "name": "SYED Missed Call",
-      "pkg": "bd.shad.missedcall",
-      "tag": "missedcall-build-",
-      "about": "Reminds you of missed calls until you look. Shared with SyedPlus.",
-      "no": 48,
-      "cat": "Phone",
-      "words": "missed call reminder phone মিসড কল"
+      "name": "Removed",
+      "pkg": "removed.missedcall",
+      "tag": "removed-missedcall-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "privacy",
@@ -499,13 +492,11 @@
     },
     {
       "id": "autodial",
-      "name": "SYED Auto Dial",
-      "pkg": "bd.shad.autodial",
-      "tag": "autodial-build-",
-      "about": "Dial codes like *121# by themselves. Shared with SyedPlus.",
-      "no": 50,
-      "cat": "Phone",
-      "words": "auto dial redial call কল ডায়াল"
+      "name": "Removed",
+      "pkg": "removed.autodial",
+      "tag": "removed-autodial-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "recorder",
@@ -525,33 +516,29 @@
     },
     {
       "id": "phonecare",
-      "name": "SYED Phone Care",
+      "name": "Phone Care",
       "pkg": "bd.shad.phonecare",
       "tag": "phonecare-build-",
-      "about": "Phone info, RAM and battery use. Shared with SyedPlus.",
+      "about": "Everything about the phone: app lock, kids mode, intruder photos, smart alarm, missed call reminders, auto dial, fake call, flashlight, compass and qibla, noise meter, downloader, AirPods, and phone, RAM and battery info.",
       "no": 53,
       "cat": "Phone",
-      "words": "phone battery clean storage ফোন ব্যাটারি পরিষ্কার"
+      "words": "phone battery clean storage ফোন ব্যাটারি পরিষ্কার app lock kids intruder alarm missed call dial fake call flashlight torch compass qibla noise downloader airpods pods লক অ্যালার্ম টর্চ কম্পাস ডাউনলোড এয়ারপড"
     },
     {
       "id": "lock",
-      "name": "SYED App Lock",
-      "pkg": "bd.shad.lock",
-      "tag": "lock-build-",
-      "about": "Lock apps, Kids mode and intruder photos. Shared with SyedPlus.",
-      "no": 3,
-      "cat": "Phone",
-      "words": "app lock pin password লক পিন পাসওয়ার্ড"
+      "name": "Removed",
+      "pkg": "removed.lock",
+      "tag": "removed-lock-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "flash",
-      "name": "SYED Flashlight",
-      "pkg": "bd.shad.flash",
-      "tag": "flash-build-",
-      "about": "Full control of the torch brightness, widgets, quick panel button and side button shortcut.",
-      "no": 59,
-      "cat": "Phone",
-      "words": "flashlight torch light lamp টর্চ লাইট আলো"
+      "name": "Removed",
+      "pkg": "removed.flash",
+      "tag": "removed-flash-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Phone Care now."
     },
     {
       "id": "macbook",
