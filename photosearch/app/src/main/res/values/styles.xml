@@ -22,7 +22,7 @@
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
-    <string name="capture_touch">Starts and stops recordings and takes screenshots when you touch the front camera or press the power button fast. It reads nothing on your screen.</string>
+    <string name="capture_touch">Starts and stops recordings and takes screenshots when you touch the front camera or the floating button, or press the power button fast. For a long screenshot it moves the page up. It reads nothing on your screen.</string>
     <string name="capture_widget">One touch starts recording, the next one stops it</string>
     <color name="back">#E4ECFA</color>
 </resources>

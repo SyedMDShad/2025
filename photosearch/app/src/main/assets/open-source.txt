@@ -1,0 +1,17 @@
+Parts made by others that this app contains, with their licences. The licences ask that this list goes with the app.
+
+YuNet face finder (MIT)
+SFace face model (Apache 2.0)
+ONNX Runtime (MIT)
+ZXing (Apache 2.0)
+Glide (BSD, MIT, Apache 2.0)
+AndroidX and Media3 (Apache 2.0)
+Tesseract and its Bengali data (Apache 2.0)
+Tesseract4Android (Apache 2.0)
+ML Kit by Google (ML Kit terms)
+PdfBox-Android (Apache 2.0)
+FFmpeg sound reader by Jellyfin (GPL 3)
+This app's own code: github.com/SyedMDShad/2025
+
+Subtitles from the web: OpenSubtitles through Stremio
+Words of songs: LRCLIB

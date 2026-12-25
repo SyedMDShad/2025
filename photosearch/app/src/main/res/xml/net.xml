@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Gallery talks to a phone or computer next to it, to GitHub for its own updates, to NESCO when the electricity picture is on,
      and, only when the owner searches, to Cinemeta and OpenSubtitles for the words of a film and to LRCLIB for the words of a song.
-     No other website is trusted, so no library in here can send anything over the internet. -->
+     A video link the owner gives is opened by hand with the phone's own certificates (Links.kt), also a plain http one.
+     No other website is trusted, so no library in here can send anything over a safe connection. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false"><trust-anchors /></base-config>
+    <base-config cleartextTrafficPermitted="true"><trust-anchors /></base-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>

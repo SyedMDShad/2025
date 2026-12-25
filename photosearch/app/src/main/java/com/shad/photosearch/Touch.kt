@@ -1,0 +1,195 @@
+package com.shad.photosearch
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.accessibilityservice.GestureDescription
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Environment
+import android.provider.Settings
+import android.view.Display
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.shad.syed.core.*
+import com.shad.syed.core.Ui
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Where a finger starts a recording or a screenshot: a clear place of any size, at first around the front camera, or a floating button. */
+object Spot {
+    private val sp get() = Api.sp
+    val button get() = sp.getString("cap_where", "hole") == "button"
+    /** the pictures of the floating button */
+    val ICONS = listOf("camera", "recorder", "phone", "audio", "dot", "bolt", "heart", "moon", "apps", "hand", "plus", "keyboard")
+    val icon get() = sp.getString("cap_bicon", null)?.takeIf { it in ICONS } ?: "camera"
+    val size get() = sp.getInt("cap_bsize", 52).coerceIn(28, 96)
+    val clear get() = sp.getInt("cap_bclear", 80).coerceIn(15, 100)
+    var bx get() = sp.getFloat("cap_bx", 1f); set(v) { sp.edit().putFloat("cap_bx", v.coerceIn(0f, 1f)).apply() }
+    var by get() = sp.getFloat("cap_by", 0.45f); set(v) { sp.edit().putFloat("cap_by", v.coerceIn(0f, 1f)).apply() }
+    /** the owner's own place: middle in parts of the screen, size in dp; without one it lies around the camera */
+    val own get() = sp.contains("cap_w")
+    fun reset() = sp.edit().remove("cap_w").remove("cap_h").remove("cap_x").remove("cap_y").apply()
+    fun put(r: Rect, sw: Int, sh: Int, d: Float) = sp.edit().putFloat("cap_w", r.width() / d).putFloat("cap_h", r.height() / d).putFloat("cap_x", r.exactCenterX() / sw).putFloat("cap_y", r.exactCenterY() / sh).apply()
+    fun around(sw: Int, hole: Rect?, bar: Int, d: Float): Rect { val wide = max((84 * d).toInt(), (hole?.width() ?: 0) + (44 * d).toInt()); val mid = if (hole == null || hole.isEmpty) sw / 2 else hole.centerX(); return Rect(mid - wide / 2, 0, mid - wide / 2 + wide, bar) }
+    fun area(sw: Int, sh: Int, hole: Rect?, bar: Int, d: Float): Rect { if (!own) return around(sw, hole, bar, d); val w = (sp.getFloat("cap_w", 84f) * d).toInt(); val h = (sp.getFloat("cap_h", 30f) * d).toInt(); return fit(Rect(0, 0, w, h).apply { offset((sp.getFloat("cap_x", .5f) * sw - w / 2f).toInt(), (sp.getFloat("cap_y", 0f) * sh - h / 2f).toInt()) }, sw, sh, d) }
+    /** never smaller than a fingertip can find, never outside the screen, never most of it */
+    fun fit(r: Rect, sw: Int, sh: Int, d: Float): Rect { val w = r.width().coerceIn((24 * d).toInt(), sw); val h = r.height().coerceIn((16 * d).toInt(), sh / 3); val x = r.left.coerceIn(0, max(0, sw - w)); val y = r.top.coerceIn(0, max(0, sh - h)); return Rect(x, y, x + w, y + h) }
+}
+
+/** The helper the owner turns on once in Accessibility. It knows a touch on the front camera, on the floating button and quick presses of the power button, and moves a page up for a long screenshot. It reads nothing of what is on the screen. */
+class CaptureTouch : AccessibilityService() {
+    companion object { var me: CaptureTouch? = null
+        fun on(c: Context) = (Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").split(":").any { it.startsWith(c.packageName + "/") }
+        /** as he asked: one touch, two touches, holding */
+        val TOUCH = listOf(Triple("tap", "One touch", "shot"), Triple("double", "Two touches", "audio"), Triple("long", "Holding", "video"))
+        fun act(g: String) = Api.sp.getString("cap_$g", null) ?: TOUCH.first { it.first == g }.third
+        /** while the page for it is open the place can be seen, moved and pulled bigger */
+        var editing = false; var moved: (() -> Unit)? = null }
+    private var strip: View? = null; private val presses = ArrayList<Long>(); private val wm by lazy { getSystemService(WindowManager::class.java) }; private val dp get() = resources.displayMetrics.density
+    private val screen = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action == Intent.ACTION_SCREEN_OFF) tools?.close(); val n = Api.sp.getInt("cap_power", 0); if (n < 2) return; val now = System.currentTimeMillis(); presses.removeAll { now - it > 800L * (n - 1) }; presses += now; if (presses.size >= n) { presses.clear(); fire(Api.sp.getString("cap_power_act", "video") ?: "video") } } }
+    override fun onServiceConnected() { super.onServiceConnected(); Api.init(this); me = this; registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }); lay() }
+    override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
+    override fun onInterrupt() {}
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); tools?.close(); lay() }
+    override fun onDestroy() { me = null; tools?.close(); try { unregisterReceiver(screen) } catch (_: Exception) { }; lift(); super.onDestroy() }
+    private fun lift() { strip?.let { try { wm.removeView(it) } catch (_: Exception) { } }; strip = null }
+
+    @SuppressLint("InternalInsetResource", "DiscouragedApi")
+    private fun statusBar() = resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) resources.getDimensionPixelSize(it) else (30 * dp).toInt() }
+    fun around(): Rect { val m = wm.currentWindowMetrics; return Spot.around(m.bounds.width(), m.windowInsets.displayCutout?.boundingRectTop, statusBar(), dp) }
+    fun area(): Rect { val m = wm.currentWindowMetrics; return Spot.area(m.bounds.width(), m.bounds.height(), m.windowInsets.displayCutout?.boundingRectTop, statusBar(), dp) }
+    private fun window(w: Int, h: Int) = WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+
+    /** puts the clear place or the floating button on the screen; a pull down on the place still opens the notifications */
+    fun lay() { lift(); val m = wm.currentWindowMetrics; val sw = m.bounds.width(); val sh = m.bounds.height(); if (!editing && TOUCH.all { act(it.first) == "off" }) return
+        if (Spot.button) { button(sw, sh); return }; if (sw > sh) return
+        val r = area(); val p = window(r.width(), r.height()).apply { x = r.left; y = r.top }; val v = Place(); try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "strip", e) } }
+
+    private fun feel(v: View) = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() { override fun onDown(e: MotionEvent) = true; override fun onSingleTapConfirmed(e: MotionEvent): Boolean { fire(act("tap")); return true }; override fun onDoubleTap(e: MotionEvent): Boolean { fire(act("double")); return true }; override fun onLongPress(e: MotionEvent) { fire(act("long")) }
+        override fun onFling(a: MotionEvent?, b: MotionEvent, x: Float, y: Float): Boolean { if (v is Place && y > 300 && y > abs(x)) performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); return true } })
+
+    /** the place: nothing can be seen of it but while it is being set */
+    @SuppressLint("ClickableViewAccessibility", "ViewConstructor")
+    private inner class Place : View(this) { private val pt = Paint(Paint.ANTI_ALIAS_FLAG); private val g = feel(this); private var ox = 0f; private var oy = 0f; private var was = Rect(); private var pull = false
+        init { contentDescription = "Touch area of Gallery" }
+        override fun onDraw(c: Canvas) { if (!editing) return; val w = width.toFloat(); val h = height.toFloat(); val r = min(14 * dp, h / 2); pt.style = Paint.Style.FILL; pt.color = Ui.accent and 0xFFFFFF or 0x66000000; c.drawRoundRect(0f, 0f, w, h, r, r, pt); pt.style = Paint.Style.STROKE; pt.strokeWidth = 2 * dp; pt.color = Color.WHITE; c.drawRoundRect(dp, dp, w - dp, h - dp, r, r, pt); pt.style = Paint.Style.FILL; c.drawCircle(w - 9 * dp, h - 9 * dp, 5 * dp, pt) }
+        override fun onTouchEvent(e: MotionEvent): Boolean { if (!editing) { g.onTouchEvent(e); return true }; val m = wm.currentWindowMetrics.bounds; val p = layoutParams as WindowManager.LayoutParams
+            when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { ox = e.rawX; oy = e.rawY; was = Rect(p.x, p.y, p.x + p.width, p.y + p.height); pull = e.x > width - 26 * dp && e.y > height - 26 * dp }
+                MotionEvent.ACTION_MOVE -> { val dx = (e.rawX - ox).toInt(); val dy = (e.rawY - oy).toInt(); val r = Spot.fit(if (pull) Rect(was.left, was.top, was.right + dx, was.bottom + dy) else Rect(was).apply { offset(dx, dy) }, m.width(), m.height(), dp); p.x = r.left; p.y = r.top; p.width = r.width(); p.height = r.height(); wm.updateViewLayout(this, p); invalidate() }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { Spot.put(Rect(p.x, p.y, p.x + p.width, p.y + p.height), m.width(), m.height(), dp); moved?.invoke() } }
+            return true } }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun button(sw: Int, sh: Int) { val s = (Spot.size * dp).toInt(); val p = window(s, s).apply { x = ((sw - s) * Spot.bx).toInt(); y = ((sh - s) * Spot.by).toInt() }; val v = FrameLayout(this).apply { background = Ui.roundBg(context, 0xE6202226.toInt(), 99, 0x66FFFFFF); alpha = Spot.clear / 100f; contentDescription = "Floating button of Gallery"; val i = (Spot.size * 0.5f).toInt(); addView(IconView(context, Spot.icon, Color.WHITE, i), FrameLayout.LayoutParams((i * dp).toInt(), (i * dp).toInt(), Gravity.CENTER)) }
+        val g = feel(v); var ox = 0f; var oy = 0f; var px = 0; var py = 0; var drag = false; val slop = 12 * dp
+        v.setOnTouchListener { _, e -> when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { ox = e.rawX; oy = e.rawY; px = p.x; py = p.y; drag = false; g.onTouchEvent(e) }
+            MotionEvent.ACTION_MOVE -> { if (!drag && (abs(e.rawX - ox) > slop || abs(e.rawY - oy) > slop)) { drag = true; val c = MotionEvent.obtain(e); c.action = MotionEvent.ACTION_CANCEL; g.onTouchEvent(c); c.recycle() }; if (drag) { p.x = (px + e.rawX - ox).toInt().coerceIn(0, sw - s); p.y = (py + e.rawY - oy).toInt().coerceIn(0, sh - s); wm.updateViewLayout(v, p) } else g.onTouchEvent(e) }
+            else -> if (drag) { Spot.bx = p.x.toFloat() / (sw - s); Spot.by = p.y.toFloat() / (sh - s) } else g.onTouchEvent(e) }
+            true }
+        try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "button", e) } }
+
+    private fun fire(k: String) { if (editing) return; strip?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); when (k) { "shot" -> shot(); "audio", "video", "voice" -> if (Capture.running) Capture.stop(this) else Capture.outside(this, k) } }
+
+    // ── screenshots ──
+    private var tools: ShotTools? = null; private fun say(t: String) = Toast.makeText(applicationContext, t, Toast.LENGTH_SHORT).show()
+    fun shot() { if (tools?.busy == true) return; tools?.close(); clean { grab { b -> if (b == null) return@grab; if (Api.sp.getString("shot_after", "save") == "tools") tools = ShotTools(b) else bg { val f = ShotFile.save(applicationContext, b, null); ui { say(if (f != null) "Screenshot saved" else "The screenshot could not be saved") } } } } }
+    /** nothing of the app's own stands in the picture */
+    private fun clean(then: () -> Unit) { val v = strip; if (v == null || !Spot.button && !editing) { then(); return }; v.visibility = View.INVISIBLE; mainHandler.postDelayed(then, 130); mainHandler.postDelayed({ v.visibility = View.VISIBLE }, 700) }
+    private fun grab(left: Int = 4, then: (Bitmap?) -> Unit) { takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+        override fun onSuccess(r: ScreenshotResult) { bg { val p = try { val b = r.hardwareBuffer; val x = Bitmap.wrapHardwareBuffer(b, r.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false); b.close(); x } catch (e: Throwable) { android.util.Log.w("SyedGallery", "shot", e); null }; ui { if (p == null) say("The screenshot could not be made"); then(p) } } }
+        override fun onFailure(e: Int) { if (e == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT && left > 0) { mainHandler.postDelayed({ grab(left - 1, then) }, 400); return }; say(if (android.os.Build.VERSION.SDK_INT >= 34 && e == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) "This page does not allow screenshots" else "Try again in a second"); then(null) } }) }
+    val canMove get() = (serviceInfo?.capabilities ?: 0) and AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
+    /** moves the page up like a slow finger that stands still at the end, so that it does not run on */
+    private fun up(then: (Boolean) -> Unit) { val m = wm.currentWindowMetrics.bounds; val x = m.width() * 0.5f; val a = m.height() * 0.68f; val b = m.height() * 0.27f; val go = GestureDescription.StrokeDescription(Path().apply { moveTo(x, a); lineTo(x, b) }, 0, 480, true)
+        val ok = dispatchGesture(GestureDescription.Builder().addStroke(go).build(), object : GestureResultCallback() {
+            override fun onCompleted(d: GestureDescription?) { val stay = go.continueStroke(Path().apply { moveTo(x, b); lineTo(x, b - 1) }, 0, 160, false); if (!dispatchGesture(GestureDescription.Builder().addStroke(stay).build(), object : GestureResultCallback() { override fun onCompleted(d: GestureDescription?) = then(true); override fun onCancelled(d: GestureDescription?) = then(true) }, mainHandler)) then(true) }
+            override fun onCancelled(d: GestureDescription?) = then(false) }, mainHandler); if (!ok) then(false) }
+
+    /** what stands at the bottom after a screenshot, like the phone's own: edit, long screenshot, share, delete */
+    @SuppressLint("ClickableViewAccessibility")
+    private inner class ShotTools(first: Bitmap) { private val c: Context = this@CaptureTouch; private val box = FrameLayout(c); private var file: ShotFile? = null; private var pic: Bitmap = first; private var stitch: Stitch? = null; private var gone = false; var busy = false; private var stop = false
+        private val bye = Runnable { close() }; private val saved = ArrayList<(ShotFile) -> Unit>()
+        init { box.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_OUTSIDE && !busy && stitch == null) close(); false }
+            try { wm.addView(box, window(-1, -2).apply { gravity = Gravity.BOTTOM; flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv() or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH }) } catch (e: Exception) { gone = true; android.util.Log.w("SyedGallery", "tools", e) }
+            draw(); store(first); wait() }
+        private fun wait() { mainHandler.removeCallbacks(bye); mainHandler.postDelayed(bye, if (stitch == null) 6500 else 60_000) }
+        fun close() { if (gone) return; gone = true; stop = true; mainHandler.removeCallbacks(bye); try { wm.removeView(box) } catch (_: Exception) { }; if (tools === this) tools = null }
+        /** it is saved at once; what is asked for before that waits for it */
+        private fun store(b: Bitmap) { val old = file; file = null; bg { val f = ShotFile.save(applicationContext, b, old); ui { if (f == null) say("The screenshot could not be saved") else { file = f; saved.forEach { it(f) } }; saved.clear() } } }
+        private fun with(act: (ShotFile) -> Unit) { val f = file; if (f != null) act(f) else saved += act }
+        private fun key(icon: String, n: String, act: () -> Unit) = vbox(c).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 60); addView(IconView(c, icon, Color.WHITE, 23), LinearLayout.LayoutParams(Ui.dp(c, 23), Ui.dp(c, 23))); addView(Ui.label(c, n, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(c, 6), 0, 0) }); contentDescription = n; isFocusable = true; Ui.pressable(this); setOnClickListener { wait(); act() } }
+        private fun line(vararg v: View) = LinearLayout(c).apply { background = Ui.roundBg(c, 0xF0202226.toInt(), 30, 0x33FFFFFF); val q = Ui.dp(c, 8); setPadding(q, Ui.dp(c, 4), q, Ui.dp(c, 4)); for (x in v) addView(x, LinearLayout.LayoutParams(0, -2, 1f)) }
+        private fun draw(low: Boolean = false) { box.removeAllViews(); val m = wm.currentWindowMetrics; val bottom = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; val all = vbox(c).apply { val q = Ui.dp(c, 14); setPadding(q, 0, q, bottom + Ui.dp(c, 12)) }; box.addView(all, FrameLayout.LayoutParams(-1, -2)); val s = stitch
+            if (low) { all.addView(line(Ui.label(c, "Long screenshot, ${s?.count ?: 1}", 13.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER; minHeight = Ui.dp(c, 48) }, key("check", "Stop") { stop = true })); return }
+            val tall = pic.height > pic.width * 2.6f; all.addView(ImageView(c).apply { val w = Ui.dp(c, if (tall) 74 else 88); scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(small(pic, w)); rounded(this, 12); foreground = Ui.roundBg(c, 0, 12, 0xCCFFFFFF.toInt()); contentDescription = "The screenshot"; setOnClickListener { with { f -> out(Intent(c, ViewerActivity::class.java).setDataAndType(f.uri, Docs.mime(f.file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }; layoutParams = LinearLayout.LayoutParams(w, min(Ui.dp(c, if (tall) 260 else 190), w * pic.height / pic.width)).apply { bottomMargin = Ui.dp(c, 12) } })
+            if (s == null) all.addView(line(key("edit", "Edit") { with { f -> PhotoEditor.open(Out(c), f.uri); close() } }, key("print", "Long") { long(2) }, key("share", "Share") { with { f -> out(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(Docs.mime(f.file)).putExtra(Intent.EXTRA_STREAM, f.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)) } }, key("trash", "Delete") { with { f -> close(); bg { val k = Safe.eraseFiles(applicationContext, listOf(f.file)); ui { say(if (k == 1) "Deleted" else "It could not be deleted") } } } }, key("close", "Close") { close() }))
+            else all.addView(line(key("plus", "1 page") { long(2) }, key("list", "3 pages") { long(6) }, key("down", "To the end") { long(60) }, key("check", "Done") { finish() })) }
+        private fun small(b: Bitmap, w: Int): Bitmap = Bitmap.createScaledBitmap(b, w, max(1, (b.height.toLong() * w / b.width).toInt()).coerceAtMost(4000), true)
+        private fun out(i: Intent) { try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { say("No app can take it") }; close() }
+
+        /** goes on [n] times: the page up, a picture, joined to what is there */
+        private fun long(n: Int) { if (busy) return; if (!canMove) { say("Turn the helper off and on once in Accessibility, then this works"); return }; busy = true; stop = false; mainHandler.removeCallbacks(bye); val s = stitch
+            if (s == null) hidden { grab { b -> if (b == null) { busy = false; close(); return@grab }; bg { val x = Stitch(b, statusBar(), wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom); ui { if (!gone) { stitch = x; draw(true); step(n) } } } } } else { draw(true); step(n) } }
+        private fun hidden(then: () -> Unit) { box.visibility = View.INVISIBLE; val v = strip.takeIf { Spot.button }; v?.visibility = View.INVISIBLE; mainHandler.postDelayed({ then(); mainHandler.postDelayed({ v?.visibility = View.VISIBLE }, 500) }, 140) }
+        private fun step(n: Int) { val s = stitch; if (gone || s == null) return; if (n <= 0 || stop || s.tall > 40_000) { rest(""); return }; 
+            up { ok -> if (!ok) { rest("The page could not be moved"); return@up }; mainHandler.postDelayed({ hidden { grab { b -> if (b == null) { rest(""); return@grab }; box.visibility = View.VISIBLE; bg { val r = try { s.add(b) } catch (_: Throwable) { Stitch.Add.LOST }; ui { if (gone) return@ui; when (r) { Stitch.Add.JOINED -> { draw(true); mainHandler.postDelayed({ step(n - 1) }, 60) }; Stitch.Add.END -> rest("This is the end of the page"); Stitch.Add.LOST -> rest("The next part did not fit on") } } } } } }, 380) } }
+        private fun rest(t: String) { busy = false; if (gone) return; if (t.isNotEmpty()) say(t); val s = stitch; if (s == null || s.count < 2) { stitch = null; box.visibility = View.VISIBLE; draw(); wait(); return }; bg { val p = try { s.join() } catch (_: Throwable) { null }; ui { if (gone) return@ui; if (p != null) { pic = p; store(p) }; box.visibility = View.VISIBLE; draw() } } }
+        private fun finish() { stitch?.drop(); stitch = null; draw(); wait() }
+    }
+    /** opens pages from here, where no page of the app is open */
+    private class Out(c: Context) : android.content.ContextWrapper(c) { override fun startActivity(i: Intent) = super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+}
+
+/** a saved screenshot, as a file and as a picture of the phone's own list */
+class ShotFile(val file: File, val uri: android.net.Uri) { companion object {
+    /** a new file, or in place of the shorter one of the same screenshot */
+    fun save(c: Context, b: Bitmap, old: ShotFile?): ShotFile? = try { val long = b.height > 9000; val f = File(publicDir(Environment.DIRECTORY_PICTURES, "Screenshots"), "${old?.file?.nameWithoutExtension ?: "Screenshot_${Tools.stamp()}"}.${if (long) "jpg" else "png"}"); f.outputStream().use { if (!b.compress(if (long) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 95, it)) error("not written") }
+        if (old != null && old.file != f) Safe.eraseFiles(c, listOf(old.file)); val wait = java.util.concurrent.CountDownLatch(1); var u: android.net.Uri? = null; android.media.MediaScannerConnection.scanFile(c, arrayOf(f.path), null) { _, x -> u = x; wait.countDown() }; wait.await(4, java.util.concurrent.TimeUnit.SECONDS); ShotFile(f, u ?: Docs.uri(c, f)) } catch (e: Throwable) { android.util.Log.w("SyedGallery", "shot", e); null }
+} }
+
+/** where the touch works and how the floating button looks */
+class SpotPage(private val a: MainActivity) : Screen {
+    override val title = "Where to touch"; override val tag = "spot"; private val box = vbox(a); override val view: View = scroll(a, box)
+    override fun start() { CaptureTouch.editing = !Spot.button; CaptureTouch.moved = { draw() }; CaptureTouch.me?.lay(); draw() }
+    override fun stop() { CaptureTouch.editing = false; CaptureTouch.moved = null; CaptureTouch.me?.lay() }
+    private fun put(f: android.content.SharedPreferences.Editor.() -> Unit) { Api.sp.edit().apply(f).apply(); CaptureTouch.me?.lay() }
+    private fun slide(p: LinearLayout, name: String, now: Int, from: Int, to: Int, unit: String, f: (Int) -> Unit) { val t = Ui.label(a, "$name  $now$unit", 14f, Ui.text).apply { setPadding(0, Ui.dp(a, 12), 0, 0) }; p.addView(t); p.addView(android.widget.SeekBar(a).apply { max = to - from; progress = now - from; contentDescription = name; progressTintList = android.content.res.ColorStateList.valueOf(Ui.accent); thumbTintList = progressTintList; minimumHeight = Ui.dp(a, 44)
+        setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(x: android.widget.SeekBar, v: Int, u: Boolean) { if (u) { t.text = "$name  ${v + from}$unit"; f(v + from) } }; override fun onStartTrackingTouch(x: android.widget.SeekBar) {}; override fun onStopTrackingTouch(x: android.widget.SeekBar) {} }) }) }
+    private fun draw() { box.removeAllViews(); val me = CaptureTouch.me; box.addView(Ui.card(a).apply { addView(Ui.title(a, "Touch")); addView(flow(a).apply { for ((k, s) in listOf("hole" to "A place on the screen", "button" to "A floating button")) addView(Ui.chip(a, s, (k == "button") == Spot.button) { Api.sp.edit().putString("cap_where", k).apply(); start() }) }); if (me == null) addView(Ui.label(a, "Turn the helper on first, on the page before this one.", 13f, Ui.bad).apply { setPadding(0, Ui.dp(a, 10), 0, 0) }) })
+        if (me == null) return
+        if (!Spot.button) { val d = a.resources.displayMetrics.density; val m = a.windowManager.currentWindowMetrics.bounds; val r = me.area(); fun set(x: Rect) { Spot.put(Spot.fit(x, m.width(), m.height(), d), m.width(), m.height(), d); me.lay() }
+            box.addView(Ui.card(a).apply { addView(Ui.title(a, "Size and place")); addView(Ui.label(a, "The coloured place on the screen is what feels your finger. Move it with a finger, and pull its white corner to make it bigger or smaller. Nobody sees it later.", 13f, Ui.muted).apply { setLineSpacing(0f, 1.15f) })
+                fun now() = me.area()
+                slide(this, "Wide", (r.width() / d).roundToInt(), 24, (m.width() / d).toInt(), "") { v -> val o = now(); val w = (v * d).toInt(); set(Rect(o.centerX() - w / 2, o.top, o.centerX() - w / 2 + w, o.bottom)) }
+                slide(this, "High", (r.height() / d).roundToInt(), 16, (m.height() / d / 3).toInt(), "") { v -> val o = now(); set(Rect(o.left, o.top, o.right, o.top + (v * d).toInt())) }
+                slide(this, "Left or right", (r.centerX() * 100f / m.width()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(m.width() * v / 100 - o.centerX(), 0); set(o) }
+                slide(this, "Up or down", (r.centerY() * 100f / m.height()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(0, m.height() * v / 100 - o.centerY()); set(o) }
+                addView(Ui.button(a, "Back around the camera", false) { Spot.reset(); me.lay(); draw() }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 10) } }); addView(Ui.label(a, "What lies under this place cannot be touched, so keep it small.", 12.5f, Ui.muted).apply { setPadding(0, Ui.dp(a, 12), 0, 0) }) }) }
+        else box.addView(Ui.card(a).apply { addView(Ui.title(a, "The button")); addView(Ui.label(a, "Move it with a finger to any place. It is never in a screenshot.", 13f, Ui.muted).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) })
+            addView(flow(a).apply { for (k in Spot.ICONS) addView(FrameLayout(a).apply { val s = Ui.dp(a, 50); layoutParams = android.view.ViewGroup.MarginLayoutParams(s, s).apply { setMargins(0, 0, Ui.dp(a, 8), Ui.dp(a, 8)) }; val on = k == Spot.icon; background = if (on) Ui.fillBg(a, 16) else Ui.roundBg(a, Ui.track, 16, 0); addView(IconView(a, k, if (on) Ui.onFill else Ui.text, 24), FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER)); contentDescription = "Icon $k"; isFocusable = true; Ui.pressable(this); setOnClickListener { put { putString("cap_bicon", k) }; draw() } }) })
+            slide(this, "Size", Spot.size, 28, 96, "") { v -> put { putInt("cap_bsize", v) } }; slide(this, "How clearly it shows", Spot.clear, 15, 100, "%") { v -> put { putInt("cap_bclear", v) } } }) }
+}

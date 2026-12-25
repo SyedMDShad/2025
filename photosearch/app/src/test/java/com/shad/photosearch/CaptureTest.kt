@@ -1,0 +1,30 @@
+package com.shad.photosearch
+
+import android.graphics.Rect
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [34], application = android.app.Application::class)
+class CaptureTest {
+    @Before fun begin() { val c = org.robolectric.RuntimeEnvironment.getApplication(); com.shad.syed.core.Api.init(c); com.shad.syed.core.Api.sp.edit().clear().commit() }
+    private val n = Stitch.COLS
+    /** a page of text lines with white between them; the bars at the top and at the bottom stand still */
+    private fun screen(off: Int, h: Int = 1200, head: Int = 150, foot: Int = 90): ByteArray { val o = ByteArray(h * n); for (y in 0 until h) { val r = if (y < head) java.util.Random(y / 20 + 9_000_000L) else if (y >= h - foot) java.util.Random(y / 20 + 8_000_000L) else null
+        val p = y - head + off; val seed = r ?: if (p % 46 < 26) java.util.Random((p / 46) * 1000L + p % 46 / 3) else null; for (c in 0 until n) o[y * n + c] = (if (seed == null) 250 else 60 + seed.nextInt(180)).toByte() }; return o }
+    @Test fun findsHowFarThePageWent() { for (s in listOf(37, 300, 487, 640)) { val a = screen(0); val b = screen(s); val part = Stitch.moving(a, b, 40, 1160); assertTrue("$part", part.first in 150..200 && part.last in 1000..1109); assertEquals(s, Stitch.shift(a, b, part)) } }
+    @Test fun knowsTheEnd() { assertTrue(Stitch.moving(screen(500), screen(500), 40, 1160).isEmpty()) }
+    @Test fun doesNotGuess() { val r = java.util.Random(4); val b = ByteArray(1200 * n) { r.nextInt(255).toByte() }; val a = screen(0); assertEquals(0, Stitch.shift(a, b, Stitch.moving(a, b, 40, 1160))) }
+    @Test fun touchArea() { val hole = Rect(520, 20, 560, 80); val r = Spot.area(1080, 2340, hole, 90, 3f); assertEquals(540, r.centerX()); assertEquals(90, r.height()); Spot.put(Rect(0, 600, 300, 900), 1080, 2340, 3f); assertEquals(Rect(0, 600, 300, 900), Spot.area(1080, 2340, hole, 90, 3f)); val f = Spot.fit(Rect(-50, 2300, 3000, 2600), 1080, 2340, 3f); assertTrue(f.left >= 0 && f.right <= 1080 && f.bottom <= 2340); Spot.reset(); assertEquals(r, Spot.area(1080, 2340, hole, 90, 3f)) }
+    @Test fun recordingLength() { assertEquals(0, Capture.most); assertEquals("No limit", Capture.span(0)); assertEquals("1 h 30 min", Capture.span(90)); assertEquals("2 h", Capture.span(120)); assertEquals("5 min", Capture.span(5)) }
+
+    @Test fun addresses() { assertEquals("https://a.bc/x.mp4?t=1", Links.address("Look: https://a.bc/x.mp4?t=1.")); assertEquals("https://site.com/film", Links.address("site.com/film")); assertNull(Links.address("hello you")); assertEquals("My film.mkv", Links.title("https://a.b/c/My%20film.mkv?x=1")); assertEquals(Links.HLS, Links.mime("https://a.b/live/index.m3u8?k=1"))
+        assertTrue(Links.direct("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing").contains("id=1AbCdEfGhIjKlMnOp&export=download")); assertEquals("https://www.dropbox.com/s/x/a.mp4?dl=1", Links.direct("https://www.dropbox.com/s/x/a.mp4?dl=0")) }
+    @Test fun pages() { val h = "<html><head><title>Some &amp; film</title><meta property=\"og:video\" content=\"https://c.d/v/clip.mp4?a=1&amp;b=2\"></head><video poster='p.jpg'><source src='/v/clip.mp4?a=1&amp;b=2'></video></html>"; val l = Links.inPage(h, "https://c.d/page"); assertEquals(1, l.size); assertEquals("https://c.d/v/clip.mp4?a=1&b=2", l[0].url); assertEquals("Some & film", l[0].name)
+        val s = Links.inPage("<script>var x={\"file\":\"https:\\/\\/e.f\\/live\\/a.m3u8?t=9\"}</script>", "https://e.f/"); assertEquals("https://e.f/live/a.m3u8?t=9", s[0].url); assertEquals(Links.HLS, s[0].mime); assertTrue(Links.inPage("<p>nothing</p>", "https://e.f/").isEmpty()) }
+    @Test fun channelLists() { val l = Links.channels("#EXTM3U\n#EXTINF:-1 tvg-id=\"a\",Channel One\nhttp://x.y/1.m3u8\n#EXTINF:-1,Two\nsub/2.ts\n", "http://x.y/list.m3u"); assertEquals(listOf("Channel One", "Two"), l.map { it.name }); assertEquals("http://x.y/sub/2.ts", l[1].url) }
+    @Test fun shutSites() { try { Links.look("https://www.youtube.com/watch?v=abc"); fail() } catch (e: IllegalStateException) { assertTrue(e.message!!.startsWith("YouTube")) } }
+}

@@ -123,7 +123,7 @@ object Players {
             m.name == "equals" && a?.size == 1 -> a[0] === p
             a == null -> m.invoke(r); else -> m.invoke(r, *a) } } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException } } as Renderer
     }
-    fun make(c: Context, film: Boolean): ExoPlayer { Ear.load(); return ExoPlayer.Builder(c, Factory(c).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON).setEnableDecoderFallback(true)).setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_LOCAL)
+    fun make(c: Context, film: Boolean): ExoPlayer { Ear.load(); return ExoPlayer.Builder(c, Factory(c).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON).setEnableDecoderFallback(true)).apply { if (film) setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(c, WebSource.Maker))) }.setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_LOCAL)
         .setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setContentType(if (film) C.AUDIO_CONTENT_TYPE_MOVIE else C.AUDIO_CONTENT_TYPE_MUSIC).setUsage(C.USAGE_MEDIA).build(), true).setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000).build() }
     fun speed(p: Player, v: Float) { p.playbackParameters = androidx.media3.common.PlaybackParameters(v) }
 }
