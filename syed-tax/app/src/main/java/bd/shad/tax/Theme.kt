@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// SYED Tax has its own look: fresh lime on graphite (dark) or pale sage paper (light), with a cool slate as the second colour.
+// Tax & Money has its own look: fresh lime on graphite (dark) or pale sage paper (light), with a cool slate as the second colour.
 val Lime = Color(0xFFD7F56A)
 val LimeMid = Color(0xFFB4E330)
 val Olive = Color(0xFF7FA815)

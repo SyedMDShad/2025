@@ -44,7 +44,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit) {
             val text = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
             val added = text?.let { Repo.restore(it) }
             backupMsg = when {
-                added == null -> "This file is not a SYED Tax backup."
+                added == null -> "This file is not a Tax & Money backup."
                 added == 0 -> "Backup read. Nothing new to add; edited rates were restored."
                 else -> "Backup restored: $added calculation${if (added == 1) "" else "s"} added."
             }
@@ -69,16 +69,19 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit) {
             SmallNote("Everything stays on this phone and is kept when the app updates. A backup file lets you move it to a new phone.")
             Spacer(Modifier.height(12.dp))
             GhostButton("Save a backup file", {
-                exporter.launch("SYED-Tax-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".json")
+                exporter.launch("Tax-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".json")
             }, icon = Icons.Filled.Upload)
             Spacer(Modifier.height(10.dp))
             GhostButton("Restore from a backup file", { importer.launch(arrayOf("application/json", "text/plain", "*/*")) }, icon = Icons.Filled.Download)
             if (backupMsg.isNotBlank()) SmallNote(backupMsg, Modifier.padding(top = 10.dp))
         }
 
+        SectionLabel("Loan Book, Gold and Bazar")
+        OldAppsCard()
+
         SectionLabel("App update")
         GlassCard {
-            SettingRow(Icons.Filled.SystemUpdate, "SYED Tax", "Version ${BuildConfig.VERSION_NAME}")
+            SettingRow(Icons.Filled.SystemUpdate, "Tax & Money", "Version ${BuildConfig.VERSION_NAME}")
             Spacer(Modifier.height(6.dp))
             val nr = update.newRelease
             when {
@@ -86,7 +89,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit) {
                     LinearProgressIndicator(progress = { update.progress }, modifier = Modifier.fillMaxWidth(), color = Olive)
                     SmallNote("Downloading… ${(update.progress * 100).toInt()}%", Modifier.padding(top = 6.dp))
                 }
-                nr != null -> PrimaryButton("Install version 1.0.${nr.build}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
+                nr != null -> PrimaryButton("Install version ${nr.name}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
                 else -> GhostButton(if (update.busy) "Checking…" else "Check for update", { update.check(scope, manual = true) }, icon = Icons.Filled.Refresh)
             }
             if (update.msg.isNotBlank()) SmallNote(update.msg, Modifier.padding(top = 8.dp))
@@ -95,7 +98,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit) {
 
         SectionLabel("About")
         GlassCard {
-            Text("SYED Tax", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text("Tax calculator", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             SmallNote("Works out Bangladesh personal income tax step by step. It only calculates. It never files a return or sends anything to NBR.",
                 Modifier.padding(top = 4.dp))
             SmallNote("Built-in rates: AY ${BuiltIn.DEFAULT_AY} from the Finance Act 2026. Check with NBR or a tax adviser before you file.",

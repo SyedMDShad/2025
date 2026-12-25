@@ -1,0 +1,127 @@
+@spice | মসলা | Spices
+হলুদ গুঁড়া | Turmeric Powder | kg | holud gura turmeric powder moshla
+মরিচ গুঁড়া | Chili Powder | kg | morich gura chili powder moshla
+ধনিয়া গুঁড়া | Coriander Powder | kg | dhonia gura coriander powder moshla
+জিরা গুঁড়া | Cumin Powder | kg | jira gura cumin powder moshla
+জিরা | Cumin Seeds | kg | jira cumin moshla q=cumin x=powder
+শুকনা মরিচ | Dry Red Chili | kg | shukna morich dry chili moshla q=dry+chili x=powder
+হলুদ (গোটা) | Turmeric (Whole) | kg | holud turmeric moshla q=turmeric x=powder
+ধনিয়া (গোটা) | Coriander Seeds | kg | dhonia coriander moshla q=coriander+whole x=powder
+এলাচ | Cardamom | kg | elach elachi cardamom moshla
+দারুচিনি | Cinnamon | kg | daruchini cinnamon moshla
+লবঙ্গ | Clove | kg | lobongo clove moshla
+তেজপাতা | Bay Leaf | kg | tejpata bay leaf moshla
+গোলমরিচ | Black Pepper | kg | golmorich black pepper moshla
+কালোজিরা | Black Cumin (Kalojira) | kg | kalojira kalo jira nigella moshla q=kalojira
+মেথি | Fenugreek Seeds | kg | methi fenugreek moshla
+মৌরি | Fennel Seeds | kg | mouri fennel moshla
+সরিষা দানা | Mustard Seeds | kg | sorisha dana mustard seeds moshla
+পাঁচফোড়ন | Panch Phoron | kg | panch phoron moshla q=panch+phoron
+জয়ফল | Nutmeg | kg | joyfol nutmeg moshla
+জয়ত্রী | Mace | kg | joyitri mace moshla
+শাহি জিরা | Shahi Jeera | kg | shahi jira moshla
+গরম মসলা গুঁড়া | Garam Masala | pack | gorom moshla garam masala
+মাংসের মসলা | Meat Masala | pack | mangsher moshla meat masala radhuni pran
+মাছের মসলা | Fish Masala | pack | macher moshla fish masala
+চিকেন মসলা | Chicken Masala | pack | chicken moshla masala
+বিরিয়ানি মসলা | Biryani Masala | pack | biryani moshla masala
+কাবাব মসলা | Kabab Masala | pack | kabab moshla masala
+হালিম মসলা | Haleem Mix | pack | halim moshla haleem
+আদা বাটা (পেস্ট) | Ginger Paste | pack | ada bata ginger paste
+রসুন বাটা (পেস্ট) | Garlic Paste | pack | roshun bata garlic paste
+কিসমিস | Raisin | kg | kismis raisin
+কাজুবাদাম | Cashew Nut | kg | kaju badam cashew
+কাঠবাদাম | Almond | kg | kath badam almond
+চিনাবাদাম | Peanut | kg | china badam peanut
+পেস্তাবাদাম | Pistachio | kg | pesta badam pistachio
+আখরোট | Walnut | kg | akhrot walnut
+তিল | Sesame Seeds | kg | til sesame
+পোস্তদানা | Poppy Seeds | kg | posto dana poppy
+জাফরান | Saffron | pack | jafran saffron
+টেস্টিং সল্ট | Tasting Salt (MSG) | pack | testing salt ajinomoto msg q=tasting+salt
+বেকিং পাউডার | Baking Powder | pack | baking powder
+বেকিং সোডা | Baking Soda | pack | baking soda khabar soda
+ভিনেগার | Vinegar | pack | vinegar sirka
+সয়া সস | Soy Sauce | pack | soya sauce
+টমেটো সস | Tomato Sauce | pack | tomato sauce ketchup
+চিলি সস | Chili Sauce | pack | chili sauce
+মেয়োনেজ | Mayonnaise | pack | mayonnaise mayo
+কাস্টার্ড পাউডার | Custard Powder | pack | custard powder pudding
+পুডিং মিক্স | Pudding Mix | pack | pudding mix
+জেলি | Jelly | pack | jelly
+গোলাপ জল | Rose Water | pack | golap jol rose water
+কেওড়া জল | Kewra Water | pack | keora jol kewra
+খাবার রং | Food Colour | pack | khabar rong food colour
+ভ্যানিলা এসেন্স | Vanilla Essence | pack | vanilla essence
+@sugar | চিনি, লবণ ও গুড় | Sugar, Salt & Molasses
+চিনি (খোলা) | Sugar (Loose) | kg | chini sugar khola q=sugar x=brown+diabetic+free+icing+candy
+চিনি (প্যাকেট) | Sugar (Packet) | kg | chini sugar packet q=sugar x=brown+diabetic+free+icing+candy
+দেশি লাল চিনি | Brown Sugar (Deshi) | kg | lal chini brown sugar
+লবণ (আয়োডিনযুক্ত) | Salt (Iodized) | kg | lobon lobon salt q=salt x=black+pink+tasting
+বিট লবণ | Black Salt (Bit Lobon) | pack | bit lobon black salt
+খেজুরের গুড় | Date Molasses (Khejur Gur) | kg | gur khejur gur jaggery q=khejur+gur
+আখের গুড় | Sugarcane Jaggery | kg | gur akher gur jaggery q=akher+gur
+মধু | Honey | kg | modhu honey
+মিছরি | Rock Sugar (Michri) | kg | michri rock sugar
+গ্লুকোজ | Glucose | pack | glucose
+@drink | চা, কফি ও পানীয় | Tea, Coffee & Drinks
+চা পাতা (প্যাকেট) | Tea Leaves (Packet) | kg | cha pata tea leaves ispahani finlay q=tea x=bag+green+cup+strainer
+চা পাতা (খোলা) | Tea Leaves (Loose) | kg | cha pata tea khola q=tea x=bag+green+cup+strainer
+টি ব্যাগ | Tea Bags | pack | tea bag cha
+গ্রিন টি | Green Tea | pack | green tea
+কফি | Coffee | pack | coffee nescafe
+হরলিক্স | Horlicks | pack | horlicks health drink
+বুস্ট | Boost | pack | boost health drink
+ট্যাং | Tang | pack | tang drink powder
+খাবার পানি (৫০০ মিলি) | Drinking Water (500ml) | pc | pani water mineral q=drinking+water+500
+খাবার পানি (১.৫ লিটার) | Drinking Water (1.5 L) | pc | pani water mineral q=drinking+water+1.5
+খাবার পানি (৫ লিটার জার) | Drinking Water (5 L jar) | pc | pani water jar q=drinking+water+5
+কোমল পানীয় | Soft Drink | pc | soft drink coke pepsi 7up sprite
+জুস | Fruit Juice | pc | juice
+এনার্জি ড্রিংক | Energy Drink | pc | energy drink speed
+লাচ্ছি/মিল্ক ড্রিংক | Milk Drink | pc | milk drink lassi
+সরবত মিক্স | Sharbat Mix | pack | sorbot sharbat rooh afza
+@snack | বিস্কুট ও নাস্তা | Biscuits & Snacks
+বিস্কুট | Biscuits | pack | biskut biscuit bushkut
+বিস্কুট (টোস্ট) | Toast Biscuit | pack | toast biskut biscuit q=toast
+বিস্কুট (ক্রিম) | Cream Biscuit | pack | cream biskut biscuit
+বিস্কুট (ডাইজেস্টিভ) | Digestive Biscuit | pack | digestive biskut biscuit
+কুকিজ | Cookies | pack | cookies biskut
+চানাচুর | Chanachur | pack | chanachur bombay
+চিপস | Chips | pack | chips potato
+পাউরুটি | Bread | pack | pauruti bread
+বনরুটি | Bun | pack | bon ruti bun
+কেক | Cake | pack | cake
+চকলেট | Chocolate | pack | chocolate
+ললিপপ/ক্যান্ডি | Candy | pack | candy lollipop
+জ্যাম | Jam | pack | jam
+জেলি স্প্রেড | Jelly Spread | pack | jelly
+পিনাট বাটার | Peanut Butter | pack | peanut butter
+চকলেট স্প্রেড | Chocolate Spread | pack | nutella chocolate spread
+কর্নফ্লেক্স | Cornflakes | pack | cornflakes cereal
+সিরিয়াল | Cereal | pack | cereal muesli
+ঝালমুড়ি মসলা | Jhalmuri Masala | pack | jhalmuri moshla
+মিষ্টি (রসগোল্লা) | Sweets (Rosogolla) | kg | misti rosogolla
+সন্দেশ | Sandesh | kg | sondesh misti
+নিমকি | Nimki | pack | nimki
+পপকর্ন | Popcorn | pack | popcorn
+আইসক্রিম | Ice Cream | pc | ice cream
+আচার | Pickle (Achar) | pack | achar pickle
+@ready | রেডি ও ফ্রোজেন খাবার | Ready & Frozen Food
+ইনস্ট্যান্ট নুডলস (কাপ) | Cup Noodles | pc | cup noodles
+সুপ (প্যাকেট) | Instant Soup | pack | soup
+পরোটা (ফ্রোজেন) | Frozen Paratha | pack | porota paratha frozen
+সিঙ্গারা/সমুচা (ফ্রোজেন) | Frozen Samosa | pack | singara samucha samosa frozen
+ফ্রেঞ্চ ফ্রাই (ফ্রোজেন) | Frozen French Fries | pack | french fries frozen
+ফ্রোজেন মটরশুঁটি | Frozen Peas | pack | frozen peas motorshuti
+শিঙাড়া/পুরি মিক্স | Snack Mix | pack | snack mix
+@baby | শিশুর জিনিস | Baby Care
+ডায়াপার | Diaper | pack | diaper diaper pampers
+বেবি ওয়াইপস | Baby Wipes | pack | baby wipes
+শিশুর দুধ (ফর্মুলা) | Baby Formula | pack | baby milk formula lactogen nan
+সেরেলাক | Cerelac | pack | cerelac baby food
+বেবি লোশন | Baby Lotion | pc | baby lotion
+বেবি অয়েল | Baby Oil | pc | baby oil
+বেবি সাবান | Baby Soap | pc | baby soap
+বেবি শ্যাম্পু | Baby Shampoo | pc | baby shampoo
+ফিডার | Feeder Bottle | pc | feeder bottle

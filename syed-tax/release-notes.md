@@ -1,0 +1,3 @@
+- New name: Tax & Money. Loan Book, Gold and Bazar are now inside this app.
+- Your saved tax calculations and changed rates stay as they are.
+- Settings shows how to bring your loans, jewellery and bazar lists from the old apps.

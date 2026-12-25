@@ -21,7 +21,7 @@ object Pdf {
 
     fun fileName(i: TaxInput): String {
         val t = i.title.ifBlank { "Tax" }.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().replace(' ', '-').take(40).ifBlank { "Tax" }
-        return "SYED-Tax-AY${i.ay}-$t.pdf"
+        return "Tax-AY${i.ay}-$t.pdf"
     }
 
     fun build(ctx: Context, i: TaxInput): File {
@@ -84,7 +84,7 @@ object Pdf {
         newPage()
         val c0 = page!!.canvas
         c0.drawRect(RectF(0f, 0f, W.toFloat(), 6f), Paint().apply { color = lime })
-        c0.drawText("SYED Tax", M, y + 6f, pHead); y += 30f
+        c0.drawText("Tax", M, y + 6f, pHead); y += 30f
         c0.drawText(i.title.ifBlank { "Income tax summary" }, M, y, pTitle); y += 18f
         c0.drawText("Bangladesh personal income tax, assessment year ${t.ay} (income ${t.incomeYear})", M, y, pText); y += 14f
         c0.drawText("Made on " + Fmt.date(System.currentTimeMillis()), M, y, pSmall); y += 8f
@@ -136,7 +136,7 @@ object Pdf {
         steps.forEach { row(it.label, it.value, it.detail, it.strong) }
 
         head("Notes")
-        val notes = "This is an estimate made with SYED Tax using the rates for assessment year ${t.ay}" +
+        val notes = "This is an estimate made with Tax & Money using the rates for assessment year ${t.ay}" +
             (if (t.edited || t.custom) " (rates edited in the app)" else "") + ". It only calculates and does not file anything. " +
             "Check your return with the NBR e-return system or a tax adviser. Rates source: " + t.source
         wrap(notes, pSmall, W - 2 * M).forEach { need(12f); y += 11f; page!!.canvas.drawText(it, M, y, pSmall) }
@@ -166,15 +166,15 @@ object Pdf {
         }.isSuccess
     }
 
-    /** Copies the PDF into Downloads/SYED Tax. Returns the folder text to show, or null if it failed. */
+    /** Copies the PDF into Downloads/Tax & Money. Returns the folder text to show, or null if it failed. */
     fun saveToDownloads(ctx: Context, f: File): String? = runCatching {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, f.name)
             put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SYED Tax")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tax & Money")
         }
         val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no uri")
         ctx.contentResolver.openOutputStream(uri)!!.use { out -> f.inputStream().use { it.copyTo(out) } }
-        "Downloads/SYED Tax/" + f.name
+        "Downloads/Tax & Money/" + f.name
     }.getOrNull()
 }

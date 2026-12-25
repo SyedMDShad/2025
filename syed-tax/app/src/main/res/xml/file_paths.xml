@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="apk" path="apk/" />
     <cache-path name="pdf" path="pdf/" />
+    <cache-path name="share" path="share/" />
 </paths>

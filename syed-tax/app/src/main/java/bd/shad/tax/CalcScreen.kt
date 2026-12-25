@@ -46,6 +46,7 @@ fun CalcScreen(onPdf: (TaxInput) -> Unit, onRates: () -> Unit) {
         LargeTitle("Income Tax", "Bangladesh · AY ${t.ay}") {
             GlassCircleButton(Icons.Filled.Add, "New calculation", { askNew = true })
         }
+        AppDoors(Modifier.padding(bottom = 14.dp))
         HeroCard(res, d)
 
         SectionLabel("Tax year")
@@ -170,7 +171,7 @@ fun CalcScreen(onPdf: (TaxInput) -> Unit, onRates: () -> Unit) {
         }, icon = Icons.Filled.Save)
         Spacer(Modifier.height(10.dp))
         GhostButton("Export PDF summary", { onPdf(Repo.draft) }, icon = Icons.Filled.PictureAsPdf)
-        SmallNote("An estimate from the rates in this app. SYED Tax only calculates; it does not file or send anything.",
+        SmallNote("An estimate from the rates in this app. Tax & Money only calculates; it does not file or send anything.",
             Modifier.padding(top = 14.dp, start = 6.dp, end = 6.dp))
         TabBarSpace()
     }

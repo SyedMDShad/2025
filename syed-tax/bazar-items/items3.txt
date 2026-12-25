@@ -1,0 +1,156 @@
+@clean | পরিষ্কার সামগ্রী | Cleaning
+ওয়াশরুম ক্লিনার | Toilet Cleaner | pc | washroom cleaner toilet cleaner harpic bathroom q=toilet+cleaner
+বাথরুম ক্লিনার (টাইলস) | Bathroom Tiles Cleaner | pc | bathroom cleaner tiles lizol
+ফ্লোর ক্লিনার | Floor Cleaner | pc | floor cleaner lizol mop
+গ্লাস ক্লিনার | Glass Cleaner | pc | glass cleaner colin
+ডিশ ওয়াশ লিকুইড | Dishwash Liquid | pc | dish wash liquid vim thala bati q=dishwash+liquid
+ডিশ ওয়াশ বার | Dishwash Bar | pc | dish wash bar vim q=dishwash+bar
+কাপড় ধোয়ার পাউডার | Detergent Powder | kg | detergent powder wheel rin surf kapor dhoyar q=detergent+powder
+কাপড় ধোয়ার লিকুইড | Liquid Detergent | pc | liquid detergent
+কাপড় কাচার সাবান | Laundry Soap Bar | pc | kapor kachar saban laundry soap
+ব্লিচিং পাউডার | Bleaching Powder | pack | bleaching powder
+স্যাভলন/ডেটল (জীবাণুনাশক) | Antiseptic Liquid | pc | savlon dettol antiseptic
+হ্যান্ড ওয়াশ | Hand Wash | pc | hand wash handwash
+স্যানিটাইজার | Hand Sanitizer | pc | sanitizer
+মশার কয়েল | Mosquito Coil | pack | mosha coil mosquito coil
+মশা মারার স্প্রে (অ্যারোসল) | Insect Spray (Aerosol) | pc | aerosol spray mosha mosquito spray
+তেলাপোকা মারার ওষুধ | Cockroach Killer | pc | telapoka cockroach killer
+ইঁদুর মারার ওষুধ | Rat Killer | pack | idur rat killer
+এয়ার ফ্রেশনার | Air Freshener | pc | air freshener
+ন্যাপথলিন | Naphthalene Balls | pack | napthalene
+টিস্যু পেপার (বক্স) | Tissue Box | pc | tissue paper box
+টয়লেট টিস্যু | Toilet Tissue | pc | toilet tissue roll
+কিচেন টাওয়েল | Kitchen Towel | pc | kitchen towel tissue
+ময়লার ব্যাগ | Garbage Bag | pack | moylar bag garbage bag
+স্টিল উল/স্ক্রাবার | Scrubber (Steel Wool) | pc | steel wool scrubber mazni
+স্পঞ্জ স্ক্রাবার | Sponge Scrubber | pc | sponge scrubber
+@personal | ব্যক্তিগত যত্ন | Personal Care
+গোসলের সাবান | Bath Soap | pc | saban soap lux lifebuoy q=soap x=dish+laundry+baby+wash
+শ্যাম্পু | Shampoo | pc | shampoo
+কন্ডিশনার | Conditioner | pc | conditioner
+টুথপেস্ট | Toothpaste | pc | toothpaste pepsodent colgate
+টুথব্রাশ | Toothbrush | pc | toothbrush brush
+মিসওয়াক | Miswak | pc | miswak meswak
+মাথার তেল | Hair Oil | pc | mathar tel hair oil
+শেভিং ফোম/ক্রিম | Shaving Cream | pc | shaving cream foam
+রেজার | Razor | pack | razor blade
+লোশন | Body Lotion | pc | lotion
+ফেসওয়াশ | Face Wash | pc | face wash
+পেট্রোলিয়াম জেলি | Petroleum Jelly | pc | vaseline petroleum jelly
+ঠোঁটের বাম | Lip Balm | pc | lip balm
+ডিওডোরেন্ট | Deodorant | pc | deodorant body spray
+আতর | Attar | pc | ator attar
+স্যানিটারি ন্যাপকিন | Sanitary Napkin | pack | sanitary napkin pad
+তুলা/কটন বাড | Cotton Buds | pack | cotton buds tula
+নেইল কাটার | Nail Cutter | pc | nail cutter
+চিরুনি | Comb | pc | chiruni comb
+@health | ওষুধ ও স্বাস্থ্য | Medicine & Health
+নাপা (প্যারাসিটামল) ৫০০ | Napa 500 (Paracetamol) | pack | napa paracetamol medicine oshudh
+নাপা এক্সট্রা | Napa Extra | pack | napa extra paracetamol medicine
+খাবার স্যালাইন (ORS) | Oral Saline (ORS) | pack | saline ors orsaline
+অ্যান্টাসিড | Antacid | pack | antacid gas medicine
+গ্যাসের ওষুধ (ওমিপ্রাজল) | Omeprazole | pack | gas medicine seclo omeprazole
+হিস্টাসিন/অ্যালার্জির ওষুধ | Antihistamine | pack | alergy fexo histacin medicine
+ভিটামিন সি | Vitamin C | pack | vitamin c ceevit
+মাল্টিভিটামিন | Multivitamin | pack | multivitamin
+প্লাস্টার/ব্যান্ডেজ | Bandage | pack | band aid bandage plaster
+থার্মোমিটার | Thermometer | pc | thermometer
+ফেস মাস্ক | Face Mask | pack | mask
+ব্লাড প্রেশার মেশিন | BP Machine | pc | bp machine blood pressure
+সুগার টেস্ট স্ট্রিপ | Glucose Test Strip | pack | sugar strip glucose
+@kitchen | রান্নাঘরের জিনিস | Kitchenware
+পানির জগ | Water Jug | pc | panir jog jug jag pani q=water+jug
+পানির বোতল | Water Bottle | pc | panir botol bottle
+পানির ফিল্টার | Water Filter | pc | pani filter
+চা ছাঁকনি | Tea Strainer | pc | cha chekni chakni chhakni strainer q=tea+strainer
+চালনি/ছাঁকনি (বড়) | Sieve (Big) | pc | chalni chekni sieve strainer
+বটি | Boti (Kitchen Blade) | pc | boti bothi
+ছুরি | Knife | pc | churi knife
+কেচি/কাঁচি | Scissors | pc | kechi kachi scissors
+মোচ কাটা কেচি | Small Trimming Scissors | pc | moch kata kechi kachi scissors trimmer q=scissors
+শিল-পাটা | Grinding Stone (Shil Pata) | set | shil pata bata
+ছোট বাটা/হামানদিস্তা | Mortar & Pestle | pc | bata hamandista mortar
+কাচের বাটি | Glass Bowl | pc | kacher bati glass bowl q=glass+bowl
+স্টিলের বাটি | Steel Bowl | pc | still bati steel bowl q=steel+bowl
+গ্লাস/স্টিলের পুডিং বাটি | Pudding Bowl (Glass/Steel) | pc | gash er still puding pudding bowl glass steel bati q=pudding+bowl
+বাটি (ছোট) | Small Bowl (Bati) | pc | bati bowl choto
+প্লেট | Plate | pc | plate thala
+গ্লাস | Drinking Glass | pc | glass glash
+মগ | Mug | pc | mog mug
+কাপ-পিরিচ | Cup & Saucer | set | cup pirich
+চামচ | Spoon | pc | chamoch spoon
+হাতা/খুন্তি | Ladle (Khunti) | pc | khunti hata ladle
+কড়াই | Wok (Korai) | pc | korai karahi wok
+ফ্রাইপ্যান | Fry Pan | pc | fry pan
+হাঁড়ি/পাতিল | Cooking Pot (Patil) | pc | patil hari pot
+প্রেশার কুকার | Pressure Cooker | pc | pressure cooker
+রাইস কুকার | Rice Cooker | pc | rice cooker
+ব্লেন্ডার | Blender | pc | blender
+ফ্লাস্ক | Flask | pc | flask
+টিফিন বক্স | Tiffin Box | pc | tiffin box
+প্লাস্টিক কৌটা/কন্টেইনার | Storage Container | pc | kouta container box
+চপিং বোর্ড | Chopping Board | pc | chopping board
+গ্যাস লাইটার | Gas Lighter | pc | gas lighter
+দিয়াশলাই | Matchbox | pack | dyashlai match
+এলপিজি গ্যাস সিলিন্ডার (১২ কেজি) | LPG Cylinder (12 kg) | pc | lpg gas cylinder bashundhara omera
+ফয়েল পেপার | Aluminium Foil | pc | foil paper
+ক্লিং ফিল্ম | Cling Film | pc | cling film
+জিপ লক ব্যাগ | Zip Lock Bag | pack | zip lock bag
+@home | ঘরের জিনিস | Household
+ঝাড়ু (ফুল ঝাড়ু) | Broom (Phul Jharu) | pc | jharu jhadu broom
+ঝাড়ু (শলার) | Broom (Shola) | pc | shola jharu broom
+মপ | Floor Mop | pc | mop
+বালতি | Bucket | pc | balti bucket q=bucket x=ice+folding+silicone+mop
+মগ (বাথরুম) | Bathroom Mug | pc | bodna mog bathroom mug
+বদনা | Bodna (Lota) | pc | bodna lota
+গামলা | Basin (Gamla) | pc | gamla basin
+ঝাপি/ঝুড়ি (বড়) | Large Basket (Jhapi) | pc | jhapi jhuri basket boro q=basket
+ঝুড়ি/ডালি | Basket | pc | jhuri dali basket
+রশি/দড়ি | Rope | pc | roshi dori rope q=rope x=skipping+jump
+মশারির রশি | Mosquito Net Rope | pc | roshi mosharir rope
+মশারি | Mosquito Net | pc | moshari mosquito net
+তোশক | Mattress (Tosok) | pc | tosok toshok mattress q=mattress
+বালিশ | Pillow | pc | balish pillow
+বালিশের কভার | Pillow Cover | pc | balish cover pillow cover
+বিছানার চাদর | Bed Sheet | pc | chador bed sheet
+কম্বল | Blanket | pc | kombol blanket
+লেপ | Quilt (Lep) | pc | lep quilt
+কাঁথা | Kantha | pc | katha kantha
+গামছা | Gamcha | pc | gamcha towel
+তোয়ালে | Towel | pc | toyale towel
+পাপোশ | Doormat | pc | paposh doormat
+জায়নামাজ | Prayer Mat | pc | jaynamaz janamaz prayer mat
+চেয়ার (প্লাস্টিক) | Plastic Chair | pc | chair cheyar plastic q=plastic+chair
+চেয়ার (কাঠ) | Wooden Chair | pc | chair cheyar kath wooden q=wooden+chair
+টুল | Stool | pc | tul stool
+টেবিল (প্লাস্টিক) | Plastic Table | pc | table plastic
+হ্যাঙ্গার | Cloth Hanger | pack | hanger
+কাপড় শুকানোর ক্লিপ | Cloth Clip | pack | clip cloth
+প্লাস্টিক র‍্যাক | Plastic Rack | pc | rack
+তালা | Padlock | pc | tala lock padlock
+@electric | ইলেকট্রিক | Electrical
+সিলিং ফ্যান | Ceiling Fan | pc | pakha fan ceiling fan q=ceiling+fan
+স্ট্যান্ড ফ্যান | Stand Fan | pc | pakha fan stand fan
+টেবিল ফ্যান | Table Fan | pc | pakha fan table fan
+চার্জার ফ্যান | Rechargeable Fan | pc | pakha fan charger fan
+এগজস্ট ফ্যান | Exhaust Fan | pc | pakha exhaust fan
+এলইডি বাল্ব | LED Bulb | pc | bulb light led
+টিউব লাইট | Tube Light | pc | tube light led
+চার্জার লাইট | Rechargeable Light | pc | charger light emergency
+টর্চ লাইট | Torch Light | pc | torch light
+ব্যাটারি (AA) | Battery (AA) | pack | battery
+ব্যাটারি (AAA) | Battery (AAA) | pack | battery
+মাল্টিপ্লাগ | Multi Plug | pc | multiplug extension
+সুইচ | Switch | pc | switch
+ইলেকট্রিক কেটলি | Electric Kettle | pc | kettle
+আয়রন (ইস্ত্রি) | Iron | pc | istri iron
+@stationery | খাতা ও কলম | Stationery
+খাতা | Exercise Book | pc | khata notebook
+কলম | Pen | pc | kolom pen
+পেন্সিল | Pencil | pc | pencil
+রাবার/ইরেজার | Eraser | pc | rabar eraser
+কাগজ (A4 রিম) | A4 Paper (Ream) | pc | kagoj paper a4
+মার্কার | Marker | pc | marker
+খাম | Envelope | pack | kham envelope
+আঠা/গাম | Glue | pc | atha gum glue
+স্কচটেপ | Tape | pc | scotch tape
