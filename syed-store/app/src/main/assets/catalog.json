@@ -18,7 +18,14 @@
     "recorder-build-",
     "browser-build-",
     "launcher-build-",
-    "weather-build-"
+    "weather-build-",
+    "floorplan-build-",
+    "moving-build-",
+    "sleep-build-",
+    "kitchen-build-",
+    "loanbook-build-",
+    "gold-build-",
+    "bazar-build-"
   ],
   "apps": [
     {
@@ -125,23 +132,19 @@
     },
     {
       "id": "gold",
-      "name": "Gold Update",
-      "pkg": "bd.shad.gold",
-      "tag": "gold-build-",
-      "about": "The BAJUS gold and silver rate, a price chart, a calculator and your jewellery.",
-      "no": 16,
-      "cat": "Money",
-      "words": "gold silver price vori সোনা রুপা দাম"
+      "name": "Removed",
+      "pkg": "removed.gold",
+      "tag": "removed-gold-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Tax & Money now."
     },
     {
       "id": "loanbook",
-      "name": "SYED Loan Book",
-      "pkg": "bd.shad.loanbook",
-      "tag": "loanbook-build-",
-      "about": "Keep track of money you lent and borrowed.",
-      "no": 17,
-      "cat": "Money",
-      "words": "loan debt due book ধার দেনা পাওনা"
+      "name": "Removed",
+      "pkg": "removed.loanbook",
+      "tag": "removed-loanbook-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Tax & Money now."
     },
     {
       "id": "tax",
@@ -158,16 +161,11 @@
     },
     {
       "id": "kitchen",
-      "name": "SYED Kitchen",
-      "pkg": "bd.shad.kitchen",
-      "tag": "kitchen-build-",
-      "about": "Recipes and halal check.",
-      "no": 19,
-      "cat": "Home",
-      "words": "kitchen recipe cooking food রান্না রেসিপি খাবার",
-      "news": {
-        "15": "Bangla digits for times and servings."
-      }
+      "name": "Removed",
+      "pkg": "removed.kitchen",
+      "tag": "removed-kitchen-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Health now."
     },
     {
       "id": "launcher",
@@ -218,29 +216,19 @@
     },
     {
       "id": "floorplan",
-      "name": "SYED Floor Plan",
-      "pkg": "bd.shad.floorplan",
-      "tag": "floorplan-build-",
-      "about": "Draw floor plans to scale.",
-      "no": 23,
-      "cat": "Home",
-      "words": "floor plan room house নকশা ঘর বাড়ি",
-      "news": {
-        "4": "Every tool shows in two rows.\nWider total area tile."
-      }
+      "name": "Removed",
+      "pkg": "removed.floorplan",
+      "tag": "removed-floorplan-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Home Build now."
     },
     {
       "id": "moving",
-      "name": "SYED Moving",
-      "pkg": "bd.shad.moving",
-      "tag": "moving-build-",
-      "about": "House moving checklist and planner.",
-      "no": 24,
-      "cat": "Home",
-      "words": "moving house boxes shifting বাসা বদল মালামাল",
-      "news": {
-        "3": "The moving-day buttons show only when there are boxes to move."
-      }
+      "name": "Removed",
+      "pkg": "removed.moving",
+      "tag": "removed-moving-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Home Build now."
     },
     {
       "id": "seba",
@@ -257,13 +245,11 @@
     },
     {
       "id": "sleep",
-      "name": "SYED Sleep",
-      "pkg": "bd.shad.sleep",
-      "tag": "sleep-build-",
-      "about": "Sleep tracker with snore recording.",
-      "no": 4,
-      "cat": "Health",
-      "words": "sleep alarm snore rest ঘুম বিশ্রাম"
+      "name": "Removed",
+      "pkg": "removed.sleep",
+      "tag": "removed-sleep-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Health now."
     },
     {
       "id": "pods",
@@ -343,16 +329,11 @@
     },
     {
       "id": "bazar",
-      "name": "SYED Bazar",
-      "pkg": "bd.shad.bazar",
-      "tag": "bazar-build-",
-      "about": "Bazar lists with market prices by area (Chilahati, Barishal, Dhaka), Bangla and English voice search, and lifetime spending for home, madrasa and more.",
-      "no": 30,
-      "cat": "Home",
-      "words": "bazar shopping list grocery বাজার লিস্ট কেনাকাটা",
-      "news": {
-        "12": "The search bar opens wherever you tap it.\nA search for mutton no longer shows liver or offal."
-      }
+      "name": "Removed",
+      "pkg": "removed.bazar",
+      "tag": "removed-bazar-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Tax & Money now."
     },
     {
       "id": "wallpaper",
