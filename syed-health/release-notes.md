@@ -1,3 +1,3 @@
 - New name: Health. Sleep and Kitchen are now inside this app.
 - Your medicines, family records, doctors and alarms stay as they are.
-- Settings shows how to bring your nights and recipes from the old Sleep and Kitchen apps.
+- If the old Sleep and Kitchen apps are on this phone, open Health once: what you saved there comes over by itself, then the old apps can go.

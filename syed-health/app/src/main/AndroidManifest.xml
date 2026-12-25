@@ -20,12 +20,16 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
     <queries>
+        <package android:name="bd.shad.sleep" />
+        <package android:name="bd.shad.kitchen" />
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <application
+        android:name=".HostApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -72,6 +76,9 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- brings the old apps' data over, then offers to remove them -->
+        <activity android:name="bd.shad.movein.MoveActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <receiver android:name=".UpdateResult" android:exported="false" />
 

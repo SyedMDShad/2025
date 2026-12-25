@@ -93,7 +93,7 @@ jobs:
         with:
           tag_name: health-build-${{ github.run_number }}
           # the short version here must be the same as versionName in app/build.gradle.kts
-          name: Health 1.1
+          name: Health 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-health/release-notes.md
           files: syed-health.apk

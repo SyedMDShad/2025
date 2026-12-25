@@ -34,6 +34,9 @@ object Repo {
     val timers = mutableStateListOf<KTimer>()
     var timerSeq by mutableIntStateOf(1); private set
 
+    /** Reads the file again after the old app's records came over. */
+    fun reload(ctx: Context) { synchronized(lock) { loaded = false; init(ctx) } }
+
     fun init(ctx: Context) {
         synchronized(lock) {
             if (loaded) return

@@ -165,6 +165,8 @@ class Store private constructor(ctx: Context) {
 
     companion object {
         @Volatile private var inst: Store? = null
+        /** Reads the file again after the old app's nights came over. */
+        fun reload(ctx: Context) { synchronized(this) { inst = null }; get(ctx) }
         fun get(ctx: Context): Store = inst ?: synchronized(this) { inst ?: Store(ctx.applicationContext).also { inst = it } }
     }
 }

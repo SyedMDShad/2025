@@ -2,8 +2,8 @@
 
 Read this first, then open only the file and function you need (`grep -n "fun Name"`). Do not read the whole app.
 
-- App: `Health`, package `bd.shad.health`, branch `health`, folder `syed-health/`, version 1.1.
-- Host part `bd/shad/health`; parts joined Dec 25 2026: sleep, kitchen. Each part keeps its own package, colours, tabs and data.
+- App: `Health`, package `bd.shad.health`, branch `health`, folder `syed-health/`, version 1.2.
+- Host part `bd/shad/health`; parts joined Dec 25 2026: sleep, kitchen, movein. Each part keeps its own package, colours, tabs and data.
 
 ## Build and release
 1. Change the code. For a new version set `versionName` in `syed-health/app/build.gradle.kts` AND the release `name:` in `.github/workflows/syed-health.yml` to the same short number (1.1, 1.2 ... 1.9, 2.0).
@@ -22,8 +22,11 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - Joined part X: `files/X/...` and settings `X_settings`.
 - Backup marks like `"app": "SYED ..."` inside the JSON must stay: old backup files are recognised by them.
 
+## Old apps' data
+- `movein/MoveIn.kt` + `HostApp.kt` (the list): on the first page it opens "Old apps" when an old app is on the phone, copies its files to `files/<id>/` and settings to `<id>_<name>`, reloads that part (`Repo.reload`), then offers to remove the old app. The old app needs its last build, which has `HandOver` and answers only this package with this signing key.
+- Kit and how it works: `/mnt/project-files/merge-kit/README.md`. The backup files in each part's Settings still work too.
+
 ## Traps
-- Old Sleep and Kitchen have other signing keys, so records come over only by file: `sleep/Transfer.kt` and `kitchen/Transfer.kt` write and read a .zip (nights + recordings, recipes + photos). The same code went into the last old Sleep and Kitchen builds; before those builds Sleep had no backup and Kitchen's had no photos.
 - Sleep restore only adds nights. Kitchen restore replaces, after keeping `before-restore-*.json`.
 - Notification ids and channels of the three parts must stay different (Health 7001+, Sleep 7, Kitchen 5000+).
 - Medicine alarms: `health/Alarms.kt`; never change its actions or channel ids, alarms already set use them.
@@ -40,6 +43,7 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `EyeTest.kt`: eyeText, EyeStep, EyeTestScreen, EyeLine, EyeRun
 - `FamilyScreens.kt`: FamilyScreen, PersonDetailScreen, QuickTile, PersonEditScreen, readingName, readingIcon, readingValue, readingColor, ReadingsScreen, ReadingDialog, VisitEditScreen, RecordEditScreen, PhotoStrip, AddPhotoTile, PhotoViewer
 - `Glass.kt`: MeshBackground, Glass, GlassCard, GlassCircleButton, PrimaryButton, GhostButton, LargeTitle, PageHeader, SectionLabel, SoftDivider, Bubble, LetterBubble, SmallNote, GlassChip, AccentSwitch, StatusDot, Badge, groupShape, GroupRow, ListRow, EmptyCard, Field ...
+- `HostApp.kt`: HostApp
 - `Hub.kt`: Door, AppDoors, OldAppsCard
 - `InfoScreens.kt`: InfoScreen, InfoNote, InfoDetailScreen, InfoSection
 - `MainActivity.kt`: Tab, Page, ReadingDraft, AppState, MainActivity, Root, PageHost, PageColumn, TabBar, TabBarSpace, BottomSpace
@@ -95,3 +99,6 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `Timers.kt`: Timers, TimerReceiver
 - `Transfer.kt`: Transfer
 - `Updater.kt`: 
+
+### bd/shad/movein
+- `MoveIn.kt`: Old, MoveIn, MoveActivity
