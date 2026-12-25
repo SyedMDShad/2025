@@ -149,6 +149,42 @@ def film2():
     opened(5); shot('back in the app'); sh(f'am force-stop {PKG}'); opened(8); home(); go('Videos', 3); shot('go on row'); check('begun films stand above', bool(find('Go on watching'))); v = find('Go on with', part=True)
     if v: tap(v.x, v.y); time.sleep(6); shot('goes on'); check('it says where it goes on', bool(find('Start over', part=True)), words()[:12]); log(clock()); on(); sh('input keyevent 3'); time.sleep(4); shot('home key'); s = sh('dumpsys activity activities | grep -iE "pinned" | head -3'); check('leaving makes the small window', 'inned' in s, s)
     crashes('film')
+HELP = 'com.shad.photosearch/com.shad.photosearch.CaptureTouch'
+def helper():
+    sh(f'settings put secure enabled_accessibility_services {HELP}; settings put secure accessibility_enabled 1'); time.sleep(3)
+def shots(): return sorted(x for x in sh('ls /sdcard/Pictures/Screenshots').split() if x.startswith('Screenshot'))
+def touch():
+    fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); helper(); home('Tools'); go('Capture', 3, scroll=6); shot('capture'); down(); shot('capture 2'); down(); shot('capture 3'); down(2); shot('capture 4'); log(words()[:60])
+    up(6); a = shots(); sh('input tap 720 50'); time.sleep(6); b = shots(); check('a touch on the camera takes a screenshot', len(b) == len(a) + 1, (len(a), len(b))); crashes('touch')
+    go('Where to touch', 3, scroll=6); shot('spot'); v = find('Touch area of Gallery', views()); log(v and v.b); w, h = wide()
+    slide(720, 50, 720, 900, 700); time.sleep(1); shot('spot moved'); back(); time.sleep(1); shot('page again'); a = shots(); sh('input tap 720 880'); time.sleep(6); b = shots(); check('the moved place takes a screenshot', len(b) == len(a) + 1, (len(a), len(b)))
+    go('Where to touch', 3, scroll=6); go('A floating button', 2); go('Icon heart', 1); shot('floating'); slide(1300, 1440, 300, 1000, 800); time.sleep(1); shot('floating moved'); back(); time.sleep(1); up(6); down(1); go('Show the tools below', 1.5, scroll=6); shot('tools on'); crashes('spot')
+    sh('am start -a android.settings.SETTINGS'); time.sleep(4); shot('a long page'); a = shots(); v = find('Floating button of Gallery'); log(v and v.b)
+    if v: tap(v.x, v.y)
+    time.sleep(3); shot('tools'); log(words()[-12:])
+    if go('Long', 12): shot('long'); log(words()[-12:]); go('1 page', 12, must=False); shot('long 2'); go('To the end', 25, must=False); shot('long 3'); go('Done', 3, must=False); shot('long done'); time.sleep(5)
+    b = shots(); new = [x for x in b if x not in a]; check('the long screenshot is there', len(new) == 1, new); crashes('long')
+    for x in new: adb('pull', f'/sdcard/Pictures/Screenshots/{x}', f'{OUT}/99-long.{x.split(".")[-1]}'); log(sh(f'ls -l "/sdcard/Pictures/Screenshots/{x}"'))
+    if v: tap(v.x, v.y); time.sleep(4); go('Edit', 7); shot('edit'); crashes('edit'); back(); back()
+def record():
+    fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); home('Tools'); go('Capture', 3, scroll=6); go('Other', 2, scroll=6); shot('own length'); v = find('Minutes'); tap(v.x, v.y) if v else None; time.sleep(1); sh('input text 1'); go('Save', 2); shot('one minute'); up(6); go('Audio', 4, first=True); shot('records'); check('it records', bool(find('Stop and save'))); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('notice'); check('one line shows', bool(find('Recording a sound'))); sh('cmd statusbar collapse'); time.sleep(62); shot('after a minute'); check('it stopped by itself', not find('Stop and save')); log(sh('ls -l /sdcard/Music/Capture')); crashes('length')
+    go("Open the phone's page", 4, scroll=6); shot('phone page'); log(words()[:20]); v = find('Show notifications') or find('Recording'); tap(v.x, v.y) if v else None; time.sleep(2); shot('phone page 2'); back(); time.sleep(2); up(6); go('Video', 5, first=True); sh('cmd statusbar expand-notifications'); time.sleep(3); shot('no notice'); check('no line shows', not find('Recording a video')); sh('cmd statusbar collapse'); time.sleep(2); check('it records a video', bool(find('Stop and save'))); go('Stop and save', 4); log(sh('ls -l /sdcard/Movies/Capture')); shot('stopped'); crashes('quiet')
+def links():
+    fresh(); home('Tools'); go('Video player', 3, scroll=6); shot('player page')
+    for n, u in (('file', 'https://www.w3schools.com/html/mov_bbb.mp4'), ('page', 'https://www.w3schools.com/html/html5_video.asp'), ('stream', 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8'), ('dash', 'https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd'), ('youtube', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ')):
+        v = find('Link of a video') or next((x for x in views() if x.t.startswith('http')), None)
+        if not v: check('the field is there ' + n, False, words()[:20]); opened(4); home('Tools'); go('Video player', 3, scroll=6); v = find('Link of a video')
+        if not v: continue
+        tap(v.x, v.y); time.sleep(1); sh('input keyevent 123; ' + 'input keyevent 67;' * 3); sh("input keycombination 113 29; input keyevent 67"); sh(f"input text '{u}'"); time.sleep(1); shot('typed ' + n); sh('input keyevent 66'); time.sleep(14); shot('link ' + n); log(n, words()[:14]); crashes('link ' + n)
+        if n == 'youtube': check('youtube is refused in words', any('YouTube' in x for x in words())); back(); continue
+        if n != 'file': LYING[0] = True
+        c0 = chrome(); check('plays ' + n, c0, words()[:14]); shot('buttons ' + n); ok, k = runs(); check('it runs ' + n, ok, k); back(); time.sleep(2)
+        for _ in range(2):
+            if not find('Paste'): back(); time.sleep(1.5)
+    LYING[0] = False; shot('played before'); crashes('links'); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://www.w3schools.com/html/mov_bbb.mp4' -n com.shad.photosearch/.LinkActivity"); time.sleep(12); shot('shared link'); check('a shared link plays', bool(chrome())); crashes('shared link'); back()
+def drive():
+    fresh(); home('Tools'); go('Google Drive', 3, scroll=6); shot('drive'); go('All videos', 3); shot('drive videos'); log(words()[:30]); go('Tick all', 1.5); shot('ticked'); go('Albums', 3); shot('drive albums'); go('Music and sound', 3); shot('drive sound'); go('All videos', 2); go('Tick all', 1)
+    v = find('Upload', part=True); tap(v.x, v.y) if v else None; time.sleep(8); shot('drive opens'); log(sh('dumpsys window | grep mCurrentFocus')); crashes('drive'); sh('input keyevent 3'); opened(5); home('Photos'); v = next((x for x in views() if x.name.startswith('Photo IMG')), None); tap(v.x, v.y); time.sleep(3); go('More', 2); shot('menu of a photo'); check('drive is in the menu', bool(find('Upload to Drive'))); go('Upload to Drive', 6, must=False); shot('one photo'); log(sh('dumpsys window | grep mCurrentFocus')); crashes('one'); sh('input keyevent 3'); opened(4); home('Settings') if False else None; go('Settings', 3, must=False); up(3); down(3); shot('settings'); check('no list of parts', not find('Open source parts'))
 def song():
     fresh(); home('Tools'); go('Music', 5, scroll=6); shot('music'); log(words()[:40]); check('songs are there', bool(find('Morning light'))); go('Folders', 2); shot('folders'); [tap(v.x, v.y) for v in [min((x for x in views() if x.name == 'Albums'), key=lambda x: x.y)]]; time.sleep(3); shot('albums'); go('First album', 2); shot('album'); go('Evening rain', 5); shot('plays'); crashes('song starts'); go('Open the player', 4); shot('player'); log(words()); a = clock(); time.sleep(4); b = clock(); check('it plays', b != a, (a, b)); shot('player 2')
     sh('input keyevent 85'); time.sleep(1.5); a = clock(); go('10 seconds on', 1.5); b = clock(); go('10 seconds back', 1.5); c = clock(); check('ten seconds on and back', b == a + 10 and abs(c - a) < 2, (a, b, c)); sh('input keyevent 85')
