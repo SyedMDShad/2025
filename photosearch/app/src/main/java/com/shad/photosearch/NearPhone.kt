@@ -119,9 +119,9 @@ class NearPage(private val a: NearActivity) : Screen {
     private val state = Ui.card(a); private val phones = Ui.card(a); private val code = Ui.card(a); private val peers = LinkedHashMap<String, Lan.Peer>(); private var on = false; private var looking = false; private var looked = false; private var shown = ""; private var net = 0; private var live = false
     private val big = Ui.label(a, "", 19f, Ui.text, true); private val small = Ui.label(a, "", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f); setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 10)) }; private val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(Ui.accent) }; private val acts = flow(a)
     init { state.addView(big); state.addView(small); state.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(a, 10))); state.addView(acts, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 12) }); box.addView(state); box.addView(phones); box.addView(code) }
-    private val beat = object : Runnable { override fun run() { draw(); if (on) Beat.next(this, 700) } }
-    override fun start() { on = true; shown = "?"; Beat.stop(beat); beat.run(); look() }
-    override fun stop() { on = false; Beat.stop(beat) }
+    private val beat = object : Runnable { override fun run() { draw(); if (on) PageClock.next(this, 700) } }
+    override fun start() { on = true; shown = "?"; PageClock.stop(beat); beat.run(); look() }
+    override fun stop() { on = false; PageClock.stop(beat) }
     private fun look() { if (looking || !on || !Near.busy || Near.round?.pushing == true) return; looking = true; Thread { val now = java.util.Collections.synchronizedMap(LinkedHashMap<String, Lan.Peer>()); try { Lan.peers { p -> now[p.host] = p; ui { if (peers.put(p.host, p) == null) list() } } } catch (_: Throwable) { }
         ui { looking = false; looked = true; peers.keys.retainAll(now.keys); list(); mainHandler.postDelayed({ look() }, 9000) } }.start() }
     private fun list() { val r = Near.round; phones.visibility = if (r == null || r.over || r.pushing || r.visitors > 0) View.GONE else View.VISIBLE; phones.removeAllViews(); phones.addView(Ui.title(a, "Phones that are ready to receive"))

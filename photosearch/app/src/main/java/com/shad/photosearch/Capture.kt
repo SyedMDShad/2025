@@ -138,9 +138,9 @@ class CaptureBlack : Activity() { private var n = 0; private var last = 0L
 
 class CapturePage(private val a: MainActivity) : Screen {
     override val title = "Capture"; override val tag = "capture"; private val box = vbox(a); override val view: View = scroll(a, box); private var on = false; private var was = false; private var clock: android.widget.TextView? = null
-    private val tick: Runnable = object : Runnable { override fun run() { if (!on) return; if (Capture.running != was) draw() else clock?.text = Media.clock(System.currentTimeMillis() - Capture.began); Beat.next(this, 500) } }
-    override fun start() { on = true; draw(); Beat.stop(tick); Beat.next(tick, 500) }
-    override fun stop() { on = false; Beat.stop(tick) }
+    private val tick: Runnable = object : Runnable { override fun run() { if (!on) return; if (Capture.running != was) draw() else clock?.text = Media.clock(System.currentTimeMillis() - Capture.began); PageClock.next(this, 500) } }
+    override fun start() { on = true; draw(); PageClock.stop(tick); PageClock.next(tick, 500) }
+    override fun stop() { on = false; PageClock.stop(tick) }
     private fun put(k: String, v: Any) { Api.sp.edit().apply { when (v) { is Boolean -> putBoolean(k, v); is Int -> putInt(k, v); else -> putString(k, v.toString()) } }.apply(); CaptureTouch.me?.lay(); draw() }
     private fun draw() { was = Capture.running; clock = null; box.removeAllViews()
         if (was) box.addView(Ui.card(a).apply { addView(Ui.label(a, if (Capture.kind == "video") "Recording a video" else "Recording a sound", 14f, Ui.bad, true)); addView(Ui.bigNum(a, Media.clock(System.currentTimeMillis() - Capture.began), 40f).also { clock = it }.apply { setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 14)) }); addView(tiles(a, tile(a, "check", "Stop and save", true) { Capture.stop(a) }, tile(a, "moon", "Black screen", false) { a.startActivity(Intent(a, CaptureBlack::class.java)) })) })

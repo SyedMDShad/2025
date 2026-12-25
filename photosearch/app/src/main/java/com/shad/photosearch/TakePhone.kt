@@ -94,11 +94,11 @@ fun openAny(a: Activity, f: File) { if (Docs.kind(f) != 0) { FileActivity.open(a
 class SharePage(private val a: MainActivity) : Screen {
     private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Send and receive"; override val tag = "near"
     private val run = vbox(a); private val door = vbox(a); private val came = vbox(a); private var on = false; private var shown = ""; private var net = 0; private var arrived = -1; private var bar: android.widget.ProgressBar? = null; private var line: TextView? = null
-    private val beat = object : Runnable { override fun run() { draw(); if (on) Beat.next(this, 700) } }
+    private val beat = object : Runnable { override fun run() { draw(); if (on) PageClock.next(this, 700) } }
     init { box.addView(Ui.card(a).apply { addView(Ui.title(a, "Send")); addView(tiles(a, tile(a, "image", "Photos and videos", true) { pictures() }, tile(a, "folder", "Any files", false) { a.open("Choose files", AllPage(a)) })); addView(Ui.label(a, "Full quality and no internet data, to any phone or computer on the same Wi-Fi or hotspot.", 12.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f); setPadding(0, Ui.dp(a, 4), 0, 0) }) }); box.addView(run); box.addView(door); box.addView(came) }
     private fun pictures() { PickActivity.many = null; a.ask(Intent(a, PickActivity::class.java).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true).putExtra("inside", true)) { val l = PickActivity.many; PickActivity.many = null; if (!l.isNullOrEmpty()) Near.open(a, l.map { File(it.path) }) } }
-    override fun start() { on = true; shown = ""; arrived = -1; Beat.stop(beat); beat.run() }
-    override fun stop() { on = false; Beat.stop(beat) }
+    override fun start() { on = true; shown = ""; arrived = -1; PageClock.stop(beat); beat.run() }
+    override fun stop() { on = false; PageClock.stop(beat) }
     private fun draw() { val b = Take.box; val q = Take.question; val r = Near.round; val sending = Near.busy; val g = Take.gates; if (net >= g.size) net = 0
         val now = b?.gots?.lastOrNull { it.state == Give.WAIT }?.takeIf { Take.on }; val k = "$sending ${Take.on} ${b?.code} $net ${g.joinToString { it.link }} ${Take.trouble} ${Take.other} ${q != null} ${now != null}"
         if (k != shown) { shown = k; bar = null; line = null; run.removeAllViews(); door.removeAllViews()

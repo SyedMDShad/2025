@@ -16,7 +16,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | Film player | Video.kt, Subs.kt (subtitles), Links.kt (online links); sound and equalizer: Ear.kt |
 | Music | Music.kt, SongPage.kt |
 | Camera | CameraPage.kt: CameraActivity (bind, zoomed), Lens.kt (looks), Shots.kt, Sizes.kt, Cam.kt |
-| Battery: page clocks rest with the app (Lock.kt: Beat), reading only a little on battery (Indexer.java), Telegram sleeps (cloud/ Tg.sleep) | |
+| Battery: page clocks rest with the app (Lock.kt: PageClock), reading only a little on battery (Indexer.java), Telegram sleeps (cloud/ Tg.sleep) | |
 | Quiet recorder, screenshots | Capture.kt: CaptureService, CapturePage; **0.5x / 0.6x wide: object Wide**; touch area, floating button: Touch.kt; long screenshot: Stitch.kt |
 | PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
 | Notes and lists | Notes.kt |
