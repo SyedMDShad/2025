@@ -1,6 +1,5 @@
-// Shared by usdt.html (web) and app.html (phone app). Change holdings and orders only here.
+// Used by usdt.html.
 // Holdings shown on every device. Format: COIN QUANTITY BUYPRICE
-// After changing this file, raise APP_VERSION and ?v= in app.html so the phone app updates at once.
 const DEFAULT_HOLDINGS = `XRP 115.3646 0.831364
 SOL 1.38695876 64.7892
 BTC 0.00120228 52159.23
