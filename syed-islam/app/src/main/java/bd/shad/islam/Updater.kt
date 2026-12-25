@@ -21,7 +21,10 @@ import java.net.URL
 private const val RELEASES_API = "https://api.github.com/repos/SyedMDShad/2025/releases?per_page=100&page="
 private const val TAG_PREFIX = "islam-build-"
 
-data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
+data class AppRelease(val build: Int, val apkUrl: String, val size: Long, val name: String)
+
+/** "1.1" out of a release title such as "Islam 1.1 · 25 Dec 2026". */
+private fun shortName(title: String, build: Int) = Regex("""\d+\.\d+(\.\d+)?""").find(title)?.value ?: "$build"
 
 /** Finds new Islam builds on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
@@ -50,7 +53,7 @@ object Updater {
             for (j in 0 until assets.length()) {
                 val a = assets.getJSONObject(j)
                 if (a.optString("name").endsWith(".apk") && (best == null || n > best.build))
-                    best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+                    best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"), shortName(r.optString("name"), n))
             }
         }
         return best
@@ -70,7 +73,7 @@ object Updater {
                 for (j in 0 until assets.length()) {
                     val a = assets.getJSONObject(j)
                     if (a.optString("name").endsWith(".apk") && (best == null || n > best.build)) {
-                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"), shortName(r.optString("name"), n))
                     }
                 }
             }

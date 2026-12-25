@@ -45,13 +45,16 @@ object Learn {
     private fun text(ctx: Context, f: String) = ctx.assets.open("learn/$f").bufferedReader().use { it.readText() }
     private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
 
-    private var duas: List<DuaCat>? = null
-    fun duas(ctx: Context): List<DuaCat> = duas ?: JSONObject(text(ctx, "duas.json")).getJSONArray("cats").objs().map { c ->
+    private val duaFiles = HashMap<String, List<DuaCat>>()
+    fun duas(ctx: Context): List<DuaCat> = cards(ctx, "duas")
+    /** From the old namaz lessons app (57): only what stands word for word in the Quran or a hadith book (prep/learn/lessons_check.py). */
+    fun lessons(ctx: Context): List<DuaCat> = cards(ctx, "lessons")
+    fun cards(ctx: Context, file: String): List<DuaCat> = duaFiles.getOrPut(file) { JSONObject(text(ctx, "$file.json")).getJSONArray("cats").objs().map { c ->
         DuaCat(c.getString("name"), c.optString("bn"), c.optString("icon"), c.getJSONArray("items").objs().map { d ->
             Dua(d.getString("title"), d.optString("ar"), d.optJSONArray("q")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
                 d.optString("bn"), d.optString("en"), d.optString("ref"), d.optString("note"), d.optString("bnp"), d.optString("tbn"))
         })
-    }.also { duas = it }
+    } }
 
     private var names: List<AllahName>? = null
     fun names(ctx: Context): List<AllahName> = names ?: JSONArray(text(ctx, "names.json")).objs().map {
@@ -98,6 +101,7 @@ fun LearnHome() {
         Entry("Hadith explained", "Bangla translation, explanation and lessons", Icons.Filled.Lightbulb, Route.Enc()),
         Entry("Wudu", "Step by step, Hanafi", Icons.Filled.WaterDrop, Route.Guide("wudu")),
         Entry("Salah", "How to pray, Hanafi", Icons.Filled.Mosque, Route.Guide("salah")),
+        Entry("Namaz and khutba lessons", "Salah words, topics with ayahs and hadith, the prophets in the Quran", Icons.Filled.School, Route.Lessons()),
         Entry("Sirah", "Life of Prophet Muhammad", Icons.Filled.Timeline, Route.Timeline("sirah")),
         Entry("Islamic history", "From the Khulafa to Bengal", Icons.Filled.HistoryEdu, Route.Timeline("history")),
         Entry("Arabic words", "Common words of the Quran", Icons.Filled.Translate, Route.Words),
@@ -161,12 +165,39 @@ fun DuaCategories() {
     }
 }
 
+/** The lessons that came from the namaz app: list of parts; one part opens with DuaList. */
 @Composable
-fun DuaList(cat: Int) {
+fun LessonCategories() {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val cats = remember { Learn.lessons(ctx) }
+    Page {
+        item { PageHeader("Namaz and khutba lessons", "Only what was found word for word in the Quran or a hadith book", app.nav::back) }
+        items(cats.size) { i ->
+            val c = cats[i]
+            GroupRow(first = i == 0, last = i == cats.lastIndex, onClick = { app.nav.go(Route.Lessons(i)) }) {
+                Bubble(duaIcon(c.icon), size = 40.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(if (Lang.bn) c.bn else c.name, style = MaterialTheme.typography.titleMedium)
+                    SmallNote(num(c.items.size) + " " + tr("parts"))
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item {
+            SmallNote("The short Bangla meanings under the hadith are simple renderings. Read the full hadith in the Hadith tab.", Modifier.padding(start = 6.dp, top = 10.dp))
+            PageSpace()
+        }
+    }
+}
+
+@Composable
+fun DuaList(cat: Int, file: String = "duas") {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val s = app.settings
-    val c = remember { Learn.duas(ctx)[cat] }
+    val c = remember { Learn.cards(ctx, file)[cat] }
     Page {
         item { PageHeader(if (Lang.bn) c.bn else c.name, if (Lang.bn) c.name else c.bn, app.nav::back) }
         items(c.items, key = { it.title }) { d ->

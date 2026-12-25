@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.0.$verCode"
+        versionName = "1.1" // short name; verCode (the workflow run number) is what must go up
     }
 
     signingConfigs {

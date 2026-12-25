@@ -53,6 +53,7 @@ sealed interface Route {
     data object HadithSearch : Route { override val key = "hsearch" }
     data object HadithMarks : Route { override val key = "hmarks" }
     data class Duas(val cat: Int = -1) : Route { override val key get() = "duas$cat" }
+    data class Lessons(val cat: Int = -1) : Route { override val key get() = "lessons$cat" }
     data object Names : Route { override val key = "names" }
     data class Guide(val file: String) : Route { override val key get() = "guide$file" }
     data class Timeline(val file: String) : Route { override val key get() = "time$file" }
@@ -172,7 +173,7 @@ fun Root(app: App) {
         withContext(Dispatchers.IO) { runCatching { Quran.load(ctx) }.onFailure { android.util.Log.e(TAG, "quran load", it) } }
         app.update.check(this, manual = false)
         Library.autoStart(ctx)
-        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) }; runCatching { AutoSilent.schedule(ctx) }; runCatching { PrayerWidget.refresh(ctx) } }
+        withContext(Dispatchers.IO) { runCatching { PrayerAlerts.schedule(ctx) }; runCatching { SilentHandover.run(ctx) }; runCatching { AutoSilent.schedule(ctx) }; runCatching { PrayerWidget.refresh(ctx) } }
     }
     val s = app.settings
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -225,6 +226,7 @@ private fun RouteContent(r: Route) {
         is Route.Chapter -> HadithChapterScreen(r.book, r.section, r.focus)
         Route.HadithSearch -> HadithSearchScreen()
         Route.HadithMarks -> HadithMarksScreen()
+        is Route.Lessons -> if (r.cat < 0) LessonCategories() else DuaList(r.cat, "lessons")
         is Route.Duas -> if (r.cat < 0) DuaCategories() else DuaList(r.cat)
         Route.Names -> NamesScreen()
         is Route.Guide -> GuideScreen(r.file)

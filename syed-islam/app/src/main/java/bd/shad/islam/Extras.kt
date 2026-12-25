@@ -258,6 +258,8 @@ fun WholeQuranCard() {
  * choose, then puts the sound back. The times are worked out again every day, so they move with the season.
  */
 object AutoSilent {
+    const val QUIET = 9
+    fun name(p: Int): String = if (p == QUIET) tr("Quiet time") else tr(FivePrayers[p])
     private const val P = "silent"
     private fun sp(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE)
     fun on(ctx: Context): Boolean = sp(ctx).getBoolean("on", false)
@@ -275,13 +277,29 @@ object AutoSilent {
     fun setJumuah(ctx: Context, m: Int) { sp(ctx).edit().putInt("jumuah", m).apply(); schedule(ctx) }
     fun setVibrate(ctx: Context, v: Boolean) { sp(ctx).edit().putBoolean("vibrate", v).apply() }
 
+    /**
+     * A prayer's own window, instead of the common "starts after / how long". p: 0..4, or 5 for Jumu'ah.
+     * "f:760:830" = fixed, from and to in minutes of the day. "r:-5:55" = from 5 minutes before the prayer time, for 55 minutes.
+     */
+    fun own(ctx: Context, p: Int): String = sp(ctx).getString("w$p", "") ?: ""
+    fun setOwn(ctx: Context, p: Int, v: String) { sp(ctx).edit().putString("w$p", v).apply(); schedule(ctx) }
+
+    /** Own quiet times of every day, as (from, to) in minutes of the day; to smaller than from = past midnight. */
+    fun quiet(ctx: Context): List<Pair<Int, Int>> = (sp(ctx).getString("quiet", "") ?: "").split(";").mapNotNull { r ->
+        val a = r.substringBefore("-").toIntOrNull(); val b = r.substringAfter("-", "").toIntOrNull()
+        if (a == null || b == null) null else a to b
+    }
+    fun setQuiet(ctx: Context, l: List<Pair<Int, Int>>) {
+        sp(ctx).edit().putString("quiet", l.distinct().joinToString(";") { "${it.first}-${it.second}" }).apply(); schedule(ctx)
+    }
+
     /** Silent needs "Do not disturb" access on Android; vibrate usually does not. */
     fun hasAccess(ctx: Context): Boolean = ctx.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
     fun askAccess(ctx: Context) {
         runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    /** Today's and the coming windows, as (start ms, end ms, prayer index 0..4). */
+    /** Today's and the coming windows, as (start ms, end ms, prayer index 0..4, or QUIET for an own quiet time). */
     fun windows(ctx: Context, days: Int = 3): List<Triple<Long, Long, Int>> {
         val s = Settings(ctx)
         val zone = if (s.place != null || s.inBangladesh()) ZoneId.of("Asia/Dhaka") else ZoneId.systemDefault()
@@ -292,13 +310,26 @@ object AutoSilent {
             val t = PrayerCalc.forPlace(date, s)
             for (p in 0..4) {
                 if (!prayerOn(ctx, p)) continue
-                val startMin = t.minutes[listOf(0, 2, 3, 4, 5)[p]] + after(ctx)
-                val len = if (p == 1 && date.dayOfWeek == DayOfWeek.FRIDAY) jumuah(ctx) else length(ctx)
+                val friday = p == 1 && date.dayOfWeek == DayOfWeek.FRIDAY
+                val prayer = t.minutes[listOf(0, 2, 3, 4, 5)[p]]
+                val w = own(ctx, if (friday) 5 else p).split(":").let { l -> if (l.size == 3) Triple(l[0], l[1].toIntOrNull() ?: 0, l[2].toIntOrNull() ?: 0) else null }
+                val startMin = when (w?.first) { "f" -> w.second; "r" -> prayer + w.second; else -> prayer + after(ctx) }
+                val len = when (w?.first) { "f" -> (w.third - w.second + 1440) % 1440; "r" -> w.third; else -> if (friday) jumuah(ctx) else length(ctx) }
                 val st = date.atStartOfDay(zone).plusMinutes(startMin.toLong()).toInstant().toEpochMilli()
                 out += Triple(st, st + len * 60_000L, p)
             }
+            for ((a, b) in quiet(ctx)) {
+                val st = date.atStartOfDay(zone).plusMinutes(a.toLong()).toInstant().toEpochMilli()
+                out += Triple(st, st + ((b - a + 1440) % 1440) * 60_000L, QUIET)
+            }
         }
-        return out.sortedBy { it.first }
+        // Times that touch or overlap become one, so the sound does not come back in the middle.
+        val joined = mutableListOf<Triple<Long, Long, Int>>()
+        for (w in out.sortedBy { it.first }) {
+            val l = joined.lastOrNull()
+            if (l != null && w.first <= l.second) joined[joined.lastIndex] = Triple(l.first, maxOf(l.second, w.second), l.third) else joined += w
+        }
+        return joined
     }
 
     fun schedule(ctx0: Context) { runCatching { schedule0(ctx0) }.onFailure { Log.w(TAG, "silent", it) } }
@@ -371,13 +402,33 @@ fun AutoSilentCard() {
                     !on -> tr("Off")
                     next == null -> tr("On")
                     next.first <= System.currentTimeMillis() -> tr("Silent now until") + " " + fmtClock(next.second)
-                    else -> tr(FivePrayers[next.third]) + " · " + fmtClock(next.first) + " " + tr("to") + " " + fmtClock(next.second)
+                    else -> AutoSilent.name(next.third) + " · " + fmtClock(next.first) + " " + tr("to") + " " + fmtClock(next.second)
                 }
                 SmallNote(sub)
             }
             Switch(on, { AutoSilent.setOn(ctx, it); tick++ })
         }
     }
+}
+
+private fun ownText(w: String): String {
+    val l = w.split(":")
+    if (l.size != 3) return tr("Moves with the prayer time")
+    val a = l[1].toInt(); val b = l[2].toInt()
+    if (l[0] == "f") return fmtTime(a) + " – " + fmtTime(b)
+    return tr("Moves with the prayer time") + " · " + num(b) + " " + tr("min")
+}
+
+/** Asks for a start and an end with the phone's own clock. */
+private fun pickSpan(ctx: Context, now: String, done: (Int, Int) -> Unit) {
+    val l = now.split(":"); val fixed = l.size == 3 && l[0] == "f"
+    val a0 = if (fixed) l[1].toInt() else 13 * 60; val b0 = if (fixed) l[2].toInt() else 13 * 60 + 30
+    val h24 = Settings(ctx).use24h
+    android.app.TimePickerDialog(ctx, { _, h, m ->
+        val a = h * 60 + m
+        android.app.TimePickerDialog(ctx, { _, h2, m2 -> val b = h2 * 60 + m2; if (b != a) done(a, b) },
+            (if (fixed) b0 else (a + 30) % 1440) / 60, (if (fixed) b0 else (a + 30) % 1440) % 60, h24).apply { setTitle(tr("Ends at")) }.show()
+    }, a0 / 60, a0 % 60, h24).apply { setTitle(tr("Starts at")) }.show()
 }
 
 private fun fmtClock(ms: Long): String {
@@ -424,6 +475,34 @@ fun SilentScreen() {
                     GlassChip(num(m) + " " + tr("min"), j == m, { AutoSilent.setJumuah(ctx, m); tick++ }, Modifier.weight(1f), compact = true)
                 }
             }
+            SectionLabel("Own time for a prayer")
+            val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Jumu'ah")
+            names.forEachIndexed { p, n ->
+                val w = remember(tick) { AutoSilent.own(ctx, p) }
+                GroupRow(first = p == 0, last = p == names.lastIndex, onClick = {
+                    pickSpan(ctx, w) { a, b -> AutoSilent.setOwn(ctx, p, "f:$a:$b"); tick++ }
+                }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr(n), style = MaterialTheme.typography.titleMedium)
+                        SmallNote(ownText(w))
+                    }
+                    if (w.isNotEmpty()) SmallIcon(Icons.Filled.Close, "Remove") { AutoSilent.setOwn(ctx, p, ""); tick++ }
+                }
+            }
+            SmallNote("Tap a prayer to set the exact time it is silent, for example your mosque's jamaat. Without one it moves with the prayer time.",
+                Modifier.padding(start = 6.dp, top = 8.dp))
+            SectionLabel("My quiet times")
+            val quiet = remember(tick) { AutoSilent.quiet(ctx) }
+            quiet.forEachIndexed { i, (a, b) ->
+                GroupRow(first = i == 0, last = i == quiet.lastIndex) {
+                    Text(fmtTime(a) + " – " + fmtTime(b), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    SmallIcon(Icons.Filled.Close, "Remove") { AutoSilent.setQuiet(ctx, quiet - (a to b)); tick++ }
+                }
+            }
+            if (quiet.isNotEmpty()) Spacer(Modifier.height(10.dp))
+            GhostButton("Add a quiet time", { pickSpan(ctx, "f:1320:360") { a, b -> AutoSilent.setQuiet(ctx, quiet + (a to b)); tick++ } }, icon = Icons.Filled.Add)
+            SmallNote("Every day, also outside prayer times, for example for sleep. Works while the switch at the top is on.", Modifier.padding(start = 6.dp, top = 8.dp))
+            if (SilentHandover.note.isNotEmpty()) SmallNote(SilentHandover.note, Modifier.padding(start = 6.dp, top = 8.dp))
             SectionLabel("Mode")
             val vib = remember(tick) { AutoSilent.vibrate(ctx) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -448,7 +527,7 @@ fun SilentScreen() {
             if (!on) SmallNote("Turn it on to see the times.")
             else w.forEachIndexed { i, (a, b, p) ->
                 GroupRow(first = i == 0, last = i == w.lastIndex) {
-                    Text(tr(FivePrayers[p]), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(AutoSilent.name(p), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Text(fmtClock(a) + " – " + fmtClock(b), style = MaterialTheme.typography.bodyMedium)
                 }
             }

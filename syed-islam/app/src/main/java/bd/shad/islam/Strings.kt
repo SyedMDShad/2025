@@ -2,6 +2,21 @@ package bd.shad.islam
 
 /** Bangla for every English line the app shows. English is the key, so a missing line just stays English. */
 val BnText: Map<String, String> = hashMapOf(
+    "Namaz and khutba lessons" to "নামাজ ও খুতবার পাঠ",
+    "Salah words, topics with ayahs and hadith, the prophets in the Quran" to "নামাজের দোয়া, বিষয় ধরে আয়াত ও হাদীস, কুরআনে নবীগণ",
+    "Only what was found word for word in the Quran or a hadith book" to "শুধু যা কুরআন বা হাদীসের কিতাবে হুবহু পাওয়া গেছে",
+    "parts" to "টি অংশ",
+    "The short Bangla meanings under the hadith are simple renderings. Read the full hadith in the Hadith tab." to "হাদীসের নিচের ছোট অর্থ সহজ বাংলায় দেওয়া। পুরো হাদীস হাদীস ট্যাবে পড়ুন।",
+    "Quiet time" to "নীরব সময়",
+    "Own time for a prayer" to "কোনো নামাজের নিজস্ব সময়",
+    "Moves with the prayer time" to "নামাজের সময়ের সাথে বদলায়",
+    "Tap a prayer to set the exact time it is silent, for example your mosque's jamaat. Without one it moves with the prayer time." to "কোনো নামাজে চাপ দিয়ে ঠিক কখন সাইলেন্ট থাকবে তা দিন, যেমন আপনার মসজিদের জামাত। না দিলে নামাজের সময়ের সাথে নিজে বদলাবে।",
+    "My quiet times" to "আমার নীরব সময়",
+    "Add a quiet time" to "নীরব সময় যোগ করুন",
+    "Ends at" to "শেষ",
+    "Every day, also outside prayer times, for example for sleep. Works while the switch at the top is on." to "প্রতিদিন, নামাজের বাইরেও, যেমন ঘুমের জন্য। ওপরের সুইচ চালু থাকলে কাজ করে।",
+    "Your times from SYED Silent are here. You can uninstall the old app." to "SYED Silent-এর সময়গুলো এখানে চলে এসেছে। পুরোনো অ্যাপটি মুছে ফেলতে পারেন।",
+    "To bring your times from SYED Silent here, update SYED Silent in the Store once, then open this app again." to "SYED Silent-এর সময়গুলো এখানে আনতে স্টোরে সেটি একবার আপডেট করুন, তারপর এই অ্যাপটি আবার খুলুন।",
     " (first 100)" to " (প্রথম ১০০টি)",
     " (first 200)" to " (প্রথম ২০০টি)",
     "24-hour time" to "২৪ ঘণ্টার সময়",

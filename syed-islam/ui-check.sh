@@ -76,6 +76,7 @@ tap "Hadith explained"; shot 09_explained; alive "explained hadith page"; back
 tap "Forty Hadith of an-Nawawi"; shot 10_nawawi; alive "Nawawi book"; back
 tap "Ramadan"; shot 11_ramadan; alive "Ramadan tab"
 tap "Learn"; shot 12_learn; alive "Learn tab"
+tap "Namaz and khutba lessons"; shot 12b_lessons; alive "lessons"; tap "In and after salah"; shot 12c_lesson; alive "one lesson"; back; back
 tap "Duas"; shot 13_duas; alive "duas"; back
 tap "Salah"; shot 14_salah; alive "salah guide"; back
 tap "Tools"; shot 15_tools; alive "Tools tab"
