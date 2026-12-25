@@ -17,7 +17,8 @@
     "print-build-",
     "recorder-build-",
     "browser-build-",
-    "launcher-build-"
+    "launcher-build-",
+    "weather-build-"
   ],
   "apps": [
     {
@@ -91,13 +92,13 @@
     },
     {
       "id": "map",
-      "name": "BD Map",
+      "name": "BD Map & Speed Meter",
       "pkg": "bd.shad.map",
       "tag": "map-build-",
-      "about": "All Bangladesh offline: map, directions, Dhaka buses, metro and trains.",
+      "about": "All Bangladesh offline: map, directions, Dhaka buses, metro and trains. Also counts your steps, a speed meter with saved trips, and the weather.",
       "no": 13,
       "cat": "Travel",
-      "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র"
+      "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র steps walk speed meter weather rain bus metro হাঁটা কদম গতি আবহাওয়া বৃষ্টি বাস মেট্রো"
     },
     {
       "id": "live",
@@ -331,7 +332,7 @@
     },
     {
       "id": "nesco",
-      "name": "NESCO Balance",
+      "name": "বিদ্যুৎ ব্যালেন্স",
       "pkg": "bd.nesco.balance",
       "tag": "nesco-build-",
       "about": "Check your NESCO prepaid meter balance.",
@@ -415,13 +416,11 @@
     },
     {
       "id": "weather",
-      "name": "SYED Weather",
-      "pkg": "bd.shad.weather",
-      "tag": "weather-build-",
-      "about": "Weather and storm alerts. Shared with SyedPlus.",
-      "no": 39,
-      "cat": "Travel",
-      "words": "weather rain temperature forecast আবহাওয়া বৃষ্টি"
+      "name": "Removed",
+      "pkg": "removed.weather",
+      "tag": "removed-weather-",
+      "group": "older",
+      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
     },
     {
       "id": "compass",
@@ -589,7 +588,7 @@
     },
     {
       "id": "macbook",
-      "name": "SYED MacBook",
+      "name": "MacBook",
       "pkg": "bd.shad.macbook",
       "tag": "macbook-build-",
       "about": "Control a MacBook from the phone: screen, trackpad, keyboard, apps and files. It works only with a Mac that has SyedPlus and gives you its PIN.",
