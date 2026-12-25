@@ -81,14 +81,19 @@ footer b{color:var(--ink)}
 {
 // To add an app: one line here, and its icon in icons/. Version, size and link come from the newest release by themselves.
 const APPS = [
-  {tag:'privacy-build-',    icon:'privacy.webp', name:'Internet & Privacy', text:'See which app uses data right now, your internet speed, and which apps used the camera, mic or files.', android:8},
-  {tag:'map-build-',        icon:'map.svg',      name:'BD Map',             text:'All of Bangladesh offline: map, directions, Dhaka buses, metro and trains.', android:10},
-  {tag:'macbook-build-',    icon:'macbook.svg',  name:'SYED MacBook',       text:'Control a MacBook from the phone. It works only with a Mac that has SyedPlus and gives you its PIN.', android:10},
-  {tag:'photosearch-v1.0.', icon:'gallery.webp', name:'Gallery',            text:'Photos, albums, hidden files, photo editor, PDF tools, notes, and search for words inside pictures.', android:12},
+  {tag:'privacy-build-',    icon:'privacy.webp', name:'Internet & Privacy', text:'Which app uses data right now, internet speed, who used the camera or mic, hidden camera finder, notification log and anti-theft alarm.', android:8},
+  {tag:'nesco-build-',      icon:'nesco.svg',    name:'বিদ্যুৎ ব্যালেন্স',      text:'Check the balance of a NESCO prepaid electricity meter.', android:7},
+  {tag:'map-build-',        icon:'map.svg',      name:'BD Map & Speed Meter', text:'All of Bangladesh offline: map, directions, Dhaka buses, metro and trains. Also steps, a speed meter and the weather.', android:10},
+  {tag:'live-build-',       icon:'live.svg',     name:'Live Sports & TV',   text:'Free sports channels, live TV and radio, cricket and football scores and alerts for your team.', android:10},
+  {tag:'health-build-',     icon:'health.svg',   name:'Health',             text:'Medicine reminders, family health records, doctors, sleep tracking, recipes and halal check.', android:10},
+  {tag:'tax-build-',        icon:'tax.svg',      name:'Tax & Money',        text:'Bangladesh income tax, a loan book, the gold and silver rate, and bazar lists with market prices.', android:10},
+  {tag:'build-build-',      icon:'build.svg',    name:'Home Build',         text:'House building costs and material, floor plans drawn to scale, and a moving list.', android:10},
+  {tag:'macbook-build-',    icon:'macbook.svg',  name:'MacBook',            text:'Control a MacBook from the phone. It works only with a Mac that has SyedPlus and gives you its PIN.', android:10},
+  {tag:'photosearch-v1.0.', icon:'gallery.webp', name:'Gallery',            text:'Photos, albums, hidden files, photo editor, PDF tools, notes, cloud space, text to voice, and search for words inside pictures.', android:12},
   {tag:'islam-build-',      icon:'islam.svg',    name:'Islam',              text:'Prayer times, Quran with tafsir, hadith in Bangla, duas, tasbih, qibla and Ramadan.', android:10},
   {tag:'madrasa-build-',    icon:'madrasa.svg',  name:'Madrasa',            text:'Office of a madrasa: students, fees, donation receipts, attendance, hifz, marksheets, ID cards, salaries and accounts.', android:10},
   {tag:'steps-build-',      icon:'steps.svg',    name:'SYED Steps',         text:'Counts your steps by itself, even when closed. Bars for day, week, month, year and all time, a goal in steps or km, and themes.', android:8},
-  {tag:'cctv-build-',       icon:'cctv.webp',    name:'SYED CCTV',          text:'Hikvision recorders: live view, playback and long downloads, also from far away.', android:10},
+  {tag:'cctv-build-',       icon:'cctv.webp',    name:'CCTV',               text:'Hikvision recorders: live view, playback and long downloads, also from far away. Old phones work as a camera or baby monitor.', android:10},
 ];
 const REPO = 'SyedMDShad/2025', FILES = 'https://github.com/' + REPO + '/releases/download/';
 // The same list the phone Store reads. If one place does not answer, the next one is asked.
