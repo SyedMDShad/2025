@@ -115,6 +115,15 @@ object Net {
 
     class Resp(val code: Int, val body: String, val etag: String?)
 
+    /** [get] with an end: a blocked server has several addresses, and waiting for each one takes two minutes. */
+    fun quick(url: String, seconds: Long): Resp {
+        val t = java.util.concurrent.FutureTask { get(url) }
+        Thread(t).apply { isDaemon = true }.start()
+        return try { t.get(seconds, java.util.concurrent.TimeUnit.SECONDS) }
+        catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e }
+        catch (e: java.util.concurrent.TimeoutException) { throw NetError("No answer in $seconds seconds.") }
+    }
+
     fun get(url: String, etag: String? = null): Resp {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 30000
@@ -184,7 +193,7 @@ object Repo {
 
     /** The store's own snapshot of all releases, kept on GitHub's file server, which has no per-network limit. */
     private fun fetchIndex(ctx: Context): String? = runCatching {
-        val body = runCatching { Net.get(INDEX_URL).body.also { JSONArray(it) } }.getOrElse { Net.get(INDEX_URL2).body }
+        val body = runCatching { Net.quick(INDEX_URL, 20).body.also { JSONArray(it) } }.getOrElse { Net.get(INDEX_URL2).body }
         JSONArray(body) // check it reads before saving
         save(ctx, "index.json", body)
         body
@@ -256,7 +265,7 @@ object Repo {
         val have = loadCatalog(ctx).rev
         val places = listOf<Pair<Boolean, () -> String>>(true to { CATALOG_URL }, true to { newestCopy() }, false to { CATALOG_URL2 })
         for ((sure, url) in places) runCatching {
-            val body = Net.get(url()).body
+            val body = Net.quick(url(), if (sure) 8 else 20).body
             val got = CatalogParser.parseCatalog(body) // check it reads before saving
             if (got.apps.isEmpty() || got.rev < have) error("an older list")
             save(ctx, "catalog.json", body)
@@ -267,7 +276,7 @@ object Repo {
 
     /** The app list as of the newest change, on the second server. GitHub's web page tells the number of that change. */
     private fun newestCopy(): String {
-        val sha = Regex("Commit/([0-9a-f]{40})").find(Net.get("$WEB/commits/store.atom").body)?.groupValues?.get(1) ?: error("no change found")
+        val sha = Regex("Commit/([0-9a-f]{40})").find(Net.quick("$WEB/commits/store.atom", 8).body)?.groupValues?.get(1) ?: error("no change found")
         return CATALOG_URL2.replace("@store/", "@$sha/")
     }
 
