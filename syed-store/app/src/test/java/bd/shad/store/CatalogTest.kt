@@ -98,13 +98,13 @@ class CatalogTest {
     }
 
     @Test fun indexMergesWithOldPagesAndCommitTextIsNotShown() {
-        val idx = """[{"tag_name":"gold-build-7","draft":false,"prerelease":false,"published_at":"2026-12-17T01:00:00Z","body":"",
-            "target_commitish":"abc","whats_new":"Faster rates","assets":[{"name":"syed-gold.apk","size":5,"state":"uploaded","browser_download_url":"https://x/g"}]}]"""
-        val old = "[" + rel("gold-build-6", "syed-gold.apk") + "," + rel("seba-build-12", "syed-seba.apk") + "]"
+        val idx = """[{"tag_name":"health-build-7","draft":false,"prerelease":false,"published_at":"2026-12-17T01:00:00Z","body":"",
+            "target_commitish":"abc","whats_new":"Faster rates","assets":[{"name":"syed-health.apk","size":5,"state":"uploaded","browser_download_url":"https://x/g"}]}]"""
+        val old = "[" + rel("health-build-6", "syed-health.apk") + "," + rel("islam-build-12", "syed-islam.apk") + "]"
         val out = CatalogParser.group(catalog, listOf(old, idx)).associateBy { it.app.id }
-        assertEquals(7, out["gold"]!!.latest!!.build)
-        assertEquals("", out["gold"]!!.latest!!.notes)
-        assertEquals(12, out["seba"]!!.latest!!.build)
+        assertEquals(7, out["health"]!!.latest!!.build)
+        assertEquals("", out["health"]!!.latest!!.notes)
+        assertEquals(12, out["islam"]!!.latest!!.build)
     }
 
     @Test fun theListTellsItsAge() {
