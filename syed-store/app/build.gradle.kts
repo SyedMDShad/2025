@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.0.$verCode"
+        versionName = "1.1" // one step per release: 1.2 … 1.9, 2.0; the number inside is the build
     }
 
     signingConfigs {

@@ -20,12 +20,12 @@ class CatalogTest {
 
     @Test fun picksNewestBuildAndSkipsDrafts() {
         val page = "[" + listOf(
-            rel("seba-build-9", "syed-seba.apk"), rel("seba-build-12", "syed-seba.apk"), rel("seba-build-10", "syed-seba.apk"),
-            rel("seba-signing-key", "x.apk", draft = true), rel("gold-build-99", "g.apk", draft = true), rel("gold-build-6", "syed-gold.apk")
+            rel("islam-build-9", "syed-islam.apk"), rel("islam-build-12", "syed-islam.apk"), rel("islam-build-10", "syed-islam.apk"),
+            rel("islam-signing-key", "x.apk", draft = true), rel("health-build-99", "g.apk", draft = true), rel("health-build-6", "syed-health.apk")
         ).joinToString(",") + "]"
         val out = CatalogParser.group(catalog, listOf(page)).associateBy { it.app.id }
-        assertEquals(12, out["seba"]!!.latest!!.build)
-        assertEquals(6, out["gold"]!!.latest!!.build)
+        assertEquals(12, out["islam"]!!.latest!!.build)
+        assertEquals(6, out["health"]!!.latest!!.build)
         assertNull(out["tax"]!!.latest)
     }
 
@@ -72,7 +72,7 @@ class CatalogTest {
         assertTrue(live.filter { it.no == 0 }.toString(), live.all { it.no > 0 && it.cat.isNotEmpty() })
         assertEquals(live.size, live.map { it.no }.toSet().size)
         assertEquals(1, live.first { it.id == SELF_ID }.no)
-        assertEquals(16, live.first { it.id == "gold" }.no)
+        assertEquals(10, live.first { it.id == "health" }.no)
     }
 
     /** A list without the newer fields, and one with things in it that this version does not know. */
@@ -82,10 +82,10 @@ class CatalogTest {
     }
 
     @Test fun roundedSizeGivesWayToTheTrueOne() {
-        val web = """[{"tag_name":"gold-build-7","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1048576,"exact":false,"browser_download_url":"https://x/g"}]}]"""
-        val api = """[{"tag_name":"gold-build-7","name":"SYED Gold 1.0.7 · 17 Dec 2026","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1050001,"digest":"sha256:ab","browser_download_url":"https://x/g"}]}]"""
+        val web = """[{"tag_name":"health-build-7","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1048576,"exact":false,"browser_download_url":"https://x/g"}]}]"""
+        val api = """[{"tag_name":"health-build-7","name":"Health 1.0.7 · 17 Dec 2026","published_at":"2026-12-17T01:00:00Z","body":"","assets":[{"name":"g.apk","size":1050001,"digest":"sha256:ab","browser_download_url":"https://x/g"}]}]"""
         for (p in listOf(listOf(web, api), listOf(api, web))) {
-            val r = CatalogParser.group(catalog, p).first { it.app.id == "gold" }.latest!!
+            val r = CatalogParser.group(catalog, p).first { it.app.id == "health" }.latest!!
             assertTrue(r.exact); assertEquals(1050001L, r.size); assertEquals("ab", r.sha256); assertEquals("1.0.7", r.version)
         }
     }
@@ -105,5 +105,11 @@ class CatalogTest {
         assertEquals(7, out["gold"]!!.latest!!.build)
         assertEquals("", out["gold"]!!.latest!!.notes)
         assertEquals(12, out["seba"]!!.latest!!.build)
+    }
+
+    @Test fun theListTellsItsAge() {
+        assertEquals(0L, CatalogParser.parseCatalog("""{"apps":[]}""").rev)
+        assertEquals(29970001L, CatalogParser.parseCatalog("""{"rev":29970001,"apps":[]}""").rev)
+        assertTrue("the list in the app has its number", catalog.rev > 0)
     }
 }

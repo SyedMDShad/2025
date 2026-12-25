@@ -63,7 +63,7 @@ jobs:
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: gradle assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
       - name: Check signature
         run: |
@@ -107,7 +107,8 @@ jobs:
           git add index.json && git commit -qm "SYED Store release index"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" store-index
 
-  release:
+  # The new Store on an emulator, with an old app list saved, GitHub reachable and not. A fault here stops the release.
+  check:
     needs: [build]
     runs-on: ubuntu-latest
     steps:
@@ -115,11 +116,42 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: syed-store-apk
+      - name: The phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"; sudo rm -rf /opt/ghc /usr/local/.ghcup
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-35;google_apis;x86_64"
+          (yes || true) | $S/sdkmanager --install "$I" emulator platform-tools > /dev/null
+          echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_7 > /dev/null
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 3 > emu.log 2>&1 &
+      - name: Try it
+        timeout-minutes: 14
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PATH=$PATH:$ANDROID_HOME/platform-tools; mkdir -p out
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu.log; exit 1; }
+          python3 -I syed-store/tools/check.py 2>&1 | tee out/out.txt; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-check
+          path: out
+
+  release:
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: syed-store-apk
+      - run: echo "V=$(grep -oP 'versionName = "\K[^"]+' syed-store/app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: store-build-${{ github.run_number }}
-          name: SYED Store 1.0.${{ github.run_number }}
+          name: Store ${{ env.V }}
           target_commitish: ${{ github.sha }}
           files: syed-store.apk
           body_path: syed-store/NOTES.md

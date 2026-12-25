@@ -28,6 +28,8 @@ private const val CATALOG_URL2 = "https://cdn.jsdelivr.net/gh/SyedMDShad/2025@st
 // GitHub's public web pages (no per-network check limit): the newest releases, and the files of one release.
 private const val WEB = "https://github.com/SyedMDShad/2025"
 
+private const val OLD_LIST = "The list of apps could not be renewed, so this is the saved one. Apps that left the Store may still show. Try again in a while."
+
 /** Settings and small saved values. Kept in the app's own storage, so they stay across updates. */
 object Prefs {
     private lateinit var p: SharedPreferences
@@ -166,9 +168,10 @@ object Repo {
         val builtIn = ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }
         val base = CatalogParser.parseCatalog(builtIn)
         val remote = runCatching { CatalogParser.parseCatalog(saved.readText()) }.getOrNull() ?: return base
+        if (remote.rev < base.rev) return base // the saved list is from before this version of the Store
         // The online list wins for apps it knows; apps only in the built-in list are kept too.
         val ids = remote.apps.map { it.id }.toSet()
-        return Catalog(remote.apps + base.apps.filter { it.id !in ids }, (remote.ignore + base.ignore).distinct())
+        return Catalog(remote.apps + base.apps.filter { it.id !in ids }, (remote.ignore + base.ignore).distinct(), remote.rev)
     }
 
     private fun cachedPages(ctx: Context): List<String> = runCatching {
@@ -201,6 +204,7 @@ object Repo {
             val tag = Regex("/releases/tag/([^\"<>/]+)\"").find(en)?.groupValues?.get(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: continue
             if (tag in have || cat.ignore.any { tag.startsWith(it) }) continue
             if (cat.apps.none { tag.startsWith(it.tag) } && !Regex("^[a-z0-9]+-build-\\d+$").matches(tag)) continue
+            val title = Regex("<title[^>]*>([^<]*)</title>").find(en)?.groupValues?.get(1) ?: "" // it holds the version, like "Gallery 1.3"
             val updated = Regex("<updated>([^<]+)</updated>").find(en)?.groupValues?.get(1) ?: ""
             val html = runCatching { Net.get("$WEB/releases/expanded_assets/$tag").body }.getOrNull() ?: continue
             val assets = JSONArray()
@@ -219,7 +223,7 @@ object Repo {
                     .put("browser_download_url", "$WEB/releases/download/$tag/$name"))
             }
             if (assets.length() == 0) continue
-            out.put(JSONObject().put("tag_name", tag).put("draft", false).put("prerelease", false)
+            out.put(JSONObject().put("tag_name", tag).put("name", title).put("draft", false).put("prerelease", false)
                 .put("published_at", updated).put("body", "").put("target_commitish", "").put("assets", assets))
         }
         out.toString()
@@ -243,14 +247,33 @@ object Repo {
         Installed(info.longVersionCode, info.versionName ?: "")
     } catch (e: PackageManager.NameNotFoundException) { null }
 
+    /**
+     * Reads the online app list. The copy on the second server under the branch's name can be hours old, so the newest
+     * change is asked by its own number first, and a list older than the one here is never saved.
+     * True when the list is surely the newest one.
+     */
+    private fun fetchCatalog(ctx: Context): Boolean {
+        val have = loadCatalog(ctx).rev
+        val places = listOf<Pair<Boolean, () -> String>>(true to { CATALOG_URL }, true to { newestCopy() }, false to { CATALOG_URL2 })
+        for ((sure, url) in places) runCatching {
+            val body = Net.get(url()).body
+            val got = CatalogParser.parseCatalog(body) // check it reads before saving
+            if (got.apps.isEmpty() || got.rev < have) error("an older list")
+            save(ctx, "catalog.json", body)
+            return sure
+        }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
+        return false
+    }
+
+    /** The app list as of the newest change, on the second server. GitHub's web page tells the number of that change. */
+    private fun newestCopy(): String {
+        val sha = Regex("Commit/([0-9a-f]{40})").find(Net.get("$WEB/commits/store.atom").body)?.groupValues?.get(1) ?: error("no change found")
+        return CATALOG_URL2.replace("@store/", "@$sha/")
+    }
+
     /** Fetches the online app list and the releases. Blocking; call off the main thread. */
     fun fetch(ctx: Context): List<StoreApp> {
-        runCatching {
-            val body = runCatching { Net.get(CATALOG_URL).body.also { CatalogParser.parseCatalog(it) } }
-                .getOrElse { Net.get(CATALOG_URL2).body }
-            CatalogParser.parseCatalog(body) // check it reads before saving
-            save(ctx, "catalog.json", body)
-        }.onFailure { Log.i(LOG, "online app list not read: ${it.message}") }
+        val sure = fetchCatalog(ctx)
         val cat = loadCatalog(ctx)
         val old = cachedPages(ctx)
         val pages = ArrayList<String>()
@@ -269,7 +292,7 @@ object Repo {
             val recent = recentFromWeb(cat, listOfNotNull(idx) + old)
             if (idx == null && recent == null) throw e
             catalog = cat
-            notice = if (recent != null) "" else
+            notice = if (!sure) OLD_LIST else if (recent != null) "" else
                 "The network is busy, so this is the Store's saved list. The very newest versions may show a little later."
             Log.i(LOG, "releases ok: from the store index and the web page (${e.message})")
             return CatalogParser.group(cat, old + listOfNotNull(idx, recent))
@@ -277,7 +300,7 @@ object Repo {
         savePages(ctx, pages)
         runCatching { cacheFile(ctx, "index.json").delete() }
         catalog = cat
-        notice = ""
+        notice = if (sure) "" else OLD_LIST
         Log.i(LOG, "releases ok: ${pages.size} page(s)")
         return CatalogParser.group(cat, pages)
     }

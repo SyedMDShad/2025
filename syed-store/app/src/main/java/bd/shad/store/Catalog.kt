@@ -26,7 +26,8 @@ const val GROUP_MAIN = "main"
 const val GROUP_OLDER = "older"
 const val SELF_ID = "store"
 
-data class Catalog(val apps: List<CatalogApp>, val ignore: List<String>)
+/** [rev] goes up with every change of the list, so an old copy of it can be told from a new one; 0 = a copy from before Dec 26 2026. */
+data class Catalog(val apps: List<CatalogApp>, val ignore: List<String>, val rev: Long = 0)
 
 /** The newest public build of one app, read from a GitHub release. */
 data class Release(
@@ -68,7 +69,7 @@ object CatalogParser {
             )
         }
         val ign = o.optJSONArray("ignore") ?: JSONArray()
-        return Catalog(apps, (0 until ign.length()).map { ign.getString(it) })
+        return Catalog(apps, (0 until ign.length()).map { ign.getString(it) }, o.optLong("rev", 0))
     }
 
     /** Turns pages of the GitHub releases list into the newest build of every app. Drafts and pre-releases are never used. */

@@ -1,8 +1,3 @@
-The earlier look of SYED Store is back.
-
-- The same pages and colours as before
-- A download that stops goes on from where it stopped
-- New versions download properly on a VPN or a busy network
-- Every file is checked before it is installed
-- "What's new" shows only true notes
-- Your settings, history and all your apps stay
+- Apps that became a part of a bigger app leave the list at once. Before, an old copy of the list could come back
+- When the list can't be renewed, the Store says so
+- Everything else works as before
