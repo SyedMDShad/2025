@@ -47,7 +47,9 @@
     "sports-build-",
     "cam-build-",
     "silent-build-",
-    "seba-build-"
+    "seba-build-",
+    "steps-build-",
+    "speedmeter-build-"
   ],
   "apps": [
     {
@@ -369,13 +371,11 @@
     },
     {
       "id": "steps",
-      "name": "SYED Steps",
-      "pkg": "bd.shad.steps",
-      "tag": "steps-build-",
-      "about": "Every step, kept for life. Shared with SyedPlus.",
-      "no": 38,
-      "cat": "Health",
-      "words": "steps walk pedometer fitness হাঁটা কদম"
+      "name": "Removed",
+      "pkg": "removed.steps",
+      "tag": "removed-steps-",
+      "group": "older",
+      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
     },
     {
       "id": "weather",
@@ -419,13 +419,11 @@
     },
     {
       "id": "speedmeter",
-      "name": "SYED Speedometer",
-      "pkg": "bd.shad.speedmeter",
-      "tag": "speedmeter-build-",
-      "about": "Speed on the bus, train, bike or walk. Shared with SyedPlus.",
-      "no": 44,
-      "cat": "Travel",
-      "words": "speed meter gps km গতি গাড়ি স্পিড"
+      "name": "Removed",
+      "pkg": "removed.speedmeter",
+      "tag": "removed-speedmeter-",
+      "group": "older",
+      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
     },
     {
       "id": "downloader",
