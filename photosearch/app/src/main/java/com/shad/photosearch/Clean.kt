@@ -81,13 +81,13 @@ class CleanPage(private val a: MainActivity) : Screen {
     private val box = vbox(a); override val view: View = scroll(a, box); override val title = "Clean up"; override val tag = "clean"; private var turn = 0; private var on = false
     private val ear: () -> Unit = { if (on) look() }
     override fun start() { on = true; Lib.listen(ear); look() }
-    override fun stop() { on = false; Lib.unlisten(ear); mainHandler.removeCallbacks(beat) }
-    private var line: android.widget.TextView? = null; private val beat: Runnable = object : Runnable { override fun run() { words(); if (on && Alike.busy) mainHandler.postDelayed(this, 500) } }
+    override fun stop() { on = false; Lib.unlisten(ear); Beat.stop(beat) }
+    private var line: android.widget.TextView? = null; private val beat: Runnable = object : Runnable { override fun run() { words(); if (on && Alike.busy) Beat.next(this, 500) } }
     private fun sets() = Alike.last?.let { val here = Lib.open().associateBy { it.id }; it.map { s -> s.mapNotNull { m -> here[m.id] } }.filter { s -> s.size > 1 } }
     private fun words() { val s = sets(); line?.text = if (Alike.busy) Alike.say + ". Touch to stop" else if (s == null) "Touch to look. The first time takes a while" else if (s.isEmpty()) "Nothing found" else "${n(s.sumOf { it.size - 1 }, "file")}  ·  ${Tools.size(s.sumOf { x -> x.drop(1).sumOf { it.size } })}" }
     /** one picture in two qualities */
     private fun alike(): View { val v = linkRow(a, "image", "Same picture, lower quality", " ") { val s = sets(); if (Alike.busy) Alike.cancel() else if (s.isNullOrEmpty()) { Alike.start(a) { if (on) words() }; beat.run() } else a.open("Lower quality copies", SetPage(a, "Lower quality copies", s, true)) }
-        line = ((v as android.view.ViewGroup).getChildAt(1) as android.view.ViewGroup).getChildAt(1) as android.widget.TextView; words(); if (Alike.busy) { mainHandler.removeCallbacks(beat); mainHandler.postDelayed(beat, 500) }; return v }
+        line = ((v as android.view.ViewGroup).getChildAt(1) as android.view.ViewGroup).getChildAt(1) as android.widget.TextView; words(); if (Alike.busy) { Beat.stop(beat); Beat.next(beat, 500) }; return v }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "restore", "Look again") { Clean.forget(); Lib.load(a, true) }) }
     private fun look() { val t = ++turn; val app = a.applicationContext
         if (!Safe.allowed()) { box.removeAllViews(); box.addView(Ui.card(a).apply { addView(Ui.title(a, "Allow all files access")); addView(Ui.label(a, "Needed to compare files and to delete here.", 13.5f, Ui.muted).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) }); addView(Ui.button(a, "Allow") { Act.ready(a) {} }) }); return }

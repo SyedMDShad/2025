@@ -47,8 +47,26 @@ object Tg {
     fun apiHash(): String = Prefs.tgApiHash.trim()
     fun hasApi() = apiId() > 0 && apiHash().length >= 16
 
+    private var sleeping = false
+    private var again = false
+
+    /** Telegram's line to the phone is closed while nobody looks and nothing is sent, so it uses no battery. The login stays. */
+    @Synchronized
+    fun sleep() {
+        val c = client ?: return
+        if (sleeping || !ready) return
+        sleeping = true; again = false
+        c.send(TdApi.Close()) { }
+    }
+
+    @Synchronized private fun closed() {
+        client = null; me = ""
+        if (sleeping) { sleeping = false; if (again) { again = false; start() } }
+    }
+
     @Synchronized
     fun start() {
+        if (sleeping) { again = true; return }
         if (client != null || !hasApi()) return
         runCatching { Client.execute(TdApi.SetLogVerbosityLevel(1)) }
         client = Client.create({ onUpdate(it) }, { Log.w(TAG, "update error", it) }, { Log.w(TAG, "error", it) })
@@ -97,7 +115,7 @@ object Tg {
                         if (r.phoneNumber.isNotBlank()) " (+${r.phoneNumber})" else ""
                 }
             }
-            is TdApi.AuthorizationStateClosed -> { client = null; me = "" }
+            is TdApi.AuthorizationStateClosed -> closed()
             else -> {}
         }
     }

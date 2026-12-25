@@ -43,6 +43,9 @@ final class Indexer {
     /** "Look now" on the People page: the next full run looks for faces and leaves the reading for later. */
     static volatile boolean facesFirst;
 
+    /** On battery, this many new pictures are read each time the app opens; the rest waits for the charger. */
+    static final int LITTLE = 40;
+
     interface Done { void call(boolean finished); }
 
     private Indexer() { }
@@ -50,6 +53,8 @@ final class Indexer {
     private static final class Run {
         final int mode;
         volatile boolean cancel, relist;
+        /** pictures read in this run */
+        int read;
 
         Run(int mode) { this.mode = mode; }
     }
@@ -191,6 +196,7 @@ final class Indexer {
             if (batch.isEmpty()) return true;
             for (Db.Doc d : batch) {
                 if (!mayGoOn(c, run)) return false;
+                if (run.mode == OPEN && ++run.read > LITTLE && !charging(c)) return false;
                 if (run.relist) {
                     run.relist = false;
                     listIfChanged(c, db);
@@ -234,11 +240,21 @@ final class Indexer {
         }
     }
 
+    /** Only the tests set it: a full run goes on without a window. */
+    static volatile boolean anywhere;
+
+    private static boolean charging(Context c) {
+        return c.getSystemService(BatteryManager.class).isCharging();
+    }
+
     /** False when the run must stop. Waits while the phone is warm. */
     private static boolean mayGoOn(Context c, Run run) {
         PowerManager power = c.getSystemService(PowerManager.class);
         while (!run.cancel) {
-            if (run.mode == CHARGE && !c.getSystemService(BatteryManager.class).isCharging()) return false;
+            boolean plugged = charging(c);
+            if (run.mode == CHARGE && !plugged) return false;
+            // "Now" on battery means: as long as the owner looks at it. After that the charger does it.
+            if (run.mode == FULL && !plugged && !App.Companion.getVisible() && !anywhere) return false;
             if (power.getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_LIGHT) return true;
             if (run.mode == OPEN) return false;
             status = "Resting, the phone is warm";

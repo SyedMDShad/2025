@@ -212,11 +212,11 @@ class PeoplePage(private val a: MainActivity) : Screen {
     private val line = Ui.label(a, "", 14f, Ui.text).apply { setLineSpacing(0f, 1.15f) }; private val go = Ui.button(a, "Look now", false) { now() }
     init { state.addView(line); state.addView(go, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(a, 12) }); box.addView(state); box.addView(ask); box.addView(grid); ask.visibility = View.GONE }
     private val ear: () -> Unit = { if (seen != Lib.version) draw() }
-    private val beat = object : Runnable { override fun run() { say(); if (on) mainHandler.postDelayed(this, 1500) } }
-    override fun start() { on = true; Lib.listen(ear); if (!People.loaded) People.show(a); bg { People.left(a.applicationContext) }; draw(); mainHandler.removeCallbacks(beat); beat.run() }
-    override fun stop() { on = false; Lib.unlisten(ear); mainHandler.removeCallbacks(beat) }
+    private val beat = object : Runnable { override fun run() { say(); if (on) Beat.next(this, 1500) } }
+    override fun start() { on = true; Lib.listen(ear); if (!People.loaded) People.show(a); bg { People.left(a.applicationContext) }; draw(); Beat.stop(beat); beat.run() }
+    override fun stop() { on = false; Lib.unlisten(ear); Beat.stop(beat) }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "dots", "More") { menu() }) }
-    private fun now() { a.askPerms(android.Manifest.permission.POST_NOTIFICATIONS) { Indexer.facesFirst = true; a.startForegroundService(Intent(a, ScanService::class.java)); a.toast("It goes on when you leave the app") } }
+    private fun now() { a.askPerms(android.Manifest.permission.POST_NOTIFICATIONS) { Indexer.facesFirst = true; a.startForegroundService(Intent(a, ScanService::class.java)); a.toast("It looks while Gallery is open. After that it goes on when the phone charges") } }
     private fun say() { val w = People.waiting; val s = Indexer.status; val busy = Indexer.running && s.isNotEmpty(); state.visibility = if (People.on && w <= 0 && !busy && People.list.isNotEmpty()) View.GONE else View.VISIBLE
         line.text = if (!People.on) "People is off. No faces are looked for." else if (busy) "$s. You can leave this page." else if (w > 0) "${n(w, "picture")} still to look at. It is done by itself while the phone charges, and nothing leaves the phone." else if (People.list.isEmpty()) "No faces found yet. New pictures are looked at while the phone charges, and nothing leaves the phone." else ""
         go.text = if (People.on) "Look now" else "Turn on"; go.visibility = if (busy || People.on && w <= 0) View.GONE else View.VISIBLE; go.setOnClickListener { if (People.on) now() else { People.on = true; bg { People.left(a.applicationContext) }; say() } } }

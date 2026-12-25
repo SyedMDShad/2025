@@ -292,7 +292,8 @@ class TransferWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
 
     override suspend fun getForegroundInfo() = info(Notes.build(applicationContext, "Cloud", "Getting ready…", 0, 0))
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result { CloudPart.busy.incrementAndGet(); try { return work() } finally { CloudPart.busy.decrementAndGet() } }
+    private suspend fun work(): Result {
         runCatching { setForeground(getForegroundInfo()) }
         Notes.sink = { n -> runCatching { setForegroundAsync(info(n)) } }
         var retry = false

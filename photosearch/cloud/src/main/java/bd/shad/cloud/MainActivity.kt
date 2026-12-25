@@ -73,6 +73,8 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onStart() { super.onStart(); if (Tg.hasApi() && !Prefs.demo) Tg.start() }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {

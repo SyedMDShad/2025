@@ -10,12 +10,13 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | What can be done with chosen pictures, sheets | Act.kt: Act, Sheet, askDelete |
 | Reading photos of the phone | Lib.kt |
 | Private, PIN | Lock.kt: Lock, LockActivity; hidden files: Safe.kt; backup: Backup.kt |
-| Settings, app icons, themes, "Video recording" (0.5x, 0.6x or 1x) | Settings.kt: SettingsPage, OptPage; Looks.kt |
+| Settings, app icons, themes | Settings.kt: SettingsPage, OptPage; Looks.kt |
 | Photo editor | Editor.kt, Colour.kt, Heal.kt, Cutout.kt; the save question: Save.kt |
 | Video studio | Studio.kt, Film.kt; Live Photo: Live.kt; collage: Collage.kt |
 | Film player | Video.kt, Subs.kt (subtitles), Links.kt (online links); sound and equalizer: Ear.kt |
 | Music | Music.kt, SongPage.kt |
 | Camera | CameraPage.kt: CameraActivity (bind, zoomed), Lens.kt (looks), Shots.kt, Sizes.kt, Cam.kt |
+| Battery: page clocks rest with the app (Lock.kt: Beat), reading only a little on battery (Indexer.java), Telegram sleeps (cloud/ Tg.sleep) | |
 | Quiet recorder, screenshots | Capture.kt: CaptureService, CapturePage; **0.5x / 0.6x wide: object Wide**; touch area, floating button: Touch.kt; long screenshot: Stitch.kt |
 | PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
 | Notes and lists | Notes.kt |

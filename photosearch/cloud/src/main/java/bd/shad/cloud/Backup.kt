@@ -91,7 +91,8 @@ object Backup {
 
 class BackupWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     init { CloudPart.start(c) }
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result { CloudPart.busy.incrementAndGet(); try { return work() } finally { CloudPart.busy.decrementAndGet() } }
+    private suspend fun work(): Result {
         if (Prefs.backupTarget == "tg" && !Prefs.demo && !Tg.ready) { Tg.start(); Tg.awaitReady(60_000) }
         Backup.scan(applicationContext)
         return Result.success()

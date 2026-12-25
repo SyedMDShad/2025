@@ -30,7 +30,20 @@ object CloudPart {
             NotificationChannel(Transfers.CHANNEL, "Uploads and downloads", NotificationManager.IMPORTANCE_LOW))
         if (Tg.hasApi() && !Prefs.demo) Tg.start()
         Transfers.kick()
+        Bus.main {
+            androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) { seen = true; h.removeCallbacks(rest) }
+                override fun onStop(owner: androidx.lifecycle.LifecycleOwner) { seen = false; restSoon() }
+            })
+            if (!seen) restSoon()
+        }
     }
+    @Volatile private var seen = false
+    private val h by lazy { Handler(Looper.getMainLooper()) }
+    /** jobs that need Telegram now, also while no page is open */
+    val busy = java.util.concurrent.atomic.AtomicInteger()
+    private val rest = Runnable { if (!seen) { if (busy.get() > 0) restSoon() else Tg.sleep() } }
+    fun restSoon() { h.removeCallbacks(rest); h.postDelayed(rest, 120_000) }
     /** what the old Cloud app kept locked with this phone's key store, written here with a new lock */
     fun bring(ctx: Context, texts: Map<String, String>) { for ((n, t) in texts) Secure.write(java.io.File(ctx.partFiles, n), t) }
 }

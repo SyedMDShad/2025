@@ -97,11 +97,11 @@ class MusicService : MediaSessionService() {
             override fun onAddMediaItems(s: MediaSession, c: MediaSession.ControllerInfo, l: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(l.map { x -> if (x.localConfiguration != null) x else x.buildUpon().setUri(x.requestMetadata.mediaUri ?: Song.known[x.mediaId]?.uri ?: Uri.EMPTY).build() }.toMutableList())
             /** the play button of a headset, or of the phone, long after the app was closed */
             override fun onPlaybackResumption(s: MediaSession, c: MediaSession.ControllerInfo): ListenableFuture<MediaSession.MediaItemsWithStartPosition> { val x = kept(this@MusicService); return if (x == null) Futures.immediateFailedFuture(UnsupportedOperationException()) else Futures.immediateFuture(x) } }).build()
-        getSystemService(AudioManager::class.java).registerAudioDeviceCallback(plugs, mainHandler); mainHandler.postDelayed(tick, 250) }
+        getSystemService(AudioManager::class.java).registerAudioDeviceCallback(plugs, mainHandler); mainHandler.postDelayed(idle, 600_000) }
     fun options() { p.skipSilenceEnabled = Opt.bool("song_skip", false); p.setHandleAudioBecomingNoisy(Opt.bool("song_unplug", true)) }
     override fun onGetSession(c: MediaSession.ControllerInfo) = session
     override fun onTaskRemoved(i: Intent?) { val p = session?.player; if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf() }
-    override fun onDestroy() { keep(); mainHandler.removeCallbacks(tick); getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(plugs); me = null; film = null; session?.run { player.release(); release() }; session = null; super.onDestroy() }
+    override fun onDestroy() { keep(); mainHandler.removeCallbacks(tick); mainHandler.removeCallbacks(idle); getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(plugs); me = null; film = null; session?.run { player.release(); release() }; session = null; super.onDestroy() }
 
     private var wasIn = false; private var first = true
     private val plugs = object : AudioDeviceCallback() { private fun ears(l: Array<out AudioDeviceInfo>) = l.any { it.isSink && it.type in listOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET) }
@@ -111,7 +111,7 @@ class MusicService : MediaSessionService() {
 
     private val ear = object : Player.Listener {
         override fun onMediaItemTransition(m: MediaItem?, why: Int) { if ((why == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || why == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) && sleep == -1L) { sleep = 0; p.pause() }; if (m?.mediaId?.startsWith("film") != true) film = null; keep() }
-        override fun onIsPlayingChanged(on: Boolean) { if (!on) keep() }
+        override fun onIsPlayingChanged(on: Boolean) { mainHandler.removeCallbacks(tick); mainHandler.removeCallbacks(idle); if (on) mainHandler.post(tick) else { keep(); mainHandler.postDelayed(idle, 600_000) } }
         override fun onPositionDiscontinuity(a: Player.PositionInfo, b: Player.PositionInfo, why: Int) { if (a.mediaItemIndex != b.mediaItemIndex) place(a.mediaItem, if (why == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) Long.MAX_VALUE else a.positionMs) }
         override fun onPlayerError(e: PlaybackException) { android.util.Log.w("SyedGallery", "song", e); if (p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.prepare(); p.play() } } }
     /** remembers the place in a long recording */
@@ -120,7 +120,9 @@ class MusicService : MediaSessionService() {
     /** quiet at the end of one song and at the beginning of the next, the timer, and the count of what was heard */
     private val tick = object : Runnable { override fun run() { val on = p.isPlaying; if (on) { val f = Api.sp.getInt("song_fade", 0) * 1000L; val t = p.currentPosition; val d = p.duration; var v = 1f; if (f > 0 && d > f * 3) { if (t < f) v = minOf(v, 0.08f + 0.92f * t / f); if (d - t < f && p.hasNextMediaItem()) v = minOf(v, 0.05f + 0.95f * (d - t) / f) }
             if (sleep > 0) { val left = sleep - System.currentTimeMillis(); if (left <= 0) { sleep = 0; p.pause(); v = 1f } else if (left < 20_000) v *= left / 20_000f }; if (v != fading) { fading = v; p.volume = v }
-            val id = p.currentMediaItem?.mediaId ?: ""; if (id != counted && (t > 30_000 || d in 1..60_000 && t > d / 2)) { counted = id; if (film == null) Lists.played(id) }; if (++beat % 40 == 0) keep() }; mainHandler.postDelayed(this, 250) } }
+            val id = p.currentMediaItem?.mediaId ?: ""; if (id != counted && (t > 30_000 || d in 1..60_000 && t > d / 2)) { counted = id; if (film == null) Lists.played(id) }; if (++beat % 40 == 0) keep(); mainHandler.postDelayed(this, 250) } } }
+    /** ten minutes without a song: the player goes away, and the place is kept */
+    private val idle = Runnable { if (!p.isPlaying && !Opt.bool("song_plug", false)) { keep(); stopSelf() } }
 
     private fun kept(c: Context): MediaSession.MediaItemsWithStartPosition? = Jukebox.queue(c)?.let { MediaSession.MediaItemsWithStartPosition(it.first, it.second, it.third) }
 }
@@ -192,11 +194,11 @@ class MusicPage(private val a: MainActivity) : Screen {
     private var iconNow = ""; private var artNow = ""
     private fun show() { val c = p; if (c == null || c.mediaItemCount == 0) { bar.visibility = View.GONE; return }; bar.visibility = View.VISIBLE; val m = c.mediaMetadata; now.text = m.title ?: ""; who.text = m.artist ?: ""; val i = if (c.isPlaying) "pause" else "play"; if (i != iconNow) { iconNow = i; play.removeAllViews(); play.addView(IconView(a, i, Ui.onFill, 22), FrameLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22), Gravity.CENTER)); play.contentDescription = if (c.isPlaying) "Pause" else "Play" }
         val id = c.currentMediaItem?.mediaId ?: ""; if (id != artNow) { artNow = id; val s = Song.known[id]; art.removeAllViews(); art.addView(songArt(a, s?.uri, s?.id ?: -1, s?.name ?: id, "audio", 48)) }; val d = c.duration.takeIf { it > 0 } ?: Song.known[id]?.dur?.takeIf { it > 0 } ?: Long.MAX_VALUE; part = (c.currentPosition.toFloat() / d).coerceIn(0f, 1f); line.invalidate() }
-    private val tick: Runnable = object : Runnable { override fun run() { show(); mainHandler.postDelayed(this, 500) } }
+    private val tick: Runnable = object : Runnable { override fun run() { show(); Beat.next(this, 500) } }
     private val ear = object : Player.Listener { override fun onMediaItemTransition(m: MediaItem?, why: Int) { ad.notifyDataSetChanged(); show() }; override fun onPlayerError(e: PlaybackException) { a.toast("This song cannot be played") } }
     override fun start() { box.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), a.bottomInset + Ui.dp(a, 10)); if (all.isEmpty()) bg { val x = Song.all(a); ui { all = x; fill() } } else fill()
-        if (wait == null) { var f: ListenableFuture<MediaController>? = null; f = Jukebox.connect(a) { c -> if (wait === f) { p = c; c.addListener(ear); if (c.mediaItemCount == 0) bg { val k = Jukebox.queue(a.applicationContext); ui { if (p === c && c.mediaItemCount == 0 && k != null) { c.setMediaItems(k.first, k.second, k.third); show() } } }; ad.notifyDataSetChanged(); show() } }; wait = f }; mainHandler.removeCallbacks(tick); mainHandler.postDelayed(tick, 300) }
-    override fun stop() { mainHandler.removeCallbacks(tick); p?.removeListener(ear); p = null; wait?.let { MediaController.releaseFuture(it) }; wait = null }
+        if (wait == null) { var f: ListenableFuture<MediaController>? = null; f = Jukebox.connect(a) { c -> if (wait === f) { p = c; c.addListener(ear); if (c.mediaItemCount == 0) bg { val k = Jukebox.queue(a.applicationContext); ui { if (p === c && c.mediaItemCount == 0 && k != null) { c.setMediaItems(k.first, k.second, k.third); show() } } }; ad.notifyDataSetChanged(); show() } }; wait = f }; Beat.stop(tick); Beat.next(tick, 300) }
+    override fun stop() { Beat.stop(tick); p?.removeListener(ear); p = null; wait?.let { MediaController.releaseFuture(it) }; wait = null }
     companion object { val KINDS = listOf("Songs", "Folders", "Albums", "Singers", "Lists", "Loved", "Most played", "Last played"); fun open(a: MainActivity) = Act.ready(a) { a.open("Music", MusicPage(a)) } }
 }
 
