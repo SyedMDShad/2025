@@ -135,7 +135,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: cctv-build-${{ github.run_number }}
-          name: CCTV 1.1
+          name: CCTV 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-cctv/release-notes.md
           files: syed-cctv.apk

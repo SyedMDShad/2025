@@ -29,6 +29,7 @@ All paths start at `app/src/main/java/bd/shad/`. Two parts: `cctv/` = the Hikvis
 | Recordings | ClipsScreen.kt, Clips.kt (files, loop deleting) |
 | Settings of this part | SettingsScreen.kt; saved in Store.kt (`Prefs`, `Data`) |
 | Copying from the old SYED Cam | Handover.kt (the other half: branch `cam`, HandoverProvider.kt) |
+| Button that gets the last version of the old app | cam/OldApp.kt |
 
 ## Build and release
 Push to `cctv` builds, checks that both parts open, and releases as tag `cctv-build-<run number>` in both stores. For a new version change: `versionName` in app/build.gradle.kts, the release `name:` in .github/workflows/syed-cctv.yml, and release-notes.md. `[no release]` in the commit message builds only.

@@ -31,6 +31,8 @@ object Handover {
     /** What the note on the Phone cameras pages says; empty = no note. */
     var text by mutableStateOf(""); private set
     var done by mutableStateOf(false); private set
+    /** true = the old app on this phone is too old to hand its data over */
+    var old by mutableStateOf(false); private set
     @Volatile private var busy = false
 
     private fun installed(ctx: Context) = runCatching { ctx.packageManager.getPackageInfo(OLD, 0) }.isSuccess
@@ -52,9 +54,11 @@ object Handover {
         val p = ctx.getSharedPreferences("handover", Context.MODE_PRIVATE)
         val raw = runCatching { ctx.contentResolver.call(base, "get", null, null)?.getString("data") }.getOrNull()
         if (raw == null) {
-            text = "To bring your cameras and recordings here, update SYED Cam in the Store once, then open this page again."
+            text = "To bring your cameras and recordings here, SYED Cam needs its last version once."
+            old = true
             return
         }
+        old = false
         val o = JSONObject(raw)
         if (!p.getBoolean("settings", false)) {
             val e = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
@@ -114,7 +118,8 @@ fun HandoverNote() {
     if (Handover.text.isEmpty()) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
     GlassCard(Modifier.padding(bottom = 12.dp)) {
-        SmallNote(Handover.text)
+        SmallNote(if (Handover.old) OldApp.state.ifEmpty { Handover.text } else Handover.text)
+        if (Handover.old) { Spacer(Modifier.height(10.dp)); GhostButton("Update SYED Cam", { OldApp.get(ctx, "bd.shad.cam", "cam-build-") { Handover.start(it) } }) }
         if (Handover.done) { Spacer(Modifier.height(10.dp)); GhostButton("Uninstall SYED Cam", { (ctx as? Activity)?.let { Handover.uninstall(it) } }) }
     }
 }
