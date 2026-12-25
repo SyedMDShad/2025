@@ -14,7 +14,7 @@ object Bus {
 }
 
 /** Cloud sleeps until its page, an upload or a backup needs it; then this wakes it once. */
-object Part {
+object CloudPart {
     private var on = false
     @Synchronized fun start(ctx: Context) {
         if (on) return; on = true

@@ -286,7 +286,7 @@ object Notes {
 }
 
 class TransferWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
-    init { Part.start(c) }
+    init { CloudPart.start(c) }
     private fun info(n: Notification) = if (Build.VERSION.SDK_INT >= 29)
         ForegroundInfo(Notes.ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(Notes.ID, n)
 

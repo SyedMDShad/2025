@@ -28,7 +28,7 @@ import javax.crypto.spec.PBEKeySpec
 
 /** The apps that became parts of Gallery, and how their data comes over. Drop kept nothing but its name; Wallpaper's folder has to be chosen here once. */
 val OLD_APPS = listOf(
-    bd.shad.movein.Old("cloud", "bd.shad.cloud", "cloud-build-", "Cloud", extra = { c, m -> bd.shad.cloud.Part.bring(c, m) }),
+    bd.shad.movein.Old("cloud", "bd.shad.cloud", "cloud-build-", "Cloud", extra = { c, m -> bd.shad.cloud.CloudPart.bring(c, m) }),
     bd.shad.movein.Old("voice", "bd.shad.voice", "voice-build-", "Voice", extra = { c, m -> bd.shad.voice.bringKeys(c, m["keys"]) }),
     bd.shad.movein.Old("drop", "bd.shad.drop", "drop-build-", "Drop", link = { true }),
     bd.shad.movein.Old("wallpaper", "bd.shad.wallpaper", "wallpaper-build-", "Wallpaper", link = { true }))

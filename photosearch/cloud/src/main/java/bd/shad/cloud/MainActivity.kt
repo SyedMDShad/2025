@@ -62,7 +62,7 @@ class MainActivity : FragmentActivity() {
     val openTab = mutableIntStateOf(-1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Part.start(this)
+        CloudPart.start(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { AutoLock.observe(); cleanCache() }
