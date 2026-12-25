@@ -99,6 +99,23 @@ class Store private constructor(ctx: Context) {
 
     fun clipBytes(): Long = clipDir.listFiles()?.sumOf { it.length() } ?: 0L
 
+    /** Every finished night as text, for the backup file. */
+    fun exportText(): String = JSONObject().put("app", "SYED Sleep").put("version", 1)
+        .put("nights", JSONArray().apply { _nights.value.filter { !it.active }.forEach { put(toJson(it)) } }).toString()
+
+    /** Adds nights that are not here yet. Returns how many, or -1 when the text is not a sleep backup. */
+    @Synchronized
+    fun mergeText(text: String): Int {
+        val list = runCatching {
+            val arr = JSONObject(text).getJSONArray("nights")
+            (0 until arr.length()).map { fromJson(arr.getJSONObject(it)) }.filter { !it.active }
+        }.getOrNull() ?: return -1
+        val have = _nights.value.map { it.id }.toSet()
+        val fresh = list.filter { it.id !in have }
+        if (fresh.isNotEmpty()) save((_nights.value + fresh).sortedByDescending { it.start })
+        return fresh.size
+    }
+
     private fun save(list: List<Night>) {
         _nights.value = list
         val arr = JSONArray()

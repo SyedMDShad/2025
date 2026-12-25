@@ -21,7 +21,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.TimeZone
 
 // ---------------- First open
@@ -182,6 +190,9 @@ fun SettingsScreen(s: AppState, act: MainActivity) {
             if (u.msg.isNotBlank()) SmallNote(u.msg, modifier = Modifier.padding(top = 10.dp))
         }
 
+        SectionLabel("Backup")
+        BackupCard(s)
+
         DevCredit()
         TabBarSpace()
     }
@@ -285,5 +296,37 @@ private fun PickBox(text: String, desc: String, modifier: Modifier, onClick: () 
     Box(modifier.height(50.dp).clip(shape).background(Glass.strongFill())
         .clickable(onClick = onClick).semantics { contentDescription = desc }.padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+    }
+}
+
+/** Save every night and recording to one file, or add the nights from such a file. */
+@Composable
+private fun BackupCard(s: AppState) {
+    val scope = rememberCoroutineScope()
+    var msg by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            val ok = withContext(Dispatchers.IO) { runCatching { Transfer.save(s.ctx, uri) }.isSuccess }
+            busy = false
+            msg = if (ok) "Saved, with ${Fmt.plural(s.store.nights.value.count { !it.active }, "night")} and all recordings." else "Could not save the file."
+        }
+    }
+    val back = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            val n = withContext(Dispatchers.IO) { runCatching { Transfer.load(s.ctx, uri) }.getOrDefault(-1) }
+            busy = false; s.refresh()
+            msg = when { n < 0 -> "This file is not a Sleep backup."; n == 0 -> "Every night in that file is already here."; else -> "Added ${Fmt.plural(n, "night")}." }
+        }
+    }
+    GlassCard {
+        SmallNote("One file with every night and every recording. Restoring adds nights and never removes any.")
+        Spacer(Modifier.height(12.dp))
+        GhostButton(if (busy) "Working…" else "Save a backup file", { if (!busy) out.launch("Sleep-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date()) + ".zip") }, icon = Icons.Filled.Upload)
+        Spacer(Modifier.height(10.dp))
+        GhostButton("Restore from a backup file", { if (!busy) back.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, icon = Icons.Filled.Download)
+        if (msg.isNotBlank()) SmallNote(msg, modifier = Modifier.padding(top = 10.dp))
     }
 }
