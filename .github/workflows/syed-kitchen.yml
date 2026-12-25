@@ -97,12 +97,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: kitchen-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Health now: open Health once and it brings your data over, then this app can be removed."
           name: SYED Kitchen ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-kitchen.apk
-          body: |
-            - The backup file now has your recipe photos too.
-            - Use that file to move everything into the new Health app.
       - name: Refresh the Store list
         env:
           GH_TOKEN: ${{ github.token }}
