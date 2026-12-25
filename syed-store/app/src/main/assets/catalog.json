@@ -66,13 +66,13 @@
     },
     {
       "id": "health",
-      "name": "SYED Health",
+      "name": "Health",
       "pkg": "bd.shad.health",
       "tag": "health-build-",
-      "about": "Medicine reminders, medicine info, family health records, doctors and an eye test.",
+      "about": "Medicine reminders, medicine info, family health records and doctors, sleep tracking with snore recording, and a kitchen with recipes and halal check.",
       "no": 10,
       "cat": "Health",
-      "words": "health medicine doctor report স্বাস্থ্য ওষুধ ডাক্তার"
+      "words": "health medicine doctor report স্বাস্থ্য ওষুধ ডাক্তার sleep snore kitchen recipe ঘুম রান্না রেসিপি"
     },
     {
       "id": "pdf",
@@ -102,13 +102,13 @@
     },
     {
       "id": "live",
-      "name": "SYED Live",
+      "name": "Live Sports & TV",
       "pkg": "bd.shad.live",
       "tag": "live-build-",
-      "about": "Live TV channels and online radio.",
+      "about": "Free sports channels, live TV and radio, cricket and football scores, fixtures and alerts for your team.",
       "no": 14,
       "cat": "Media",
-      "words": "live tv channel stream লাইভ টিভি চ্যানেল"
+      "words": "live tv channel stream লাইভ টিভি চ্যানেল sports cricket football score খেলা ক্রিকেট ফুটবল"
     },
     {
       "id": "sports",
@@ -145,13 +145,13 @@
     },
     {
       "id": "tax",
-      "name": "SYED Tax",
+      "name": "Tax & Money",
       "pkg": "bd.shad.tax",
       "tag": "tax-build-",
-      "about": "Bangladesh income tax calculator.",
+      "about": "Bangladesh income tax calculator, a loan book for money lent and borrowed, the BAJUS gold and silver rate, and bazar lists with market prices.",
       "no": 18,
       "cat": "Money",
-      "words": "tax income return nbr আয়কর রিটার্ন ট্যাক্স",
+      "words": "tax income return nbr আয়কর রিটার্ন ট্যাক্স loan gold bazar shopping list ধার সোনা বাজার",
       "news": {
         "4": "Dark theme: text and status bar follow the app."
       }
@@ -179,13 +179,13 @@
     },
     {
       "id": "build",
-      "name": "SYED Build",
+      "name": "Home Build",
       "pkg": "bd.shad.build",
       "tag": "build-build-",
-      "about": "House building: paint, tiles, material, labour, costs and room design.",
+      "about": "House building and moving: paint, tiles, material, labour and costs, floor plans drawn to scale, and a moving list with boxes.",
       "no": 21,
       "cat": "Home",
-      "words": "build house brick cement বাড়ি নির্মাণ ইট",
+      "words": "build house brick cement বাড়ি নির্মাণ ইট floor plan moving shifting নকশা বাসা বদল",
       "news": {
         "2": "Plan text fits the phone.\nNew rooms are placed side by side."
       }
@@ -205,13 +205,13 @@
     },
     {
       "id": "cctv",
-      "name": "SYED CCTV",
+      "name": "CCTV",
       "pkg": "bd.shad.cctv",
       "tag": "cctv-build-",
-      "about": "Your Hikvision recorders: live, playback and long downloads, also from far away.",
+      "about": "Your Hikvision recorders: live, playback and long downloads, also from far away. Old phones work as a camera, baby monitor or dashcam.",
       "no": 29,
       "cat": "Home",
-      "words": "cctv camera hikvision dvr সিসিটিভি ক্যামেরা",
+      "words": "cctv camera hikvision dvr সিসিটিভি ক্যামেরা baby monitor dashcam phone camera",
       "news": {
         "16": "Pastel look, light or dark.\nPages move more smoothly.\nThe live screen stays dark."
       }
