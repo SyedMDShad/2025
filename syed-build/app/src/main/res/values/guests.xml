@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FloorPlan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/floorplan_bg_light</item>
+    </style>
+    <color name="floorplan_bg_light">#FFEEF4FC</color>
+    <color name="floorplan_bg_dark">#FF061230</color>
+    <style name="Theme.Moving" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/moving_bg_light</item>
+    </style>
+    <color name="moving_bg_light">#FFFBF8EC</color>
+    <color name="moving_bg_dark">#FF0E1024</color>
+</resources>

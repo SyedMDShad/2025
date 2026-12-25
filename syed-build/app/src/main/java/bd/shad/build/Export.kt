@@ -24,7 +24,7 @@ object Export {
         val t = Sums.totals(p, d)
         val doc = PdfDocument()
         val pg = Pager(doc)
-        pg.title("SYED Build")
+        pg.title("Home Build")
         pg.big(p.name)
         pg.note(listOfNotNull(p.place.ifBlank { null }, "Report made " + Day.nice(Day.today())).joinToString(" · "))
         pg.space(10)
@@ -112,7 +112,7 @@ object Export {
             y = M + 6
         }
         private fun footer() {
-            canvas.drawText("SYED Build · page $n", M, H - 20f, soft)
+            canvas.drawText("Home Build · page $n", M, H - 20f, soft)
         }
         fun finish() { page?.let { footer(); doc.finishPage(it) }; page = null }
         fun need(h: Int) { if (y + h > H - 50) newPage() }

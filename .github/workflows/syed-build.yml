@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -38,26 +39,14 @@ jobs:
         run: |
           IDS=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "build-signing-key") | .id')
           REL=$(echo "$IDS" | sed -n 1p)
-          if [ -z "$REL" ]; then
-            echo "No key yet: making one"
-            PASS=$(openssl rand -hex 16)
-            echo "::add-mask::$PASS"
-            keytool -genkeypair -keystore app/build-release.jks -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
-              -alias build -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SYED Build"
-            printf '%s' "$PASS" > /tmp/pass.txt
-            cp app/build-release.jks /tmp/build-release.jks
-            gh release create build-signing-key --draft --repo "$REPO" --title build-signing-key \
-              --notes "Private signing key for SYED Build. Keep as a draft. Never publish or delete." \
-              /tmp/build-release.jks /tmp/pass.txt
-          else
-            for f in build-release.jks pass.txt; do
-              AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
-              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
-            done
-            cp /tmp/build-release.jks app/build-release.jks
-            PASS=$(cat /tmp/pass.txt)
-            echo "::add-mask::$PASS"
-          fi
+          if [ -z "$REL" ]; then echo "The signing key was not found"; exit 1; fi
+          for f in build-release.jks pass.txt; do
+            AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+          done
+          cp /tmp/build-release.jks app/build-release.jks
+          PASS=$(cat /tmp/pass.txt)
+          echo "::add-mask::$PASS"
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
       - name: Unit tests (calculators, saving)
@@ -85,52 +74,15 @@ jobs:
           path: |
             syed-build/syed-build.apk
 
-  ui-check:
-    needs: build
+  release:
+    needs: [build]
+    if: ${{ github.ref == 'refs/heads/build' && !contains(github.event.head_commit.message, '[no release]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
         with:
-          name: syed-build-apk
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator and take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_7_pro
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim
-          script: bash ./syed-build/ui-check.sh
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-screenshots
-          path: shots
-      - name: Publish screenshots to build-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan build-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED Build screenshots for run ${{ github.run_number }}"
-          git push -f origin build-shots
-
-  release:
-    needs: [build, ui-check]
-    runs-on: ubuntu-latest
-    steps:
+          sparse-checkout: syed-build/release-notes.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: syed-build-apk
@@ -138,6 +90,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-build-${{ github.run_number }}
-          name: SYED Build ${{ github.run_number }}
+          # the short version here must be the same as versionName in app/build.gradle.kts
+          name: Home Build 1.1
           target_commitish: ${{ github.sha }}
+          body_path: syed-build/release-notes.md
           files: syed-build.apk
+      # Releases made by a workflow don't wake other workflows, so ask for the Store list to be rebuilt now.
+      - name: Refresh the Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"

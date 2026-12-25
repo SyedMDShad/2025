@@ -60,6 +60,7 @@ fun HomeScreen(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         LargeTitle(p.name, "Project", trailing = { GlassCircleButton(Icons.Filled.Settings, "Settings", onSettings) })
+        AppDoors(Modifier.padding(bottom = 12.dp))
 
         // Project card
         GlassCard(strong = true, onClick = { pick = true }) {
@@ -129,7 +130,7 @@ fun HomeScreen(
         GlassCard {
             SmallNote("A PDF report has the totals, estimates, every expense, labour and your plans.")
             Spacer(Modifier.height(12.dp))
-            PrimaryButton("Save report (PDF)", { pdfSaver.launch("SYED-Build-${safeName(p.name)}-${Day.today()}.pdf") }, icon = Icons.Filled.PictureAsPdf)
+            PrimaryButton("Save report (PDF)", { pdfSaver.launch("Build-${safeName(p.name)}-${Day.today()}.pdf") }, icon = Icons.Filled.PictureAsPdf)
             Spacer(Modifier.height(10.dp))
             GhostButton("Share report", {
                 scope.launch {
@@ -140,7 +141,7 @@ fun HomeScreen(
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Expenses", "Labour", "Estimates").forEachIndexed { i, l ->
-                    GlassChip("$l CSV", false, { csvKind = i; csvSaver.launch("SYED-Build-${safeName(p.name)}-${l.lowercase()}-${Day.today()}.csv") }, Modifier.weight(1f))
+                    GlassChip("$l CSV", false, { csvKind = i; csvSaver.launch("Build-${safeName(p.name)}-${l.lowercase()}-${Day.today()}.csv") }, Modifier.weight(1f))
                 }
             }
             if (msg.isNotBlank()) SmallNote(msg, Modifier.padding(top = 10.dp))

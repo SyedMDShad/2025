@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// SYED Build: hi-vis safety orange on blueprint slate (dark) or concrete grey-white (light), steel blue as the second colour.
+// Home Build: hi-vis safety orange on blueprint slate (dark) or concrete grey-white (light), steel blue as the second colour.
 val Cone = Color(0xFFFFB27A)
 val Safety = Color(0xFFFF6B1A)
 val Burnt = Color(0xFFD9480F)

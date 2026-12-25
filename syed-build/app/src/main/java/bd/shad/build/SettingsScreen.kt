@@ -33,7 +33,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onBack: () -> Un
 
     fun restored(ok: Boolean) {
         backupMsg = if (ok) "Backup restored: ${Repo.projects.size} projects, ${Repo.logs.size} log entries, ${Repo.workers.size} workers."
-        else "This file is not a SYED Build backup."
+        else "This file is not a Home Build backup."
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -78,7 +78,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onBack: () -> Un
         GlassCard {
             SmallNote("Everything stays on this phone and is kept when the app updates. The app also keeps a copy of your data each day for the last 14 days. A backup file has all projects and photos, for a new phone.")
             Gap()
-            GhostButton("Save a backup file", { exporter.launch("SYED-Build-backup-${Day.today()}.zip") }, icon = Icons.Filled.Upload)
+            GhostButton("Save a backup file", { exporter.launch("Build-backup-${Day.today()}.zip") }, icon = Icons.Filled.Upload)
             Gap(10)
             GhostButton("Restore from a backup file", { importer.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*")) }, icon = Icons.Filled.Download)
             Gap(10)
@@ -86,9 +86,12 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onBack: () -> Un
             if (backupMsg.isNotBlank()) SmallNote(backupMsg, Modifier.padding(top = 10.dp))
         }
 
+        SectionLabel("Floor Plan and Moving")
+        OldAppsCard()
+
         SectionLabel("App update")
         GlassCard {
-            SettingRow(Icons.Filled.SystemUpdate, "SYED Build", "Version ${BuildConfig.VERSION_NAME}")
+            SettingRow(Icons.Filled.SystemUpdate, "Home Build", "Version ${BuildConfig.VERSION_NAME}")
             Spacer(Modifier.height(6.dp))
             val nr = update.newRelease
             when {
@@ -96,7 +99,7 @@ fun SettingsScreen(update: UpdateState, onTheme: (Int) -> Unit, onBack: () -> Un
                     LinearProgressIndicator(progress = { update.progress }, modifier = Modifier.fillMaxWidth(), color = Safety)
                     SmallNote("Downloading… ${(update.progress * 100).toInt()}%", Modifier.padding(top = 6.dp))
                 }
-                nr != null -> PrimaryButton("Install version 1.0.${nr.build}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
+                nr != null -> PrimaryButton("Install version ${nr.name}", { update.install(ctx, scope) }, icon = Icons.Filled.Download)
                 else -> GhostButton(if (update.busy) "Checking…" else "Check for update", { update.check(scope, manual = true) }, icon = Icons.Filled.Refresh)
             }
             if (update.msg.isNotBlank()) SmallNote(update.msg, Modifier.padding(top = 8.dp))

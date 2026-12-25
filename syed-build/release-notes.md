@@ -1,0 +1,3 @@
+- New name: Home Build. Floor Plan and Moving are now inside this app.
+- Your projects, log, workers and plans from Build stay as they are.
+- Settings shows how to bring your records from the old Floor Plan and Moving apps.

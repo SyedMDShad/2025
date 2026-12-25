@@ -102,7 +102,7 @@ object Repo {
     fun dailyCopies(): List<File> = backupDir.listFiles { x -> x.name.startsWith("build-") && x.name.endsWith(".json") }
         ?.sortedByDescending { it.name } ?: emptyList()
 
-    /** Loads everything from a backup. Returns false when the text is not a SYED Build backup. */
+    /** Loads everything from a backup. Returns false when the text is not a Home Build backup. */
     fun restore(text: String): Boolean {
         val o = runCatching { JSONObject(text) }.getOrNull() ?: return false
         if (!AllData.isOurs(o)) return false
