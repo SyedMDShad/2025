@@ -46,7 +46,8 @@
     "pods-build-",
     "sports-build-",
     "cam-build-",
-    "silent-build-"
+    "silent-build-",
+    "seba-build-"
   ],
   "apps": [
     {
@@ -243,16 +244,11 @@
     },
     {
       "id": "seba",
-      "name": "SYED Seba",
-      "pkg": "bd.shad.seba",
-      "tag": "seba-build-",
-      "about": "Dhaka bus routes, metro and fares.",
-      "no": 2,
-      "cat": "Travel",
-      "words": "seba service bus train ticket সেবা বাস ট্রেন",
-      "news": {
-        "12": "Each page keeps your chosen stops.\nMetro fare hint.\nBus names in natural order."
-      }
+      "name": "Removed",
+      "pkg": "removed.seba",
+      "tag": "removed-seba-",
+      "group": "older",
+      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
     },
     {
       "id": "sleep",
