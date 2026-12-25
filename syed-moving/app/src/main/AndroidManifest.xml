@@ -58,5 +58,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- hands this app's data to the bigger app it became a part of; the code checks who asks -->
+        <provider android:name="bd.shad.movein.HandOver" android:authorities="${applicationId}.handover" android:exported="true" />
     </application>
 </manifest>
