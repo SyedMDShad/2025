@@ -120,8 +120,9 @@ private fun HandoverNote(act: bd.shad.live.MainActivity) {
     if (st == Handover.NONE) return
     GlassCard(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), padding = 14.dp) {
         SmallNote(if (st == Handover.DONE) "Your teams and alerts from SYED Sports are here. You can uninstall the old app."
-            else "To bring your teams here, update SYED Sports in the Store once, then open this app again.")
+            else OldApp.state.ifEmpty { "To bring your teams here, SYED Sports needs its last version once." })
         if (st == Handover.DONE) { Spacer(Modifier.height(8.dp)); GhostButton("Uninstall SYED Sports", { Handover.uninstall(act) }) }
+        else { Spacer(Modifier.height(8.dp)); GhostButton("Update SYED Sports", { OldApp.get(act, "bd.shad.sports", "sports-build-") { Handover.run(it) } }) }
     }
 }
 

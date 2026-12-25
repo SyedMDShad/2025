@@ -20,6 +20,7 @@ All paths below start at `app/src/main/java/bd/shad/`.
 | Goal, wicket and start alerts, live score bar, alarms | sports/Live.kt: `Alerts`, `LiveService`, `Planner`, `Notifier` |
 | Reading ESPN | sports/Espn.kt, joined lists: sports/Feed.kt, network and cache: sports/Net.kt |
 | Teams coming over from the old SYED Sports | sports/Handover.kt (the other half is in branch `sports`, sports/HandoverProvider.kt) |
+| Button that gets the last version of the old app | sports/OldApp.kt |
 | In-app update | live/Updater.kt |
 | Colours | live/Theme.kt (sports pages take them through sports/Theme.kt) |
 | Buttons, cards, rows | live/Glass.kt, live/Widgets.kt; the sports pages have their own in sports/Glass.kt, sports/Ui.kt |

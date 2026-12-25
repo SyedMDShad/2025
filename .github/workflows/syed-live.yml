@@ -146,7 +146,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: live-build-${{ github.run_number }}
-          name: Live Sports & TV 1.1
+          name: Live Sports & TV 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-live/release-notes.md
           files: syed-live.apk

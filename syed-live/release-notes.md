@@ -1,4 +1,4 @@
 - SYED Live and SYED Sports are now one app: Live Sports & TV.
 - New Sports tab: free sports channels, cricket and football scores, tables, your teams and their alerts.
 - Free sports channels come straight from their own broadcasters.
-- Your favourite channels, stations and settings stay. Your teams come over from SYED Sports: update SYED Sports once, then open this app.
+- Your favourite channels, stations and settings stay. Your teams come over from SYED Sports: if it asks, press Update SYED Sports on the Sports tab once.
