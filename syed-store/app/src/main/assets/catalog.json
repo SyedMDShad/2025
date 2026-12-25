@@ -15,7 +15,9 @@
     "pdf-build-",
     "noiseclean-build-",
     "print-build-",
-    "recorder-build-"
+    "recorder-build-",
+    "browser-build-",
+    "launcher-build-"
   ],
   "apps": [
     {
@@ -81,13 +83,11 @@
     },
     {
       "id": "browser",
-      "name": "SYED Browser",
-      "pkg": "bd.shad.browser",
-      "tag": "browser-build-",
-      "about": "Fast browser with ad block, a downloader, background play, pop-up player and split screen.",
-      "no": 12,
-      "cat": "Internet",
-      "words": "browser web search adblock ব্রাউজার ওয়েব"
+      "name": "Removed",
+      "pkg": "removed.browser",
+      "tag": "removed-browser-",
+      "group": "older",
+      "about": "Taken off the store."
     },
     {
       "id": "map",
@@ -170,16 +170,11 @@
     },
     {
       "id": "launcher",
-      "name": "SYED Launcher",
-      "pkg": "bd.shad.launcher",
-      "tag": "launcher-build-",
-      "about": "Clean home screen with its own icon pack.",
-      "no": 20,
-      "cat": "Phone",
-      "words": "launcher home screen icons লঞ্চার হোম স্ক্রিন",
-      "news": {
-        "5": "The app search works with screen readers."
-      }
+      "name": "Removed",
+      "pkg": "removed.launcher",
+      "tag": "removed-launcher-",
+      "group": "older",
+      "about": "Taken off the store."
     },
     {
       "id": "build",
