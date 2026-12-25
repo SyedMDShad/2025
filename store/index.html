@@ -81,7 +81,8 @@ nav i{position:absolute;top:2px;left:calc(50% + 6px);background:var(--coral);col
 // A new app needs nothing here. With a picture in icons/ named in PIC it shows that, else a coloured letter as on the phone.
 const REPO = 'SyedMDShad/2025', FILES = 'https://github.com/' + REPO + '/releases/download/', CAT = 'syed-store/app/src/main/assets/catalog.json';
 const RAW = 'https://raw.githubusercontent.com/' + REPO, CDN = 'https://cdn.jsdelivr.net/gh/' + REPO;
-const CATALOG = [RAW + '/store/' + CAT, CDN + '@store/' + CAT];
+// The copy on the CDN can be hours old, so GitHub's own API is asked before it.
+const CATALOG = [RAW + '/store/' + CAT, 'https://api.github.com/repos/' + REPO + '/contents/' + CAT + '?ref=store', CDN + '@store/' + CAT];
 const LISTS = [RAW + '/store-index/index.json', 'https://api.github.com/repos/' + REPO + '/releases?per_page=100', CDN + '@store-index/index.json'];
 const PIC = {privacy:'privacy.webp', phonecare:'phonecare.svg', nesco:'nesco.svg', map:'map.svg', live:'live.svg', health:'health.svg', tax:'tax.svg', build:'build.svg', macbook:'macbook.svg', gallery:'gallery.webp', islam:'islam.svg', madrasa:'madrasa.svg', steps:'steps.svg', cctv:'cctv.webp', syedplus:'syedplus.webp', speedmeter:'speedmeter.webp', store:'store.webp'};
 const NEEDS = {privacy:8, phonecare:8, nesco:7, map:10, live:10, health:10, tax:10, build:10, macbook:10, gallery:12, islam:10, madrasa:10, steps:8, cctv:10, syedplus:8, speedmeter:8};
@@ -131,7 +132,7 @@ const newest = (list, tag) => {
 const ask = async (places, good) => {
   for (const u of places) try {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-    const r = await fetch(u, {signal:c.signal, cache:'no-cache'}), j = r.ok ? await r.json() : null;
+    const r = await fetch(u, {signal:c.signal, cache:'no-cache', headers:u.includes('/contents/') ? {Accept:'application/vnd.github.raw+json'} : {}}), j = r.ok ? await r.json() : null;
     clearTimeout(t);
     if (j && good(j)) return j;
   } catch (e) { /* the next place is asked */ }
