@@ -43,7 +43,10 @@
     "downloader-build-",
     "lock-build-",
     "flash-build-",
-    "pods-build-"
+    "pods-build-",
+    "sports-build-",
+    "cam-build-",
+    "silent-build-"
   ],
   "apps": [
     {
@@ -84,7 +87,7 @@
       "name": "Islam",
       "pkg": "bd.shad.islam",
       "tag": "islam-build-",
-      "about": "Prayer times, Quran with tafsir and Bangla pronunciation, all hadith books in Bangla, duas, tasbih, qibla, prayer tracker and alerts, Ramadan and fatwa answers.",
+      "about": "Prayer times, silent at prayer times, Quran with tafsir and Bangla pronunciation, all hadith books in Bangla, namaz lessons, duas, tasbih, qibla, prayer tracker and alerts, Ramadan and fatwa answers.",
       "no": 9,
       "cat": "Islam",
       "words": "namaz prayer quran qibla tasbih hadith tafsir নামাজ কুরআন কিবলা তাসবীহ হাদীস তাফসীর"
@@ -137,16 +140,11 @@
     },
     {
       "id": "sports",
-      "name": "SYED Sports",
-      "pkg": "bd.shad.sports",
-      "tag": "sports-build-",
-      "about": "Cricket and football scores, fixtures and your favourite team.",
-      "no": 15,
-      "cat": "Media",
-      "words": "sports cricket football score খেলা ক্রিকেট ফুটবল",
-      "news": {
-        "6": "A failed connection is tried once more before the offline note."
-      }
+      "name": "Removed",
+      "pkg": "removed.sports",
+      "tag": "removed-sports-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Live Sports & TV now."
     },
     {
       "id": "gold",
@@ -208,16 +206,11 @@
     },
     {
       "id": "cam",
-      "name": "SYED Cam",
-      "pkg": "bd.shad.cam",
-      "tag": "cam-build-",
-      "about": "CCTV, baby monitor and dashcam.",
-      "no": 22,
-      "cat": "Home",
-      "words": "camera security record cctv ক্যামেরা নিরাপত্তা",
-      "news": {
-        "4": "The phone's own name is the first camera name."
-      }
+      "name": "Removed",
+      "pkg": "removed.cam",
+      "tag": "removed-cam-",
+      "group": "older",
+      "about": "Taken off the store. It is part of CCTV now."
     },
     {
       "id": "cctv",
@@ -348,13 +341,11 @@
     },
     {
       "id": "silent",
-      "name": "SYED Silent",
-      "pkg": "bd.shad.silent",
-      "tag": "silent-build-",
-      "about": "Phone goes silent for the 5 namaz and Jumu'ah by real prayer times, plus your own quiet times. Shared with SyedPlus.",
-      "no": 34,
-      "cat": "Phone",
-      "words": "silent mute ringer namaz সাইলেন্ট নীরব"
+      "name": "Removed",
+      "pkg": "removed.silent",
+      "tag": "removed-silent-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Islam now."
     },
     {
       "id": "notes",
