@@ -83,7 +83,7 @@ jobs:
             syed-flash/syed-flash.apk
 
   release:
-    needs: build
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -93,7 +93,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: flash-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Phone Care now: open Phone Care once, it brings your data over, then this app can be removed."
           name: SYED Flashlight ${{ github.run_number }}
-          body: SYED Flashlight. Full control of the torch brightness, widgets, quick panel button and side key shortcut.
           target_commitish: ${{ github.sha }}
           files: syed-flash.apk
