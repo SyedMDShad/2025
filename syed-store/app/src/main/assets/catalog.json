@@ -25,7 +25,15 @@
     "kitchen-build-",
     "loanbook-build-",
     "gold-build-",
-    "bazar-build-"
+    "bazar-build-",
+    "camfinder-build-",
+    "notiflog-build-",
+    "antitheft-build-",
+    "speedtest-build-",
+    "cloud-build-",
+    "voice-build-",
+    "drop-build-",
+    "wallpaper-build-"
   ],
   "apps": [
     {
@@ -266,39 +274,29 @@
     },
     {
       "id": "cloud",
-      "name": "SYED Cloud",
-      "pkg": "bd.shad.cloud",
-      "tag": "cloud-build-",
-      "about": "Encrypted Telegram storage and a pool of Google Drive accounts.",
-      "no": 26,
-      "cat": "Files",
-      "words": "cloud drive backup storage ক্লাউড ব্যাকআপ ড্রাইভ",
-      "news": {
-        "4": "Setting buttons are no longer cut."
-      }
+      "name": "Removed",
+      "pkg": "removed.cloud",
+      "tag": "removed-cloud-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "voice",
-      "name": "SYED Voice",
-      "pkg": "bd.shad.voice",
-      "tag": "voice-build-",
-      "about": "Text to speech in English and Bangla with the ElevenLabs Adam voice, using your own key.",
-      "no": 27,
-      "cat": "Media",
-      "words": "voice text to speech ভয়েস কণ্ঠ",
-      "news": {
-        "5": "Several ElevenLabs accounts: name, credit left, tap to pick.\nA clear message on the free plan."
-      }
+      "name": "Removed",
+      "pkg": "removed.voice",
+      "tag": "removed-voice-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "gallery",
       "name": "Gallery",
       "pkg": "com.shad.photosearch",
       "tag": "photosearch-v1.0.",
-      "about": "Your main gallery: albums, hidden and locked files, photo editor, PDF tools, notes and lists, printing, video and sound recording, cleaner voices, and text search inside photos.",
+      "about": "Your main gallery: albums, hidden and locked files, photo and video editor, PDF and text files, notes, film and music player, camera, sending to a nearby phone or computer, auto wallpaper, cloud space on Telegram and Google Drive, and text to voice.",
       "no": 28,
       "cat": "Media",
-      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও print recorder noise audio প্রিন্ট রেকর্ড"
+      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও print recorder noise audio প্রিন্ট রেকর্ড cloud drive backup telegram voice text to speech wallpaper drop share send ক্লাউড ভয়েস ওয়ালপেপার পাঠানো"
     },
     {
       "id": "hotspot",
@@ -337,13 +335,11 @@
     },
     {
       "id": "wallpaper",
-      "name": "SYED Wallpaper",
-      "pkg": "bd.shad.wallpaper",
-      "tag": "wallpaper-build-",
-      "about": "A new picture from your folder on the home and lock screen by itself. Settings shared with SyedPlus.",
-      "no": 33,
-      "cat": "Media",
-      "words": "wallpaper background theme photo ওয়ালপেপার ছবি"
+      "name": "Removed",
+      "pkg": "removed.wallpaper",
+      "tag": "removed-wallpaper-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "silent",
@@ -377,13 +373,11 @@
     },
     {
       "id": "drop",
-      "name": "SYED Drop",
-      "pkg": "bd.shad.drop",
-      "tag": "drop-build-",
-      "about": "Send files to nearby phones on the same Wi-Fi, or to a phone with no app by QR code.",
-      "no": 37,
-      "cat": "Files",
-      "words": "drop share send transfer শেয়ার ফাইল পাঠানো"
+      "name": "Removed",
+      "pkg": "removed.drop",
+      "tag": "removed-drop-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Gallery now."
     },
     {
       "id": "steps",
@@ -433,13 +427,11 @@
     },
     {
       "id": "speedtest",
-      "name": "SYED Speed Test",
-      "pkg": "bd.shad.speedtest",
-      "tag": "speedtest-build-",
-      "about": "How fast is your internet. Shared with SyedPlus.",
-      "no": 43,
-      "cat": "Internet",
-      "words": "speed test internet wifi স্পিড ইন্টারনেট গতি"
+      "name": "Removed",
+      "pkg": "removed.speedtest",
+      "tag": "removed-speedtest-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Internet & Privacy now."
     },
     {
       "id": "speedmeter",
@@ -471,13 +463,11 @@
     },
     {
       "id": "camfinder",
-      "name": "SYED Cam Finder",
-      "pkg": "bd.shad.camfinder",
-      "tag": "camfinder-build-",
-      "about": "Look for hidden cameras in a room. Shared with SyedPlus.",
-      "no": 47,
-      "cat": "Phone",
-      "words": "hidden camera finder spy গোপন ক্যামেরা"
+      "name": "Removed",
+      "pkg": "removed.camfinder",
+      "tag": "removed-camfinder-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Internet & Privacy now."
     },
     {
       "id": "missedcall",
@@ -494,20 +484,18 @@
       "name": "Internet & Privacy",
       "pkg": "bd.shad.privacy",
       "tag": "privacy-build-",
-      "about": "Which app uses data right now, internet speed meter, data use, and apps that used the camera, mic or files.",
+      "about": "Which app uses data right now, internet speed meter and speed test, data use, app permissions, who used the camera or mic, a hidden camera finder, every notification kept, and an anti-theft alarm.",
       "no": 31,
       "cat": "Internet",
-      "words": "internet privacy data firewall ইন্টারনেট প্রাইভেসি ডাটা"
+      "words": "internet privacy data firewall ইন্টারনেট প্রাইভেসি ডাটা speed test hidden camera finder notification log theft alarm চুরি গোপন ক্যামেরা নোটিফিকেশন"
     },
     {
       "id": "notiflog",
-      "name": "SYED Notification Log",
-      "pkg": "bd.shad.notiflog",
-      "tag": "notiflog-build-",
-      "about": "Every notification, kept for life. Shared with SyedPlus.",
-      "no": 49,
-      "cat": "Phone",
-      "words": "notification history log deleted নোটিফিকেশন মেসেজ"
+      "name": "Removed",
+      "pkg": "removed.notiflog",
+      "tag": "removed-notiflog-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Internet & Privacy now."
     },
     {
       "id": "autodial",
@@ -529,13 +517,11 @@
     },
     {
       "id": "antitheft",
-      "name": "SYED Anti-Theft",
-      "pkg": "bd.shad.antitheft",
-      "tag": "antitheft-build-",
-      "about": "An alarm if someone moves, unplugs or takes your phone. Shared with SyedPlus.",
-      "no": 52,
-      "cat": "Phone",
-      "words": "theft alarm thief security চুরি চোর নিরাপত্তা"
+      "name": "Removed",
+      "pkg": "removed.antitheft",
+      "tag": "removed-antitheft-",
+      "group": "older",
+      "about": "Taken off the store. It is part of Internet & Privacy now."
     },
     {
       "id": "phonecare",
