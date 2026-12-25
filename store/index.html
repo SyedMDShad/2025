@@ -2,120 +2,121 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shad's app downloads</title>
-<meta name="description" content="Six Android apps by Syed MD Shad, always in their newest version.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SYED Store</title>
+<meta name="description" content="Android apps by Syed MD Shad, always in their newest version.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ff5a1f">
-<link rel="icon" href="icons/map.svg">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ead6fd">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#2b1347">
+<link rel="icon" href="icons/store.webp">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#150d09);--ink:light-dark(#17100c,#fbeee7);--soft:light-dark(#6a5b52,#bba79b);--line:light-dark(#eee4de,#33251d);--field:#ff5a1f;--btn:light-dark(#17100c,#ff5a1f);--on:light-dark(#fff,#150d09)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.band{padding-inline:max(5vw,20px)}
-.in{max-width:1120px;margin:auto}
-h1,h2,h3,p,ol{margin:0}
-header{background:var(--field);color:#17100c;overflow:hidden}
-header .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;min-height:330px}
-h1{font-size:clamp(34px,6vw,58px);line-height:1.02;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
-header p{font-size:18px;margin-top:14px;max-width:30ch}
-.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;transform:rotate(-9deg) scale(1.12);padding-block:8px}
-.wall img{width:100%;box-shadow:0 14px 0 -4px #c93f0c}
-img{display:block;aspect-ratio:1;border-radius:24%;object-fit:cover}
-main{padding-block:clamp(12px,3vw,36px)}
-.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
-article{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 18px;padding-block:28px;border-bottom:1px solid var(--line);align-content:start}
-article img{width:84px;grid-row:span 2}
-h3{font-size:23px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
-article p{color:var(--soft);margin-top:5px}
-.get{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}
-a.btn,button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border:0;border-radius:14px;background:var(--btn);color:var(--on);font:600 17px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
-a.btn:not([href]){opacity:.35;cursor:default}
-a.btn:active,button:active{transform:scale(.97)}
-:focus-visible{outline:3px solid var(--field);outline-offset:3px}
-.v{font-size:14px;color:var(--soft)}
-.note{grid-column:2;font-size:15px;color:var(--ink)!important}
-.bar{background:light-dark(#ffe9df,#33180c);border-radius:16px;padding:16px 18px;margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
-.bar p{flex:1 1 240px}
+/* The same look as the phone Store: colours from Theme.kt, glass from Glass.kt, sizes in px = dp/sp there. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3fc,#0e0815);--ink:light-dark(#1c1424,#f2eafa);--soft:light-dark(#675a75,#b7a8c8);--main:light-dark(#8b2fe0,#d3a6ff);--mint:light-dark(#0e9f76,#2dd4a3);
+--fill:light-dark(#ffffff9e,#f3e8ff0f);--strong:light-dark(#ffffffe0,#f3e8ff1c);--e1:light-dark(#fff,#e9d5ff42);--e2:light-dark(#e6d6f7b3,#ffffff08);--line:light-dark(#1c142412,#f2eafa12);--shade:light-dark(#7e22ce1f,#0000);
+--b1:light-dark(#e6ccffd9,#5b1e9e99);--b2:light-dark(#c9f5e6d9,#0f4d3e99);--b3:light-dark(#f1e2ffd9,#3a146699);--b4:light-dark(#dcc2fbd9,#4a1b7a99);--bar:light-dark(#fffcfff2,#1b1226f0);--coral:#ff6b6b;
+--accent:linear-gradient(90deg,#b66bfa,#a855f7,#8b3be8);--mintb:linear-gradient(90deg,#4be3b6,#2dd4a3,#0e9f76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{color:var(--ink);font:400 16px/22px Roboto,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle 60vmax at 0 0,var(--b1),#0000),radial-gradient(circle 60vmax at 105% 30%,var(--b2),#0000),radial-gradient(circle 60vmax at 0 80%,var(--b3),#0000),radial-gradient(circle 60vmax at 100% 102%,var(--b4),#0000),var(--bg)}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+svg{fill:currentColor;display:block}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+main{max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 18px 120px}
+/* glass: a see-through fill with a light edge that fades downwards */
+.g{position:relative;background:var(--fill)}.g::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(var(--e1),var(--e2));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.s{background:var(--strong)}
+.card{border-radius:24px;padding:18px;box-shadow:0 6px 16px var(--shade)}.p14{padding:14px}.p16{padding:16px}
+.top{display:flex;align-items:center;padding:12px 0 14px}.top>div{flex:1}
+.over{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--main)}
+h1{font-size:31px;line-height:37px;font-weight:700;letter-spacing:-.5px}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}.round svg{width:22px}
+.spin svg{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.hero{border-radius:26px;padding:20px;background:linear-gradient(120deg,#6d28d9,#4c1d95,#2a0e4a);box-shadow:inset 0 0 0 1px #ffffff29;color:#fff}
+.hero ul{display:grid;grid-template-columns:repeat(3,1fr);padding:0;list-style:none;margin-bottom:14px}
+.hero b{display:block;font-size:30px;line-height:36px}.hero b.up{color:#7cf5d0}.hero li span{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.6px;text-transform:uppercase;color:#ffffffb8}
+.hero p{font-size:12.5px;line-height:17px;color:#ffffffc7}
+.all{display:grid;place-items:center;height:48px;border-radius:16px;background:var(--mintb);font-weight:600;font-size:15px}
+.field{border-radius:16px;margin-top:14px;display:block}
+.field input{width:100%;height:48px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:inherit;outline-offset:0}.field input::placeholder{color:var(--soft);opacity:.6}
+.seg{display:flex;border-radius:16px;padding:4px;margin:12px 0}.seg button{flex:1;padding:10px 4px;border-radius:12px;font-weight:600;font-size:14px;line-height:20px;position:relative;z-index:1}.seg .on{background:var(--accent);color:#fff}
+h2{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);padding:20px 0 10px 6px}
+.row{display:flex;align-items:center;gap:10px}.row+.row{background:linear-gradient(var(--line),var(--line)) 68px 0/100% 1px no-repeat}
+.row>a:first-child{display:flex;align-items:center;gap:14px;flex:1;align-self:stretch}.in{flex:1;padding:10px 0;min-height:74px;display:flex;flex-direction:column;justify-content:center}
+.row .pill{box-shadow:none}
+.ic{flex:none;border-radius:27%;display:grid;place-items:center;color:#fff;font-weight:700;object-fit:cover;width:54px;height:54px;font-size:23px}.big .ic{width:84px;height:84px;font-size:35px}
+h3{font-size:17px;line-height:23px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm{font-size:12.5px;line-height:17px;color:var(--soft)}.up2{font-size:11.5px;line-height:17px;color:var(--soft);opacity:.8}.up2.new{color:var(--mint);opacity:1}
+.pill{display:grid;place-items:center;min-width:84px;height:36px;border-radius:50px;padding:0 14px;font-weight:600;font-size:14px;background:var(--accent);color:#fff;flex:none;position:relative}
+.pill.mint{background:var(--mintb)}.pill.s{background:var(--strong);color:var(--main)}.pill:not([href]){color:var(--soft)}.pill:active,.round:active,.all:active{opacity:.75}
+.wide{height:50px;margin-top:18px}
+.ghost{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:18px;font-weight:600;font-size:15px;color:var(--main);margin-top:12px}
+.big{display:flex;align-items:center;gap:16px}.big h1{font-size:26px;line-height:32px}.big p{font-size:12.5px;line-height:17px;color:var(--main)}
+.note{white-space:pre-line;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;font-size:14px;line-height:20px}dl div+div{box-shadow:0 -1px var(--line)}dt{color:var(--soft);flex:none}dd{text-align:right;overflow-wrap:anywhere}
+.set{display:flex;align-items:center;gap:14px;padding:10px 0}.set+.set{box-shadow:0 -1px var(--line)}.set>div{flex:1}.set>svg{width:24px;color:var(--soft)}
+.bub{width:34px;height:34px;border-radius:32%;background:linear-gradient(135deg,#d8b4fe,#a855f7,#7e22ce);display:grid;place-items:center;color:#fff;flex:none;font-weight:700}.bub svg{width:18px}.bub.m{background:var(--mintb)}
+.back{display:flex;align-items:center;gap:14px;padding:8px 0 14px}.back b{font-size:21px;line-height:27px;font-weight:600}
+.warn{display:flex;gap:10px;align-items:center;margin-bottom:12px;font-size:14px;line-height:20px}.warn svg{width:22px;color:#f5a524;flex:none}
+footer{text-align:center;margin-top:26px}
+#tabs,#say{position:fixed;left:50%;transform:translateX(-50%);z-index:5}
+#tabs{bottom:max(10px,env(safe-area-inset-bottom));width:min(100% - 80px,440px);border-radius:30px;padding:6px;background:var(--bar);display:flex;box-shadow:0 10px 26px light-dark(#7e22ce38,#0000)}
+nav a{flex:1;padding:7px 0;border-radius:24px;display:grid;justify-items:center;font-size:11px;line-height:16px;color:var(--soft);position:relative;z-index:1}nav a.on{color:var(--main);background:light-dark(#8b2fe026,#d3a6ff26)}nav svg{width:23px}
+nav i{position:absolute;top:2px;left:calc(50% + 6px);background:var(--coral);color:#fff;border-radius:9px;padding:0 5px;font:700 10px/16px Roboto,sans-serif}
+#say{bottom:96px;width:min(100% - 36px,520px);border-radius:20px;padding:14px 16px;background:light-dark(#fffcff,#1e1429);box-shadow:0 12px 34px #2a0e4a47;font-size:14px;line-height:20px}#say a{color:var(--main);font-weight:600}
 [hidden]{display:none!important}
-.help{background:light-dark(#fff4ee,#1f130d);padding-block:clamp(32px,5vw,60px)}
-h2{font-size:clamp(25px,4vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin-bottom:20px}
-ol{padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
-li{counter-increment:s}
-li::before{content:counter(s);display:block;font-size:40px;line-height:1;font-weight:800;color:var(--field);margin-bottom:8px}
-.after{margin-top:26px;color:var(--soft);max-width:66ch}
-footer{padding-block:30px 40px;text-align:center;color:var(--soft);font-size:14px}
-footer b{color:var(--ink)}
-@media(max-width:820px){.apps{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){header .in{grid-template-columns:minmax(0,1fr);gap:26px;min-height:0;padding-top:34px}.wall{grid-template-columns:repeat(6,1fr);gap:10px;transform:none;padding-bottom:26px}.wall img{box-shadow:0 7px 0 -2px #c93f0c}article{grid-template-columns:68px minmax(0,1fr);gap:4px 16px}article img{width:68px}.get,.note{grid-column:1/-1}.btn{width:100%}ol{grid-template-columns:minmax(0,1fr);gap:18px}li{display:grid;grid-template-columns:44px minmax(0,1fr)}li::before{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.spin svg{animation:none}}
 </style>
 </head>
 <body>
-<header class="band"><div class="in">
-  <div><h1>Android apps by Syed MD Shad</h1><p>Tap Download, open the file, press Install.</p></div>
-  <div class="wall" aria-hidden="true"><img src="icons/map.svg" alt=""><img src="icons/gallery.webp" alt=""><img src="icons/islam.svg" alt=""><img src="icons/privacy.webp" alt=""><img src="icons/cctv.webp" alt=""><img src="icons/macbook.svg" alt=""></div>
-</div></header>
-
-<main class="band"><div class="in">
-  <div class="bar" id="inapp" hidden><p>You are inside another app's browser, where downloads often fail. Open this page in Chrome.</p><a class="btn" id="chrome">Open in Chrome</a></div>
-  <div class="bar" id="fail" role="alert" hidden><p>The list of versions could not be loaded. Check the internet and try again.</p><button id="again">Try again</button></div>
-  <div class="apps" id="apps"></div>
-</div></main>
-
-<section class="help band"><div class="in">
-  <h2>First time installing from Chrome</h2>
-  <ol>
-    <li><div><b>Download.</b> If Chrome says the file might be harmful, tap Download anyway.</div></li>
-    <li><div><b>Open the file.</b> Tap Open, or find it in Chrome's menu under Downloads.</div></li>
-    <li><div><b>Allow Chrome once.</b> Tap Settings, turn on Allow from this source, then go back.</div></li>
-    <li><div><b>Install.</b> If the phone scans the app first, let it finish, then tap Install.</div></li>
-  </ol>
-  <p class="after">You need this page only once for each app. After that, every app finds its own new versions and updates from inside, and your data stays.</p>
-</div></section>
-
-<footer class="band"><b>Developed by Syed MD Shad</b><br>Shad.Linux@Gmail.Com<br>+8801756684429</footer>
-
+<main id="page"></main>
+<div id="say" class="g" role="status" hidden></div>
+<nav id="tabs" class="g"></nav>
 <script>
 {
-// To add an app: one line here, and its icon in icons/. Version, size and link come from the newest release by themselves.
-const APPS = [
-  {tag:'privacy-build-',    icon:'privacy.webp', name:'Internet & Privacy', text:'Which app uses data right now, internet speed, who used the camera or mic, hidden camera finder, notification log and anti-theft alarm.', android:8},
-  {tag:'phonecare-build-',  icon:'phonecare.svg',name:'Phone Care',         text:'App lock, kids mode, smart alarm, missed calls, auto dial, flashlight, compass, noise meter, downloader, AirPods and phone info.', android:8},
-  {tag:'nesco-build-',      icon:'nesco.svg',    name:'বিদ্যুৎ ব্যালেন্স',      text:'Check the balance of a NESCO prepaid electricity meter.', android:7},
-  {tag:'map-build-',        icon:'map.svg',      name:'BD Map & Speed Meter', text:'All of Bangladesh offline: map, directions, Dhaka buses, metro and trains. Also steps, a speed meter and the weather.', android:10},
-  {tag:'live-build-',       icon:'live.svg',     name:'Live Sports & TV',   text:'Free sports channels, live TV and radio, cricket and football scores and alerts for your team.', android:10},
-  {tag:'health-build-',     icon:'health.svg',   name:'Health',             text:'Medicine reminders, family health records, doctors, sleep tracking, recipes and halal check.', android:10},
-  {tag:'tax-build-',        icon:'tax.svg',      name:'Tax & Money',        text:'Bangladesh income tax, a loan book, the gold and silver rate, and bazar lists with market prices.', android:10},
-  {tag:'build-build-',      icon:'build.svg',    name:'Home Build',         text:'House building costs and material, floor plans drawn to scale, and a moving list.', android:10},
-  {tag:'macbook-build-',    icon:'macbook.svg',  name:'MacBook',            text:'Control a MacBook from the phone. It works only with a Mac that has SyedPlus and gives you its PIN.', android:10},
-  {tag:'photosearch-v1.0.', icon:'gallery.webp', name:'Gallery',            text:'Photos, albums, hidden files, photo editor, PDF tools, notes, cloud space, text to voice, and search for words inside pictures.', android:12},
-  {tag:'islam-build-',      icon:'islam.svg',    name:'Islam',              text:'Prayer times, silent at prayer times, Quran with tafsir, hadith in Bangla, namaz lessons, duas, tasbih, qibla and Ramadan.', android:10},
-  {tag:'madrasa-build-',    icon:'madrasa.svg',  name:'Madrasa',            text:'Office of a madrasa: students, fees, donation receipts, attendance, hifz, marksheets, ID cards, salaries and accounts.', android:10},
-  {tag:'steps-build-',      icon:'steps.svg',    name:'SYED Steps',         text:'Counts your steps by itself, even when closed. Bars for day, week, month, year and all time, a goal in steps or km, and themes.', android:8},
-  {tag:'cctv-build-',       icon:'cctv.webp',    name:'CCTV',               text:'Hikvision recorders: live view, playback and long downloads, also from far away. Old phones work as a camera or baby monitor.', android:10},
-];
-const REPO = 'SyedMDShad/2025', FILES = 'https://github.com/' + REPO + '/releases/download/';
-// The same list the phone Store reads. If one place does not answer, the next one is asked.
-const LISTS = [
-  'https://raw.githubusercontent.com/' + REPO + '/store-index/index.json',
-  'https://api.github.com/repos/' + REPO + '/releases?per_page=100',
-  'https://cdn.jsdelivr.net/gh/' + REPO + '@store-index/index.json',
-];
+// The list of apps, their names and texts is the phone Store's own catalog, so both stores always show the same apps.
+// A new app needs nothing here. With a picture in icons/ named in PIC it shows that, else a coloured letter as on the phone.
+const REPO = 'SyedMDShad/2025', FILES = 'https://github.com/' + REPO + '/releases/download/', CAT = 'syed-store/app/src/main/assets/catalog.json';
+const RAW = 'https://raw.githubusercontent.com/' + REPO, CDN = 'https://cdn.jsdelivr.net/gh/' + REPO;
+const CATALOG = [RAW + '/store/' + CAT, CDN + '@store/' + CAT];
+const LISTS = [RAW + '/store-index/index.json', 'https://api.github.com/repos/' + REPO + '/releases?per_page=100', CDN + '@store-index/index.json'];
+const PIC = {privacy:'privacy.webp', phonecare:'phonecare.svg', nesco:'nesco.svg', map:'map.svg', live:'live.svg', health:'health.svg', tax:'tax.svg', build:'build.svg', macbook:'macbook.svg', gallery:'gallery.webp', islam:'islam.svg', madrasa:'madrasa.svg', steps:'steps.svg', cctv:'cctv.webp', syedplus:'syedplus.webp', speedmeter:'speedmeter.webp', store:'store.webp'};
+const NEEDS = {privacy:8, phonecare:8, nesco:7, map:10, live:10, health:10, tax:10, build:10, macbook:10, gallery:12, islam:10, madrasa:10, steps:8, cctv:10};
+const TILE = [['#b66bfa','#6d28d9'],['#4be3b6','#0e9f76'],['#ff9a8b','#e0457b'],['#7dd3fc','#3b5bdb'],['#ffc46b','#e8730c'],['#f0abfc','#a21caf'],['#86efac','#15803d'],['#a5b4fc','#4338ca']];
+const I = {
+  apps:'M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z',
+  update:'M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z',
+  settings:'M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  refresh:'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  off:'M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+  history:'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  next:'M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z',
+};
+const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + I[k] + '"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = id => document.getElementById(id);
-const box = $('apps');
-for (const a of APPS) {
-  const el = document.createElement('article');
-  el.innerHTML = '<img alt=""><div><h3></h3><p></p></div><div class="get"><a class="btn">Download</a><span class="v">Loading</span></div><p class="note" role="status" hidden>Downloading. When it is done, tap Open and then Install.</p>';
-  el.querySelector('img').src = 'icons/' + a.icon;
-  el.querySelector('h3').textContent = a.name;
-  el.querySelector('p').textContent = a.text;
-  a.el = el; a.btn = el.querySelector('.btn'); a.v = el.querySelector('.v');
-  a.btn.setAttribute('aria-label', 'Download ' + a.name);
-  a.btn.onclick = () => { if (a.btn.hasAttribute('href')) el.querySelector('.note').hidden = false; };
-  box.append(el);
-}
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem('store.' + k)) ?? d; } catch (e) { return d; } };
+const keep = (k, v) => { try { localStorage.setItem('store.' + k, JSON.stringify(v)); } catch (e) { /* private window */ } };
+
+let apps = [], self = null, busy = false, fault = false, at = 0, query = '';
+let sort = read('sort', 0), theme = read('theme', 0), got = read('got', {}), log = read('log', []);
+
+// ── numbers and dates, written as on the phone ──
+const size = b => b < 1048576 ? Math.ceil(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const when = (t, year) => { const d = new Date(t), y = year || d.getFullYear() !== new Date().getFullYear();
+  return d.toLocaleString('en-GB', {day:'numeric'}) + ' ' + d.toLocaleString('en-US', {month:'short'}) + (y ? ' ' + d.getFullYear() : '') + ', ' + d.toLocaleString('en-US', {hour:'numeric', minute:'2-digit', hour12:true}); };
+const ago = () => { if (!at) return 'Not checked yet'; const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'Checked just now' : m < 60 ? 'Checked ' + m + ' min ago' : 'Checked ' + Math.floor(m / 60) + ' h ago'; };
+const DROP = ['developed by','shad.linux','+880','same signing key','installs over','co-authored-by','claude-session','generated with','full changelog','android app.'];
+const news = a => (a.rel.body || a.news?.[a.rel.n] || '').split('\n').map(l => l.trim().replace(/^[-*]\s+/, '• ').replace(/^#+\s*/, '').replace(/\*\*|#|`/g, '').trim())
+  .filter((l, i) => !(i === 0 && l.toLowerCase().startsWith(a.name.toLowerCase()) && /^[\s\d.:·v-]*$/i.test(l.slice(a.name.length))) && !DROP.some(d => l.toLowerCase().includes(d)))
+  .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+// ── reading the lists ──
 const newest = (list, tag) => {
   let best = null;
   for (const r of list) {
@@ -123,42 +124,110 @@ const newest = (list, tag) => {
     const n = r.tag_name.slice(tag.length);
     if (!/^\d+$/.test(n) || (best && best.n >= +n)) continue;
     const f = (r.assets || []).find(x => x.browser_download_url.startsWith(FILES) && x.browser_download_url.endsWith('.apk'));
-    if (f) best = {n: +n, url: f.browser_download_url, size: f.size, ver: (String(r.name).match(/\d+(\.\d+)+/) || [n])[0], at: r.published_at};
+    if (f) best = {n:+n, url:f.browser_download_url, size:f.size, ver:(String(r.name).match(/\d+(\.\d+)+/) || [n])[0], at:Date.parse(r.published_at), body:r.body};
   }
   return best;
 };
-const show = list => {
-  let all = true;
-  for (const a of APPS) {
-    const b = newest(list, a.tag);
-    if (!b) { all = false; continue; }
-    a.btn.href = b.url;
-    const day = new Date(b.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
-    a.v.textContent = 'Version ' + b.ver + ', ' + (b.size / 1048576).toFixed(1) + ' MB, ' + day + '. Android ' + a.android + ' or newer.';
-  }
-  return all;
+const ask = async (places, good) => {
+  for (const u of places) try {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+    const r = await fetch(u, {signal:c.signal, cache:'no-cache'}), j = r.ok ? await r.json() : null;
+    clearTimeout(t);
+    if (j && good(j)) return j;
+  } catch (e) { /* the next place is asked */ }
+  return null;
 };
 const load = async () => {
-  $('fail').hidden = true;
-  for (const u of LISTS) {
-    try {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-      const r = await fetch(u, {signal: c.signal, cache: 'no-cache'});
-      const list = r.ok ? await r.json() : null;
-      clearTimeout(t);
-      if (!Array.isArray(list) || !list.length) continue;
-      if (show(list)) return;
-    } catch (e) { /* the next place is asked */ }
-  }
-  for (const a of APPS) if (!a.btn.hasAttribute('href')) a.v.textContent = 'Not available right now';
-  if (APPS.some(a => !a.btn.hasAttribute('href'))) $('fail').hidden = false;
+  if (busy) return;
+  busy = true; fault = false; draw();
+  const [cat, list] = await Promise.all([ask(CATALOG, j => j.apps?.length), ask(LISTS, j => Array.isArray(j) && j.length)]);
+  busy = false;
+  if (cat && list) {
+    const l = cat.apps.filter(a => a.name !== 'Removed' && a.group !== 'older').map(a => ({...a, rel:newest(list, a.tag)})).filter(a => a.rel);
+    self = l.find(a => a.id === 'store') || null; apps = l.filter(a => a.id !== 'store'); at = Date.now();
+  } else fault = true;
+  draw();
 };
-$('again').onclick = load;
-if (/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(navigator.userAgent) && /Android/.test(navigator.userAgent)) {
-  $('chrome').href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
-  $('inapp').hidden = false;
-}
-load();
+
+// ── parts ──
+const icon = a => { if (PIC[a.id]) return '<img class="ic" alt="" src="icons/' + PIC[a.id] + '">';
+  let h = 0; for (const c of a.id) h = Math.imul(31, h) + c.charCodeAt(0) | 0;
+  const p = TILE[((h % 8) + 8) % 8]; return '<span class="ic" style="background:linear-gradient(135deg,' + p + ')">' + esc(a.name.replace(/^syed /i, '').trim().slice(0, 1).toUpperCase()) + '</span>'; };
+const old = a => got[a.id] && got[a.id].n < a.rel.n;
+const pill = (a, wide) => { const [t, c] = old(a) ? ['Update', 'mint'] : got[a.id] ? ['Download again', 'g s'] : ['Install', ''];
+  return '<a class="pill ' + c + (wide ? ' wide' : '') + '" href="' + esc(a.rel.url) + '" data-get="' + esc(a.id) + '" aria-label="' + t + ' ' + esc(a.name) + '">' + (wide ? t : t.replace('Download again', 'Again')) + '</a>'; };
+const row = a => '<div class="row"><a href="#app/' + esc(a.id) + '">' + icon(a) + '<span class="in"><h3>' + esc(a.name) + '</h3><span class="sm">' +
+  (old(a) ? esc(got[a.id].ver) + ' → ' : got[a.id] ? 'Downloaded ' : '') + esc(a.rel.ver) + ' · ' + size(a.rel.size) + '</span><span class="up2' + (Date.now() - a.rel.at < 1728e5 ? ' new' : '') + '">Updated ' + when(a.rel.at) + '</span></span></a>' + pill(a) + '</div>';
+const list = l => '<div class="g card p14">' + l.map(row).join('') + '</div>';
+const title = (t, over, btn) => '<div class="top"><div><p class="over">' + esc(over) + '</p><h1>' + t + '</h1></div>' + (btn ? '<button class="g s round' + (busy ? ' spin' : '') + '" data-do="load" aria-label="Refresh">' + svg('refresh') + '</button>' : '') + '</div>';
+const back = (t, s) => '<div class="back"><a class="g s round" href="#" data-do="back" aria-label="Back">' + svg('back') + '</a><div><b>' + t + '</b>' + (s ? '<p class="sm">' + s + '</p>' : '') + '</div></div>';
+const seg = (names, on, k) => '<div class="g seg">' + names.map((n, i) => '<button class="' + (i === on ? 'on' : '') + '" data-do="' + k + '" data-n="' + i + '" aria-pressed="' + (i === on) + '">' + n + '</button>').join('') + '</div>';
+const set = (ic, t, s, go) => (go ? '<a class="set" href="' + go + '">' : '<div class="set">') + '<span class="bub">' + (I[ic] ? svg(ic) : ic) + '</span><div>' + t + '<p class="sm">' + s + '</p></div>' + (go ? svg('next') + '</a>' : '</div>');
+const byNew = (a, b) => b.rel.at - a.rel.at;
+const inApp = /Android/.test(navigator.userAgent) && /FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(navigator.userAgent);
+const notices = () => (inApp ? '<div class="g card p14" style="margin-bottom:12px"><p class="note">You are inside another app\'s browser, where downloads often fail. Open this page in Chrome.</p><a class="g s ghost" href="intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a></div>' : '') +
+  (fault ? '<div class="g card p14 warn" role="alert">' + svg('off') + '<span>The app list could not be loaded. Check the internet, then press the round button above.</span></div>' : '');
+
+// ── pages ──
+const found = () => { const q = query.trim().toLowerCase(); return apps.filter(a => !q || (a.name + ' ' + a.about + ' ' + (a.words || '')).toLowerCase().includes(q)).sort(sort ? (a, b) => a.name.localeCompare(b.name) : byNew); };
+const shelf = () => { const l = found(); return l.length ? '<h2>SYED apps · ' + l.length + '</h2>' + list(l) : '<div class="g card" style="margin-top:10px">' + (query.trim() ? 'No app matches "' + esc(query.trim()) + '".' : busy ? 'Loading the app list…' : 'No apps to show yet.') + '</div>'; };
+const pages = {
+  '': () => { const u = apps.filter(old).length;
+    return title('All apps', 'SYED Store', 1) + '<section class="hero"><ul><li><b>' + apps.length + '</b><span>Apps</span></li><li><b>' + apps.filter(a => got[a.id]).length + '</b><span>Downloaded</span></li><li><b class="' + (u ? 'up' : '') + '">' + u + '</b><span>Updates</span></li></ul>' +
+      (u ? '<a class="all" href="#updates">See updates (' + u + ')</a>' : '<p>' + (busy ? 'Checking GitHub for new builds…' : ago() + (fault ? '' : ' · nothing to update')) + '</p>') + '</section>' +
+      '<label class="g s field"><input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off" value="' + esc(query) + '"></label>' + seg(['Newest first', 'A to Z'], sort, 'sort') + notices() + '<div id="shelf">' + shelf() + '</div>'; },
+  updates: () => { const u = apps.filter(old).sort(byNew), r = apps.filter(a => !old(a)).sort(byNew);
+    return title('Updates', busy ? 'Checking…' : ago(), 1) + notices() + (u.length ? '<h2>Ready to update · ' + u.length + '</h2>' + list(u) :
+      '<div class="g card"><div class="set" style="padding:0"><span class="bub m" style="width:40px;height:40px">' + svg('check') + '</span><div><h3>All up to date</h3><p class="sm">New versions of the apps you downloaded here show up on this page.</p></div></div></div>') + (r.length ? '<h2>Latest builds, newest first</h2>' + list(r) : ''); },
+  settings: () => title('Settings', 'SYED Store') + '<h2>Look</h2>' + seg(['Phone', 'Light', 'Dark'], theme, 'theme') +
+    '<h2>Installing</h2><div class="g card p16">' + set('update', 'First time installing', 'Four short steps, needed only once', '#help') + set('refresh', 'Updates', 'Every app finds its own new versions and updates from inside. Your data stays.') + '</div>' +
+    '<h2>Storage</h2><div class="g card p16">' + set('history', 'Download history', 'Every download done here', '#history') + '</div>' +
+    (self ? '<h2>Store on the phone</h2><div class="g card p16"><div class="set" style="padding:0"><span class="bub m" style="width:40px;height:40px">' + svg('update') + '</span><div><h3>SYED Store ' + esc(self.rel.ver) + '</h3><p class="sm">The same store as an app, ' + size(self.rel.size) + '</p></div></div>' + pill(self, 1).replace('wide', 'wide" style="margin-top:12px') + '</div>' : '') +
+    '<h2>About</h2><div class="g card note">SYED Store has all SYED apps from GitHub in one place. Your data in each app stays when it updates.</div>' +
+    '<footer class="sm">Developed by Syed MD Shad<br>Shad.Linux@Gmail.Com<br>+8801756684429</footer>',
+  help: () => back('First time installing', 'From Chrome on Android') + '<div class="g card p16">' + set('1', 'Download', 'Press Install. If Chrome says the file might be harmful, tap Download anyway.') + set('2', 'Open the file', "Tap Open, or find it in Chrome's menu under Downloads.") + set('3', 'Allow Chrome once', 'Tap Settings, turn on Allow from this source, then go back.') + set('4', 'Install', 'If the phone scans the app first, let it finish, then tap Install.') + '</div>',
+  history: () => back('Download history', 'Kept in this browser') + '<div class="g card p16">' + (log.length ? log.map(h => '<div class="set"><div>' + esc(h.name) + ' ' + esc(h.ver) + '<p class="sm">' + when(h.at, 1) + '</p></div></div>').join('') : 'Nothing downloaded here yet.') + '</div>',
+};
+const detail = a => { const n = news(a);
+  return back('') + '<div class="big">' + icon(a) + '<div><h1>' + esc(a.name) + '</h1><p>Developed by Syed MD Shad</p></div></div>' + pill(a, 1) + (a.note ? '<div class="g card p14 note" style="margin-top:12px">' + esc(a.note) + '</div>' : '') +
+    (a.about ? '<h2>About</h2><div class="g card">' + esc(a.about) + '</div>' : '') + '<h2>What\'s new in ' + esc(a.rel.ver) + '</h2><div class="g card note">' + esc(n || 'This version came without notes.') + '</div>' +
+    '<h2>Information</h2><div class="g card p16"><dl>' + [['Newest version', a.rel.ver], ['Size', size(a.rel.size)], ['Released', when(a.rel.at, 1)], NEEDS[a.id] && ['Works on', 'Android ' + NEEDS[a.id] + ' or newer'], ['Downloaded here', got[a.id] ? got[a.id].ver : 'Not yet'], ['Package', a.pkg]].filter(Boolean).map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div>'; };
+
+let spot = null; const seen = {};
+const draw = () => {
+  const h = location.hash.slice(1), one = h.startsWith('app/') ? h.slice(4) : null, a = one && (apps.find(x => x.id === one));
+  const typing = document.activeElement?.id === 'q';
+  $('page').innerHTML = one ? (a ? detail(a) : back('') + notices() + '<div class="g card">' + (busy || !at ? 'Loading…' : 'This app is not in the store.') + '</div>') : (pages[h] || pages[''])();
+  if (typing && $('q')) { $('q').focus(); $('q').setSelectionRange(query.length, query.length); }
+  const u = apps.filter(old).length, sub = one || h === 'help' || h === 'history';
+  $('tabs').hidden = sub;
+  $('tabs').innerHTML = [['', 'apps', 'Apps'], ['updates', 'update', 'Updates'], ['settings', 'settings', 'Settings']].map(([k, i, t]) => { const on = h === k || (k === '' && !pages[h]); return '<a href="#' + k + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '>' + svg(i) + (k === 'updates' && u ? '<i>' + u + '</i>' : '') + t + '</a>'; }).join('');
+  if (spot !== h) { spot = h; scrollTo(0, seen[h] || 0); }
+};
+const look = () => { if (theme) document.documentElement.dataset.theme = ['', 'light', 'dark'][theme]; else delete document.documentElement.dataset.theme; };
+let quiet;
+const say = t => { $('say').innerHTML = t; $('say').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => $('say').hidden = true, 15000); };
+
+document.addEventListener('scroll', () => { if (spot !== null && spot === location.hash.slice(1)) seen[spot] = scrollY; }, {passive:true});
+document.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('shelf').innerHTML = shelf(); } });
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-do],[data-get]');
+  if (!e.target.closest('[data-get]')) $('say').hidden = true;
+  if (!d) return;
+  const n = +d.dataset.n;
+  if (d.dataset.get) {   // the link itself starts the download, this only writes it down
+    const a = d.dataset.get === 'store' ? self : apps.find(x => x.id === d.dataset.get); if (!a) return;
+    got[a.id] = {n:a.rel.n, ver:a.rel.ver}; keep('got', got); log = [{name:a.name, ver:a.rel.ver, at:Date.now()}, ...log].slice(0, 100); keep('log', log);
+    say('Downloading <b>' + esc(a.name) + '</b>. When it is done, tap Open and then Install. <a href="#help">First time? See how</a>'); setTimeout(draw, 400);
+  } else if (d.dataset.do === 'load') load();
+  else if (d.dataset.do === 'sort') { keep('sort', sort = n); draw(); }
+  else if (d.dataset.do === 'theme') { keep('theme', theme = n); look(); draw(); }
+  else if (d.dataset.do === 'back' && spot !== first) { e.preventDefault(); history.back(); }
+});
+const first = location.hash.slice(1);
+addEventListener('hashchange', draw);
+history.scrollRestoration = 'manual';
+look(); load();
 }
 </script>
 </body>
