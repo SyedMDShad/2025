@@ -99,12 +99,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: sleep-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Health now: open Health once and it brings your data over, then this app can be removed."
           name: SYED Sleep ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-sleep.apk
-          body: |
-            - Settings can now save every night and recording to one file.
-            - Use that file to move them into the new Health app.
       - name: Refresh the Store list
         env:
           GH_TOKEN: ${{ github.token }}
