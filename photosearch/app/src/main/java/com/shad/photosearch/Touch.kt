@@ -87,7 +87,7 @@ class CaptureTouch : AccessibilityService() {
     /** puts the clear place or the floating button on the screen; a pull down on the place still opens the notifications */
     fun lay() { lift(); val m = wm.currentWindowMetrics; val sw = m.bounds.width(); val sh = m.bounds.height(); if (!editing && TOUCH.all { act(it.first) == "off" }) return
         if (Spot.button) { button(sw, sh); return }; if (sw > sh) return
-        val r = area(); val p = window(r.width(), r.height()).apply { x = r.left; y = r.top }; val v = Place(); try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "strip", e) } }
+        val r = area(); val p = window(r.width(), r.height()).apply { x = r.left; y = r.top }; val v = Place(); if (editing) v.systemGestureExclusionRects = listOf(Rect(0, 0, r.width(), r.height())); try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "strip", e) } }
 
     private fun feel(v: View) = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() { override fun onDown(e: MotionEvent) = true; override fun onSingleTapConfirmed(e: MotionEvent): Boolean { fire(act("tap")); return true }; override fun onDoubleTap(e: MotionEvent): Boolean { fire(act("double")); return true }; override fun onLongPress(e: MotionEvent) { fire(act("long")) }
         override fun onFling(a: MotionEvent?, b: MotionEvent, x: Float, y: Float): Boolean { if (v is Place && y > 300 && y > abs(x)) performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); return true } })
@@ -110,6 +110,7 @@ class CaptureTouch : AccessibilityService() {
             MotionEvent.ACTION_MOVE -> { if (!drag && (abs(e.rawX - ox) > slop || abs(e.rawY - oy) > slop)) { drag = true; val c = MotionEvent.obtain(e); c.action = MotionEvent.ACTION_CANCEL; g.onTouchEvent(c); c.recycle() }; if (drag) { p.x = (px + e.rawX - ox).toInt().coerceIn(0, sw - s); p.y = (py + e.rawY - oy).toInt().coerceIn(0, sh - s); wm.updateViewLayout(v, p) } else g.onTouchEvent(e) }
             else -> if (drag) { Spot.bx = p.x.toFloat() / (sw - s); Spot.by = p.y.toFloat() / (sh - s) } else g.onTouchEvent(e) }
             true }
+        v.systemGestureExclusionRects = listOf(Rect(0, 0, s, s)) // at the edge a pull moves the button and is not the phone's "back"
         try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "button", e) } }
 
     private fun fire(k: String) { if (editing) return; strip?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); when (k) { "shot" -> shot(); "audio", "video", "voice" -> if (Capture.running) Capture.stop(this) else Capture.outside(this, k) } }
@@ -200,7 +201,7 @@ class SpotPage(private val a: MainActivity) : Screen {
                 slide(this, "High", (r.height() / d).roundToInt(), 16, (m.height() / d / 3).toInt(), "") { v -> val o = now(); set(Rect(o.left, o.top, o.right, o.top + (v * d).toInt())) }
                 slide(this, "Left or right", (r.centerX() * 100f / m.width()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(m.width() * v / 100 - o.centerX(), 0); set(o) }
                 slide(this, "Up or down", (r.centerY() * 100f / m.height()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(0, m.height() * v / 100 - o.centerY()); set(o) }
-                addView(Pad { x, y, done -> val o = now(); o.offset(x, y); set(o); if (done) draw() }, LinearLayout.LayoutParams(-1, Ui.dp(a, 170)).apply { topMargin = Ui.dp(a, 10) })
+                addView(Pad { x, y, done -> val o = now(); o.offset(x, y); set(o); if (done) box.post { draw() } }, LinearLayout.LayoutParams(-1, Ui.dp(a, 170)).apply { topMargin = Ui.dp(a, 10) })
                 addView(Ui.button(a, "Back around the camera", false) { Spot.reset(); me.lay(); draw() }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 10) } }); addView(Ui.label(a, "What lies under this place cannot be touched, so keep it small.", 12.5f, Ui.muted).apply { setPadding(0, Ui.dp(a, 12), 0, 0) }) }) }
         else box.addView(Ui.card(a).apply { addView(Ui.title(a, "The button")); addView(Ui.label(a, "Move it with a finger to any place. It is never in a screenshot.", 13f, Ui.muted).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) })
             addView(flow(a).apply { for (k in Spot.ICONS) addView(FrameLayout(a).apply { val s = Ui.dp(a, 50); layoutParams = android.view.ViewGroup.MarginLayoutParams(s, s).apply { setMargins(0, 0, Ui.dp(a, 8), Ui.dp(a, 8)) }; val on = k == Spot.icon; background = if (on) Ui.fillBg(a, 16) else Ui.roundBg(a, Ui.track, 16, 0); addView(IconView(a, k, if (on) Ui.onFill else Ui.text, 24), FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER)); contentDescription = "Icon $k"; isFocusable = true; Ui.pressable(this); setOnClickListener { put { putString("cap_bicon", k) }; draw() } }) })
