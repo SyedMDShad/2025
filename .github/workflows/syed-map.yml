@@ -61,7 +61,7 @@ jobs:
           echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: gradle assembleRelease -q --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
+        run: gradle testReleaseUnitTest assembleRelease -q --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
       - name: Check signature
         run: |
@@ -98,11 +98,13 @@ jobs:
         with:
           name: syed-map-apk
       - run: cp syed-map/NOTES.md notes.md
+      - id: v
+        run: echo "name=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' syed-map/app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: map-build-${{ github.run_number }}
-          name: BD Map 1.0.${{ github.run_number }}
+          name: BD Map & Speed Meter ${{ steps.v.outputs.name }}
           body_path: notes.md
           target_commitish: ${{ github.sha }}
           files: syed-map.apk

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tools" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/tools_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="ToolsDark" parent="Tools"><item name="android:windowBackground">@color/tools_dark</item></style>
+    <color name="tools_bg">#FFFFF5EF</color>
+    <color name="tools_dark">#FF0F1014</color>
+    <string name="widget_ring">Today\'s steps</string>
+    <string name="widget_week">Today and the last 7 days</string>
+</resources>

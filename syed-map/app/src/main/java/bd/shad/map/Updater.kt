@@ -24,7 +24,7 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 /** A newer app on the server. [notes] says what is new in it. */
-class AppRelease(val build: Int, val url: String, val size: Long, val sha: String, val notes: String)
+class AppRelease(val build: Int, val url: String, val size: Long, val sha: String, val notes: String, val name: String)
 
 /**
  * Finds a newer app and newer lists of buses, metro and trains, and fetches them from inside the app.
@@ -56,7 +56,8 @@ object Updater {
     }
 
     private fun newer(o: JSONObject) {
-        val r = AppRelease(o.getInt("build"), o.getString("url"), o.getLong("size"), o.getString("sha256"), o.optString("notes").trim())
+        val r = AppRelease(o.getInt("build"), o.getString("url"), o.getLong("size"), o.getString("sha256"), o.optString("notes").trim(),
+            o.optString("name").ifEmpty { "1.0.${o.getInt("build")}" })
         newRelease = r.takeIf { it.build > BuildConfig.VERSION_CODE }
         if (newRelease == null) apks.listFiles().orEmpty().forEach { it.delete() }
     }

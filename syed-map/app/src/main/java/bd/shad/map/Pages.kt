@@ -314,17 +314,17 @@ fun MorePage(bar: Int) {
         item {
             Head("App update")
             Card {
-                Text("BD Map ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
-                Dim("Updates keep your saved places and the map.", 13, modifier = Modifier.padding(bottom = 12.dp))
+                Text("BD Map & Speed Meter ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
+                Dim("Updates keep your saved places, the map, your steps and trips.", 13, modifier = Modifier.padding(bottom = 12.dp))
                 val rel = Updater.newRelease
                 when {
                     Updater.progress >= 0f -> UpdateBar()
                     rel != null -> {
                         if (rel.notes.isNotEmpty()) {
-                            Text("New in 1.0.${rel.build}", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                            Text("New in ${rel.name}", fontWeight = FontWeight.Medium, fontSize = 15.sp)
                             Dim(rel.notes, 14, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                         }
-                        MainButton("Install 1.0.${rel.build} (${sizeText(rel.size)})", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth()) { Updater.install(ctx) }
+                        MainButton("Install ${rel.name} (${sizeText(rel.size)})", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth()) { Updater.install(ctx) }
                     }
                     else -> SoftButton(if (Updater.busy) "Checking" else "Check for update", Icons.Rounded.Refresh, Modifier.fillMaxWidth()) { Updater.check(true) }
                 }

@@ -39,7 +39,7 @@ data class Spotted(
     }
 }
 
-enum class Tab { MAP, RIDES, SAVED, MORE }
+enum class Tab { MAP, RIDES, TOOLS, SAVED, MORE }
 
 /** What the screen shows. It lives outside the screen, so nothing is lost when a page changes. */
 object Ui {

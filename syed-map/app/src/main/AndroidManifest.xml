@@ -12,11 +12,21 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Tools: steps, speed meter, weather -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
     <queries>
+        <package android:name="bd.shad.steps" />
+        <package android:name="bd.shad.speedmeter" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
@@ -25,7 +35,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="BD Map"
+        android:label="BD Map &amp; Speed Meter"
         android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.SyedMap">
@@ -57,6 +67,32 @@
             android:name=".GuideService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Tools. All in one process of their own: they share the settings file "mp". -->
+        <activity android:name="bd.shad.steps.StepsActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+            android:label="Steps" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".tools.SpeedActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+            android:label="Speed meter" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".tools.WeatherActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+            android:label="Weather" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
+        <service android:name="bd.shad.steps.CountService" android:process=":tools" android:exported="false" android:foregroundServiceType="health" />
+        <service android:name="bd.shad.speedmeter.TripService" android:process=":tools" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name="com.shad.syed.core.TickJob" android:process=":tools" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name="bd.shad.steps.WakeReceiver" android:process=":tools" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name="bd.shad.steps.ClockReceiver" android:process=":tools" android:exported="false" />
+        <receiver android:name="bd.shad.steps.RingWidget" android:process=":tools" android:exported="false" android:label="Today's steps">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ring" />
+        </receiver>
+        <receiver android:name="bd.shad.steps.WeekWidget" android:process=":tools" android:exported="false" android:label="Steps, 7 days">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

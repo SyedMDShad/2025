@@ -1,7 +1,7 @@
-- Smoother map: names no longer blink while you move and zoom, new parts come without a flash, and a throw glides on.
-- Tracking glides: the map and your dot move together all the time, not one jump each second. On a trip the map turns with the road. Your own zoom stays.
-- Metro: the official times of 19 November 2026, how often a train comes right now, and the whole fare chart.
-- Trains: the new Pabna trains 807 and 808, and the new ticket rule from 1 January.
-- Buses: news about the company routes and the 23 more from 1 January, each with its source and date.
-- Updating from inside the app: a card on the map tells you when a new version is here. New bus, metro and train lists come by themselves.
-- Your saved places and the offline map stay. No new map download.
+The new name is BD Map & Speed Meter. Your saved places and the offline map stay.
+
+- New tab "Tools" with Steps, Speed meter and Weather. They were apps of their own before
+- Steps looks and works as before, with its 8 themes. The speed meter and the weather use the same themes
+- Your days, walks, goal and trips come over by themselves from SYED Steps and SYED Speedometer. First update those two in the Store once, then open Steps and Speed meter here. Keep the old apps until the page says your data is here
+- Put the step boxes on the home screen again from this app
+- No new map download

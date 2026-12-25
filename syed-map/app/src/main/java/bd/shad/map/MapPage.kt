@@ -585,7 +585,7 @@ private fun UpdateCard(r: AppRelease) {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("BD Map 1.0.${r.build} is here", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("BD Map ${r.name} is here", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Dim(if (Updater.msg.isNotEmpty()) Updater.msg else "${sizeText(r.size)}. Your places and the map stay.", 13)
                 }
             }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -184,6 +185,7 @@ class MainActivity : ComponentActivity() {
             if (Ui.tab == Tab.MAP) MapPage(bar) { askPosition() }
             when (Ui.tab) {
                 Tab.RIDES -> RidesPage(bar)
+                Tab.TOOLS -> ToolsPage(bar)
                 Tab.SAVED -> SavedPage(bar)
                 Tab.MORE -> MorePage(bar)
                 else -> {}
@@ -201,6 +203,7 @@ class MainActivity : ComponentActivity() {
             Row(Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(6.dp)) {
                 One(Icons.Rounded.Map, "Map", Tab.MAP)
                 One(Icons.Rounded.DirectionsBus, "Bus, train", Tab.RIDES)
+                One(Icons.Rounded.Speed, "Tools", Tab.TOOLS)
                 One(Icons.Rounded.Bookmark, "Saved", Tab.SAVED)
                 One(Icons.Rounded.MoreHoriz, "More", Tab.MORE)
             }

@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.0.$verCode"
+        versionName = "1.1"
         // Where the app looks for updates. Only a test build looks elsewhere.
         val updates = (project.findProperty("updates") as String?) ?: "https://github.com/SyedMDShad/2025/releases/download/map-data-2/"
         buildConfigField("String", "UPDATES", "\"$updates\"")
@@ -64,6 +64,7 @@ dependencies {
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")   // the pages of steps, speed meter and weather
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
@@ -80,4 +81,5 @@ dependencies {
     if (project.hasProperty("emulator")) runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-x86_64")
     implementation("com.caverock:androidsvg:1.4")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
