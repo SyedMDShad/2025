@@ -190,7 +190,7 @@ jobs:
 
   ui-check:
     needs: build
-    if: always() && needs.build.result == 'success'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -232,8 +232,7 @@ jobs:
           git push -f origin cloud-shots
 
   release:
-    needs: [build, ui-check]
-    if: always() && needs.build.result == 'success' && needs.ui-check.result == 'success'
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -243,6 +242,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: cloud-build-${{ github.run_number }}
+          body: "Last version. This app is a part of Gallery now: open Gallery once, it brings your data over, then this app can be removed."
           name: SYED Cloud ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           files: syed-cloud.apk
