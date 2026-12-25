@@ -388,7 +388,7 @@ fun AutoSilentCard() {
     val app = LocalApp.current
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
-    val on = remember(tick) { AutoSilent.on(ctx) }
+    val on = remember(tick, SilentHandover.note) { AutoSilent.on(ctx) }
     val next = remember(tick, app.resumes) {
         if (!on) null else AutoSilent.windows(ctx).firstOrNull { it.second > System.currentTimeMillis() }
     }
@@ -404,7 +404,7 @@ fun AutoSilentCard() {
                     next.first <= System.currentTimeMillis() -> tr("Silent now until") + " " + fmtClock(next.second)
                     else -> AutoSilent.name(next.third) + " · " + fmtClock(next.first) + " " + tr("to") + " " + fmtClock(next.second)
                 }
-                SmallNote(sub)
+                SmallNote(if (SilentHandover.old) tr("SYED Silent needs an update first. Open this page.") else sub)
             }
             Switch(on, { AutoSilent.setOn(ctx, it); tick++ })
         }
@@ -441,12 +441,21 @@ fun SilentScreen() {
     val app = LocalApp.current
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(app.resumes) { tick++ }
+    LaunchedEffect(app.resumes, SilentHandover.note) { tick++ }
     val on = remember(tick) { AutoSilent.on(ctx) }
     Page {
         item { PageHeader("Silent at prayer times", "The phone goes quiet for salah and the sound comes back by itself", app.nav::back) }
         item {
             SwitchRow("Silent at prayer times", "Times move every day with the prayer times", on, true, true) { AutoSilent.setOn(ctx, it); tick++ }
+        }
+        if (SilentHandover.note.isNotEmpty()) item {
+            GlassCard(Modifier.padding(top = 12.dp), padding = 14.dp) {
+                SmallNote(if (SilentHandover.old) OldApp.state.ifEmpty { SilentHandover.note } else SilentHandover.note)
+                if (SilentHandover.old) {
+                    Spacer(Modifier.height(10.dp))
+                    GhostButton("Update SYED Silent", { OldApp.get(ctx, "bd.shad.silent", "silent-build-") { SilentHandover.run(it); AutoSilent.schedule(it) } })
+                }
+            }
         }
         item { SectionLabel("Prayers") }
         items(5) { p ->
@@ -502,7 +511,6 @@ fun SilentScreen() {
             if (quiet.isNotEmpty()) Spacer(Modifier.height(10.dp))
             GhostButton("Add a quiet time", { pickSpan(ctx, "f:1320:360") { a, b -> AutoSilent.setQuiet(ctx, quiet + (a to b)); tick++ } }, icon = Icons.Filled.Add)
             SmallNote("Every day, also outside prayer times, for example for sleep. Works while the switch at the top is on.", Modifier.padding(start = 6.dp, top = 8.dp))
-            if (SilentHandover.note.isNotEmpty()) SmallNote(SilentHandover.note, Modifier.padding(start = 6.dp, top = 8.dp))
             SectionLabel("Mode")
             val vib = remember(tick) { AutoSilent.vibrate(ctx) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -18,17 +18,20 @@ import java.util.zip.ZipInputStream
 object SilentHandover {
     private const val OLD = "bd.shad.silent"
     var note by mutableStateOf(""); private set
+    /** true = the old app on this phone is too old to hand its times over */
+    var old by mutableStateOf(false); private set
 
     fun run(ctx: Context) {
-        if (runCatching { ctx.packageManager.getPackageInfo(OLD, 0) }.isFailure) { note = ""; return }
+        if (runCatching { ctx.packageManager.getPackageInfo(OLD, 0) }.isFailure) { note = ""; old = false; return }
         val p = ctx.getSharedPreferences("silent", Context.MODE_PRIVATE)
-        if (p.getBoolean("moved_in", false)) { note = "Your times from SYED Silent are here. You can uninstall the old app."; return }
+        if (p.getBoolean("moved_in", false)) { old = false; note = "Your times from SYED Silent are here. You can uninstall the old app."; return }
         val uri = Uri.parse("content://$OLD.handover")
         val raw = runCatching { read(ctx, uri) }.onFailure { Log.w(TAG, "silent handover", it) }.getOrNull()
         // Its data is kept here first; only then the old app goes quiet. Without that, nothing changes yet.
         val quietNow = raw != null && keep(p, raw) &&
             runCatching { ctx.contentResolver.call(uri, "done", null, null)?.getBoolean("ok") }.getOrNull() == true
-        if (raw == null || !quietNow) { note = "To bring your times from SYED Silent here, update SYED Silent in the Store once, then open this app again."; return }
+        old = raw == null || !quietNow
+        if (raw == null || !quietNow) { note = "To bring your times from SYED Silent here, SYED Silent needs its last version once."; return }
         val o = JSONObject(p.getString("old_silent", null) ?: raw)
         fun b(k: String, d: Boolean) = o.optJSONObject(k)?.optBoolean("v", d) ?: d
         fun n(k: String, d: Int) = o.optJSONObject(k)?.optInt("v", d) ?: d

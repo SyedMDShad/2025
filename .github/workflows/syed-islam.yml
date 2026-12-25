@@ -153,7 +153,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: islam-build-${{ github.run_number }}
-          name: Islam 1.1
+          name: Islam 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-islam/release-notes.md
           files: syed-islam.apk
