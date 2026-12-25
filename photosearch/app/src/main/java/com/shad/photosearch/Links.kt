@@ -84,6 +84,8 @@ object Links {
         for (m in g("<meta[^>]+(?:property|name)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream)[\"'][^>]*content=[\"']([^\"']+)").findAll(h)) { val v = m.groupValues[1]; if (Regex("(?i)\\.($ENDS)(\\?|$)").containsMatchIn(clean(v))) add(v) }
         for (m in g("<(?:video|source)[^>]+src=[\"']([^\"']+)").findAll(h)) if (!Regex("(?i)\\.(jpe?g|png|webp|avif|gif|svg)(\\?|$)").containsMatchIn(m.groupValues[1])) add(m.groupValues[1]); for (m in g("\"contentUrl\"\\s*:\\s*\"([^\"]+)").findAll(h)) if (Regex("(?i)\\.($ENDS)(\\?|$)").containsMatchIn(clean(m.groupValues[1]))) add(m.groupValues[1])
         for (m in g("https?:(?:\\\\?/){2}[^\\s\"'<>()]+?\\.(?:mp4|m3u8|webm|mkv|mpd)(?:\\?[^\\s\"'<>()\\\\]*)?").findAll(h)) add(m.value)
+        // the same film as mp4 and as webm or ogg is one film
+        val seen = HashSet<String>(); l.removeAll { u -> val e = Regex("(?i)\\.(mp4|m4v|webm|ogv|ogg)(?=\\?|$)").find(u); e != null && !seen.add(u.substring(0, e.range.first)) }
         return l.take(40).mapIndexed { i, u -> Film(if (l.size == 1) name.ifEmpty { title(u) } else title(u).let { t -> if (t.length > 4) t else "${name.ifEmpty { "Video" }} ${i + 1}" }, u, mime(u), base) } }
     private fun frames(h: String, base: String) = Regex("(?i)<iframe[^>]+src=[\"']([^\"']+)").findAll(h).mapNotNull { try { URL(URL(base), clean(it.groupValues[1])).toString() } catch (_: Exception) { null } }.filter { it.startsWith("http") }.take(4).toList()
     /** what can be played behind this address; throws with words for the owner */
