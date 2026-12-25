@@ -1,0 +1,34 @@
+PASS old version installed
+PASS update installed over the old version
+PASS opens after update over the old version
+PASS opens after a fresh install
+PASS opens a second time
+PASS silent page
+PASS silent on
+PASS Quran tab
+PASS reader
+PASS tafsir page
+PASS Hadith tab
+PASS explained hadith page
+MISSING Forty Hadith of an-Nawawi
+PASS Nawawi book
+PASS Ramadan tab
+PASS Learn tab
+PASS lessons
+PASS one lesson
+PASS duas
+PASS salah guide
+PASS Tools tab
+PASS tasbih
+PASS qibla
+PASS tracker
+PASS alerts page
+PASS turning alerts on
+PASS alert alarm is set
+PASS widget and alert receivers
+PASS calendar
+PASS settings
+PASS theme change
+PASS dark mode
+PASS theme back
+PASS settings end
