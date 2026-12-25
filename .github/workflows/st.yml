@@ -1,0 +1,21 @@
+name: st
+on: { push: { branches: [st-update] } }
+permissions: { contents: write }
+concurrency: { group: st }
+jobs:
+  st:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          pip install -q cryptography; W=$(mktemp -d); export W; umask 077
+          REL=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "tools-signing-key") | .id' | sed -n 1p)
+          for f in tools-release.jks pass.txt; do
+            AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > "$W/$f"
+          done
+          PASS=$(cat "$W/pass.txt"); echo "::add-mask::$PASS"; export PASS
+          python3 st.py
+          rm -rf "$W"; cd out; git init -q -b o; git add .; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm files
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$REPO" HEAD:refs/heads/st-files
