@@ -1,4 +1,1 @@
-- Everything about the phone in one app: Flashlight, AirPods, Compass, Noise meter, Downloader, Smart alarm, Missed call, Auto dial, Fake call, App lock, Kids mode, Intruder selfie and This phone
-- The data of the old apps comes over by itself when you open this app. Then the old apps can go: Settings, Old apps
-- For App lock, allow its app detection once more here. Android does not let one app pass that on to another
-- Put the flashlight widget and the quick panel button on again from this app
+Last version. This app is a part of Islam now: open Islam once, it brings your times over and turns this app's own timer off. Then this app can be removed.
