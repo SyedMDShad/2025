@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Cam" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/cam_bg_light</item>
+    </style>
+    <color name="cam_bg_light">#FFEDEFF3</color>
+    <color name="cam_bg_dark">#FF0A0C0F</color>
+</resources>

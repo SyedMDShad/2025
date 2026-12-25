@@ -1,0 +1,4 @@
+- SYED CCTV is now just CCTV, and SYED Cam is part of it.
+- New on the home page: Phone cameras. Use a spare phone as a CCTV camera, baby monitor or dashcam, and watch it here.
+- Cameras, settings and recordings from SYED Cam are copied over: update SYED Cam once, then open Phone cameras.
+- Your recorders, passwords, saved times and downloads stay as they are.

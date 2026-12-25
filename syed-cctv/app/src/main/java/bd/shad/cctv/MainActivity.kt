@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.Wifi
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val rel = update.newRelease
-        if (rel != null && Store.autoUpdate.value && Updater.canInstall(this) && !Downloads.busy()) {
+        if (rel != null && Store.autoUpdate.value && Updater.canInstall(this) && !Updater.busy()) {
             val app = applicationContext
             Thread { runCatching { if (!Nav.visible) Updater.installQuietly(app, rel) } }.start()
         }
@@ -172,7 +173,7 @@ fun App(update: UpdateState) {
     var crash by remember { mutableStateOf(CctvApp.lastCrash(ctx0)) }
     crash?.let { c ->
         AlertDialog(onDismissRequest = { CctvApp.clearCrash(ctx0); crash = null }, containerColor = NightHi,
-            title = { Text("SYED CCTV closed last time", color = Ink) },
+            title = { Text("CCTV closed last time", color = Ink) },
             text = {
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     InfoLine("Send this to the developer so it can be fixed.")
@@ -247,7 +248,7 @@ fun HomeScreen(update: UpdateState) {
     ReachWatcher()
     val running = Downloads.jobs.count { it.state == "wait" || it.state == "run" || it.state == "convert" }
     Column(Modifier.fillMaxSize()) {
-        TopBar("SYED CCTV", sub = if (Store.sites.isEmpty()) "Your recorders, live" else "${Store.sites.size} recorder${if (Store.sites.size > 1) "s" else ""}" +
+        TopBar("CCTV", sub = if (Store.sites.isEmpty()) "Your recorders, live" else "${Store.sites.size} recorder${if (Store.sites.size > 1) "s" else ""}" +
             if (running > 0) " · $running downloading" else "") {
             Box {
                 val waiting = Notes.pending().size
@@ -284,8 +285,20 @@ fun HomeScreen(update: UpdateState) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GhostButton("Add recorder", Modifier.weight(1f), Icons.Rounded.Add) { Nav.go(Page.Add) }
                 }
+                Gap(14)
+                PhoneCams()
             }
         }
+    }
+}
+
+/** Opens the part that was the app SYED Cam: a phone as a camera, and watching such phones (bd/shad/cam). */
+@Composable
+private fun PhoneCams() {
+    val ctx = LocalContext.current
+    Glass(Modifier.fillMaxWidth(), pad = 8) {
+        RowItem(Icons.Rounded.PhoneAndroid, "Phone cameras", "Use a spare phone as a CCTV camera, baby monitor or dashcam, and watch it here", tint = Cyan,
+            onClick = { ctx.startActivity(Intent(ctx, bd.shad.cam.MainActivity::class.java)) })
     }
 }
 
@@ -305,6 +318,8 @@ private fun EmptyHome() {
             Gap(10)
             GhostButton("Add from a sharing phone", Modifier.fillMaxWidth(), Icons.Rounded.Link) { Nav.go(Page.AddRemote) }
         }
+        Gap(14)
+        PhoneCams()
     }
 }
 

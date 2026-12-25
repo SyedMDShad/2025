@@ -20,7 +20,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Uploads finished clips to the owner's Google Drive, into a "SYED CCTV" folder. Only the "drive.file" permission
+ * Uploads finished clips to the owner's Google Drive, into a "CCTV" folder. Only the "drive.file" permission
  * is asked: the app can see and change only the files it made itself, nothing else in the Drive.
  * The phone copy is removed only after Drive reports the same size and checksum.
  */
@@ -93,15 +93,15 @@ object Drive {
     private fun text(c: HttpURLConnection): String =
         runCatching { (if (c.responseCode >= 400) c.errorStream else c.inputStream)?.bufferedReader()?.use { it.readText() } ?: "" }.getOrDefault("")
 
-    /** The "SYED CCTV" folder this app made in the Drive. */
+    /** The "CCTV" folder this app made in the Drive. */
     private fun folder(ctx: Context, tok: String): String {
         prefs(ctx).getString("folder", null)?.let { return it }
-        val q = Uri.encode("name='SYED CCTV' and mimeType='application/vnd.google-apps.folder' and trashed=false")
+        val q = Uri.encode("name='CCTV' and mimeType='application/vnd.google-apps.folder' and trashed=false")
         val l = http("https://www.googleapis.com/drive/v3/files?q=$q&fields=files(id)", "GET", tok)
         val found = runCatching { JSONObject(text(l)).getJSONArray("files").getJSONObject(0).getString("id") }.getOrNull()
         val id = found ?: run {
             val c = http("https://www.googleapis.com/drive/v3/files?fields=id", "POST", tok,
-                JSONObject().put("name", "SYED CCTV").put("mimeType", "application/vnd.google-apps.folder").toString().toByteArray(),
+                JSONObject().put("name", "CCTV").put("mimeType", "application/vnd.google-apps.folder").toString().toByteArray(),
                 "application/json; charset=UTF-8")
             if (c.responseCode !in 200..299) throw IOException("Drive refused to make the folder (${c.responseCode})")
             JSONObject(text(c)).getString("id")

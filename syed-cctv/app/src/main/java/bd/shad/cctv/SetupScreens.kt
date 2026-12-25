@@ -269,7 +269,7 @@ fun AddRemoteScreen() {
         TopBar("Add from a sharing phone", sub = "Watch from far away", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Glass(Modifier.fillMaxWidth()) {
-                InfoLine("On the phone at the recorder's place, open SYED CCTV, Settings, Share this place. Turn sharing on and send its code to yourself. Type that code here.")
+                InfoLine("On the phone at the recorder's place, open CCTV, Settings, Share this place. Turn sharing on and send its code to yourself. Type that code here.")
             }
             Gap(12)
             if (link == null) {

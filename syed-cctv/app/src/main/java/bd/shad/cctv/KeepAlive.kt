@@ -24,12 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 
-/** What a phone needs so SYED CCTV can keep running all day in the background. */
+/** What a phone needs so CCTV can keep running all day in the background. */
 object KeepAlive {
     enum class Step(val title: String, val text: String, val button: String) {
-        Notify("Allow notifications", "SYED CCTV shows a small notification while it runs in the background. Android needs it to keep the app running.", "Allow"),
-        Battery("No battery limits", "On the next screen, choose Allow, so Android doesn't stop SYED CCTV to save battery.", "Open"),
-        AutoStart("Turn on Autostart", "This phone has its own Autostart list. On the next screen, turn SYED CCTV on, then come back.", "Open"),
+        Notify("Allow notifications", "CCTV shows a small notification while it runs in the background. Android needs it to keep the app running.", "Allow"),
+        Battery("No battery limits", "On the next screen, choose Allow, so Android doesn't stop CCTV to save battery.", "Open"),
+        AutoStart("Turn on Autostart", "This phone has its own Autostart list. On the next screen, turn CCTV on, then come back.", "Open"),
         AppBattery("Battery saver: No restrictions", "In the app settings, open Battery and choose No restrictions (or Unrestricted), then come back.", "Open"),
     }
 

@@ -8,3 +8,5 @@
 -keep class bd.shad.cctv.UpdateResult { *; }
 -keep class bd.shad.cctv.CctvApp { *; }
 -keep class bd.shad.cctv.RemuxService { *; }
+-keep class bd.shad.cam.CamService { *; }
+-keep class bd.shad.cam.ViewerService { *; }

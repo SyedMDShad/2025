@@ -13,7 +13,7 @@ class CctvApp : Application() {
                 val sw = java.io.StringWriter()
                 e.printStackTrace(java.io.PrintWriter(sw))
                 File(filesDir, "last-crash.txt").writeText(
-                    "SYED CCTV build ${BuildConfig.VERSION_CODE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n" +
+                    "CCTV build ${BuildConfig.VERSION_CODE} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n" +
                     "Thread: ${t.name} · ${java.time.LocalDateTime.now()}\n\n" + sw.toString().take(12000))
             }
             prev?.uncaughtException(t, e)

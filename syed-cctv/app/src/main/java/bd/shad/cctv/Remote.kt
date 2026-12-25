@@ -334,7 +334,7 @@ object Signal {
             ready.await(15, TimeUnit.SECONDS)
             Mailbox.post(keys.topic, Crypto.seal(keys, msg.put("from", "v")))
             return got.poll(timeoutMs, TimeUnit.MILLISECONDS)
-                ?: throw IOException("The sharing phone didn't answer. Is it on, with SYED CCTV sharing turned on?")
+                ?: throw IOException("The sharing phone didn't answer. Is it on, with CCTV sharing turned on?")
         } finally {
             stop.set(true); Mailbox.cut(keys.topic, stop); t.interrupt()
         }

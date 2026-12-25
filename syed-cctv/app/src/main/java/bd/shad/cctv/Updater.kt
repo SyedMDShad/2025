@@ -21,9 +21,12 @@ import java.net.URL
 private const val RELEASES_API = "https://api.github.com/repos/SyedMDShad/2025/releases?per_page=100&page="
 private const val TAG_PREFIX = "cctv-build-"
 
-data class AppRelease(val build: Int, val apkUrl: String, val size: Long)
+data class AppRelease(val build: Int, val apkUrl: String, val size: Long, val name: String)
 
-/** Finds new SYED CCTV builds on GitHub and installs them from inside the app. Your data stays. */
+/** "1.1" out of a release title such as "CCTV 1.1 · 25 Dec 2026". */
+private fun shortName(title: String, build: Int) = Regex("""\d+\.\d+(\.\d+)?""").find(title)?.value ?: "$build"
+
+/** Finds new CCTV builds on GitHub and installs them from inside the app. Your data stays. */
 object Updater {
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -50,7 +53,7 @@ object Updater {
             for (j in 0 until assets.length()) {
                 val a = assets.getJSONObject(j)
                 if (a.optString("name").endsWith(".apk") && (best == null || n > best.build))
-                    best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+                    best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"), shortName(r.optString("name"), n))
             }
         }
         return best
@@ -70,7 +73,7 @@ object Updater {
                 for (j in 0 until assets.length()) {
                     val a = assets.getJSONObject(j)
                     if (a.optString("name").endsWith(".apk") && (best == null || n > best.build)) {
-                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"))
+                        best = AppRelease(n, a.optString("browser_download_url"), a.optLong("size"), shortName(r.optString("name"), n))
                     }
                 }
             }
@@ -111,6 +114,9 @@ object Updater {
         if (rel.size > 0 && out.length() != rel.size) { out.delete(); error("The file did not arrive whole") }
         return out
     }
+
+    /** An update closes the app, so never while something is downloading or this phone is working as a camera or listening to one. */
+    fun busy() = Downloads.busy() || bd.shad.cam.Live.running.value || bd.shad.cam.Watch.listening.value.isNotEmpty()
 
     fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 
@@ -154,17 +160,17 @@ object Updater {
     fun installQuietly(ctx: Context, rel: AppRelease) {
         if (phoneInstallerOnly) return
         val apk = download(ctx, rel) {}
-        if (Nav.visible || Downloads.busy()) return
+        if (Nav.visible || busy()) return
         installSession(ctx, apk)
     }
 
     /** Background check: if auto update is on and a newer build exists, download and install it. */
     fun autoRun(ctx: Context) {
         Store.init(ctx); Downloads.init(ctx)
-        if (!Store.autoUpdate.value || Nav.visible || Downloads.busy()) return
+        if (!Store.autoUpdate.value || Nav.visible || busy()) return
         val rel = runCatching { latest() }.getOrNull() ?: return
         if (rel.build <= BuildConfig.VERSION_CODE) return
-        if (!canInstall(ctx)) { notifyTap(ctx, null, "Allow SYED CCTV to install updates, then it updates by itself."); return }
+        if (!canInstall(ctx)) { notifyTap(ctx, null, "Allow CCTV to install updates, then it updates by itself."); return }
         if (phoneInstallerOnly) {
             // Told once for each version; the update itself is one tap in Settings.
             val p = ctx.getSharedPreferences("upd", Context.MODE_PRIVATE)
@@ -174,7 +180,7 @@ object Updater {
             return
         }
         val apk = runCatching { download(ctx, rel) {} }.getOrNull() ?: return
-        if (Nav.visible || Downloads.busy()) return
+        if (Nav.visible || busy()) return
         runCatching { installSession(ctx, apk) }
     }
 
@@ -185,7 +191,7 @@ object Updater {
         val pi = android.app.PendingIntent.getActivity(ctx, 78, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(77, android.app.Notification.Builder(ctx, "upd").setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("SYED CCTV update").setContentText(text).setAutoCancel(true).setContentIntent(pi).build())
+            .setContentTitle("CCTV update").setContentText(text).setAutoCancel(true).setContentIntent(pi).build())
     }
 
     private fun pi(ctx: Context) = android.app.PendingIntent.getBroadcast(ctx, 79, Intent(ctx, UpdateWatch::class.java),
@@ -249,7 +255,7 @@ class UpdateState {
     fun install(ctx: Context, scope: CoroutineScope) {
         val rel = newRelease ?: return
         if (!Updater.canInstall(ctx)) {
-            msg = "Allow SYED CCTV to install updates, then come back and press the button again."
+            msg = "Allow CCTV to install updates, then come back and press the button again."
             Updater.askInstallPermission(ctx); return
         }
         progress = 0f; msg = ""

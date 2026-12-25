@@ -118,23 +118,16 @@ jobs:
         with:
           name: cctv-screenshots
           path: shots
-      - name: Publish screenshots to cctv-shots branch
-        if: always()
-        run: |
-          cp -r shots /tmp/shots
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout --orphan cctv-shots
-          git rm -rf . -q
-          mkdir s && cp /tmp/shots/* s/
-          git add s
-          git commit -q -m "SYED CCTV screenshots for run ${{ github.run_number }}"
-          git push -f origin cctv-shots
 
   release:
     needs: [build, ui-check]
+    if: ${{ !contains(github.event.head_commit.message, '[no release]') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: syed-cctv/release-notes.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: syed-cctv-apk
@@ -142,15 +135,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: cctv-build-${{ github.run_number }}
-          name: SYED CCTV ${{ github.run_number }}
+          name: CCTV 1.1
           target_commitish: ${{ github.sha }}
+          body_path: syed-cctv/release-notes.md
           files: syed-cctv.apk
-          body: |
-            - Updates from inside the app now also work on Xiaomi, Redmi and POCO phones.
-            - A download that breaks off is never installed.
-            - Your recorders, passwords, saved times and settings stay.
-      # Releases made by a workflow don't wake other workflows, so ask for the SYED Store list to be rebuilt now.
-      - name: Refresh the SYED Store list
+      # Releases made by a workflow don't wake other workflows, so ask for the Store list to be rebuilt now.
+      - name: Refresh the Store list
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"

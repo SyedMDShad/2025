@@ -253,7 +253,7 @@ fun ShareScreen() {
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GlassFill).padding(14.dp))
                 Gap(12)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Copy", Modifier.weight(1f), Icons.Rounded.ContentCopy) { ctx.copyText("SYED CCTV code", code) }
+                    GhostButton("Copy", Modifier.weight(1f), Icons.Rounded.ContentCopy) { ctx.copyText("CCTV code", code) }
                     GhostButton("Send", Modifier.weight(1f), Icons.Rounded.Share) {
                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, code), "Send the code").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -273,7 +273,7 @@ fun ShareScreen() {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
                                 .onFailure { KeepAlive.openAppInfo(ctx) }
                         })
-                    if (KeepAlive.autoStart(ctx) != null) RowItem(Icons.Rounded.Refresh, "Autostart: turn on for SYED CCTV",
+                    if (KeepAlive.autoStart(ctx) != null) RowItem(Icons.Rounded.Refresh, "Autostart: turn on for CCTV",
                         "Needed on Xiaomi, Redmi, POCO, Oppo, Realme, Vivo and Huawei phones", tint = Amber, onClick = {
                             runCatching { ctx.startActivity(KeepAlive.autoStart(ctx)!!) }.onFailure { KeepAlive.openAppInfo(ctx) }
                         })
@@ -370,7 +370,7 @@ private fun JobCard(j: Job, ctx: android.content.Context) {
                 if (j.dest == "drive") {
                     Gap(8)
                     when (j.up) {
-                        "done" -> InfoLine("On Google Drive (SYED CCTV folder). Removed from the phone.", Lime)
+                        "done" -> InfoLine("On Google Drive (CCTV folder). Removed from the phone.", Lime)
                         "run" -> { LinearProgressIndicator(progress = { j.upPct.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan); Gap(4)
                                    InfoLine("Uploading to Drive · ${(j.upPct * 100).toInt()}%") }
                         "fail" -> { InfoLine(j.upErr.ifEmpty { "Upload failed" }, Amber); Gap(6)
@@ -419,7 +419,7 @@ private fun DriveSettings() {
     val consent = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { r ->
         connected = Drive.finishConnect(ctx, r.data)
-        msg = if (connected) "Connected. Clips sent to Drive go to the SYED CCTV folder." else "Not connected."
+        msg = if (connected) "Connected. Clips sent to Drive go to the CCTV folder." else "Not connected."
         if (connected) DownloadService.start(ctx)
     }
     Glass(Modifier.fillMaxWidth()) {

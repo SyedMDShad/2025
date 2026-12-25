@@ -108,14 +108,14 @@ object Downloads {
     fun pause(id: String) { ctl[id] = "pause"; update(id) { it.copy(state = "pause", info = "") } }
     fun resume(id: String, ctx: Context) = retry(id, ctx)
 
-    /** Where finished clips go: a folder the owner picked, or (when empty) Download/SYED CCTV. */
+    /** Where finished clips go: a folder the owner picked, or (when empty) Download/CCTV. */
     var folder: String
         get() = p.getString("folder", "") ?: ""
         set(v) { p.edit().putString("folder", v).apply() }
 
     fun folderName(ctx: Context): String {
         val f = folder
-        if (f.isEmpty()) return "Download/SYED CCTV"
+        if (f.isEmpty()) return "Download/CCTV"
         return runCatching {
             val id = android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(f))
             id.substringAfter(':').ifEmpty { id }.let { if (id.startsWith("primary:")) it else id }
@@ -156,7 +156,7 @@ object Downloads {
     fun next(): Job? = jobs.toList().firstOrNull { it.state == "wait" }
 }
 
-/** Downloads in the background, one piece at a time, and saves each as an MP4 in Movies/SYED CCTV. */
+/** Downloads in the background, one piece at a time, and saves each as an MP4 in Movies/CCTV. */
 class DownloadService : Service() {
     @Volatile private var running = false
     private var wake: PowerManager.WakeLock? = null
@@ -576,12 +576,12 @@ class DownloadService : Service() {
                 doc
             }
             saved.getOrNull()?.let { return it }
-            // The chosen folder is gone or not allowed any more: fall back to Download/SYED CCTV.
+            // The chosen folder is gone or not allowed any more: fall back to Download/CCTV.
         }
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SYED CCTV")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/CCTV")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = contentResolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), cv) ?: throw IOException("Can't save the file")
@@ -597,7 +597,7 @@ class DownloadService : Service() {
         val pi = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("open", "downloads"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, "dl").setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("SYED CCTV download").setContentText(text).setOngoing(true).setContentIntent(pi)
+            .setContentTitle("CCTV download").setContentText(text).setOngoing(true).setContentIntent(pi)
             .setProgress(100, pct, indeterminate).build()
     }
 

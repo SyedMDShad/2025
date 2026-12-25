@@ -95,7 +95,7 @@ class ShareService : Service() {
         val pi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java).putExtra("open", "share"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, "share").setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("SYED CCTV").setContentText(text).setOngoing(true).setContentIntent(pi).build()
+            .setContentTitle("CCTV").setContentText(text).setOngoing(true).setContentIntent(pi).build()
     }
 
     companion object {
@@ -143,5 +143,7 @@ class BootReceiver : BroadcastReceiver() {
         Store.init(ctx)
         if (Store.shareOn.value) { ShareService.start(ctx) }
         Updater.schedule(ctx)
+        // a quiet update must not end the alerts of phone cameras
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { bd.shad.cam.ViewerService.sync(ctx) }
     }
 }
