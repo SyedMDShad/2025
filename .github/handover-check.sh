@@ -31,8 +31,29 @@ adb shell cat $D/bd.shad.cctv/shared_prefs/settings.xml > o2.xml; grep -q 424242
 adb shell cat $D/bd.shad.cctv/files/data/cameras.json | grep -q "Baby room"; ok $? "saved cameras are in CCTV"
 A=$(md5sum < v.mp4); B=$(adb shell cat /data/media/0/Android/data/bd.shad.cctv/files/clips/CCTV_20261220_101500_L.mp4 | md5sum); [ "$A" = "$B" ]; ok $? "a recording is in CCTV, unchanged"
 
+# Old Silent without "done": Islam must offer the button, get the last version by itself, then bring the times over.
+txt() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+tap() { local xy; for k in 1 2 3 4 5 6; do txt; xy=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('ui.xml',encoding='utf-8').read()
+def at(t):
+    m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%t,x)
+    return m and tuple(map(int,m.groups()))
+b=(at('Wait') if 'Pixel Launcher isn' in x else None)
+if b: print('W',(b[0]+b[2])//2,(b[1]+b[3])//2)
+else:
+    b=at(sys.argv[1])
+    if b: print('T',(b[0]+b[2])//2,(b[1]+b[3])//2)
+PY
+); set -- "$1" $xy; if [ -n "$3" ]; then adb shell input tap $3 $4; sleep 3; [ "$2" = T ] && return 0; fi; sleep 3; done; echo "NOT FOUND $1"; grep -o 'text="[^"]*"' ui.xml | sort -u | head -40; return 1; }
+adb shell am force-stop bd.shad.islam
+adb uninstall bd.shad.silent >/dev/null; adb install silent-old.apk >/dev/null
+adb shell appops set bd.shad.islam REQUEST_INSTALL_PACKAGES allow
 put bd.shad.silent mp '<boolean name="as_on" value="true" /><string name="as_ranges">22:00-23:30</string><int name="as_fx_az_dhuhr" value="780" /><int name="as_fx_jm_dhuhr" value="810" /><int name="as_before" value="5" /><int name="as_after" value="20" />'
 start bd.shad.islam 20
+adb shell cat $D/bd.shad.islam/shared_prefs/silent.xml | grep -q moved_in; [ $? != 0 ]; ok $? "with the older Silent nothing is half moved"
+tap "Silent at prayer times"; tap "Update SYED Silent"; sleep 12; tap "(?:Update|UPDATE|Install|INSTALL)"; sleep 15
+adb shell dumpsys package bd.shad.silent | grep -m1 versionName | grep -q 1.2; ok $? "the button put the last SYED Silent on the phone"
 adb shell cat $D/bd.shad.islam/shared_prefs/silent.xml > o3.xml; grep -q '1320-1410' o3.xml && grep -q 'f:775:830' o3.xml && grep -q 'name="on" value="true"' o3.xml; ok $? "silent times are in Islam and it is on"
 adb shell cat $D/bd.shad.silent/shared_prefs/mp.xml | grep -q 'name="as_on" value="false"'; ok $? "SYED Silent is switched off, so only one app changes the sound"
 sed 's/first/f/' o3.xml | cut -c1-1500
