@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts marked data into each old app, opens the new app, and looks for that data in it.
-# First run Dec 25 2026.
+# Runs: Dec 25 2026 (Sports and Cam passed), again with Islam 1.1 and Silent 1.2.
 FAIL=0
 adb root; sleep 4
 D=/data/data
