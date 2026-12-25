@@ -13,7 +13,7 @@ put() { # package, file name, xml body
   adb shell mkdir -p $D/$1/shared_prefs; adb push p.xml $D/$1/shared_prefs/$2.xml >/dev/null
   adb shell "chown \$(stat -c %u:%g $D/$1) $D/$1/shared_prefs; chmod 771 $D/$1/shared_prefs"; own $1 $D/$1/shared_prefs/$2.xml; }
 for a in sports live cam cctv silent islam; do adb install $a.apk >/dev/null || echo "install $a failed"; done
-for p in CAMERA RECORD_AUDIO POST_NOTIFICATIONS ACCESS_FINE_LOCATION; do for a in live cctv islam cam sports; do adb shell pm grant bd.shad.$a android.permission.$p 2>/dev/null; done; done
+for p in ACCESS_COARSE_LOCATION CAMERA RECORD_AUDIO POST_NOTIFICATIONS ACCESS_FINE_LOCATION; do for a in live cctv islam cam sports; do adb shell pm grant bd.shad.$a android.permission.$p 2>/dev/null; done; done
 
 put bd.shad.sports sports '<string name="favourites">[{"sport":"football","id":"83","name":"Barcelona","abbr":"BAR","logo":"","league":"esp.1"}]</string><boolean name="a_goals" value="false" /><boolean name="onboarded" value="true" />'
 start bd.shad.live 14
