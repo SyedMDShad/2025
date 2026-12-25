@@ -75,9 +75,11 @@ class CaptureTouch : AccessibilityService() {
         var editing = false; var moved: (() -> Unit)? = null }
     private var strip: View? = null; private val presses = ArrayList<Long>(); private val wm by lazy { getSystemService(WindowManager::class.java) }; private val dp get() = resources.displayMetrics.density
     private val screen = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action == Intent.ACTION_SCREEN_OFF) tools?.close(); val n = Api.sp.getInt("cap_power", 0); if (n < 2) return; val now = System.currentTimeMillis(); presses.removeAll { now - it > 800L * (n - 1) }; presses += now; if (presses.size >= n) { presses.clear(); fire(Api.sp.getString("cap_power_act", "video") ?: "video") } } }
-    override fun onServiceConnected() { super.onServiceConnected(); Api.init(this); me = this; registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }); lay() }
+    override fun onServiceConnected() { super.onServiceConnected(); Api.init(this); me = this; registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }); getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(turned, mainHandler); lay() }
     override fun onAccessibilityEvent(e: AccessibilityEvent?) = check()
     /** The phone tells about a turn before the new screen is measured, and some phones take the place away. So it is looked at again, and laid anew only when it does not fit. */
+    /** from lying on one side to the other Android tells only here */
+    private val turned = object : android.hardware.display.DisplayManager.DisplayListener { override fun onDisplayAdded(i: Int) {}; override fun onDisplayRemoved(i: Int) {}; override fun onDisplayChanged(i: Int) { if (i == Display.DEFAULT_DISPLAY && !laid.startsWith("${disp.rotation}|")) { mainHandler.removeCallbacks(again); mainHandler.postDelayed(again, 200) } } }
     private var laid = ""; private val again = Runnable { check() }
     private fun now(): String { val d = disp; val p = real(); return "${d.rotation}|${p.x}|${p.y}" }
     private fun check() { if (editing) return; if (laid != now() || strip?.isAttachedToWindow == false) lay() }
@@ -85,7 +87,7 @@ class CaptureTouch : AccessibilityService() {
     @Suppress("DEPRECATION") private fun real() = android.graphics.Point().also { disp.getRealSize(it) }
     override fun onInterrupt() {}
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); tools?.close(); lay(); for (t in listOf(200L, 700L, 1800L)) mainHandler.postDelayed(again, t) }
-    override fun onDestroy() { me = null; mainHandler.removeCallbacks(again); tools?.close(); try { unregisterReceiver(screen) } catch (_: Exception) { }; lift(); super.onDestroy() }
+    override fun onDestroy() { me = null; mainHandler.removeCallbacks(again); getSystemService(android.hardware.display.DisplayManager::class.java).unregisterDisplayListener(turned); tools?.close(); try { unregisterReceiver(screen) } catch (_: Exception) { }; lift(); super.onDestroy() }
     private fun lift() { strip?.let { try { wm.removeView(it) } catch (_: Exception) { } }; strip = null }
 
     @SuppressLint("InternalInsetResource", "DiscouragedApi")
