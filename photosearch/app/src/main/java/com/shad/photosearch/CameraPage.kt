@@ -113,12 +113,14 @@ class CameraActivity : Host() {
     // ── on and off ──
     override fun onResume() { super.onResume(); up = true; if (cam.allowed()) go() else if (!asked) { asked = true; cam.ask { if (up) go() } }; if (turning.value.canDetectOrientation()) turning.value.enable(); feel() }
     private var asked = false
-    override fun onPause() { up = false; stopFilm(); glare.count = 0; getSystemService(SensorManager::class.java).unregisterListener(level); turning.value.disable(); cam.close(); bound = false; Api.sp.edit().putInt("cam_flash", flash).putInt("cam_shape", shape).putBoolean("cam_read", reading).putInt("cam_mp", mp).putBoolean("cam_lines", lines).putInt("cam_tone", tone).putFloat("cam_fair", fair).putFloat("cam_soft", soft).apply(); super.onPause() }
+    override fun onPause() { up = false; stopFilm(); glare.count = 0; getSystemService(SensorManager::class.java).unregisterListener(level); turning.value.disable(); cam.close(); bound = false; wideNow = false; Api.sp.edit().putInt("cam_flash", flash).putInt("cam_shape", shape).putBoolean("cam_read", reading).putInt("cam_mp", mp).putBoolean("cam_lines", lines).putInt("cam_tone", tone).putFloat("cam_fair", fair).putFloat("cam_soft", soft).apply(); super.onPause() }
     private fun feel() { val s = getSystemService(SensorManager::class.java); s.unregisterListener(level); if (lines && up) s.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { s.registerListener(level, it, SensorManager.SENSOR_DELAY_UI) } }
     private fun go() = cam.open(true) { if (up) { if (!cam.has(front)) front = !front; bind(); seeModes() } }
+    /** a video starts with the wide lens, a photo at 1x */
+    private var wideNow = false
     private fun extra() = when (mode) { NIGHT -> ExtensionMode.NIGHT; PORTRAIT -> if (cam.offers(front, ExtensionMode.BOKEH)) ExtensionMode.BOKEH else 0; else -> 0 }
     private fun bind() { stage.ratio = if (shape == 1) 16f / 9 else 4f / 3; glare.square = shape == 2 && mode != VIDEO; glare.lines = lines; glare.invalidate(); faces = emptyList()
-        bound = cam.bind(front, extra(), shape == 1 || mode == VIDEO, mode == VIDEO, flash, mode != BEST, pix?.takeIf { !it.full }?.size, if (mode != VIDEO) ::watch else null); see(null); if (mode == VIDEO) stage.ratio = 16f / 9; cam.image?.targetRotation = spin; cam.video?.targetRotation = spin; if (bound) { cam.camera?.cameraInfo?.zoomState?.observe(this) { zoomed() } }; paint(); tones() }
+        bound = cam.bind(front, extra(), shape == 1 || mode == VIDEO, mode == VIDEO, flash, mode != BEST, pix?.takeIf { !it.full }?.size, if (mode != VIDEO) ::watch else null); see(null); if (mode == VIDEO) stage.ratio = 16f / 9; cam.image?.targetRotation = spin; cam.video?.targetRotation = spin; if (bound) { cam.camera?.cameraInfo?.zoomState?.observe(this) { zoomed() }; val film = mode == VIDEO && !front; if (film != wideNow) { wideNow = film; cam.camera?.let { c -> c.cameraControl.setZoomRatio(if (film && Wide.on) c.cameraInfo.zoomState.value?.minZoomRatio ?: 1f else 1f) } } }; paint(); tones() }
 
     // ── faces for the soft light ──
     @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)

@@ -46,6 +46,8 @@ android {
 }
 
 dependencies {
+    implementation project(':cloud')
+    implementation project(':voice')
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.2'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.print:print:1.0.0'
