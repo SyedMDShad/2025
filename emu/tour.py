@@ -163,7 +163,7 @@ def lie():
     turned(0); sh('input tap 720 1338'); time.sleep(6); d = shots(); shot('upright again'); check('and upright again', len(d) == len(c) + 1, (len(c), len(d))); crashes('lying')
 def ticks():
     s = sh(f'cat /proc/$(pidof {PKG})/stat').split(); return int(s[13]) + int(s[14]) if len(s) > 20 else -1
-def rest():
+def quietly():
     fresh(); home(); go('Videos', 3); v = find('Matrix', part=True)
     if v: tap(v.x, v.y); time.sleep(8); w = sh('dumpsys window displays | grep -m1 -o "mCurrentRotation=[A-Z_0-9]*"'); shot('film stays upright'); check('the film does not turn the phone', w.endswith('_0') or w.endswith('=0'), w); crashes('film'); back(2)
     opened(4); home('Settings') if False else None; home('Tools'); go('Camera', 5, scroll=6, must=False); shot('camera'); log(words()[:40]); go('Megapixels', 2, must=False); shot('sizes'); log(words()[:30]); back(2)
