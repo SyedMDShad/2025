@@ -85,7 +85,9 @@ class CaptureTouch : AccessibilityService() {
     private fun window(w: Int, h: Int) = WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
 
     /** puts the clear place or the floating button on the screen; a pull down on the place still opens the notifications */
-    fun lay() { lift(); val m = wm.currentWindowMetrics; val sw = m.bounds.width(); val sh = m.bounds.height(); if (!editing && TOUCH.all { act(it.first) == "off" }) return
+    fun lay() { val m = wm.currentWindowMetrics; val sw = m.bounds.width(); val sh = m.bounds.height()
+        val on = strip; if (editing && on is Place && !Spot.button && sw <= sh) { val r = area(); try { wm.updateViewLayout(on, (on.layoutParams as WindowManager.LayoutParams).apply { x = r.left; y = r.top; width = r.width(); height = r.height() }); on.systemGestureExclusionRects = listOf(Rect(0, 0, r.width(), r.height())); on.invalidate(); return } catch (_: Exception) { } }
+        lift(); if (!editing && TOUCH.all { act(it.first) == "off" }) return
         if (Spot.button) { button(sw, sh); return }; if (sw > sh) return
         val r = area(); val p = window(r.width(), r.height()).apply { x = r.left; y = r.top }; val v = Place(); if (editing) v.systemGestureExclusionRects = listOf(Rect(0, 0, r.width(), r.height())); try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "strip", e) } }
 
