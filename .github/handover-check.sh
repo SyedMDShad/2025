@@ -3,6 +3,7 @@
 # Runs: Dec 25 2026 (Sports and Cam passed), again with Islam 1.1 and Silent 1.2.
 FAIL=0
 adb root; sleep 4
+adb shell settings put global hide_error_dialogs 1 # the test phone's own home screen hangs; crashes still show in the log below
 D=/data/data
 ok() { if [ "$1" = 0 ]; then echo "PASS $2"; else echo "FAIL $2"; FAIL=1; fi; }
 start() { adb shell monkey -p $1 -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep $2; }
@@ -39,7 +40,7 @@ x=open('ui.xml',encoding='utf-8').read()
 def at(t):
     m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%t,x)
     return m and tuple(map(int,m.groups()))
-b=(at('Wait') if 'Pixel Launcher isn' in x else None)
+b=(at('Close app') if 'Pixel Launcher isn' in x else None)
 if b: print('W',(b[0]+b[2])//2,(b[1]+b[3])//2)
 else:
     b=at(sys.argv[1])
