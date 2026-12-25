@@ -65,6 +65,10 @@ def is_apk_release(r):
 
 
 def version(key, n, old_title):
+    # a short name given by the app itself (Gallery 1.1, then 1.2 ... 1.9, 2.0) stays; the tag still counts the builds
+    m = re.search(r"(?<![\d.])(\d+\.\d+)(?![\d.])", old_title or "")
+    if m:
+        return m.group(1)
     if re.search(r"v\d+(\.\d+)*\.$", key):          # tags like photosearch-v1.0.8
         return re.search(r"(\d+(?:\.\d+)*\.)$", key).group(1) + str(n)
     m = re.search(r"\b(\d+\.\d+(?:\.\d+)*)\b", old_title or "")
