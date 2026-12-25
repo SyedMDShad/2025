@@ -11,7 +11,8 @@ android {
         minSdk 31
         targetSdk 35
         versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
-        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+        // the name people see, 1.1 to 1.9 and then 2.0: one step in the file VERSION for each release; the phone and both stores go by versionCode
+        versionName System.getenv('VERSION_NAME') ?: rootProject.file('VERSION').text.trim()
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {

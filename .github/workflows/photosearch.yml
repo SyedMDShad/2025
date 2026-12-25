@@ -54,7 +54,7 @@ jobs:
         if: github.ref_name != 'photosearch'
         working-directory: photosearch
         run: |
-          KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=70 gradle assembleRelease --no-daemon -q
+          KEYSTORE=$HOME/photosearch-key/k.jks VERSION_CODE=70 VERSION_NAME=1.0.70 gradle assembleRelease --no-daemon -q
           cp app/build/outputs/apk/release/app-release.apk ../Old.apk
       - name: Check signature and permissions
         run: |
@@ -90,6 +90,8 @@ jobs:
     if: github.ref_name == 'photosearch'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { path: code }
       - uses: actions/download-artifact@v4
         with: { name: gallery, path: art }
       - name: Publish release
@@ -98,7 +100,7 @@ jobs:
         run: >
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
-          --title "Gallery 1.0.${{ github.run_number }}"
+          --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
           --notes "New video player: size, rotate, swipe for sound and brightness, two touches jump 10 seconds, small window over other apps, goes on where you left, subtitles from the web, sound tracks and Dolby. New music player: equalizer, albums, lists, song words, sleep timer, plays on in the background."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
