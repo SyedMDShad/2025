@@ -2,8 +2,8 @@
 
 Read this first, then open only the file and function you need (`grep -n "fun Name"`). Do not read the whole app.
 
-- App: `Tax & Money`, package `bd.shad.tax`, branch `tax`, folder `syed-tax/`, version 1.1.
-- Host part `bd/shad/tax`; parts joined Dec 25 2026: loanbook, gold, bazar. Each part keeps its own package, colours, tabs and data.
+- App: `Tax & Money`, package `bd.shad.tax`, branch `tax`, folder `syed-tax/`, version 1.2.
+- Host part `bd/shad/tax`; parts joined Dec 25 2026: loanbook, gold, bazar, movein. Each part keeps its own package, colours, tabs and data.
 
 ## Build and release
 1. Change the code. For a new version set `versionName` in `syed-tax/app/build.gradle.kts` AND the release `name:` in `.github/workflows/syed-tax.yml` to the same short number (1.1, 1.2 ... 1.9, 2.0).
@@ -22,8 +22,11 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - Joined part X: `files/X/...` and settings `X_settings`.
 - Backup marks like `"app": "SYED ..."` inside the JSON must stay: old backup files are recognised by them.
 
+## Old apps' data
+- `movein/MoveIn.kt` + `HostApp.kt` (the list): on the first page it opens "Old apps" when an old app is on the phone, copies its files to `files/<id>/` and settings to `<id>_<name>`, reloads that part (`Repo.reload`), then offers to remove the old app. The old app needs its last build, which has `HandOver` and answers only this package with this signing key.
+- Kit and how it works: `/mnt/project-files/merge-kit/README.md`. The backup files in each part's Settings still work too.
+
 ## Traps
-- The old Loan Book, Gold Update and Bazar have other signing keys, so records come over only by their backup files. Their restores replace what is there, after keeping a `before-restore-*.json`.
 - Gold keeps its own look and its BAJUS rate source (`gold/Rates.kt`, GoldR.org) as the user chose.
 - Bazar prices come from branch `bazar-data`, filled by `bazar-prices.yml` on branch 2025. That workflow belongs to the price data, not to an app: keep it, and what it reads, when old branches are cleaned.
 - `app/src/main/assets/items.json` is made from `bazar-items/*.txt`: `python3 tools/make_items.py bazar-items app/src/main/assets/items.json` (run in `syed-tax`).
@@ -38,6 +41,7 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `CalcScreen.kt`: edit, CalcScreen, HeroCard, HeroStat, StepRow, AmountField, Stepper, StepBtn, PdfDialog
 - `Fmt.kt`: Fmt
 - `Glass.kt`: MeshBackground, Glass, GlassCard, GlassCircleButton, PrimaryButton, GhostButton, LargeTitle, PageHeader, SectionLabel, SoftDivider, Bubble, SmallNote, GlassChip, Segmented, GlassField, SettingRow, LimeSwitch, GlassDialog
+- `HostApp.kt`: HostApp
 - `Hub.kt`: Door, AppDoors, OldAppsCard
 - `MainActivity.kt`: MainActivity, Tab, Page, App, TabBar, TabBarSpace
 - `Pdf.kt`: Pdf
@@ -100,3 +104,6 @@ Read this first, then open only the file and function you need (`grep -n "fun Na
 - `SettingsScreen.kt`: SettingsScreen, RowHead, LinkRow, AreasScreen, ProfilesScreen, SourcesScreen
 - `Theme.kt`: Palette, C, tintIndex, catTint, Type, BazarTheme, press, Panel, Chip, Segmented, PrimaryButton, SoftButton, RoundIcon, Tag, SectionHeader, Muted, EmptyState, RollingText, Thumb, Dot, Hairline, Credit ...
 - `Updater.kt`: 
+
+### bd/shad/movein
+- `MoveIn.kt`: Old, MoveIn, MoveActivity

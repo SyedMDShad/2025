@@ -55,21 +55,13 @@ fun AppDoors(modifier: Modifier = Modifier) {
     }
 }
 
-/** How to bring the records over from the old separate apps (each has another signing key, so Android needs a file). */
+/** Opens the page that brings the old apps' data over and then removes them (movein/MoveIn.kt). */
 @Composable
 fun OldAppsCard() {
+    val ctx = LocalContext.current
     GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Bubble(Icons.Filled.MoveToInbox, size = 36.dp)
-            Spacer(Modifier.width(12.dp))
-            Text("Bring your old records here", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
-        Spacer(Modifier.height(10.dp))
-        listOf(
-            "1. In the old Loan Book app: Settings, Save a backup file. Here: Loan Book, Settings, Restore from a backup file.",
-            "2. In the old Gold Update app: Settings, Save a backup file. Here: Gold, Settings, Restore from a backup file.",
-            "3. In the old Bazar app: Settings, Share file, and save it in My Files or Drive. Here: Bazar, Settings, bring the file back.",
-            "Check that everything is here before you remove an old app."
-        ).forEach { SmallNote(it, Modifier.padding(bottom = 8.dp)) }
+        SmallNote("Loan Book, Gold Update and Bazar are in this app now. If an old one is still on this phone, open this page: what you saved there comes over first, then the old app can go.")
+        Spacer(Modifier.height(12.dp))
+        GhostButton("Old apps", { bd.shad.movein.MoveIn.open(ctx) }, icon = Icons.Filled.MoveToInbox)
     }
 }

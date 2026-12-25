@@ -58,6 +58,9 @@ object Repo {
 
     lateinit var prefs: SharedPreferences; private set
 
+    /** Reads the file again after the old app's records came over. */
+    fun reload(ctx: Context) { synchronized(lock) { loaded = false; init(ctx) } }
+
     fun init(ctx: Context) {
         synchronized(lock) {
             if (loaded) return

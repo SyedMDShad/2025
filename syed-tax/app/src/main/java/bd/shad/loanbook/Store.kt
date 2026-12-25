@@ -25,6 +25,9 @@ object Repo {
     val people = mutableStateListOf<Person>()
     val loans = mutableStateListOf<Loan>()
 
+    /** Reads the file again after the old app's records came over. */
+    fun reload(ctx: Context) { synchronized(lock) { loaded = false; init(ctx) } }
+
     fun init(ctx: Context) {
         synchronized(lock) {
             if (loaded) return

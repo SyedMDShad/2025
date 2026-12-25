@@ -91,7 +91,7 @@ jobs:
         with:
           tag_name: tax-build-${{ github.run_number }}
           # the short version here must be the same as versionName in app/build.gradle.kts
-          name: Tax & Money 1.1
+          name: Tax & Money 1.2
           target_commitish: ${{ github.sha }}
           body_path: syed-tax/release-notes.md
           files: syed-tax.apk

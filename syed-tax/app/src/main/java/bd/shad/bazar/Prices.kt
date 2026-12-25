@@ -48,7 +48,7 @@ object Prices {
     fun init(ctx: Context) {
         file = File(ctx.filesDir, "bazar/prices.json")
         runCatching { if (file.exists()) parse(file.readText()) }
-        checked = ctx.getSharedPreferences("prices", 0).getLong("checked", 0)
+        checked = ctx.getSharedPreferences("bazar_prices", 0).getLong("checked", 0)
     }
 
     fun needsRefresh(): Boolean = System.currentTimeMillis() - checked > 3 * 3600_000L
@@ -66,7 +66,7 @@ object Prices {
             parse(text)
             val tmp = File(file.path + ".tmp"); tmp.writeText(text); if (!tmp.renameTo(file)) file.writeText(text)
             checked = System.currentTimeMillis()
-            ctx.getSharedPreferences("prices", 0).edit().putLong("checked", checked).apply()
+            ctx.getSharedPreferences("bazar_prices", 0).edit().putLong("checked", checked).apply()
             lastResult = if (updated > before) t("নতুন দাম এসেছে", "New prices arrived") + " (" + t("তোলা হয়েছে ", "collected ") + Fmt.whenAgo(updated) + ")"
                          else t("এর চেয়ে নতুন দাম এখনো তোলা হয়নি। পরের বার তোলা হবে রাত ১টা বা দুপুর ১টায়।", "No newer prices yet. The next collection is at 1 AM or 1 PM.")
             null

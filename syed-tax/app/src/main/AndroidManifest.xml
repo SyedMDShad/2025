@@ -8,12 +8,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries>
+        <package android:name="bd.shad.loanbook" />
+        <package android:name="bd.shad.gold" />
+        <package android:name="bd.shad.bazar" />
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <application
+        android:name=".HostApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -32,6 +37,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- brings the old apps' data over, then offers to remove them -->
+        <activity android:name="bd.shad.movein.MoveActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <receiver android:name=".UpdateResult" android:exported="false" />
 

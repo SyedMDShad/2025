@@ -32,6 +32,9 @@ object Repo {
     var areaId by mutableStateOf("dhaka")
     var profileId by mutableStateOf("home")
 
+    /** Reads the file again after the old app's records came over. */
+    fun reload(ctx: Context) { synchronized(lock) { loaded = false; init(ctx) } }
+
     fun init(ctx: Context) {
         synchronized(lock) {
             if (loaded) return
