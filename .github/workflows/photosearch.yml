@@ -116,7 +116,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "Uses far less battery: nothing works in the background any more, long reading of pictures waits for the charger. After a screenshot the picture stands small at the lower left with tiny buttons beside it. The touch on the camera works again after the phone was turned. A video no longer turns the screen by itself. The camera shows true megapixels. Recording without a notice: Gallery opens the right page of the phone once."
+          --notes "People: nine small faces on the album, orders A to Z and more, changing faces, and a question you answered stays answered. Send and receive: connect the MacBook with its 6 numbers, clear the history. Capture: own home screen buttons for video, audio and screenshot, Start now at the end, sounds in Recordings. Google Drive and Google Photos are in Tools."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
