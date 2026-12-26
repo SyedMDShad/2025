@@ -42,8 +42,8 @@ class PeopleTest {
     /** "two people" was said once: it holds, also after one of the two became one with somebody else */
     @Test fun aNoStays() { val d = FaceDb(c, "t9.db"); fun like(v: FloatArray, w: FloatArray, k: Float): FloatArray { return FaceMath.unit(FloatArray(v.size) { v[it] * k + w[it] * (1 - k) }) }
         val r = java.util.Random(5); fun any(): FloatArray { return FaceMath.unit(FloatArray(FaceMath.LEN) { r.nextGaussian().toFloat() }) }
-        val a = any(); val x = any(); val b = like(a, x, 0.36f); val z = any(); fun put(n: String, v: FloatArray) { for (i in 0..3) d.put("m/$n$i", "$n$i.jpg", 1L + i, listOf(FaceReader.Got(FaceAt(.2f, .2f, .3f, .3f, .9f, FloatArray(10)), v))) }
+        val a = any(); val w = any(); val dot = FaceMath.like(a, w); val x = FaceMath.unit(FloatArray(w.size) { w[it] - dot * a[it] }); val b = like(a, x, 0.355f); val z = any(); fun put(n: String, v: FloatArray) { for (i in 0..3) d.put("m/$n$i", "$n$i.jpg", 1L + i, listOf(FaceReader.Got(FaceAt(.2f, .2f, .3f, .3f, .9f, FloatArray(10)), v))) }
         put("a", a); put("b", b); put("z", z); assertEquals(3, d.who.size); val q = d.maybe(3); assertNotNull(q); d.different(q!!.first, q.second); assertNull(d.maybe(3))
-        val other = d.who.keys.first { it != q.first && it != q.second }; d.join(q.first, other); assertNull(d.maybe(3)); d.close(); val e = FaceDb(c, "t9.db").open(); assertNull(e.maybe(3)); e.close() }
+        val other = d.who.keys.first { it != q.first && it != q.second }; d.join(q.first, other); assertNull(d.maybe(3)); d.saved { s -> s.rawQuery("SELECT a,b FROM apart", null).use { assertEquals(1, it.count); it.moveToFirst(); assertEquals(setOf(other, q.second), setOf(it.getLong(0), it.getLong(1))) } }; d.close(); val e = FaceDb(c, "t9.db").open(); assertNull(e.maybe(3)); e.close() }
     @Test fun thePictureOfAPersonChanges() { val l = (1..30).map { FaceDb.Shot(it.toLong(), "m/$it", android.graphics.RectF()) to it.toFloat() }; val got = (0..200L).map { People.pick(l, it).first.id }.toSet(); assertTrue(got.size > 5); assertTrue(got.all { it > 18 }); assertEquals(1L, People.pick(l.take(1), 7).first.id) }
 }
