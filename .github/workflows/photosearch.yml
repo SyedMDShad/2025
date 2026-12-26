@@ -116,7 +116,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "Sending a film or any file to the MacBook works again, big ones too, and when something fails it says why. The video player has a Share button at the top. The files of the MacBook open after your phone's lock. The app on the Mac is now called SYED MacBook, before it was SyedPlus."
+          --notes "After sending, the files stay on the phone; Delete from phone is the second choice and asks twice, only for files whose copy was checked. Sending to the MacBook uses several lines at once and is faster. It goes on while you use other apps or the screen is off, and after a lost connection it goes on where it stopped. The full speed needs SYED MacBook 8.5 on the Mac."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
