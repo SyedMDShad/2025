@@ -1,1 +1,1 @@
-Works without SyedPlus. Calls, SMS and the apps you choose show on the Mac (Settings, Calls and messages on the Mac). All settings of Screen Off are here too (Control, Screen Off). Before SyedPlus goes (Settings) shows whether everything came over. The Mac side needs SYED MacBook 8.5 on the Mac.
+Phone screen shows whole Mac windows, with scroll bars and zoom. The trackpad has a bar to move it and corners to size it. The app finds the Mac by itself without SyedPlus, also on the phone's hotspot. Allow for notification history opens the right switch.
