@@ -98,7 +98,7 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
             if (g.state != Give.ARRIVED) g.state = Give.FAILED }
             close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
     /** The owner's own computer takes the files, one after the other. [there] says what lies in the folder already, by name and size: nothing is written over, and after the last file it shows whether each one arrived whole. */
-    fun carry(to: String, there: () -> Map<String, Long>, put: (Give, String, (Int) -> Unit) -> Unit, pause: Long = 1500) { pushing = true; mac = to
+    fun carry(to: String, there: () -> Map<String, Long>, pause: Long = 1500, put: (Give, String, (Int) -> Unit) -> Unit) { pushing = true; mac = to
         try { val old = there(); val used = old.keys.mapTo(HashSet()) { it.lowercase() }; val names = HashMap<Give, String>()
             for (g in gives) { if (over) return; if (g.state == Give.ARRIVED) continue; var nm = Inbox.clean(g.name); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; names[g] = nm
                 for (n in 1..4) { if (over) return; if (!g.same()) { g.why = "changed or gone since it was chosen"; break }; g.out = 0
