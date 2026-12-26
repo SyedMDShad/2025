@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "rev": 29970689,
+  "rev": 29971680,
   "ignore": [
     "apps-v",
     "tools-v",
@@ -68,7 +68,7 @@
       "name": "SyedPlus",
       "pkg": "com.shad.macpulse",
       "tag": "syedplus-build-",
-      "about": "Phone and Mac in one app: internet use, steps, Mac remote, trackpad, keyboard, file sharing and phone tools.",
+      "about": "The old phone and Mac app. Its parts live in Phone Care, Internet & Privacy, BD Map, Islam, Gallery and MacBook now.",
       "no": 6,
       "cat": "Phone",
       "words": "syedplus remote mac laptop screen রিমোট ল্যাপটপ"
@@ -531,7 +531,7 @@
       "name": "MacBook",
       "pkg": "bd.shad.macbook",
       "tag": "macbook-build-",
-      "about": "Control a MacBook from the phone: screen, trackpad, keyboard, apps and files. It works only with a Mac that has SyedPlus and gives you its PIN.",
+      "about": "Control your MacBook from the phone: screen, trackpad, keyboard, apps and files. Calls and messages of the phone show on the Mac. The Mac needs the app SYED MacBook (before: SyedPlus) and gives you its PIN.",
       "no": 60,
       "cat": "Phone",
       "words": "macbook mac laptop remote screen trackpad keyboard ম্যাকবুক ল্যাপটপ রিমোট"
