@@ -51,7 +51,19 @@ class MacTalk(private val key: String, private val dial: (Long) -> Pipe) {
     fun folder(path: String): List<Item> { val j = json("/api/fs?path=" + Round.enc(path)); if (j.has("error")) throw IOException(j.optString("error")); return items(j, j.optString("path").ifEmpty { path }) }
     fun recent(): List<Item> = items(json("/api/recent?limit=300", wait = 60_000), "/").filter { !it.dir }
     fun make(dir: String, name: String) { json("/api/mkdir", JSONObject().put("dir", dir).put("name", name)) }
-    fun put(f: File, dir: String, name: String, moved: (Int) -> Unit) { val size = f.length(); ask("PUT", sign("/api/upload?dir=${Round.enc(dir)}&name=${Round.enc(name)}"), size, { o -> FileInputStream(f).use { i -> val b = ByteArray(65536); var left = size; while (left > 0) { val k = i.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (k < 0) throw IOException("short"); o.write(b, 0, k); left -= k; moved(k) } } }, 120_000) { _, _ -> } }
+    /** reads [len] bytes of [f] from [at] on and writes them out, with their finger print; big bites, because every small one costs a trip into the system */
+    private fun pour(f: File, at: Long, len: Long, o: OutputStream, moved: (Int) -> Unit): String { val md = java.security.MessageDigest.getInstance("SHA-256"); java.io.RandomAccessFile(f, "r").use { i -> i.seek(at); val b = ByteArray(BITE); var left = len; while (left > 0) { val k = i.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (k < 0) throw IOException("short"); o.write(b, 0, k); md.update(b, 0, k); left -= k; moved(k) } }; return Round.hex(md.digest()) }
+    private fun answer(i: InputStream, l: Long) = try { JSONObject(text(i, l)) } catch (_: org.json.JSONException) { JSONObject() }
+    /** a whole file; gives the finger print of the copy, or "" when the app there is older than 8.5. [mine] gets the one of what was sent */
+    fun put(f: File, dir: String, name: String, mine: (String) -> Unit = {}, moved: (Int) -> Unit): String { val size = f.length(); return ask("PUT", sign("/api/upload?dir=${Round.enc(dir)}&name=${Round.enc(name)}"), size, { o -> mine(pour(f, 0, size, o, moved)) }, 120_000) { i, l -> answer(i, l).optString("sha256") } }
+    /** can it take a file in pieces? (the app there from 8.5 on) */
+    fun pieces(): Boolean = try { json("/api/caps").optBoolean("pieces") } catch (e: No) { false }
+    /** one piece of a big file; true when the copy of it is the same */
+    fun piece(f: File, dir: String, name: String, job: String, size: Long, at: Long, len: Long, moved: (Int) -> Unit): Boolean { var mine = "?"; return ask("PUT", sign("/api/upload?dir=${Round.enc(dir)}&name=${Round.enc(name)}&job=$job&size=$size&at=$at"), len, { o -> mine = pour(f, at, len, o, moved) }, 60_000) { i, l -> answer(i, l).optString("sha256") } == mine }
+    /** all pieces are sent: {"name","size"} or {"missing":[[from,length]…]}. With [drop] the unfinished file goes away there */
+    fun end(job: String, drop: Boolean = false): JSONObject = json("/api/upload/end", JSONObject().put("job", job).put("drop", drop), wait = 60_000)
+    fun print(path: String): String = json("/api/hash?path=" + Round.enc(path), wait = 180_000).optString("sha256")
+    private companion object { const val BITE = 512 shl 10 }
     fun take(path: String, size: Long, to: File, moved: (Int) -> Unit) = ask("GET", sign("/api/file") + "&path=" + Round.enc(path), -1, {}, 60_000) { i, len -> val want = if (len >= 0) len else size; var got = 0L; to.outputStream().use { o -> val b = ByteArray(65536); while (len < 0 || got < len) { val k = i.read(b, 0, if (len < 0) b.size else minOf(b.size.toLong(), len - got).toInt()); if (k < 0) break; o.write(b, 0, k); got += k; moved(k) }; o.fd.sync() }; if (got != want) throw IOException("it broke off") }
 }
 
@@ -81,7 +93,7 @@ object Mac {
     /** sends the files of this round into Downloads, Gallery on the MacBook */
     fun send(r: Round) { if (r.pushing || r.over) return; Thread { try { r.pushing = true; val t = find(); if (t == null) { r.pushing = false; r.close("$name was not found on this network.$vpnWord"); return@Thread }
             val down = home.trimEnd('/') + "/Downloads"; val dir = try { t.folder("$down/$PLACE"); "$down/$PLACE" } catch (_: Exception) { try { t.make(down, PLACE); t.folder("$down/$PLACE"); "$down/$PLACE" } catch (_: Exception) { down } }
-            r.carry(name, { t.folder(dir).associate { it.name to it.size } }) { g, to, m -> t.put(g.file, dir, to, m) } } catch (e: Throwable) { android.util.Log.w("SyedGallery", "mac", e); r.pushing = false; r.close(reason(e)) } }.start() }
+            r.haul(name, { find() }, dir) } catch (e: Throwable) { android.util.Log.w("SyedGallery", "mac", e); r.pushing = false; r.close(reason(e)) } }.start() }
     /** what stopped it, in words a person can use */
     fun reason(e: Throwable) = when { e is MacTalk.No && e.code == 401 || e is MacTalk.No && e.code == 403 -> "$name refused it. If Tools, Send and receive cannot show its files either, disconnect there and connect again with 6 new numbers. The app on the Mac must be 8.4 or newer"
         e is MacTalk.No && e.code >= 500 -> "$name could not save it. Look if its disk is full"; e is MacTalk.No -> e.message!!; e is OutOfMemoryError -> "The phone ran out of memory"; e is IOException -> "The connection to $name broke (${e.message ?: "no answer"})"; else -> "Gallery made a mistake (${e.javaClass.simpleName}: ${e.message})" }

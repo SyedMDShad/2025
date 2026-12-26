@@ -97,15 +97,51 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
                 g.out = 0; Thread.sleep(pause * n) }
             if (g.state != Give.ARRIVED) g.state = Give.FAILED }
             close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
-    /** The owner's own computer takes the files, one after the other. [there] says what lies in the folder already, by name and size: nothing is written over, and after the last file it shows whether each one arrived whole. */
-    fun carry(to: String, there: () -> Map<String, Long>, pause: Long = 1500, put: (Give, String, (Int) -> Unit) -> Unit) { pushing = true; mac = to
-        try { val old = there(); val used = old.keys.mapTo(HashSet()) { it.lowercase() }; val names = HashMap<Give, String>()
-            for (g in gives) { if (over) return; if (g.state == Give.ARRIVED) continue; var nm = Inbox.clean(g.name); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; names[g] = nm
-                for (n in 1..4) { if (over) return; if (!g.same()) { g.why = "changed or gone since it was chosen"; break }; g.out = 0
-                    try { put(g, nm) { count(it); g.out += it }; g.state = Give.HANDED; g.why = ""; break } catch (x: Exception) { if (over) return; g.why = if (x is MacTalk.No) x.message!! else "the connection broke"; if (x is MacTalk.No && x.code in 400..499) break; Thread.sleep(pause * n) } }
-                if (g.state != Give.HANDED) g.state = Give.FAILED }
-            try { val now = there(); for ((g, nm) in names) if (g.state == Give.HANDED && now[nm] != g.size) { g.state = Give.FAILED; g.why = "did not arrive whole" } } catch (_: Exception) { }
+    /** The owner's own computer takes the files, on several lines at once: a big file goes in pieces, small ones side by side. Nothing is written over there.
+     *  [find] gives the way to it and is asked again when the connection broke: the pieces that arrived stay, only the broken one goes again. It waits [patience] for a network that is gone.
+     *  A file counts as ARRIVED only when the computer's copy has the same SHA-256; HANDED means that it has the right size but no proof came (an old app there). */
+    fun haul(to: String, find: () -> MacTalk?, dir: String, lines: Int = LINES, patience: Long = 180_000, pause: Long = 700, big: Int = BIG) { pushing = true; mac = to
+        try { val lock = Any(); var way: MacTalk? = find(); if (way == null) { fail("$to was not found"); return }
+            /** the way, looked for again after [broken] failed; null = it did not come back in time */
+            fun road(broken: MacTalk?): MacTalk? { if (broken == null || way !== broken) way?.let { return it }
+                synchronized(lock) { if (way !== broken) way?.let { return it }; val end = System.currentTimeMillis() + patience; waiting = true
+                    try { while (!over) { find()?.let { way = it; return it }; if (System.currentTimeMillis() > end) break; Thread.sleep(pause * 2) } } finally { waiting = false }; return null } }
+            val first = way!!; val used = first.folder(dir).mapTo(HashSet()) { it.name.lowercase() }; val pieces = first.pieces()
+            class Trip(val g: Give, val name: String) { val job = java.util.UUID.randomUUID().toString(); val sum = HashMap<Long, Long>(); val left = java.util.concurrent.atomic.AtomicInteger(); var print = ""; @Volatile var there = name }
+            val trips = gives.filter { it.state != Give.ARRIVED }.map { g -> var nm = Inbox.clean(g.name); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; g.out = 0; Trip(g, nm) }
+            fun lose(t: Trip, why: String) { t.g.why = why; t.g.state = Give.FAILED }
+            /** one errand until it is done, refused, or the way is gone; what a broken try had counted is taken back */
+            fun <T> keep(t: Trip, work: (MacTalk, (Int) -> Unit) -> T): T? { var bad: MacTalk? = null; var n = 0
+                while (!over && t.g.state != Give.FAILED) { if (!t.g.same()) { lose(t, "changed or gone since it was chosen"); return null }
+                    val w = road(bad) ?: run { if (!over) { lose(t, "the connection broke and did not come back"); fail("The connection to $to broke and did not come back") }; return null }; var c = 0L
+                    try { return work(w) { k -> count(k); c += k; synchronized(t.g) { t.g.out += k } } } catch (x: Exception) { synchronized(t.g) { t.g.out -= c }; moved.addAndGet(-c); if (over) return null
+                        if (x is MacTalk.No && (x.code in 400..499 || x.code == 507)) { lose(t, if (x.code == 507) "$to has not enough space" else x.message!!); return null }
+                        if (++n >= 12) { lose(t, if (x is MacTalk.No) x.message!! else "the connection broke"); return null }; bad = if (x is MacTalk.No) null else w; if (x is MacTalk.No) Thread.sleep(pause * n) } }
+                return null }
+            fun piece(t: Trip, at: Long, len: Long) = keep(t) { w, m -> if (!w.piece(t.g.file, dir, t.name, t.job, t.g.size, at, len, m)) throw IOException("the copy was not the same"); true } == true
+            /** the last piece is there: the computer puts the file together and says what it has */
+            fun close(t: Trip) { for (k in 1..6) { val r = keep(t) { w, _ -> w.end(t.job) } ?: return; val miss = r.optJSONArray("missing")
+                if (miss == null) { if (r.optLong("size", -1) == t.g.size) { t.there = r.optString("name", t.name); t.g.state = Give.ARRIVED; t.g.why = "" } else lose(t, r.optString("error").ifEmpty { "did not arrive whole" }); return }
+                synchronized(t.g) { t.g.out = 0 }   // the app there was closed meanwhile and forgot some of it
+                for (q in 0 until miss.length()) { var at = miss.getJSONArray(q).getLong(0); var len = miss.getJSONArray(q).getLong(1); if (len < 0) len = t.g.size - at; synchronized(t.g) { t.g.out = maxOf(0, t.g.size - len) }; while (len > 0) { val z = minOf(len, big.toLong()); if (!piece(t, at, z)) return; at += z; len -= z } } }
+                lose(t, "did not arrive whole") }
+            fun whole(t: Trip) { val r = keep(t) { w, m ->
+                // an answer that got lost: the file may be there already, then it must not go twice
+                if (t.print.isNotEmpty() && w.folder(dir).any { it.name == t.name && it.size == t.g.size }) "again" else { t.print = "?"; w.put(t.g.file, dir, t.name, { t.print = it }, m) } } ?: return
+                if (r.isNotEmpty() && r != "again" && r != t.print) lose(t, "the copy was not the same") else { t.g.state = if (r == t.print) Give.ARRIVED else Give.HANDED; t.g.why = "" } }
+            val work = java.util.concurrent.ConcurrentLinkedQueue<() -> Unit>()
+            for (t in trips) if (pieces && t.g.size > big) { val l = (0 until t.g.size step big.toLong()).toList(); t.left.set(l.size); for (at in l) work += { val ok = t.g.state == Give.WAIT && piece(t, at, minOf(big.toLong(), t.g.size - at)); if (t.left.decrementAndGet() == 0 && ok && t.g.state == Give.WAIT) close(t) } } else work += { whole(t) }
+            val crash = java.util.concurrent.atomic.AtomicReference<Throwable>()
+            List(minOf(lines, work.size)) { Thread { try { while (!over) (work.poll() ?: break)() } catch (x: Throwable) { crash.compareAndSet(null, x); fail("Gallery made a mistake (${x.javaClass.simpleName}: ${x.message})") } }.apply { start() } }.forEach { it.join() }
+            crash.get()?.let { throw it }
+            // cancelled: the unfinished files do not stay there
+            if (over) { for (t in trips) if (t.left.get() > 0 || t.g.state != Give.ARRIVED && pieces && t.g.size > big) try { way?.end(t.job, true) } catch (_: Exception) { }; return }
+            // an app before 8.5 sends no proof with its answer, so it is asked for the finger print of each file; it reads the file for that
+            for (t in trips) if (t.g.state == Give.HANDED && !over) { val p = keep(t) { w, _ -> val x = w.folder(dir).firstOrNull { it.name == t.name }; if (x?.size != t.g.size) "" else try { w.print(x.path) } catch (_: MacTalk.No) { "-" } }; if (p == null && t.g.state != Give.FAILED) break
+                if (p == "") lose(t, "did not arrive whole") else if (p?.length == 64 && t.print.length == 64) { if (p == t.print) t.g.state = Give.ARRIVED else lose(t, "the copy was not the same") } }
             close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
+    /** the network is gone and it waits for it */
+    @Volatile var waiting = false
     /** the name of the computer, when the files go there */
     @Volatile var mac = ""
     class Refused(t: String) : IOException(t)
@@ -120,6 +156,8 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
 
     companion object {
         const val PIECE = 4 shl 20
+        /** lines to the computer at once; from this size on a file goes in pieces of this size */
+        const val LINES = 3; const val BIG = 32 shl 20
         private const val ABC = "abcdefghjkmnpqrstuvwxyz23456789"
         fun newCode(): String { val r = java.security.SecureRandom(); return String(CharArray(6) { ABC[r.nextInt(ABC.length)] }) }
         fun sha(b: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(b)
