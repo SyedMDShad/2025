@@ -1,0 +1,19 @@
+[    3] Physical size: 1440x3120
+Physical density: 560
+x86_64,arm64-v8a
+[   46] pictures the phone knows 35
+[   50] install apk/SyedGallery.apk Performing Streamed Install
+Success
+[   50] PASS install apk/SyedGallery.apk 
+[   91] 0 []
+[  111] 1 ['Look now']
+[  131] 2 ['Look now']
+[  151] 3 ['Look now']
+[  171] 4 []
+[  191] 5 []
+[  211] 6 ['Is this the same person?', 'Yes, the same']
+[  227] ['Back', 'People', '2 people', 'Order', 'Order', 'More', 'More', 'Is this the same person?', 'Yes, the same', 'No, two people', 'Person without a name, 24 pictures', 'Add a name', '24', 'Person without a name, 3 pictures', 'Add a name', '3']
+[  237] asked True
+[  240] PASS the questions end | 1
+[  241] 
+[  241] done
