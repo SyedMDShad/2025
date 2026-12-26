@@ -223,7 +223,11 @@ def folk():
         b = a[0:330, 60:400] / 255.; b = transform.swirl(b, center=(165, 120), strength=sw, radius=230) if sw else b; m = transform.AffineTransform(matrix=np.array([[1, sh_, -sh_ * 120], [0, 1, 0], [0, 0, 1]])); b = transform.warp(b, m); b = transform.resize(b, (int(900 * sy), int(900 * sx)))
         if i % 2: b = b[:, ::-1]
         for k in range(3): c = b[k * 9:, k * 7:] * (1 - .06 * k); sio.imsave(f'{d}/p{i}{k}.jpg', (c * 255).astype('uint8'), check_contrast=False)
-    fresh(); home('Albums'); go('People', 4, scroll=3); go('Look now', 3, must=False); time.sleep(75); shot('people'); w = words(); log(w[:40]); home(); home('Albums'); down(); shot('nine'); back(); go('People', 4, scroll=3); shot('page')
+    fresh(); home('Albums'); go('People', 4, scroll=3); go('Look now', 3, must=False)
+    for k in range(12):
+        time.sleep(20); w = words(); log(k, w[7:9])
+        if any('1,' in x or x == 'Add a name' for x in w): break
+    time.sleep(15); shot('people'); w = words(); log(w[:40]); home(); home('Albums'); down(); shot('nine'); go('People', 4, scroll=3); shot('page')
     v = next((x for x in views() if x.name == 'No, two people'), None); log('asked', bool(v)); q = 0
     while v and q < 8: tap(v.x, v.y); time.sleep(3); shot(f'after no {q}'); q += 1; v = next((x for x in views() if x.name == 'No, two people'), None)
     check('the questions end', not v, q); crashes('folk')
