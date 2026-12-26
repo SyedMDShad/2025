@@ -41,7 +41,7 @@ object Near {
         if (n.isEmpty()) trouble = ""
         gates = keep + n.filter { x -> keep.none { it.net.ip == x.ip } }.mapNotNull { try { Lan.Gate(it, r).also { trouble = "" } } catch (e: Exception) { trouble = "The phone did not let Gallery open the way (${e.message ?: e.javaClass.simpleName})"; null } } }
     fun send(c: Context, p: Lan.Peer) { val r = round ?: return; if (r.pushing || r.over) return; val id = me(c)
-        Thread { try { r.push({ val n = Lan.nets().firstOrNull { it.name == p.net.name } ?: throw Round.Refused("The Wi-Fi or hotspot is off"); try { Lan.dial(n, p.host, Lan.DROP, 5000) } catch (e: Exception) { throw Round.Refused("No answer from ${p.name}" + if (Lan.vpn()) ". If it has a VPN too, turn that off there for a moment" else "") } }, p.host, Build.MODEL, id) } catch (_: Throwable) { r.close("It did not work") } }.start() }
+        Thread { try { r.push({ val n = Lan.nets().firstOrNull { it.name == p.net.name } ?: throw Round.Refused("The Wi-Fi or hotspot is off"); try { Lan.dial(n, p.host, Lan.DROP, 5000) } catch (e: Exception) { throw Round.Refused("No answer from ${p.name}" + if (Lan.vpn()) ". If it has a VPN too, turn that off there for a moment" else "") } }, p.host, Build.MODEL, id) } catch (e: Throwable) { r.close(if (e is Exception) "It broke off (${e.message ?: e.javaClass.simpleName})" else "The phone ran out of memory") } }.start() }
     fun me(c: Context): String { val s = c.getSharedPreferences("mp", 0); return s.getString("near_id", null) ?: java.util.UUID.randomUUID().toString().take(12).also { s.edit().putString("near_id", it).apply() } }
 
     /** looks after the transfer once a second; true when it is over */

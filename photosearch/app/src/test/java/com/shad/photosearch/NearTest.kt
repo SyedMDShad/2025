@@ -71,14 +71,16 @@ class NearTest {
 
     // ── the MacBook ──
     /** answers the way SyedPlus does on a Mac: 6 numbers give a key, files lie in folders */
-    private fun computer(home: File, broken: Int = -1): Int { var seen = 0; return door { s -> val i = BufferedInputStream(s.getInputStream()); val l = Round.line(i)!!.split(" "); val h = Round.headers(i); val q = Round.query(l[1]); val len = h["content-length"]?.toInt() ?: 0; val o = s.getOutputStream()
+    private fun computer(home: File, broken: Int = -1): Int { var seen = 0; return door { s -> val i = BufferedInputStream(s.getInputStream()); val l = Round.line(i)!!.split(" "); val h = Round.headers(i); val q = Round.query(l[1]); val size = h["content-length"]?.toLong() ?: 0L; val len = minOf(size, 9_999_999L).toInt(); val o = s.getOutputStream()
         fun say(c: Int, b: ByteArray) { o.write("HTTP/1.1 $c X\r\nContent-Length: ${b.size}\r\n\r\n".toByteArray()); o.write(b); o.flush() }; fun json(j: JSONObject) { say(200, j.toString().toByteArray()) }; val path = l[1].substringBefore('?')
         if (path == "/api/pair") { java.io.DataInputStream(i).readFully(ByteArray(len)); if (q["k"] == "123456") json(JSONObject().put("token", "key&1").put("mac", "Shad Mac").put("home", home.path)) else say(403, "{}".toByteArray()); return@door }
         if (q["t"] != "key&1") { say(403, "{}".toByteArray()); return@door }
-        when (path) { "/api/app/version" -> json(JSONObject().put("version", "8.3"))
+        // the real one keeps its folders closed to a request that does not say this (cause of "It did not work", Dec 26 2026)
+        if (path != "/api/app/version" && q["files"] != "1") { say(403, "Browsing this Mac from the phone is turned off".toByteArray()); return@door }
+        when (path) { "/api/app/version" -> json(JSONObject().put("version", "8.4"))
             "/api/fs" -> { val d = File(q["path"]!!); if (!d.isDirectory) json(JSONObject().put("error", "no such folder")) else json(JSONObject().put("path", d.path).put("items", org.json.JSONArray().apply { d.listFiles()!!.forEach { put(JSONObject().put("name", it.name).put("dir", it.isDirectory).put("size", it.length()).put("mtime", it.lastModified() / 1000.0)) } })) }
             "/api/mkdir" -> { val b = ByteArray(len); java.io.DataInputStream(i).readFully(b); val j = JSONObject(String(b)); File(j.getString("dir"), j.getString("name")).mkdirs(); json(JSONObject().put("ok", true)) }
-            "/api/upload" -> { val k = synchronized(this) { ++seen }; var left = len; val f = File(q["dir"]!!, q["name"]!!); f.outputStream().use { w -> val b = ByteArray(65536); while (left > 0) { if (k == broken && left < len / 2) { s.close(); f.delete(); return@door }; val n = i.read(b, 0, minOf(left, b.size)); if (n < 0) return@door; w.write(b, 0, n); left -= n } }; json(JSONObject().put("ok", true)) }
+            "/api/upload" -> { val k = synchronized(this) { ++seen }; if (size > 1_000_000_000L) { var n = 0L; val b = ByteArray(1 shl 20); while (n < size) { val m = i.read(b, 0, minOf(b.size.toLong(), size - n).toInt()); if (m < 0) return@door; n += m }; java.io.RandomAccessFile(File(q["dir"]!!, q["name"]!!), "rw").use { it.setLength(n) }; json(JSONObject().put("ok", true)); return@door }; var left = len; val f = File(q["dir"]!!, q["name"]!!); f.outputStream().use { w -> val b = ByteArray(65536); while (left > 0) { if (k == broken && left < len / 2) { s.close(); f.delete(); return@door }; val n = i.read(b, 0, minOf(left, b.size)); if (n < 0) return@door; w.write(b, 0, n); left -= n } }; json(JSONObject().put("ok", true)) }
             "/api/file" -> { val b = File(q["path"]!!).readBytes(); if (q["path"]!!.endsWith(".chunked")) { o.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n".toByteArray()); for (p in b.toList().chunked(70_000)) { o.write((Integer.toHexString(p.size) + "\r\n").toByteArray()); o.write(p.toByteArray()); o.write("\r\n".toByteArray()) }; o.write("0\r\n\r\n".toByteArray()); o.flush() } else say(200, b) }
             else -> say(404, ByteArray(0)) } } }
     @Test fun toTheMacAndBack() { val home = File(dir, "mac").apply { File(this, "Downloads").mkdirs() }; val port = computer(home, 2); fun talk(k: String): MacTalk { return MacTalk(k) { Net(Socket("127.0.0.1", port)) } }
@@ -89,6 +91,11 @@ class NearTest {
         val x = t.folder(at).first { it.name.startsWith("film") }; val to = File(dir, "back"); var n = 0L; t.take(x.path, x.size, to) { n += it }; assertEquals(9_000_000L, n); assertArrayEquals(l[1].readBytes(), to.readBytes())
         File(at, "a.chunked").writeBytes(l[0].readBytes()); t.take("$at/a.chunked", 300_000, to) { }; assertArrayEquals(l[0].readBytes(), to.readBytes()); try { t.take("$at/a.chunked", 300_001, to) { }; fail() } catch (_: IOException) { } }
 
+    /** a whole film: more than 2 GB, so no number may be too small for it */
+    @Test fun aLongFilmReachesTheMac() { val home = File(dir, "mac2").apply { File(this, "Downloads/Gallery").mkdirs() }; val port = computer(home); val at = home.path + "/Downloads/Gallery"; val t = MacTalk("key&1") { Net(Socket("127.0.0.1", port)) }
+        val f = File(dir, "movie.mkv"); java.io.RandomAccessFile(f, "rw").use { it.setLength(2_600_000_000L) }; val r = round(f); r.carry("Mac", { t.folder(at).associate { it.name to it.size } }, 20) { g, n, m -> t.put(g.file, at, n, m) }
+        assertEquals("done", r.end); assertEquals(1, r.done); assertEquals(2_600_000_000L, r.moved.get()); assertEquals(2_600_000_000L, File(at, "movie.mkv").length()); f.delete() }
+    @Test fun aRefusalSaysWhy() { com.shad.syed.core.Api.init(org.robolectric.RuntimeEnvironment.getApplication()); assertTrue(Mac.reason(MacTalk.No(403, "x")).contains("refused")); assertTrue(Mac.reason(IOException("timed out")).contains("timed out")) }
     @Test fun aClearedHistoryKeepsTheFiles() { val c = org.robolectric.RuntimeEnvironment.getApplication(); val a = make("a.jpg", 10, 31); val b = make("b.jpg", 20, 32); assertEquals(2, Past.left(c, "x", listOf(a, b)).size); Past.clear(c, "x", listOf(a, b)); assertEquals(0, Past.left(c, "x", listOf(a, b)).size); assertTrue(a.isFile && b.isFile)
         val d = make("d.jpg", 5, 33); assertEquals(listOf(d), Past.left(c, "x", listOf(a, b, d))); Past.came(c, d, 77); assertEquals(77L, Past.times(c)[d.path]) }
 }

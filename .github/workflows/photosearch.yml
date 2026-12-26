@@ -116,7 +116,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "People: nine small faces on the album, orders A to Z and more, changing faces, and a question you answered stays answered. Send and receive: connect the MacBook with its 6 numbers, clear the history. Capture: own home screen buttons for video, audio and screenshot, Start now at the end, sounds in Recordings. Google Drive and Google Photos are in Tools."
+          --notes "Sending a film or any file to the MacBook works again, big ones too, and when something fails it says why. The video player has a Share button at the top. The files of the MacBook open after your phone's lock. The app on the Mac is now called SYED MacBook, before it was SyedPlus."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
