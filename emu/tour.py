@@ -175,6 +175,45 @@ def plays():
     home(); v = find('Camera'); tap(v.x, v.y); time.sleep(8); l = views(); log([x.name for x in l if x.name and x.y < 400]); go('Shape', 3, must=False); shot('shape'); log(words()[:60]); go('Megapixels', 3, must=False); go('Picture size', 3, must=False); shot('sizes'); log(words()[:60]); crashes('sizes')
 def sizes():
     fresh(); home(); v = find('Camera'); tap(v.x, v.y); time.sleep(8); go('Turn the camera around', 6, must=False); shot('front'); log(sh('logcat -d -s SyedGallery | tail -20')); go('Megapixels', 3, must=False); shot('sizes'); w = words(); log(w[:40]); check('the sizes show', any('MP' in str(x) for x in w), ''); go("More, with the phone's camera", 5, must=False); log(sh('dumpsys window | grep mCurrentFocus')); shot('own camera'); crashes('sizes')
+MACHOME = '/tmp/machome'
+def macserver():
+    # answers the way SyedPlus on a Mac does: 6 numbers give a key, files lie in folders
+    import http.server, threading, urllib.parse, shutil
+    shutil.rmtree(MACHOME, ignore_errors=True); os.makedirs(MACHOME + '/Downloads'); os.makedirs(MACHOME + '/Desktop'); shutil.copy('things/DCIM/Camera/IMG_000.jpg', MACHOME + '/Downloads/from the mac.jpg'); open(MACHOME + '/Desktop/letter.txt', 'w').write('hello ' * 5000)
+    class S(http.server.BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+        def log_message(self, *a): pass
+        def say(self, c, b, ty='application/json'): b = b if isinstance(b, bytes) else json.dumps(b).encode(); self.send_response(c); self.send_header('Content-Type', ty); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        def do(self):
+            u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query)); n = int(self.headers.get('Content-Length') or 0); MACLOG.append((self.command, u.path)); item = lambda f: dict(name=os.path.basename(f), path=f, dir=os.path.isdir(f), size=os.path.getsize(f), mtime=os.path.getmtime(f))
+            if u.path == '/api/upload':
+                with open(os.path.join(q['dir'], q['name']), 'wb') as o:
+                    while n > 0: b = self.rfile.read(min(n, 65536)); o.write(b); n -= len(b)
+                return self.say(200, dict(ok=True))
+            body = self.rfile.read(n) if n else b''
+            if u.path == '/api/pair': return self.say(200, dict(token='abc', mac='Test Mac', home=MACHOME)) if q.get('k') == '123456' else self.say(403, {})
+            if q.get('t') != 'abc': return self.say(403, {})
+            if u.path == '/api/app/version': return self.say(200, dict(version='8.3'))
+            if u.path == '/api/fs': return self.say(200, dict(path=q['path'], items=[item(os.path.join(q['path'], x)) for x in os.listdir(q['path'])]) if os.path.isdir(q['path']) else dict(error='no such folder'))
+            if u.path == '/api/recent': return self.say(200, dict(items=[item(os.path.join(d, f)) for d, _, l in os.walk(MACHOME) for f in l]))
+            if u.path == '/api/mkdir': j = json.loads(body); os.makedirs(os.path.join(j['dir'], j['name']), exist_ok=True); return self.say(200, dict(ok=True))
+            if u.path == '/api/file': return self.say(200, open(q['path'], 'rb').read(), 'application/octet-stream')
+            self.say(404, {})
+        do_GET = do_POST = do_PUT = do
+    s = http.server.ThreadingHTTPServer(('0.0.0.0', 47800), S); threading.Thread(target=s.serve_forever, daemon=True).start()
+MACLOG = []
+def mac():
+    macserver(); fresh(); home('Tools'); go('Send and receive', 3); shot('page'); v = find('6 numbers') or find('6 numbers from the MacBook')
+    if not check('the field for the numbers', v, words()[:30]): return
+    tap(v.x, v.y); time.sleep(1); sh('input text 111111'); time.sleep(14); shot('wrong numbers'); check('wrong numbers are told', any('did not fit' in x for x in words()), words()[:30]); v = next((x for x in views() if '111111' in (x.t or '')), v); tap(v.x, v.y); sh('input keyevent 123; ' + 'input keyevent 67;' * 6); sh('input text 123456'); time.sleep(14); shot('connected'); w = words(); check('connected', 'Connected' in w, w[:30]); log(MACLOG[:8]); crashes('pair')
+    go('Get from it', 5, must=False); shot('files of the mac'); go('from the mac.jpg', 2, must=False); shot('ticked'); v = next((x for x in views() if x.name.startswith('Get 1 file')), None); (tap(v.x, v.y) if v else None); time.sleep(8); shot('got'); f = sh("find /sdcard/Pictures/Received -name 'from*'"); check('the file came', 'from the mac' in f, f); check('and whole', bool(f) and hashlib.sha256(open(MACHOME + '/Downloads/from the mac.jpg', 'rb').read()).hexdigest() in sh(f"sha256sum '{f.splitlines()[0]}'")); go('Downloads', 4, must=False); shot('folder'); crashes('get')
+    back(2); time.sleep(2); shot('received'); go('Send to it', 2, must=False); go('Any files', 5, must=False); shot('choose'); l = [x for x in views() if x.name.lower().endswith('.jpg')]; (tap(l[0].x, l[0].y) if l else None); time.sleep(1); v = next((x for x in views() if x.name.startswith('Send 1 file')), None); (tap(v.x, v.y) if v else None); time.sleep(9); shot('sent'); d = MACHOME + '/Downloads/Gallery'; check('it is on the mac', os.path.isdir(d) and os.listdir(d), words()[:20]); crashes('send')
+    opened(4); home('Tools'); go('Send and receive', 6); shot('still connected'); check('still connected', 'Connected' in words()); go('Clear history', 2, scroll=6); shot('asks'); l = [x for x in views() if x.name == 'Clear history']; tap(l[-1].x, l[-1].y); time.sleep(3); shot('cleared'); check('the history is empty', not find('Received')); check('the file stays', 'from the mac' in sh("find /sdcard/Pictures/Received -name 'from*'")); crashes('clear')
+def seven():
+    fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); home('Albums'); down(); shot('albums'); go('People', 4, scroll=3, must=False); shot('people'); go('Order', 2, must=False); shot('orders'); back(); home('Settings') if False else None
+    opened(4); home('Tools'); shot('tools'); down(3); shot('tools end'); check('Google Photos is in Tools', bool(find('Google Photos'))); check('Google Drive too', bool(find('Google Drive'))); up(4); go('Settings', 3, must=False); down(2); shot('settings end'); check('not in Settings', not find('Google Drive')); back()
+    home('Tools'); go('Capture', 3, scroll=6); shot('capture top'); check('nothing to start at the top', not find('Start now')); down(8); shot('capture end'); check('start is at the end', bool(find('Start now')));  l = [x for x in views() if x.name == 'Audio']; tap(l[-1].x, l[-1].y); time.sleep(3); go('Record now, with the notice', 5, must=False); up(9); shot('records'); go('Stop and save', 4, must=False); log(sh('ls -l /sdcard/Recordings/Capture')); check('the sound is in Recordings', '.m4a' in sh('ls /sdcard/Recordings/Capture')); down(8); shot('list'); go('Clear history', 2, must=False); l = [x for x in views() if x.name == 'Clear history']; (tap(l[-1].x, l[-1].y) if l else None); time.sleep(3); down(3); shot('cleared'); check('the list is empty', not find('Recordings')); check('the sound stays', '.m4a' in sh('ls /sdcard/Recordings/Capture')); crashes('capture')
+    up(2); go('Buttons for the home screen', 1, scroll=4, must=False); shot('buttons'); l = [x for x in views() if x.name == 'Audio']; (tap(l[-1].x, l[-1].y) if l else None); time.sleep(4); shot('pin audio'); log(words()[:12]); log([v.name for v in views()][:20]); crashes('pin')
 def touch():
     fresh(); sh(f'pm grant {PKG} android.permission.CAMERA; pm grant {PKG} android.permission.RECORD_AUDIO'); home('Tools'); go('Capture', 3, scroll=6); shot('capture'); down(); shot('capture 2'); down(); shot('capture 3'); down(2); shot('capture 4'); log(words()[:60]); up(6); go('Where to touch', 3, scroll=6)
     blind(True); sh('input keyevent 3'); time.sleep(1); opened(4); shot('spot'); slide(720, 2060, 720, 2500, 900); time.sleep(1.5); shot('spot moved'); slide(720, 2060, 720, 2460, 900); time.sleep(1.5); shot('spot moved 2'); sh('input keyevent 4'); time.sleep(2); shot('page again'); a = shots(); sh('input tap 720 1338'); time.sleep(7); b = shots(); shot('after the touch'); check('the moved place takes a screenshot', len(b) == len(a) + 1, (len(a), len(b))); crashes('spot'); lie()
