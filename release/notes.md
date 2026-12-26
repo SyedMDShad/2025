@@ -1,1 +1,1 @@
-The last version before it goes: hands its notification history and intruder photos to Internet & Privacy and Phone Care. When everything came over, the MacBook app tells you (Settings, Before SyedPlus goes).
+The MacBook's data use comes through the MacBook app now. The notification history of SyedPlus moves in by itself; nothing shows twice.
