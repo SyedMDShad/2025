@@ -27,6 +27,8 @@ import java.io.File
 
 /** Sending to a phone or a computer nearby. There is one transfer at a time, and it goes on without the page. */
 object Near {
+    /** the next files go straight to the MacBook */
+    var toMac = false
     @Volatile var round: Round? = null; @Volatile var gates: List<Lan.Gate> = emptyList(); @Volatile var speed = 0L; @Volatile var trouble = ""
     val busy get() = round?.over == false
     private const val IDLE = 10 * 60_000L
@@ -48,7 +50,7 @@ object Near {
             if (all && now - r.lastAt > 12_000) r.close(if (r.done == r.gives.size) "done" else "") else if (now - r.lastAt > IDLE) r.close(if (r.done == 0) "Closed, because nobody took the files for 10 minutes" else "Closed after 10 quiet minutes") }
         return m }
     fun words(r: Round): String { val a = r.gives.size; val d = r.done; val h = r.gives.count { it.state == Give.HANDED }; val bad = r.gives.filter { it.state == Give.FAILED && it.why.isNotEmpty() && it.why != r.end }
-        val s = when { r.checked -> (if (a == 1) "The file" else "All $a files") + " arrived in full, checked byte for byte."; d == a -> "$a of $a were sent. ${n(h, "big file")} went as a browser download, which cannot be checked from here."; else -> "$d of $a arrived." + (r.end ?: "").let { if (it.isEmpty() || it == "done") "" else " $it." } }
+        val s = when { r.mac.isNotEmpty() && d == a -> (if (a == 1) "The file is" else "All $a files are") + " on ${r.mac} now, in Downloads, ${Mac.PLACE}."; r.checked -> (if (a == 1) "The file" else "All $a files") + " arrived in full, checked byte for byte."; d == a -> "$a of $a were sent. ${n(h, "big file")} went as a browser download, which cannot be checked from here."; else -> "$d of $a arrived." + (r.end ?: "").let { if (it.isEmpty() || it == "done") "" else " $it." } }
         return s + if (bad.isEmpty()) "" else " Not sent: " + bad.take(3).joinToString(", ") { "${it.name} (${it.why})" } + if (bad.size > 3) " and ${bad.size - 3} more" else "" }
 
     // ── what arrived, so the question about deleting can still be asked when the app was closed meanwhile ──
@@ -69,7 +71,7 @@ object Near {
     /** "Nearby phone" first, the phone's own share list second. Files from Private only get the second one. */
     fun choose(a: Activity, l: List<File>, other: () -> Unit) { if (l.isEmpty() || l.any { !may(it) }) { other(); return }
         val s = Sheet(a, "Share ${n(l.size, "file")}"); s.box.addView(tiles(a, tile(a, "hotspot", "Nearby phone or computer", true, "Full quality, no internet") { s.close(); open(a, l) }, tile(a, "send", "Other apps", false, "WhatsApp, Messenger, mail") { s.close(); other() })); s.show() }
-    fun open(a: Activity, l: List<File>) { fun go() { NearActivity.give = l; a.startActivity(Intent(a, NearActivity::class.java)) }
+    fun open(a: Activity, l: List<File>, mac: Boolean = false) { fun go() { NearActivity.give = l; toMac = mac; a.startActivity(Intent(a, NearActivity::class.java)) }
         if (busy) Sheet(a, "Another transfer is still open", round?.let { "${it.done} of ${it.gives.size} files are sent." } ?: "").apply { row("next", "Show it") { NearActivity.give = null; a.startActivity(Intent(a, NearActivity::class.java)) }; row("close", "Stop it and send these", "", Ui.bad) { go() } }.show() else go() }
 }
 
@@ -105,7 +107,7 @@ class NearActivity : Host() {
     override fun home(): Screen = NearPage(this)
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); Lib.load(applicationContext); super.onCreate(b); val l = give; give = null
         if (l != null) { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) askPerms(android.Manifest.permission.POST_NOTIFICATIONS) { }
-            try { Near.begin(this, l) } catch (e: Exception) { toast("It could not start: ${e.message}"); finish(); return }; (page as? NearPage)?.start() }
+            val mac = Near.toMac; Near.toMac = false; try { val r = Near.begin(this, l); if (mac) Mac.send(r) } catch (e: Exception) { toast("It could not start: ${e.message}"); finish(); return }; (page as? NearPage)?.start() }
         else if (Near.round == null && Near.sent(this).isEmpty()) { finish(); return }
         if (intent.getBooleanExtra("end", false)) end() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); if (i.getBooleanExtra("end", false)) { ended = false; end() } }
@@ -124,14 +126,14 @@ class NearPage(private val a: NearActivity) : Screen {
     override fun stop() { on = false; PageClock.stop(beat) }
     private fun look() { if (looking || !on || !Near.busy || Near.round?.pushing == true) return; looking = true; Thread { val now = java.util.Collections.synchronizedMap(LinkedHashMap<String, Lan.Peer>()); try { Lan.peers { p -> now[p.host] = p; ui { if (peers.put(p.host, p) == null) list() } } } catch (_: Throwable) { }
         ui { looking = false; looked = true; peers.keys.retainAll(now.keys); list(); mainHandler.postDelayed({ look() }, 9000) } }.start() }
-    private fun list() { val r = Near.round; phones.visibility = if (r == null || r.over || r.pushing || r.visitors > 0) View.GONE else View.VISIBLE; phones.removeAllViews(); phones.addView(Ui.title(a, "Phones that are ready to receive"))
+    private fun list() { val r = Near.round; phones.visibility = if (r == null || r.over || r.pushing || r.visitors > 0) View.GONE else View.VISIBLE; phones.removeAllViews(); phones.addView(Ui.title(a, "Ready to receive")); if (r != null && Mac.on) phones.addView(linkRow(a, "mac", Mac.name, "Tap to send. It goes into Downloads, ${Mac.PLACE}") { Mac.send(r); draw() })
         for (p in peers.values) phones.addView(linkRow(a, "phone", p.name, "Tap to send. It asks there first") { Near.send(a, p); draw() })
         if (peers.isEmpty()) phones.addView(Ui.label(a, if (looked) "None found on this network. With Gallery on the other phone too: Tools, Send and receive, Receive. The code below works for every phone and computer, no app needed there." else "Looking for phones…", 13.5f, Ui.muted).apply { setLineSpacing(0f, 1.15f) }) }
     private fun draw() { val r = Near.round
         if (r == null) { state.visibility = if (Near.sent(a).isEmpty()) View.GONE else View.VISIBLE; phones.visibility = View.GONE; code.visibility = View.GONE; bar.visibility = View.GONE; big.text = "Sending finished"; small.text = "The files arrived and were checked."; if (shown != "old") { shown = "old"; acts.removeAllViews(); ask() }; return }
         val going = r.moved.get() > 0 || r.pushing; if (!r.over) live = true
         big.text = if (r.over) (if (r.done == r.gives.size) "Sent" else if (r.done == 0) "Nothing was sent" else "Stopped") else if (going) "Sending ${n(r.gives.size, "file")}" else "${n(r.gives.size, "file")}, ${fmtBytes(r.bytes.toDouble())}"
-        small.text = if (r.over) Near.words(r) else if (going) "${r.done} of ${r.gives.size} done, ${fmtBytes(r.sent.toDouble())} of ${fmtBytes(r.bytes.toDouble())}" + (if (Near.speed > 1000) ", ${fmtBytes(Near.speed.toDouble())}/s" else if (r.pushing && r.moved.get() < 1_000_000) ". Accept it on the other phone" else "") + "\nYou can use other apps meanwhile." else "Both must be on the same Wi-Fi, or one on the other's hotspot. A VPN can stay on."
+        small.text = if (r.over) Near.words(r) else if (going) "${r.done} of ${r.gives.size} done, ${fmtBytes(r.sent.toDouble())} of ${fmtBytes(r.bytes.toDouble())}" + (if (Near.speed > 1000) ", ${fmtBytes(Near.speed.toDouble())}/s" else if (r.pushing && r.moved.get() < 1_000_000) (if (r.mac.isEmpty()) ". Accept it on the other phone" else "") else "") + "\nYou can use other apps meanwhile." else "Both must be on the same Wi-Fi, or one on the other's hotspot. A VPN can stay on."
         bar.visibility = if (going && !r.over) View.VISIBLE else View.GONE; bar.progress = (r.sent * 1000 / maxOf(1, r.bytes)).toInt()
         val key = "${r.code} ${r.over} ${r.pushing} ${going} ${r.visitors > 0} $net ${Near.trouble} " + Near.gates.joinToString { it.link }; if (key == shown) return; shown = key
         acts.removeAllViews(); if (!r.over) acts.addView(Ui.button(a, "Cancel", false) { r.close("Cancelled") }) else { if (r.checked) ask(); if (!r.checked && r.gives.any { it.state == Give.FAILED || it.state == Give.WAIT }) acts.addView(Ui.button(a, "Send the rest again") { val l = r.gives.filter { it.state != Give.ARRIVED && it.state != Give.HANDED }.map { it.file }.filter { it.isFile }; if (l.isEmpty()) a.toast("These files are gone from this phone") else { live = false; Near.begin(a, l); start() } }); acts.addView(Ui.button(a, "Close", false) { a.finish() }) }

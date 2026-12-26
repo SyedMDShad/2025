@@ -20,7 +20,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | Quiet recorder, screenshots | Capture.kt: CaptureService, CapturePage; **0.5x / 0.6x wide: object Wide**; touch area, floating button: Touch.kt; long screenshot: Stitch.kt |
 | PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
 | Notes and lists | Notes.kt |
-| Send and receive near | Near.kt, NearPhone.kt (send); Take.kt, TakePhone.kt (receive); Google Drive: Drive.kt |
+| Send and receive near | Near.kt, NearPhone.kt (send); Take.kt, TakePhone.kt (receive); the MacBook with 6 numbers: Mac.kt (MacTalk, Mac, MacService, MacPage); cleared histories, arrival times: Past.kt; Google Drive: Drive.kt |
 | People, clean up, clean voice, wallpaper, electricity | People.kt, Clean.kt, Hush.kt, Walls.kt, Power.kt |
 | Update from inside | Fresh.kt |
 | Cloud (Telegram and Gmail space) | cloud/: Tabs.kt, Screens.kt (pages), Tg.kt, Drive.kt, Transfers.kt, Vault.kt, wakes in App.kt: CloudPart |

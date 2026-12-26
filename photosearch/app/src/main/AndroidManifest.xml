@@ -214,6 +214,7 @@
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
         </service>
         <activity android:name=".NearActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
+        <service android:name=".MacService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".TakeService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <activity android:name=".ShareInActivity" android:exported="true" android:label="Send nearby" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>
@@ -231,7 +232,15 @@
         <service android:name=".CaptureService" android:exported="false" android:foregroundServiceType="camera|microphone" />
         <activity android:name=".CaptureStart" android:exported="false" android:theme="@style/Clear" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="com.shad.photosearch.quick" android:showWhenLocked="true" android:turnScreenOn="true" />
         <activity android:name=".CaptureBlack" android:exported="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:excludeFromRecents="true" android:showWhenLocked="true" />
-        <receiver android:name=".CaptureWidget" android:exported="false" android:label="Rec">
+        <receiver android:name=".CaptureWidget" android:exported="false" android:label="Video">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/capture_widget" />
+        </receiver>
+        <receiver android:name=".SoundWidget" android:exported="false" android:label="Audio">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/capture_widget" />
+        </receiver>
+        <receiver android:name=".ShotWidget" android:exported="false" android:label="Screenshot">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/capture_widget" />
         </receiver>

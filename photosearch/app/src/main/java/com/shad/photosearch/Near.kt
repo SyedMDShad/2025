@@ -97,6 +97,17 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
                 g.out = 0; Thread.sleep(pause * n) }
             if (g.state != Give.ARRIVED) g.state = Give.FAILED }
             close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
+    /** The owner's own computer takes the files, one after the other. [there] says what lies in the folder already, by name and size: nothing is written over, and after the last file it shows whether each one arrived whole. */
+    fun carry(to: String, there: () -> Map<String, Long>, put: (Give, String, (Int) -> Unit) -> Unit, pause: Long = 1500) { pushing = true; mac = to
+        try { val old = there(); val used = old.keys.mapTo(HashSet()) { it.lowercase() }; val names = HashMap<Give, String>()
+            for (g in gives) { if (over) return; if (g.state == Give.ARRIVED) continue; var nm = Inbox.clean(g.name); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; names[g] = nm
+                for (n in 1..4) { if (over) return; if (!g.same()) { g.why = "changed or gone since it was chosen"; break }; g.out = 0
+                    try { put(g, nm) { count(it); g.out += it }; g.state = Give.HANDED; g.why = ""; break } catch (x: Exception) { if (over) return; g.why = if (x is MacTalk.No) x.message!! else "the connection broke"; if (x is MacTalk.No && x.code in 400..499) break; Thread.sleep(pause * n) } }
+                if (g.state != Give.HANDED) g.state = Give.FAILED }
+            try { val now = there(); for ((g, nm) in names) if (g.state == Give.HANDED && now[nm] != g.size) { g.state = Give.FAILED; g.why = "did not arrive whole" } } catch (_: Exception) { }
+            close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
+    /** the name of the computer, when the files go there */
+    @Volatile var mac = ""
     class Refused(t: String) : IOException(t)
     private class Answer(val code: Int, val text: String)
     private fun fail(why: String) { for (g in gives) if (g.state == Give.WAIT) { g.state = Give.FAILED; g.why = why }; close(why) }

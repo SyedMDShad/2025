@@ -15,7 +15,7 @@ import java.io.File
  */
 object Backup {
     var place: () -> File? = { if (Safe.allowed()) File(Safe.storage, ".Gallery Backup") else null }
-    private val SMALL = listOf("paper.bin", "alike.bin", "recent.json", "power.json"); private val OUT = listOf("pin_", "lock_app", "near_id", "was_", "at_", "pg_", "fresh_", "bk_", "asked", "face_due", "go_look", "aw_last", "pw_try", "pw_done", "pw_uri")
+    private val SMALL = listOf("paper.bin", "alike.bin", "recent.json", "power.json"); private val OUT = listOf("pin_", "lock_app", "near_id", "was_", "at_", "pg_", "fresh_", "bk_", "asked", "face_due", "go_look", "aw_last", "pw_try", "pw_done", "pw_uri", "mb_")
     private fun info(d: File) = try { JSONObject(File(d, "info.json").readText()) } catch (_: Exception) { null }
     private fun put(f: File, s: String) { val t = File(f.parentFile, f.name + ".new"); t.writeText(s); if (!t.renameTo(f)) error("not written") }
     private fun copy(a: File, b: File) { val t = File(b.parentFile, b.name + ".new"); a.copyTo(t, true); if (!t.renameTo(b)) error("not copied") }

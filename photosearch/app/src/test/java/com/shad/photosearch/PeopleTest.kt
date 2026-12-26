@@ -38,4 +38,12 @@ class PeopleTest {
         fun z(k: Int): Array<FloatArray> { return Array(3) { l -> val n = 640 / (8 shl l); FloatArray(n * n * k) } }
         val cls = z(1); val obj = z(1); val box = z(4); val pts = z(10); for (i in intArrayOf(41, 42)) { cls[1][i] = 0.9f; obj[1][i] = if (i == 41) 0.95f else 0.9f; box[1][i * 4 + 2] = 1.6f; box[1][i * 4 + 3] = 1.6f }; val f = FaceMath.read(cls, obj, box, pts); assertEquals(1, f.size); assertEquals(16f, f[0].p[0], 0.01f); assertEquals(16f, f[0].x + f[0].w / 2, 0.01f); assertEquals(16f * Math.exp(1.6).toFloat(), f[0].w, 0.1f)
         val v = someone(); assertArrayEquals(v, FaceMath.unpack(FaceMath.pack(v)), 0f) }
+
+    /** "two people" was said once: it holds, also after one of the two became one with somebody else */
+    @Test fun aNoStays() { val d = FaceDb(c, "t9.db"); fun like(v: FloatArray, w: FloatArray, k: Float): FloatArray { return FaceMath.unit(FloatArray(v.size) { v[it] * k + w[it] * (1 - k) }) }
+        val r = java.util.Random(5); fun any(): FloatArray { return FaceMath.unit(FloatArray(FaceMath.LEN) { r.nextGaussian().toFloat() }) }
+        val a = any(); val x = any(); val b = like(a, x, 0.36f); val z = any(); fun put(n: String, v: FloatArray) { for (i in 0..3) d.put("m/$n$i", "$n$i.jpg", 1L + i, listOf(FaceReader.Got(FaceAt(.2f, .2f, .3f, .3f, .9f, FloatArray(10)), v))) }
+        put("a", a); put("b", b); put("z", z); assertEquals(3, d.who.size); val q = d.maybe(3); assertNotNull(q); d.different(q!!.first, q.second); assertNull(d.maybe(3))
+        val other = d.who.keys.first { it != q.first && it != q.second }; d.join(q.first, other); assertNull(d.maybe(3)); d.close(); val e = FaceDb(c, "t9.db").open(); assertNull(e.maybe(3)); e.close() }
+    @Test fun thePictureOfAPersonChanges() { val l = (1..30).map { FaceDb.Shot(it.toLong(), "m/$it", android.graphics.RectF()) to it.toFloat() }; val got = (0..200L).map { People.pick(l, it).first.id }.toSet(); assertTrue(got.size > 5); assertTrue(got.all { it > 18 }); assertEquals(1L, People.pick(l.take(1), 7).first.id) }
 }
