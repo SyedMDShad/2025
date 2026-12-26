@@ -23,4 +23,4 @@ fun orderSheet(a: MainActivity, p: GridPage, more: Sheet.() -> Unit = {}) { val 
     draw(); s.more(); s.show() }
 
 /** a small sheet with ways to put a list in order; the chosen one has a tick */
-fun sortSheet(a: android.app.Activity, names: List<String>, now: Int, then: (Int) -> Unit) { val ic = mapOf("Newest" to "clock", "Oldest" to "calendar", "Biggest" to "sort", "Name" to "list", "Folder" to "folder"); val s = Sheet(a, "Order"); val t = names.mapIndexed { i, n -> tile(a, ic[n] ?: "sort", n, i == now) { s.close(); then(i) } }; for (r in t.chunked(3)) s.box.addView(tiles(a, *r.toTypedArray())); s.show() }
+fun sortSheet(a: android.app.Activity, names: List<String>, now: Int, then: (Int) -> Unit) { val ic = mapOf("Newest" to "clock", "Oldest" to "calendar", "Biggest" to "sort", "Name" to "list", "Folder" to "folder", "A to Z" to "list", "Z to A" to "list", "Last update" to "clock", "Most pictures" to "image", "Fewest pictures" to "image"); val s = Sheet(a, "Order"); val t = names.mapIndexed { i, n -> tile(a, ic[n] ?: "sort", n, i == now) { s.close(); then(i) } }; for (r in t.chunked(3)) s.box.addView(tiles(a, *r.toTypedArray())); s.show() }
