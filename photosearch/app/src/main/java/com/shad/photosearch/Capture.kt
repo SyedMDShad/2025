@@ -62,7 +62,7 @@ object Capture {
     fun go(c: Context, k: String) { try { c.startForegroundService(Intent(c, CaptureService::class.java).putExtra("kind", k)) } catch (e: Exception) { android.util.Log.w("SyedGallery", "capture", e); Toast.makeText(c, "The phone did not let it start", Toast.LENGTH_SHORT).show() } }
     fun stop(c: Context) { try { c.startService(Intent(c, CaptureService::class.java).setAction("stop")) } catch (_: Exception) { } }
     /** from outside the app: through a page nobody sees, because Android gives the camera and the microphone only to an app that is in front */
-    fun outside(c: Context, k: String) { try { c.startActivity(Intent(c, CaptureStart::class.java).putExtra("kind", k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } catch (_: Exception) { } }
+    fun outside(c: Context, k: String) { try { c.startActivity(Intent(c, CaptureStart::class.java).putExtra("kind", k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } catch (_: Exception) { } }
     private val FILMS = listOf("Capture", "SyedPlus-Recorder"); private val SOUNDS = listOf("Capture", "SYED-Recorder", "SyedPlus-Recordings", "Clean voice")
     /** where new ones go: films with the films, sounds with the phone's own voice recordings and not among the songs */
     fun place(film: Boolean) = publicDir(if (film) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_RECORDINGS, "Capture")
@@ -79,8 +79,8 @@ object Capture {
 
 class CaptureService : Service() {
     companion object { fun channel() = NotificationChannel("capture", "Recording", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false); description = "One silent line while Gallery records" }
-        /** the phone's own page where the owner turns the line off */
-        fun notice(c: Context) { try { c.getSystemService(NotificationManager::class.java).createNotificationChannel(channel()); c.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, "capture")) } catch (_: Exception) { try { c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)) } catch (_: Exception) { } } }
+        /** the phone's own page where the owner turns the line off; in a window of its own, or the next touch on a button would only bring this page back */
+        fun notice(c: Context) { try { c.getSystemService(NotificationManager::class.java).createNotificationChannel(channel()); c.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, "capture").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { try { c.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } } }
         fun quiet(c: Context): Boolean { val m = c.getSystemService(NotificationManager::class.java); return !m.areNotificationsEnabled() || m.getNotificationChannel("capture")?.importance == NotificationManager.IMPORTANCE_NONE } }
     private var awake: android.os.PowerManager.WakeLock? = null
     /** looks once a minute whether the phone still has room and power, so that a long recording is saved in time */
@@ -130,7 +130,7 @@ class CaptureStart : Activity() {
 open class CaptureWidget : AppWidgetProvider() {
     companion object { private val ALL = listOf(Triple(CaptureWidget::class.java, "video", "●  Video"), Triple(SoundWidget::class.java, "audio", "●  Audio"), Triple(ShotWidget::class.java, "shot", "Screenshot"))
         fun draw(c: Context) { for ((i, x) in ALL.withIndex()) try { val (cls, k, word) = x; val m = AppWidgetManager.getInstance(c); val ids = m.getAppWidgetIds(ComponentName(c, cls)); if (ids.isEmpty()) continue; val runs = Capture.running && k != "shot" && (Capture.kind == "video") == (k == "video"); val v = RemoteViews(c.packageName, R.layout.capture_widget); v.setTextViewText(R.id.cap_btn, if (runs) "■  Stop" else word)
-            v.setOnClickPendingIntent(R.id.cap_btn, PendingIntent.getActivity(c, 46 + i * 100, Intent(c, CaptureStart::class.java).putExtra("kind", k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(ids, v) } catch (_: Exception) { } }
+            v.setOnClickPendingIntent(R.id.cap_btn, PendingIntent.getActivity(c, 46 + i * 100, Intent(c, CaptureStart::class.java).putExtra("kind", k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(ids, v) } catch (_: Exception) { } }
         fun pin(c: Context, cls: Class<*>) = try { val m = AppWidgetManager.getInstance(c); m.isRequestPinAppWidgetSupported && m.requestPinAppWidget(ComponentName(c, cls), null, null) } catch (_: Exception) { false } }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { Api.init(c); draw(c) }
 }
