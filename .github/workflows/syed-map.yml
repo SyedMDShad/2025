@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -119,3 +120,8 @@ jobs:
             "https://github.com/${{ github.repository }}/releases/download/map-build-${{ github.run_number }}/syed-map.apk" out
           gh release upload map-data-2 out/lists-*.json.gz --clobber --repo ${{ github.repository }}
           gh release upload map-data-2 out/app.json --clobber --repo ${{ github.repository }}
+
+      - name: Refresh the SYED Store list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-trim.yml --repo ${{ github.repository }} --ref 2025 || echo "store list refreshes within the hour"
