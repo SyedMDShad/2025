@@ -72,7 +72,7 @@ class NearTest {
     // ── the MacBook ──
     /** answers the way SyedPlus does on a Mac: 6 numbers give a key, files lie in folders */
     private fun computer(home: File, broken: Int = -1): Int { var seen = 0; return door { s -> val i = BufferedInputStream(s.getInputStream()); val l = Round.line(i)!!.split(" "); val h = Round.headers(i); val q = Round.query(l[1]); val len = h["content-length"]?.toInt() ?: 0; val o = s.getOutputStream()
-        fun say(c: Int, b: ByteArray) { o.write("HTTP/1.1 $c X\r\nContent-Length: ${b.size}\r\n\r\n".toByteArray()); o.write(b); o.flush() }; fun json(j: JSONObject) = say(200, j.toString().toByteArray()); val path = l[1].substringBefore('?')
+        fun say(c: Int, b: ByteArray) { o.write("HTTP/1.1 $c X\r\nContent-Length: ${b.size}\r\n\r\n".toByteArray()); o.write(b); o.flush() }; fun json(j: JSONObject) { say(200, j.toString().toByteArray()) }; val path = l[1].substringBefore('?')
         if (path == "/api/pair") { java.io.DataInputStream(i).readFully(ByteArray(len)); if (q["k"] == "123456") json(JSONObject().put("token", "key&1").put("mac", "Shad Mac").put("home", home.path)) else say(403, "{}".toByteArray()); return@door }
         if (q["t"] != "key&1") { say(403, "{}".toByteArray()); return@door }
         when (path) { "/api/app/version" -> json(JSONObject().put("version", "8.3"))
