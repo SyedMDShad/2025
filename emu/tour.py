@@ -1,5 +1,5 @@
 """Drives the real app on the test phone. Every check leaves a line in results.txt and a picture."""
-import subprocess, sys, time, re, os, traceback, hashlib, io, xml.etree.ElementTree as ET
+import json, subprocess, sys, time, re, os, traceback, hashlib, io, xml.etree.ElementTree as ET
 PKG = 'com.shad.photosearch'; PART = sys.argv[1]; OUT = f'out/{PART}'; os.makedirs(OUT, exist_ok=True); RES = open(f'{OUT}/results.txt', 'w'); T0 = time.time(); N = [0]
 def log(*a): s = f'[{time.time() - T0:5.0f}] ' + ' '.join(str(x) for x in a); print(s, flush=True); RES.write(s + '\n'); RES.flush()
 def adb(*a, t=90, raw=False):
