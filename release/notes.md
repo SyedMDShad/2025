@@ -1,1 +1,1 @@
-Intruder photos that were only in SyedPlus move in by themselves.
+Works without SyedPlus. Calls, SMS and the apps you choose show on the Mac (Settings, Calls and messages on the Mac). All settings of Screen Off are here too (Control, Screen Off). Before SyedPlus goes (Settings) shows whether everything came over. The Mac side needs SYED MacBook 8.5 on the Mac.
