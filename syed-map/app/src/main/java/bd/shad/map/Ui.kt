@@ -39,6 +39,7 @@ data class Spotted(
     }
 }
 
+/** Steps are not here: they are a window of their own. SAVED is a page inside More. */
 enum class Tab { MAP, RIDES, TOOLS, SAVED, MORE }
 
 /** What the screen shows. It lives outside the screen, so nothing is lost when a page changes. */

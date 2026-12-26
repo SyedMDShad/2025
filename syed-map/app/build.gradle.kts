@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.1"
+        versionName = "1.2"
         // Where the app looks for updates. Only a test build looks elsewhere.
         val updates = (project.findProperty("updates") as String?) ?: "https://github.com/SyedMDShad/2025/releases/download/map-data-2/"
         buildConfigField("String", "UPDATES", "\"$updates\"")

@@ -127,7 +127,9 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
     }
 
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = with(androidx.compose.ui.platform.LocalDensity.current) { bar.toDp() })) {
-        Column(Modifier.align(Alignment.End).padding(end = 14.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+          MapCredit(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 10.dp))
+          Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MapButtons(askPosition)
             if (Ui.place == null && Pack.have > 0) Row(
                 Modifier.height(56.dp).floating(RoundedCornerShape(28.dp)).background(C.main).tap { Ui.go(null) }.padding(horizontal = 20.dp),
@@ -137,6 +139,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
                 Spacer(Modifier.width(9.dp))
                 Text("From, to", color = C.onMain, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
+          }
         }
         val p = Ui.place
         Column(Modifier.onSizeChanged { Ui.bottomPx = it.height + bar }) {

@@ -38,10 +38,9 @@ object Tools {
         Themes.load()
         TickJob.run = {
             if (Count.allowed()) { CountService.start(it); Count.tick(); Thread.sleep(1500); Count.save() }
-            // weather alerts only for someone who has opened the weather
-            if (Api.sp.getBoolean("wx_used", false) && System.currentTimeMillis() - Api.sp.getLong("wx_tick", 0) > 55 * 60_000L) {
-                Api.sp.edit().putLong("wx_tick", System.currentTimeMillis()).apply()
-                try { Weather.checkAlerts(it) } catch (_: Exception) { }
+            // weather alerts only for someone who has opened the weather; one look covers the next 3 hours
+            if (Api.sp.getBoolean("wx_used", false) && Api.sp.getBoolean("w_alert", true) && System.currentTimeMillis() - Api.sp.getLong("wx_tick", 0) > 170 * 60_000L) {
+                try { if (Weather.checkAlerts(it)) Api.sp.edit().putLong("wx_tick", System.currentTimeMillis()).apply() } catch (_: Exception) { }
             }
         }
     }

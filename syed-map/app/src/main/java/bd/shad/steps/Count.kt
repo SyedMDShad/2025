@@ -110,8 +110,6 @@ object Count {
             walkNow?.let { w -> if (a.to > w.optLong("s")) { w.put("n", w.optInt("n") + a.n).put("l", a.to); walkDirty = true } }
         }
         minutes.settle(System.currentTimeMillis() - 6 * 60_000)
-        val t = today(); val g = Body.goal()
-        if (t >= g && Api.sp.getString("st_done", "") != LocalDate.now().toString()) { Api.sp.edit().putString("st_done", LocalDate.now().toString()).apply(); if (Api.sp.getBoolean("st_cheer", true)) Notes.goal(app, t, g) }
         val w = watchers; if (w.isNotEmpty()) mainHandler.post { for (f in w) try { f() } catch (_: Exception) { } }
         CountService.show()
     }
@@ -182,17 +180,19 @@ class CountService : Service() {
         fun start(ctx: Context): Boolean { Count.init(ctx); if (running) return true; if (!wanted() || !Count.has() || !Count.allowed()) return false
             return try { ctx.startForegroundService(Intent(ctx, CountService::class.java)); true } catch (_: Exception) { false } }
         fun stop(ctx: Context) { ctx.stopService(Intent(ctx, CountService::class.java)) }
-        fun show(now: Boolean = false) { val s = me ?: return; val t = SystemClock.elapsedRealtime(); if (!now && t - lastShow < 4000) return; lastShow = t; try { s.getSystemService(NotificationManager::class.java).notify(1, s.note()) } catch (_: Exception) { } }
+        fun show(now: Boolean = false) { val s = me ?: return; val t = SystemClock.elapsedRealtime(); if (!now && t - lastShow < 4000) return; val w = s.words(); if (w == s.shown) return; s.shown = w; lastShow = t; try { s.getSystemService(NotificationManager::class.java).notify(1, s.note()) } catch (_: Exception) { } }
     }
     private val rec = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
         if (i.action == Intent.ACTION_SHUTDOWN) { Count.flush(); Count.h.postDelayed({ Count.save() }, 250) } else Count.h.post { Count.tick() } } }
-    private val loop = object : Runnable { override fun run() { Count.tick(); Count.h.postDelayed(this, 5 * 60_000L) } }
+    /** only closes a forgotten walk and saves; the sensor keeps the steps itself, and the screen going on reads it at once */
+    private val loop = object : Runnable { override fun run() { Count.tick(); Count.h.postDelayed(this, 15 * 60_000L) } }
+    /** all of the notification: one line */
+    private fun words() = Count.today().let { "Today: ${Fmt.n(it)} steps · ${Body.km(it)}" }
+    private var shown = ""
     private fun note(): android.app.Notification {
-        val t = Count.today(); val g = Body.goal(); val w = Count.walkNow(); val nf = "%,.0f"
         val pi = PendingIntent.getActivity(this, 1, launchIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return NotificationCompat.Builder(this, "count").setSmallIcon(R.drawable.ic_steps_note).setContentTitle(nf.format(t) + " steps")
-            .setContentText(if (w != null) "Walk: ${((System.currentTimeMillis() - w.optLong("s")) / 60_000)} min, " + nf.format(w.optInt("n").toDouble()) + " steps" else (if (t >= g) "Goal reached" else Body.left(t)) + " · " + Body.km(t))
-            .setProgress(1000, (t / g * 1000).toInt().coerceIn(0, 1000), false).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true).setContentIntent(pi)
+        return NotificationCompat.Builder(this, "count").setSmallIcon(R.drawable.ic_steps_note).setContentTitle(words())
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true).setContentIntent(pi)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
     }
     override fun onBind(i: Intent?): IBinder? = null
@@ -211,7 +211,7 @@ class CountService : Service() {
 
 /** After a restart of the phone or an update of the app: count on. */
 class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Count.init(c); CountService.start(c); Clock.set(c); Widgets.now(c) }
+    override fun onReceive(c: Context, i: Intent) { Count.init(c); if (CountService.start(c)) TickJob.schedule(c); Clock.set(c); Widgets.now(c) }
 }
 
 /** Battery saving on the phone can stop the counting; here is how it stands and where to change it. */
@@ -224,47 +224,32 @@ object Battery {
     fun autostart(c: Context) { for (i in listOf(Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + c.packageName)))) try { c.startActivity(i); return } catch (_: Exception) { } }
 }
 
-/** Alerts, all of them quiet and all of them the owner's choice. */
+/** The one reminder, the owner's choice. */
 object Notes {
-    fun goal(c: Context, t: Double, g: Double) = toolNotify(c, "goal", "Goal reached", 11, "Goal reached", "%,.0f steps, %s today. Your goal was %s.".format(t, Body.km(t), Body.goalName()))
-    fun evening(c: Context) { val left = Body.goal() - Count.today(); if (left > 0) toolNotify(c, "remind", "Reminders", 12, Body.left(Count.today()), "That is about ${Body.mins(left)} minutes of walking. You have %,.0f so far today.".format(Count.today())) }
     fun move(c: Context) = toolNotify(c, "remind", "Reminders", 13, "Time for a short walk", "Few steps in the last hour.")
 }
 
-/** The two reminders. Both are off until the owner turns them on. */
+/** The reminder after a long sit. Off until the owner turns it on, and the phone is woken only in the hours it is set for. */
 object Clock {
     private fun pi(c: Context, k: String) = PendingIntent.getBroadcast(c, k.hashCode(), Intent(c, ClockReceiver::class.java).setAction(k), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    fun set(c: Context) { val am = c.getSystemService(AlarmManager::class.java); val now = java.time.ZonedDateTime.now()
-        fun put(k: String, on: Boolean, t: java.time.ZonedDateTime) = if (on) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.toInstant().toEpochMilli(), pi(c, k)) else am.cancel(pi(c, k))
-        val m = Api.sp.getInt("st_eve_at", 20 * 60); var e = now.with(LocalTime.of(m / 60, m % 60)); if (!e.isAfter(now)) e = e.plusDays(1); put("eve", Api.sp.getBoolean("st_eve", false), e)
-        put("move", Api.sp.getBoolean("st_move", false), now.withMinute(0).withSecond(0).withNano(0).plusHours(1)) }
+    fun inside(h: Int): Boolean { val a = Api.sp.getInt("st_move_a", 9); val b = Api.sp.getInt("st_move_b", 21); return if (a <= b) h in a..b else h >= a || h <= b }
+    fun set(c: Context) { val am = c.getSystemService(AlarmManager::class.java)
+        am.cancel(pi(c, "eve"))        // the evening reminder of versions before 1.2, about a goal
+        if (!Api.sp.getBoolean("st_move", false)) { am.cancel(pi(c, "move")); return }
+        var t = java.time.ZonedDateTime.now().withMinute(0).withSecond(0).withNano(0).plusHours(1); var n = 0; while (!inside(t.hour) && n++ < 24) t = t.plusHours(1)
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.toInstant().toEpochMilli(), pi(c, "move")) }
 }
 class ClockReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { Count.init(c); val r = goAsync(); Count.flush()
         Count.h.postDelayed({ try {
-            if (i.action == "eve") Notes.evening(c)
-            if (i.action == "move") { val hr = LocalTime.now().hour; val a = Api.sp.getInt("st_move_a", 9); val b = Api.sp.getInt("st_move_b", 21); val inside = if (a <= b) hr in a..b else hr >= a || hr <= b
-                val last = Count.day(java.time.LocalDateTime.now().minusMinutes(30).toLocalDate()).hours[java.time.LocalDateTime.now().minusMinutes(30).hour]
-                if (inside && last < 250 && Count.walkNow() == null) Notes.move(c) }
+            if (i.action == "move") { val half = java.time.LocalDateTime.now().minusMinutes(30); val last = Count.day(half.toLocalDate()).hours[half.hour]
+                if (Clock.inside(LocalTime.now().hour) && last < 250 && Count.walkNow() == null) Notes.move(c) }
         } catch (_: Exception) { } finally { Clock.set(c); r.finish() } }, 1500) }
 }
 
-/** Goal, body and the estimates made from them. */
+/** The body and the estimates made from it. (Versions before 1.2 had a daily goal; its old setting "st_goals" stays unread.) */
 object Body {
     private val sp get() = Api.sp
-    private fun goals(): java.util.TreeMap<String, Int> { val m = java.util.TreeMap<String, Int>(); try { val o = JSONObject(sp.getString("st_goals", "{}")!!); for (k in o.keys()) m[k] = o.getInt(k) } catch (_: Exception) { }; return m }
-    @Volatile private var cache: java.util.TreeMap<String, Int>? = null
-    /** the goal that was set on that day, so a new goal never changes days that are over */
-    fun goal(d: LocalDate = LocalDate.now()): Double { val g = cache ?: goals().also { cache = it }; return (g.floorEntry(d.toString())?.value ?: g.firstEntry()?.value ?: 5000).let { if (it < 0) -it / step() else it.toDouble() } }
-    /** a goal in kilometres is kept as metres below zero; null = the goal is in steps */
-    fun goalKm(d: LocalDate = LocalDate.now()): Double? { val g = cache ?: goals().also { cache = it }; val v = g.floorEntry(d.toString())?.value ?: g.firstEntry()?.value ?: 5000; return if (v < 0) -v / 1000.0 else null }
-    fun kmText(k: Double) = "%.2f".format(k).trimEnd('0').trimEnd('.') + " km"
-    fun goalName(d: LocalDate = LocalDate.now()) = goalKm(d)?.let { kmText(it) } ?: "%,.0f steps".format(goal(d))
-    fun left(steps: Double, d: LocalDate = LocalDate.now()): String = goalKm(d)?.let { "%.2f km to go".format(maxOf(0.01, it - kmOf(steps))) } ?: "%,.0f steps to go".format(maxOf(1.0, goal(d) - steps))
-    fun setGoalKm(m: Int) = put(-m.coerceIn(200, 100_000))
-    fun setGoal(n: Int) = put(n.coerceIn(500, 100_000))
-    private fun put(n: Int) { val g = goals(); val t = LocalDate.now().toString(); g[t] = n; cache = g; sp.edit().putString("st_goals", JSONObject(g as Map<*, *>).toString()).apply() }
-    fun forget() { cache = null }
     val height get() = sp.getInt("st_height", 0); val weight get() = sp.getInt("st_weight", 0); val length get() = sp.getInt("st_len", 0)
     /** length of one step in metres: measured, or from the height, or the 75 cm the app always used */
     fun step(): Double = if (length > 0) length / 100.0 else if (height > 0) height * 0.414 / 100 else 0.75
@@ -272,5 +257,4 @@ object Body {
     fun km(steps: Double): String = kmOf(steps).let { if (it >= 100) "%,.0f km".format(it) else if (it >= 10) "%.1f km".format(it) else "%.2f km".format(it) }
     fun kcalOf(steps: Double) = if (weight > 0) kmOf(steps) * weight * 0.762 else steps * 0.04
     fun kcal(steps: Double) = "%,.0f kcal".format(kcalOf(steps))
-    fun mins(steps: Double) = Math.ceil(steps / 105).toInt()
 }

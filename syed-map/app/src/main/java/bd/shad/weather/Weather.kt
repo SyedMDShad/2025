@@ -27,14 +27,13 @@ object Weather {
         j.put("fetched", System.currentTimeMillis()).put("place", Loc.choice("loc_weather")); Store.write(ctx, "weather", j); return j
     }
     fun cached(ctx: Context): JSONObject? = Store.read(ctx, "weather").takeIf { it.has("current") }
-    /** looks at the next 3 hours and warns once per kind of danger every 6 hours */
-    fun checkAlerts(ctx: Context) {
-        if (!Api.sp.getBoolean("w_alert", true)) return
-        val j = fetch(ctx) ?: return; val h = j.optJSONObject("hourly") ?: return
-        val times = h.optJSONArray("time") ?: return; val now = SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).format(Date())
+    /** looks at the next 3 hours and warns once per kind of danger every 6 hours; false = no forecast came */
+    fun checkAlerts(ctx: Context): Boolean {
+        val j = fetch(ctx) ?: return false; val h = j.optJSONObject("hourly") ?: return false
+        val times = h.optJSONArray("time") ?: return false; val now = SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).format(Date())
         var i0 = 0; for (i in 0 until times.length()) if (times.getString(i) >= now) { i0 = i; break }
         val warns = ArrayList<Pair<String, String>>()
-        for (i in i0 until minOf(i0 + 3, times.length())) {
+        for (i in i0 until minOf(i0 + 4, times.length())) {
             val code = h.getJSONArray("weather_code").optInt(i); val rain = h.getJSONArray("precipitation").optDouble(i); val gust = h.getJSONArray("wind_gusts_10m").optDouble(i); val temp = h.getJSONArray("temperature_2m").optDouble(i)
             val at = times.getString(i).substringAfter('T')
             if (code >= 95) warns += "storm" to "Thunderstorm expected around $at"
@@ -47,6 +46,7 @@ object Weather {
             Api.sp.edit().putLong(key, System.currentTimeMillis()).apply()
             toolNotify(ctx, "weather", "Weather alerts", 80 + k.hashCode() % 10, "Weather alert", msg, true, Intent(ctx, WeatherActivity::class.java), android.R.drawable.stat_sys_warning)
         }
+        return true
     }
 }
 
@@ -61,7 +61,7 @@ class WeatherScreen(private val a: Host) : Screen {
         now.addView(Ui.label(a, "Now · " + Loc.label("loc_weather").substringBefore(','), 17f, Ui.text, true))
         now.addView(Ui.label(a, "%.0f°C".format(c.optDouble("temperature_2m")), 44f, Ui.text, true))
         now.addView(thin(a, Weather.desc(c.optInt("weather_code")) + " · feels %.0f°C · humidity %d%% · wind %.0f km/h".format(c.optDouble("apparent_temperature"), c.optInt("relative_humidity_2m"), c.optDouble("wind_speed_10m")), 13f))
-        now.addView(thin(a, "Updated " + ago(j.optLong("fetched")), 11f, Ui.muted))
+        now.addView(thin(a, "Updated " + ago(j.optLong("fetched")) + " · Open-Meteo.com, CC BY 4.0", 11f, Ui.muted))
         val h = j.getJSONObject("hourly"); val t = h.getJSONArray("time"); val nowS = SimpleDateFormat("yyyy-MM-dd'T'HH:00", Locale.US).format(Date())
         hours.addView(Ui.title(a, "Next 12 hours"))
         val row = hbox(a); var n = 0
@@ -79,9 +79,8 @@ class WeatherScreen(private val a: Host) : Screen {
             addView(thin(a, "${d.getJSONArray("precipitation_probability_max").optInt(i)}%  ", 12f, 0xFF5AA9FF.toInt()))
             addView(thin(a, "%.0f° / %.0f°".format(d.getJSONArray("temperature_2m_max").optDouble(i), d.getJSONArray("temperature_2m_min").optDouble(i)), 13f)) })
         val on = Api.sp.getBoolean("w_alert", true)
-        set.addView(hbox(a).apply { addView(vbox(a).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f); addView(Ui.label(a, "Weather alerts", 14f, Ui.text, true)); addView(thin(a, "Storm, heavy rain, strong wind, heat · checked every hour", 11f, Ui.muted)) })
+        set.addView(hbox(a).apply { addView(vbox(a).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f); addView(Ui.label(a, "Weather alerts", 14f, Ui.text, true)); addView(thin(a, "Storm, heavy rain, strong wind, heat · checked every 3 hours", 11f, Ui.muted)) })
             addView(Ui.chip(a, if (on) "On" else "Off", on) { Api.sp.edit().putBoolean("w_alert", !on).apply(); draw(j) }) })
-        set.addView(thin(a, "Forecast: Open-Meteo.com, CC BY 4.0", 11f, Ui.muted))
         set.addView(Loc.picker(a, "loc_weather") { draw(null); bg { val f = Weather.fetch(a); ui { draw(f ?: Weather.cached(a)) } } })
     }
     override fun start() { draw(Weather.cached(a)?.takeIf { it.optString("place") == Loc.choice("loc_weather") }); bg { val j = Weather.fetch(a); ui { if (j != null) draw(j) else if (Weather.cached(a) == null) { now.removeAllViews(); now.addView(Ui.label(a, "Could not load weather. Check the internet.", 13f, Ui.muted)) } } } }

@@ -1,0 +1,61 @@
+name: BD Map steps on a test phone
+# Short run of the update, steps and menu. Runs when syed-map/test/steps.txt changes. Nothing of this is released.
+on:
+  push:
+    branches: [map-dev]
+    paths: ['syed-map/test/steps.txt']
+permissions:
+  contents: write
+concurrency:
+  group: map-steps-try
+  cancel-in-progress: true
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Get signing key
+        working-directory: syed-map
+        run: |
+          REL=$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "map-signing-key") | .id' | sed -n 1p)
+          for f in map-release.jks pass.txt; do
+            AID=$(gh api "repos/$REPO/releases/$REL" --jq ".assets[] | select(.name == \"$f\") | .id")
+            gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > /tmp/$f
+          done
+          cp /tmp/map-release.jks app/map-release.jks
+          PASS=$(cat /tmp/pass.txt); echo "::add-mask::$PASS"; echo "KEYPASS=$PASS" >> "$GITHUB_ENV"
+      - name: Build with a pretend step sensor
+        working-directory: syed-map
+        run: |
+          cp test/Fake.kt app/src/main/java/bd/shad/steps/Fake.kt
+          gradle assembleRelease -q --no-daemon -PverCode=903 -PkeyPass="$KEYPASS" -Pemulator
+          mkdir -p ../apk
+          cp app/build/outputs/apk/release/app-release.apk ../apk/new.apk
+          gh release download "$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[]|select(.tag_name|startswith("map-build-"))][0].tag_name')" --repo "$REPO" -p '*.apk' -O ../apk/old.apk
+          ls -la ../apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 4
+          ram-size: 4096M
+          disk-size: 7000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: mkdir -p out && timeout 1500 python3 syed-map/test/steps.py 2>&1 | tee out/result.txt
+      - if: always()
+        run: |
+          tar czf steps-try-${{ github.run_number }}.tar.gz out
+          gh release upload map-work steps-try-${{ github.run_number }}.tar.gz --clobber --repo "$REPO"

@@ -154,7 +154,12 @@ fun SavedPage(bar: Int) {
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = with(LocalDensity.current) { bar.toDp() } + 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Title("Saved") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", C.text) { Ui.tab = Tab.MORE }
+                Title("Saved places")
+            }
+        }
         item { MainButton("Add a place", Icons.Rounded.AddLocationAlt, Modifier.fillMaxWidth()) { Ui.addPlace() } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -255,6 +260,13 @@ fun MorePage(bar: Int) {
     ) {
         item { Title("More") }
         item {
+            Card(pad = 6.dp) {
+                Row1(Icons.Rounded.Bookmark, "Saved places") { Ui.tab = Tab.SAVED }
+                Row1(Icons.Rounded.FileUpload, "Back up saved places") { out.launch("bd-map-places.json") }
+                Row1(Icons.Rounded.FileDownload, "Bring back from a file") { back.launch(arrayOf("*/*")) }
+            }
+        }
+        item {
             Head("Offline map")
             Card {
                 if (Pack.have > 0 && !Pack.hasUpdate() && !Pack.busy) {
@@ -305,13 +317,6 @@ fun MorePage(bar: Int) {
             }
         }
         item {
-            Head("Saved places")
-            Card(pad = 6.dp) {
-                Row1(Icons.Rounded.FileUpload, "Back up to a file") { out.launch("bd-map-places.json") }
-                Row1(Icons.Rounded.FileDownload, "Bring back from a file") { back.launch(arrayOf("*/*")) }
-            }
-        }
-        item {
             Head("App update")
             Card {
                 Text("BD Map & Speed Meter ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
@@ -332,21 +337,6 @@ fun MorePage(bar: Int) {
             }
         }
         item {
-            Head("Where the map comes from")
-            Card {
-                Dim(
-                    "Roads, water and most places: © OpenStreetMap contributors, Open Database License.\n" +
-                        "Small roads that were missing: found on satellite pictures by Microsoft, Open Database License.\n" +
-                        "More shops and places: Overture Maps Foundation (Meta, Microsoft, Foursquare and others), CDLA Permissive 2.0 and Apache 2.0.\n" +
-                        "Village names: GeoNames, CC BY 4.0.\n" +
-                        "Unions: Bangladesh Bureau of Statistics and OCHA through geoBoundaries, CC BY 3.0 IGO.\n" +
-                        "Buses, metro and trains: the source and its date stand on each page. New lists come by themselves when the app is opened with internet.\n" +
-                        "Map drawing: VTM and Mapsforge, LGPL 3.0, with changes to how names are placed; the code is on GitHub (SyedMDShad/2025). Icons: Google Material Icons, Apache 2.0.", 13
-                )
-                Dim("People make this map, so a small shop or a new road can be missing or wrong. Times of a trip are estimates without traffic.", 13, modifier = Modifier.padding(top = 10.dp))
-            }
-        }
-        item {
             Column(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Developed by Syed MD Shad", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Dim("Shad.Linux@Gmail.Com", 13)
@@ -362,4 +352,29 @@ fun MorePage(bar: Int) {
 fun UpdateBar() = Column {
     Dim("Fetching the update, ${(Updater.progress * 100).toInt()}%", 14, modifier = Modifier.padding(bottom = 8.dp))
     LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
+}
+
+/**
+ * The owner wants no list of credits in the pages. The licences of the map data ask for a notice, so it stands small on the map
+ * itself, and a touch shows the rest. Keep every name here as long as its data is in the map.
+ */
+@Composable
+fun MapCredit(modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Text(
+        "© OpenStreetMap", fontSize = 10.sp, lineHeight = 12.sp, color = C.text.copy(alpha = 0.75f),
+        modifier = modifier.clip(RoundedCornerShape(6.dp)).background(C.card.copy(alpha = 0.6f)).tap("Map data © OpenStreetMap contributors") { open = true }.padding(horizontal = 6.dp, vertical = 3.dp)
+    )
+    if (open) AlertDialog(
+        onDismissRequest = { open = false }, containerColor = C.card,
+        title = { Text("Map data", fontSize = 18.sp) },
+        text = {
+            Dim(
+                "© OpenStreetMap contributors and Microsoft roads, ODbL (openstreetmap.org/copyright). Overture Maps Foundation, CDLA Permissive 2.0 and Apache 2.0. GeoNames, CC BY 4.0. " +
+                    "geoBoundaries with BBS and OCHA, CC BY 3.0 IGO. Data changed for this app.\nMap drawing: VTM and Mapsforge, LGPL 3.0; code: github.com/SyedMDShad/2025. Icons: Material Icons, Apache 2.0.\n\n" +
+                    "Something can be missing or wrong. Times are without traffic.", 13
+            )
+        },
+        confirmButton = { TextButton({ open = false }) { Text("Close", color = C.main) } }
+    )
 }

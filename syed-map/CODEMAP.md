@@ -6,14 +6,15 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 ## Map (process of the app, Jetpack Compose), `bd/shad/map/`
 | What | Where |
 |---|---|
-| Bottom bar, which tab shows, permissions, `geo:` links | `MainActivity.kt`: `Tabs`, `Root`, `shared` |
+| Bottom bar (Map, Bus and train, Steps, Tools, More), which tab shows, permissions, `geo:` links | `MainActivity.kt`: `Tabs`, `openSteps`, `Root`, `shared` |
 | Which tab, place, search or trip is open (state) | `Ui.kt`: `object Ui`, `enum Tab` |
 | Map screen: search bar, place card, directions, update card | `MapPage.kt` |
-| Search page, Saved tab, save dialog, More tab (settings, app update, credits) | `Pages.kt`: `SearchPage`, `SavedPage`, `SaveDialog`, `MorePage` |
+| Search page, saved places (opened from More), save dialog, More tab (settings, app update) | `Pages.kt`: `SearchPage`, `SavedPage`, `SaveDialog`, `MorePage` |
+| The small "© OpenStreetMap" on the map and the licence notes behind it (must stay) | `Pages.kt`: `MapCredit`, placed in `MapPage.kt`: `Explore` |
 | Bus, train, metro, services, helplines | `RidesPage.kt`, `Rides.kt`, `transit/Transit.kt`, lists in `assets/transit.json` made by `/syed-map/data/transit/` |
 | Map drawing, camera, my position dot | `Engine.kt`, `Camera.kt`, `Locator.kt` (`onMap` = inside Bangladesh) |
 | Route finding | `route/Router.kt`, `RoadGraph.kt`, `Steps.kt` (turns of a route, not walking steps) |
-| Voice and tracking on a trip | `Guide.kt` |
+| Voice and tracking on a trip; ends by itself after arriving or 2 hours in one place | `Guide.kt`: `rest` |
 | Search in places | `find/PlacesDb.kt`, `TextKey.kt`, `Kinds.kt` |
 | Map download | `Pack.kt`, `PackService.kt` |
 | Saved places and settings (file `settings`, `saved.json`) | `Store.kt` |
@@ -23,17 +24,17 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 ## Tools (own process `:tools`, Android views)
 | What | Where |
 |---|---|
-| The Tools tab with its three cards | `bd/shad/map/ToolsPage.kt` |
-| Start of the process, 15 minute work, theme of a page, way back to the map | `bd/shad/map/tools/Tools.kt`: `Tools.init`, `ToolHost` |
+| The Tools tab with its two cards (speed meter, weather) | `bd/shad/map/ToolsPage.kt` |
+| Start of the process, hourly work, theme of a page, way back to the map | `bd/shad/map/tools/Tools.kt`: `Tools.init`, `ToolHost` |
 | Data from the old SYED Steps and SYED Speedometer | `tools/Tools.kt`: `Move` |
-| Steps: pages Today, History, Walks, Records | `bd/shad/steps/Pages.kt`: `DayPage`, `HistoryPage`, `WalksPage`, `RecordsPage`; `Root` = its bar |
-| Steps: settings, goal, step length, counting check, reminders, backup, share picture | `bd/shad/steps/More.kt` |
+| Steps: pages History (first page, today inside), Walks, Records | `bd/shad/steps/Pages.kt`: `HistoryPage` (`draw` = page, `pick` = the chosen day, `week`, `totals`, `cards` = permissions), `WalksPage`, `RecordsPage`; `Root` = its bar |
+| Steps: settings, body and step length, counting check, reminder, backup, share picture | `bd/shad/steps/More.kt` |
 | Steps: the counting (no Android in it, tested by `/syed-map/app/src/test/.../EngineTest.kt`) | `bd/shad/steps/Engine.kt` |
-| Steps: sensor, all-day service, notification, goal, distance | `bd/shad/steps/Count.kt`: `Count`, `CountService`, `Notes`, `Clock`, `Body` |
+| Steps: sensor, all-day service, notification (`CountService.words`, one line), distance | `bd/shad/steps/Count.kt`: `Count`, `CountService`, `Notes`, `Clock`, `Body` |
 | The 8 themes (also for speed meter and weather) | `bd/shad/steps/Themes.kt` |
 | Bars, calendar, icons of steps | `bd/shad/steps/Views.kt` |
 | Boxes for the home screen | `bd/shad/steps/Widgets.kt` |
-| Speed meter: GPS sums, service, page, saved trips | `bd/shad/speedmeter/SpeedMeter.kt`: `Trip`, `TripService`, `SpeedMeterScreen` |
+| Speed meter: GPS sums, service (a forgotten trip ends by itself: `still`), page, saved trips | `bd/shad/speedmeter/SpeedMeter.kt`: `Trip`, `TripService`, `SpeedMeterScreen` |
 | Weather: fetch, alerts, page | `bd/shad/weather/Weather.kt`: `Weather`, `WeatherScreen` |
 | Weather places, the round gauge, icons | `com/shad/syed/core/Shared.kt`: `Places`, `Loc`, `GaugeView`, `IconView` |
 | Window with header, back and settings | `com/shad/syed/core/Host.kt` |
@@ -46,8 +47,12 @@ Data of the tools: `files/steps.json`, `hours-YYYY-MM.json`, `walks.json`, `walk
 2. Text for people: `/syed-map/NOTES.md`.
 3. Push to `map-dev` = build and unit tests only. Push to `map` = the same, then release `map-build-N` and `app.json`. Both stores read that release.
 4. `/syed-map/test/go.txt` changed on `map-dev` = run on a test phone (`map-try.yml`).
+5. `/syed-map/test/steps.txt` changed on `map-dev` = short run of the update, steps and menu (`map-steps-try.yml`, `test/steps.py`, pretend sensor `test/Fake.kt`); pictures in `steps-try-N.tar.gz` in release `map-work`.
 
 ## Traps
+- No daily goal any more (his word, Dec 26 2026): bars have no line through them, the highest bar is the strong one. The old setting `st_goals` stays unread in `mp`.
+- Battery is a rule of his: nothing in the background without need. In the background run only the step sensor (collected by the phone, no wake lock) and an hourly job; weather alerts every 3 hours and only after the weather was opened once.
+- No list of credits in the pages (his word); what the licences ask for is behind the small text on the map.
 - Only the `:tools` process may open the settings file `mp` or the files of the tools: two processes writing one settings file lose data. The map must not read steps directly.
 - `MapApp.onCreate` runs in both processes; the map parts are not started in `:tools`.
 - `bd.shad.map.Store` and `com.shad.syed.core.Store` are two different things, `route/Steps.kt` is about turns.

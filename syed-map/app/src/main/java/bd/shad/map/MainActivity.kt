@@ -19,7 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         Engine.resume()
         if (mayLocate()) {
             Locator.start(this, "map")
-            Locator.compass(this, true)
+            Locator.compass(this, Ui.tab == Tab.MAP || Guide.on)
         }
         Pack.resume(this)
         Updater.quiet()
@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Follow() {
         val at = Locator.last
-        LaunchedEffect(Engine.follow) { Locator.often(applicationContext, Engine.follow) }
+        LaunchedEffect(Engine.follow, Ui.tab) { Locator.often(applicationContext, Engine.follow && Ui.tab == Tab.MAP) }
         LaunchedEffect(Guide.on, Guide.route?.travel) { Engine.guide(Guide.on, Guide.route?.travel == bd.shad.map.route.Travel.WALK) }
         LaunchedEffect(at, Guide.on, Ui.waiting, Locator.away) {
             if (at == null) return@LaunchedEffect
@@ -177,7 +177,11 @@ class MainActivity : ComponentActivity() {
             if (Guide.on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         Follow()
-        BackHandler(Ui.tab != Tab.MAP) { Ui.tab = Tab.MAP }
+        // Under another page the map is not seen: no compass for it, and the position less often
+        LaunchedEffect(Ui.tab, Guide.on) {
+            if (mayLocate() && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Locator.compass(applicationContext, Ui.tab == Tab.MAP || Guide.on)
+        }
+        BackHandler(Ui.tab != Tab.MAP) { Ui.tab = if (Ui.tab == Tab.SAVED) Tab.MORE else Tab.MAP }
 
         Box(Modifier.fillMaxSize().background(C.page)) {
             // The map stays alive under the other pages, so it never has to load again
@@ -197,25 +201,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Steps run in a process of their own, so this is a window over the map; its arrow comes back here. */
+    private fun openSteps() = startActivity(
+        Intent(this, bd.shad.steps.StepsActivity::class.java),
+        android.app.ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
+    )
+
     @Composable
     private fun Tabs(modifier: Modifier) {
         Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 10.dp, top = 6.dp)) {
             Row(Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(6.dp)) {
                 One(Icons.Rounded.Map, "Map", Tab.MAP)
                 One(Icons.Rounded.DirectionsBus, "Bus, train", Tab.RIDES)
+                One(Icons.AutoMirrored.Rounded.DirectionsWalk, "Steps", null) { openSteps() }
                 One(Icons.Rounded.Speed, "Tools", Tab.TOOLS)
-                One(Icons.Rounded.Bookmark, "Saved", Tab.SAVED)
                 One(Icons.Rounded.MoreHoriz, "More", Tab.MORE)
             }
         }
     }
 
     @Composable
-    private fun RowScope.One(icon: ImageVector, label: String, t: Tab) {
-        val on = Ui.tab == t
+    private fun RowScope.One(icon: ImageVector, label: String, t: Tab?, open: () -> Unit = { Ui.tab = t!! }) {
+        val on = Ui.tab == t || t == Tab.MORE && Ui.tab == Tab.SAVED
         Column(
             Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.soft else Color.Transparent)
-                .tap { Ui.tab = t }.semantics { role = Role.Tab; selected = on },
+                .tap { open() }.semantics { role = Role.Tab; selected = on },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
             Box {

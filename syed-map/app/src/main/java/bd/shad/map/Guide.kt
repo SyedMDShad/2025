@@ -14,6 +14,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.compose.runtime.getValue
@@ -69,12 +70,34 @@ object Guide {
         } catch (e: Exception) {
             // Without it the guide still works while the app is on the screen
         }
+        restAt = Locator.here; restSince = SystemClock.elapsedRealtime()
+        ui.removeCallbacks(rest)
+        ui.postDelayed(rest, 60_000L)
         r.steps.firstOrNull()?.let { voice?.say(it.say(true), it.say(false)) }
         Locator.last?.let { moved(it) }
     }
 
+    private var restAt: LL? = null
+    private var restSince = 0L
+
+    /** GPS costs much battery: the guide ends by itself 5 minutes after arriving, or after 2 hours in one place. */
+    private val rest = object : Runnable {
+        override fun run() {
+            if (!on) return
+            val now = SystemClock.elapsedRealtime()
+            val here = Locator.here
+            val was = restAt
+            if (!arrived && here != null && (was == null || distance(was, here) > 300)) {
+                restAt = here
+                restSince = now
+            }
+            if (now - restSince > (if (arrived) 5 else 120) * 60_000L) stop() else ui.postDelayed(this, 60_000L)
+        }
+    }
+
     fun stop() {
         if (!on) return
+        ui.removeCallbacks(rest)
         on = false
         Engine.follow = false
         Locator.quiet(hear)
@@ -109,6 +132,7 @@ object Guide {
         if (stops.size > 1 && distance(here, stops.first()) < 60) stops = stops.drop(1)
         if (s.left < 25 || s.left < 60 && distance(here, stops.last()) < 35) {
             arrived = true
+            restSince = SystemClock.elapsedRealtime()
             voice?.say("আপনি পৌঁছে গেছেন", "You have arrived")
             GuideService.update(app)
             return

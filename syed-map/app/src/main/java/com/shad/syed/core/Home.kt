@@ -12,13 +12,15 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
-/** Quiet work every 15 minutes: step counting stays on, weather alerts. Tools.kt says what runs. */
+/** Quiet work once an hour: step counting stays on, weather alerts. Tools.kt says what runs. */
 class TickJob : JobService() {
     companion object {
         var run: ((Context) -> Unit)? = null
+        /** once an hour is enough: the counting runs by itself, this only starts it again if the phone stopped it */
+        private const val HOUR = 60 * 60_000L
         fun schedule(ctx: Context) {
-            val js = ctx.getSystemService(JobScheduler::class.java); if (js.getPendingJob(9200) != null) return
-            try { js.schedule(JobInfo.Builder(9200, ComponentName(ctx, TickJob::class.java)).setPeriodic(15 * 60_000L).setPersisted(true).build()) } catch (_: Exception) { }
+            val js = ctx.getSystemService(JobScheduler::class.java); if (js.getPendingJob(9200)?.intervalMillis == HOUR) return
+            try { js.schedule(JobInfo.Builder(9200, ComponentName(ctx, TickJob::class.java)).setPeriodic(HOUR).setPersisted(true).build()) } catch (_: Exception) { }
         }
     }
     override fun onStartJob(p: JobParameters): Boolean { Api.init(this); Thread { try { run?.invoke(this) } catch (_: Throwable) { }; jobFinished(p, false) }.start(); return true }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.WbSunny
@@ -26,9 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bd.shad.map.tools.SpeedActivity
 import bd.shad.map.tools.WeatherActivity
-import bd.shad.steps.StepsActivity
 
-/** The Tools tab: opens steps, speed meter and weather. Their pages are in the packages steps, speedmeter and weather. */
+/** The Tools tab: opens speed meter and weather. Their pages are in the packages speedmeter and weather. Steps have their own place in the bottom bar. */
 @Composable
 fun ToolsPage(bar: Int) {
     LazyColumn(
@@ -37,7 +35,6 @@ fun ToolsPage(bar: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Title("Tools") }
-        item { Tool(Icons.AutoMirrored.Rounded.DirectionsWalk, "Steps", "Steps, distance, walks and records", StepsActivity::class.java) }
         item { Tool(Icons.Rounded.Speed, "Speed meter", "Speed on the bus, train, bike or walk", SpeedActivity::class.java) }
         item { Tool(Icons.Rounded.WbSunny, "Weather", "Now, 7 days and storm alerts", WeatherActivity::class.java) }
     }

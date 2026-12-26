@@ -14,6 +14,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.IBinder
+import android.os.SystemClock
 import android.view.View
 import android.widget.LinearLayout
 import androidx.core.app.NotificationCompat
@@ -30,6 +31,9 @@ object Trip {
     var last: Location? = null
     val MODES = listOf("Bus", "Train", "Bike", "Walk", "Car", "Other")
     fun reset(m: String) { mode = m; start = System.currentTimeMillis(); dist = 0.0; top = 0.0; now = 0.0; movingS = 0.0; last = null; fix = false }
+    /** the trip as it is saved */
+    fun json(end: Long): JSONObject = JSONObject().put("id", start).put("mode", mode).put("start", start).put("end", end)
+        .put("dist", dist).put("top", top).put("avg", avg()).put("moving", moving).put("notes", "")
     fun avg(): Double = if (movingS >= 1) dist / movingS * 3.6 else 0.0
     /** one GPS reading → speed (km/h), distance, top speed. Bad readings (accuracy worse than 40 m) are skipped. */
     fun feed(l: Location) {
@@ -67,7 +71,8 @@ class TripService : Service(), LocationListener {
     }
     @SuppressLint("MissingPermission")
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
-        if (i?.action == "stop") { stopSelf(); return START_NOT_STICKY }
+        // Started again by the phone after it closed the app: the trip is gone, so nothing may keep the GPS on
+        if (i == null || i.action == "stop") { stopSelf(); return START_NOT_STICKY }
         try {
             if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(31, notif(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(31, notif())
         } catch (_: Exception) { stopSelf(); return START_NOT_STICKY }
@@ -76,8 +81,21 @@ class TripService : Service(), LocationListener {
             try { lm?.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this) } catch (_: Exception) { }
         }
         Trip.running = true
-        return START_STICKY
+        stillAt = Trip.dist; stillSince = SystemClock.elapsedRealtime(); mainHandler.removeCallbacks(still); mainHandler.postDelayed(still, 5 * 60_000L)
+        return START_NOT_STICKY
     }
+    private var stillAt = 0.0; private var stillSince = 0L
+    /** GPS costs much battery: a trip that nobody stopped ends by itself after 2 hours in one place, and is saved */
+    private val still = object : Runnable { override fun run() {
+        if (!Trip.running) return
+        val now = SystemClock.elapsedRealtime()
+        if (Trip.dist - stillAt > 300) { stillAt = Trip.dist; stillSince = now }
+        if (now - stillSince < 2 * 60 * 60_000L) { mainHandler.postDelayed(this, 5 * 60_000L); return }
+        Trip.running = false
+        if (Trip.dist >= 20) Store.add(this@TripService, "trips", Trip.json(System.currentTimeMillis() - (now - stillSince)))
+        toolNotify(this@TripService, "trip_end", "Trip ended", 32, "Trip ended", (if (Trip.dist >= 20) "%.2f km saved. ".format(Trip.dist / 1000) else "") + "You were in one place for 2 hours, so GPS is off now.", intent = Intent(this@TripService, SpeedActivity::class.java))
+        stopSelf()
+    } }
     private var lastNotif = 0L
     override fun onLocationChanged(l: Location) {
         Trip.feed(l)
@@ -86,7 +104,7 @@ class TripService : Service(), LocationListener {
     @Deprecated("x") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
     override fun onProviderEnabled(p: String) {}
     override fun onProviderDisabled(p: String) {}
-    override fun onDestroy() { try { lm?.removeUpdates(this) } catch (_: Exception) { }; Trip.running = false; super.onDestroy() }
+    override fun onDestroy() { mainHandler.removeCallbacks(still); try { lm?.removeUpdates(this) } catch (_: Exception) { }; Trip.running = false; super.onDestroy() }
 }
 
 class SpeedMeterScreen(private val a: Host) : Screen {
@@ -140,8 +158,7 @@ class SpeedMeterScreen(private val a: Host) : Screen {
     private fun stopTrip() {
         a.startService(Intent(a, TripService::class.java).setAction("stop"))
         val t = Trip; t.running = false
-        val o = JSONObject().put("id", t.start).put("mode", t.mode).put("start", t.start).put("end", System.currentTimeMillis())
-            .put("dist", t.dist).put("top", t.top).put("avg", t.avg()).put("moving", t.moving).put("notes", "")
+        val o = t.json(System.currentTimeMillis())
         if (t.dist < 20) { android.app.AlertDialog.Builder(a).setTitle("Very short trip").setMessage("Only %.0f m were recorded. Save it anyway?".format(t.dist))
             .setPositiveButton("Save") { _, _ -> askNotes(o) }.setNegativeButton("Discard", null).show() } else askNotes(o)
         drawModes(); drawLive()
@@ -184,7 +201,7 @@ class SpeedMeterScreen(private val a: Host) : Screen {
         cards()
         drawModes(); drawLive(); drawHistory()
         if (live) return; live = true
-        bg { while (live) { if (Trip.running) ui { if (live) drawLive() }; Thread.sleep(1000) } }
+        bg { while (live) { if (Trip.running) ui { if (live) drawLive() } else if (btnState == true) ui { if (live) { drawModes(); drawLive(); drawHistory() } }; Thread.sleep(1000) } }
     }
     override fun stop() { live = false }
 }
