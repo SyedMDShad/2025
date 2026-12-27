@@ -28,7 +28,6 @@ import javax.crypto.spec.PBEKeySpec
 
 /** The apps that became parts of Gallery, and how their data comes over. Drop kept nothing but its name; Wallpaper's folder has to be chosen here once. */
 val OLD_APPS = listOf(
-    bd.shad.movein.Old("cloud", "bd.shad.cloud", "cloud-build-", "Cloud", extra = { c, m -> bd.shad.cloud.CloudPart.bring(c, m) }),
     bd.shad.movein.Old("voice", "bd.shad.voice", "voice-build-", "Voice", extra = { c, m -> bd.shad.voice.bringKeys(c, m["keys"]) }),
     bd.shad.movein.Old("drop", "bd.shad.drop", "drop-build-", "Drop", link = { true }),
     bd.shad.movein.Old("wallpaper", "bd.shad.wallpaper", "wallpaper-build-", "Wallpaper", link = { true }))
@@ -41,7 +40,7 @@ class App : Application() {
 /** the chosen colours, also for the older tool pages */
 fun restyle(c: Context) { Soft.begin(c); Looks.apply(c); com.shad.photosearch.Ui.look(Ui.dark, Ui.bg1, Ui.text, Ui.muted, AppTheme.look?.solid ?: Ui.bg1, Ui.stroke, Ui.accent, Ui.accent2, Ui.fill1, Ui.fill2, Ui.onFill, Ui.bad) }
 
-/** the look of Gallery for Cloud and Text to voice; without the box style they keep their own colours, as before 1.9 */
+/** the look of Gallery for Text to voice; without the box style it keeps its own colours, as before 1.9 */
 fun skinOf(c: Context): bd.shad.skin.Skin? { if (!Boxy.on) return null; restyle(c); val l = AppTheme.look ?: return null; val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val d = c.resources.displayMetrics.density
     // the styles without soft surfaces: a plain card with its edge
     fun flat(cv: android.graphics.Canvas, b: android.graphics.RectF, r: Float, col: Int, edge: Boolean) { val q = minOf(r, l.radius * d, b.height() / 2); p.style = android.graphics.Paint.Style.FILL; p.color = col; cv.drawRoundRect(b, q, q, p); if (edge && l.sw > 0) { p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = l.sw * d; p.color = l.stroke; val h = p.strokeWidth / 2; cv.drawRoundRect(b.left + h, b.top + h, b.right - h, b.bottom - h, q, q, p) } }

@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.core.view.WindowCompat
 
 /**
- * The look of Gallery for the parts that are made with Compose (Cloud, Text to voice). The app gives it in [ask]; null = the part keeps
+ * The look of Gallery for the parts that are made with Compose (Text to voice). The app gives it in [ask]; null = the part keeps
  * its own colours. The surfaces are drawn by the app itself, so they are the same in every part.
  */
 class Skin(val dark: Boolean, val bg1: Int, val bg2: Int, val solid: Int, text: Int, muted: Int, accent: Int, fill: Int, onFill: Int, track: Int, line: Int,

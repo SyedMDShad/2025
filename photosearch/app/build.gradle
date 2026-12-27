@@ -13,6 +13,8 @@ android {
         versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
         // the name people see, 1.1 to 1.9 and then 2.0: one step in the file VERSION for each release; the phone and both stores go by versionCode
         versionName System.getenv('VERSION_NAME') ?: rootProject.file('VERSION').text.trim()
+        // the libraries' words in 80 other languages stay out: the app speaks English
+        resourceConfigurations += ['en']
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {
@@ -42,11 +44,10 @@ android {
     kotlinOptions { jvmTarget = '17' }
     testOptions { unitTests { includeAndroidResources = true; all { testLogging { events 'failed'; exceptionFormat 'full'; stackTraceFilters = [] } } } }
     androidResources { noCompress 'tflite' }
-    packaging { resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF'] } }
+    packaging { resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'org/bouncycastle/pqc/**'] } }
 }
 
 dependencies {
-    implementation project(':cloud')
     implementation project(':voice')
     implementation project(':skin')
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.2'
