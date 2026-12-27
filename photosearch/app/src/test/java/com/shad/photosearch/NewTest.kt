@@ -26,15 +26,21 @@ class NewShots(private val a: MainActivity) {
     private fun person(): Bitmap { val b = hills(1200, 1600, 0xFF9AB88F.toInt()); val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = 0xFF2B5FC9.toInt(); c.drawOval(250f, 1000f, 950f, 2100f, p); p.color = 0xFFD6A98C.toInt(); c.drawRect(530f, 850f, 670f, 1100f, p); c.drawOval(440f, 480f, 760f, 930f, p); p.color = 0xFF2A2422.toInt(); c.drawArc(425f, 420f, 775f, 860f, 180f, 180f, true, p); return b }
     private fun mask(): Bitmap { val b = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888); val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG); c.drawOval(62f, 250f, 238f, 525f, p); c.drawRect(132f, 212f, 168f, 275f, p); c.drawOval(108f, 106f, 192f, 233f, p); return b }
     private fun media(i: Int, n: String, t: Long) = Media().apply { id = i.toLong(); name = n; taken = t; modified = t / 1000; uri = Uri.parse("content://media/external/images/media/$i"); path = "/x/$n"; size = 1000L * i; bucket = 7; album = "Family" }
+    /** the page as it was filled here; it does not look at the phone again */
+    private fun still(s: Screen) = object : Screen { override val view = s.view }
+    private fun give(name: String, v: Any) = Lib::class.java.getDeclaredField(name).run { isAccessible = true; set(null, v) }.also { Lib::class.java.getDeclaredField("memo").run { isAccessible = true; (get(null) as MutableMap<*, *>).clear() } }
     fun draw(page: (String, Screen) -> Unit, sheet: (String, Sheet) -> Unit) { val no = Uri.EMPTY
         page("ID page", CardPage(a, listOf(no, no)).apply { put(0, CardSide(card()).also { assertTrue("the card is found", it.found) }); put(1, CardSide(card())) }); page("Corners", CornerPage(a, CardSide(card())) { })
         page("Passport", PassportPage(a, no).apply { show(person(), RectF(450f, 560f, 750f, 930f), mask()) })
         page("Straight", StraightPage(a, no).apply { show(hills(1400, 900, 0xFF6C9CC6.toInt(), 6f), -6f) })
         val l = listOf(hills(900, 1200, 0xFFF0AD78.toInt()), hills(900, 1200, 0xFFC4B4E0.toInt())); val years = listOf(1_560_000_000_000L, 1_790_000_000_000L); page("Times", TimesPage(a, no, no).apply { show(l, years) }); page("Slider", object : Screen { override val view = SlideView(a, l, 0.75f) })
         page("Erase first", ErasePage(a, no).apply { need() }); page("Erase", ErasePage(a, no).apply { show(hills(1000, 1200, 0xFF6FA58F.toInt())) })
-        val m = media(9, "IMG_20160514_101500.jpg", 1000); page("Fix date", DatePage(a, null).apply { drawn(m, (1..37).map { Dates.Want(media(it, "IMG_20160514_1015${10 + it}.jpg", 1000), 1_463_199_300_000L) }, 1_463_199_300_000L) })
-        page("Usb", UsbPage(a).apply { draw("SanDisk", (1..9).map { Stick("$it", Uri.parse("content://no/$it"), if (it < 3) "Folder $it" else "p$it.jpg", if (it < 3) android.provider.DocumentsContract.Document.MIME_TYPE_DIR else if (it == 9) "application/pdf" else "image/jpeg", 9_600_000, 0) }, 25_000_000_000L to 64_000_000_000L) })
-        page("Space", SpacePage(a)); page("Day", DayPage(a)); Lock.set("1234"); sheet("sheet-lock", AlbumLock.ask(a, Album("7", "Family", File("/x"), listOf(m)))!!); sheet("sheet-guest", Guest.ask(a, List(12) { m })); Api.sp.edit().remove("pin_sum").commit() }
+        val m = media(9, "IMG_20160514_101500.jpg", 1000); page("Fix date", still(DatePage(a, null).apply { drawn(m, (1..37).map { Dates.Want(media(it, "IMG_20160514_1015${10 + it}.jpg", 1000), 1_463_199_300_000L) }, 1_463_199_300_000L) }))
+        page("Usb", still(UsbPage(a).apply { draw("SanDisk", (1..9).map { Stick("$it", Uri.parse("content://no/$it"), if (it < 3) "Folder $it" else "p$it.jpg", if (it < 3) android.provider.DocumentsContract.Document.MIME_TYPE_DIR else if (it == 9) "application/pdf" else "image/jpeg", 9_600_000, 0) }, 25_000_000_000L to 64_000_000_000L) }))
+        val was = Triple(Lib.albums, Lib.all, Lib.ready); val gb = listOf(62.0, 38.0, 27.0, 14.0, 7.0, 4.0); val some = listOf("Camera", "WhatsApp", "Videos", "Screenshots", "Family", "Download").mapIndexed { i, n -> Album("${i + 1}", n, null, listOf(media(i + 1, "$n.jpg", 1000).apply { size = (gb[i] * 1e9).toLong() })) }
+        val then = (1..9).map { i -> media(i, "d$i.jpg", java.util.Calendar.getInstance().apply { add(java.util.Calendar.YEAR, if (i < 7) -1 else -4) }.timeInMillis - i * 1000) }
+        give("albums", some); give("all", then); give("ready", true); try { page("Space", SpacePage(a)); page("Day", DayPage(a)) } finally { give("albums", was.first); give("all", was.second); give("ready", was.third) }
+        Lock.set("1234"); sheet("sheet-lock", AlbumLock.ask(a, Album("7", "Family", File("/x"), listOf(m)))!!); sheet("sheet-guest", Guest.ask(a, List(12) { m })); Api.sp.edit().remove("pin_sum").commit() }
 }
 
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w384dp-h832dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
