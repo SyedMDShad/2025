@@ -76,8 +76,8 @@ half4 main(float2 at) {
     half4 shade = half4(half3(deep * sh), half(sh)); if (sd > 0.5) return shade;
     float d = max(-sd, 0.0); float2 a = abs(q) - box + rad; float2 m = max(a, float2(0.0));
     float2 n = (a.x > 0.0 && a.y > 0.0) ? m / max(length(m), 0.001) : ((a.x > a.y) ? float2(1.0, 0.0) : float2(0.0, 1.0)); n = n * sign(q);
-    float bz = min(rad, 0.84 * min(box.x, box.y)); float f = pow(clamp(1.0 - d / bz, 0.0, 1.0), 2.2);
-    float2 s = size * 0.5 + q / mix(1.0, mag, t); float2 bend = n * f * 12.0 * dp * t;
+    float bz = min(rad, 0.84 * min(box.x, box.y)); float f = pow(clamp(1.0 - d / bz, 0.0, 1.0), 3.0);
+    float2 s = size * 0.5 + q / mix(1.0, mag, t); float2 bend = n * f * 10.0 * dp * t;
     half4 g = content.eval(s + bend * 1.1); float al = float(g.a); float3 o = float3(float(content.eval(s + bend).r), float(g.g), float(content.eval(s + bend * 1.22).b)); float3 white = float3(al);
     o = mix(o, white, mix(0.20, 0.04, max(dark, tint)) * t);
     float y = (q.y + box.y) / (2.0 * box.y);
