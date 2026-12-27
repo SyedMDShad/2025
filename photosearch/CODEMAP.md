@@ -26,9 +26,20 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
 | Notes and lists | Notes.kt |
 | Send and receive near | Near.kt, NearPhone.kt (send; to the Mac: `Round.haul`, pieces on several lines, waits for a lost network; keep or delete: `Near.askDelete`); Take.kt, TakePhone.kt (receive); the MacBook with 6 numbers: Mac.kt (MacTalk, Mac, MacService, MacPage); cleared histories, arrival times: Past.kt; Google Drive: Drive.kt |
-| People, clean up, clean voice, wallpaper, electricity | People.kt, Clean.kt, Hush.kt, Walls.kt, Power.kt |
+| People (videos: few moments each, only on the charger with a dark screen: Indexer.java still, People.film), clean up, clean voice, wallpaper, electricity | People.kt, Clean.kt, Hush.kt, Walls.kt, Power.kt |
+| **New in 2.3**: window for one picture tool, A4 paper in millimetres, shared parts (pair, switchCard, pill, keepNew, keepEdited) | PageActivity.kt: PageActivity (words: card, passport, straight, times, dates, erase), A4, PaperView |
+| ID page (finds the card, corners by hand) | Card.kt; the finding: Measure.kt Edges |
+| Passport size | Passport.kt: PassportMath (sizes, places), PassportPage, FitPage |
+| Straighten; Before and after | Straight.kt: StraightPage, TimesPage, SlideView; how far it leans: Measure.kt Tilt |
+| Fix date (first five alone, checked, old dates in files/dates.json, Undo) | Dates.kt; the day in a file name: Measure.kt DateName |
+| Erase (helper of 93 MB, loaded once to files/m/erase) | Erase.kt: Filler (download, model), ErasePage, RubView |
+| Space map; On this day | Space.kt: SpacePage, OnThisDay, DayPage |
+| Pen drive (Android's own file page permission, every copy read back) | Usb.kt |
+| Guest mode; lock of one album | Guest.kt: Guest (guest_on), GuestActivity, AlbumLock; the way back to it: Lock.kt onActivityResumed; album without finger: Opt.byFinger |
+| Speak to search | Speak.kt |
+| Groups of Tools (order in `boxes_tools2`), boxes in the dots of a picture | Pages.kt: Boxes.TOOLS, toolGroups; Act.kt: Sheet.part; Viewer.kt: more |
 | Update from inside | Fresh.kt |
-| Text to voice | voice/: Screens.kt, Engines.kt (ElevenLabs), Store.kt |
+| Text to voice | voice/: Screens.kt, Engines.kt (ElevenLabs, MODELS), PhoneVoice.kt (free voice of the phone), Store.kt |
 | Data of old apps | Lock.kt: OLD_APPS, bd/shad/movein/MoveIn.kt |
 
 Data: settings in prefs "mp" (Api.sp); the part Text to voice keeps its own in files `m/voice` and prefs `voice_*` (Part.kt). The Telegram cloud was taken out in 2.1; what it had left on a phone (`m/cloud`, `cloud_*`) is not touched.
