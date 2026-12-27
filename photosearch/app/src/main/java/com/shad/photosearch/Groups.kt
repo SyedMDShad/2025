@@ -55,7 +55,7 @@ object Groups {
 }
 
 /** a sign in place of a picture, as big as the pictures beside it */
-private fun sign(a: MainActivity, icon: String): View = if (Boxy.on) android.widget.FrameLayout(a).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(a, 104), Ui.dp(a, 104)); background = Ui.glass(a, 22); addView(IconView(a, icon, Boxy.ink(icon), 44), android.widget.FrameLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44), android.view.Gravity.CENTER)) } else iconTile(a, icon, Ui.accent, 104).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = 0 }
+private fun sign(a: MainActivity, icon: String): View = android.widget.FrameLayout(a).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(a, 104), Ui.dp(a, 104)); background = Ui.glass(a, 22); addView(IconView(a, icon, Boxy.ink(icon), 44), android.widget.FrameLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44), android.view.Gravity.CENTER)) }
 
 /** the groups as small pictures in one row; a group without pictures does not show */
 fun groupRow(a: MainActivity): View? { val l = Groups.ALL.map { it to (Lib.album(it.key)?.items ?: emptyList()) }.filter { it.second.isNotEmpty() }; val folk = People.shown().map { it.first }; val who = folk.firstOrNull(); if (l.isEmpty() && who == null && !People.on) return null

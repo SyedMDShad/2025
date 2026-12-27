@@ -67,7 +67,10 @@ jobs:
       - name: Keep what the tests drew
         if: success() && github.ref_name != 'photosearch' && hashFiles('photosearch/app/build/pictures/*') != ''
         run: |
-          mkdir -p /tmp/pics && cp photosearch/app/build/pictures/* /tmp/pics/ && cd /tmp/pics && git init -q && git config user.name ci && git config user.email ci@users.noreply.github.com
+          mkdir -p /tmp/pics && cp photosearch/app/build/pictures/* /tmp/pics/
+          # what takes how much room in the app
+          python3 -c "import zipfile,collections;c=collections.Counter();[c.update({(n if n.startswith('lib/') else 'code' if n.endswith('.dex') else '/'.join(n.split('/')[:2])):i.compress_size}) for i in zipfile.ZipFile('SyedGallery.apk').infolist() for n in [i.filename]];print('all',round(sum(c.values())/1e6,1));[print(k,round(v/1e6,2)) for k,v in c.most_common(30)]" > /tmp/pics/sizes.txt
+          cd /tmp/pics && git init -q && git config user.name ci && git config user.email ci@users.noreply.github.com
           git checkout -q -b pics && git add -A && git commit -qm "pictures of the tests ${{ github.run_number }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pics:$SHOTS"
       - name: Save build log on failure
         if: failure()
@@ -101,7 +104,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "The app is smaller. The Telegram cloud is no longer a part of it: nothing is deleted on Telegram, and files saved on the phone stay."
+          --notes "The top of the Photos page comes in six designs, choose one in Settings, Appearance. One clean style, light or dark, with glass as an option; the older themes are gone. The app is smaller: the Telegram cloud is no longer a part of it, nothing is deleted on Telegram or on the phone."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

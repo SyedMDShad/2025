@@ -40,13 +40,10 @@ class App : Application() {
 /** the chosen colours, also for the older tool pages */
 fun restyle(c: Context) { Soft.begin(c); Looks.apply(c); com.shad.photosearch.Ui.look(Ui.dark, Ui.bg1, Ui.text, Ui.muted, AppTheme.look?.solid ?: Ui.bg1, Ui.stroke, Ui.accent, Ui.accent2, Ui.fill1, Ui.fill2, Ui.onFill, Ui.bad) }
 
-/** the look of Gallery for Text to voice; without the box style it keeps its own colours, as before 1.9 */
-fun skinOf(c: Context): bd.shad.skin.Skin? { if (!Boxy.on) return null; restyle(c); val l = AppTheme.look ?: return null; val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val d = c.resources.displayMetrics.density
-    // the styles without soft surfaces: a plain card with its edge
-    fun flat(cv: android.graphics.Canvas, b: android.graphics.RectF, r: Float, col: Int, edge: Boolean) { val q = minOf(r, l.radius * d, b.height() / 2); p.style = android.graphics.Paint.Style.FILL; p.color = col; cv.drawRoundRect(b, q, q, p); if (edge && l.sw > 0) { p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = l.sw * d; p.color = l.stroke; val h = p.strokeWidth / 2; cv.drawRoundRect(b.left + h, b.top + h, b.right - h, b.bottom - h, q, q, p) } }
-    return bd.shad.skin.Skin(l.dark, l.bg1, l.bg2, l.solid, l.text, l.muted, l.accent, l.fill1, l.onFill, l.track, l.stroke, l.c1, l.c2, l.c3, l.c4, l.good, l.bad, if (l.soft) c.applicationContext.assets else null,
-        { cv, b, r, deep, fill -> if (l.soft) Soft.up(cv, b, r, deep, l, fill) else flat(cv, b, r, if (fill != 0) fill else l.card1, fill == 0) },
-        { cv, b, r, deep -> if (l.soft) Soft.well(cv, b, r, deep, l) else flat(cv, b, r, l.track, false) }) }
+/** the look of Gallery for Text to voice */
+fun skinOf(c: Context): bd.shad.skin.Skin? { restyle(c); val l = AppTheme.look ?: return null
+    return bd.shad.skin.Skin(l.dark, l.bg1, l.bg2, l.solid, l.text, l.muted, l.accent, l.fill1, l.onFill, l.track, l.stroke, l.c1, l.c2, l.c3, l.c4, l.good, l.bad, c.applicationContext.assets,
+        { cv, b, r, deep, fill -> Soft.up(cv, b, r, deep, l, fill) }, { cv, b, r, deep -> Soft.well(cv, b, r, deep, l) }) }
 
 /** The small clocks of the pages: they rest while no page of Gallery is seen. The capture helper keeps the app awake for Android, so nothing would stop them otherwise. */
 object PageClock {

@@ -18,7 +18,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-interface Screen { val view: View; fun start() {}; fun stop() {}; fun onBack(): Boolean = false; /** buttons at the right of the headline */ fun head(box: LinearLayout) {} ; val title: String get() = ""; /** a name by which the page can be opened again, or nothing */ val tag: String get() = "" }
+interface Screen { val view: View; fun start() {}; fun stop() {}; fun onBack(): Boolean = false; /** buttons at the right of the headline */ fun head(box: LinearLayout) {} ; val title: String get() = ""; /** a name by which the page can be opened again, or nothing */ val tag: String get() = ""
+    /** a bigger title; [headPaint]: the colour behind the title row and the phone's own bar above it, 0 = none */
+    val bigHead: Boolean get() = false; val headPaint: Int get() = 0 }
 
 /** One window: a headline with buttons, and a stack of pages below it. */
 abstract class Host : AppCompatActivity() {
@@ -74,8 +76,11 @@ abstract class Host : AppCompatActivity() {
     /** writes the headline again, for example when the count of a page changed */
     fun headline(title: String? = null, sub: String? = null) {
         val (t, s) = stack.last(); titleView.text = title ?: t.ifEmpty { s.title }; subView.text = sub ?: ""; subView.visibility = if (sub.isNullOrEmpty()) View.GONE else View.VISIBLE
+        val ink = if (s.headPaint != 0) Ui.onFill else Ui.text; titleView.setTextColor(ink); titleView.textSize = if (s.bigHead) 28f else 24f; subView.setTextColor(if (s.headPaint != 0) ink else Ui.muted)
+        if (s.headPaint != painted) { painted = s.headPaint; column.background = if (painted == 0) null else HeadPaint(painted) { frame.top }; WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = painted == 0 && !Ui.dark }
         backBtn.visibility = if (stack.size > 1) View.VISIBLE else View.GONE; actions.removeAllViews(); s.head(actions)
     }
+    private var painted = 0
     val page: Screen? get() = stack.lastOrNull()?.second
     val depth get() = stack.size
     fun hideKeys() { getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(window.decorView.windowToken, 0); currentFocus?.clearFocus() }
@@ -83,6 +88,11 @@ abstract class Host : AppCompatActivity() {
     override fun onResume() { super.onResume(); stack.lastOrNull()?.second?.start() }
     override fun onPause() { super.onPause(); stack.lastOrNull()?.second?.stop() }
 }
+
+/** a colour from the top edge of the window down to where the page begins */
+private class HeadPaint(col: Int, private val end: () -> Int) : android.graphics.drawable.Drawable() { private val p = Paint().apply { color = col }
+    override fun draw(c: Canvas) { c.drawRect(0f, 0f, bounds.width().toFloat(), end().toFloat(), p) }
+    override fun setAlpha(a: Int) {}; override fun setColorFilter(f: android.graphics.ColorFilter?) {}; @Deprecated("x") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT }
 
 /** small round icon button drawn in code (no image files) */
 class IconBtn(c: Context, kind: String, about: String, tint: Int = Ui.text, onClick: () -> Unit) : FrameLayout(c) {

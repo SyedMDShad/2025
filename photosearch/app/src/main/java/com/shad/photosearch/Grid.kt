@@ -131,7 +131,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
         override fun getItemCount() = cells.size
         override fun getItemViewType(i: Int) = when (cells[i]) { is Media -> 0; is Head -> 1; else -> 2 }
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder { val c = a
-            if (t == 2) return object : RecyclerView.ViewHolder(FrameLayout(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2); val q = Ui.dp(c, 10); setPadding(q, 0, q, 0) }) {}
+            if (t == 2) return object : RecyclerView.ViewHolder(FrameLayout(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2); clipChildren = false; if (topView?.tag != "wide") { val q = Ui.dp(c, 10); setPadding(q, 0, q, 0) } }) {}
             if (t == 1) { val x = Ui.label(c, "", 17f, Ui.text, true).apply { typeface = Ui.head }; val n = Ui.label(c, "", 12.5f, Ui.muted); return Line(hbox(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2); setPadding(Ui.dp(c, 14), Ui.dp(c, 16), Ui.dp(c, 14), Ui.dp(c, 9)); addView(x, android.widget.LinearLayout.LayoutParams(0, -2, 1f)); addView(n) }, x, n) }
             val pic = ImageView(c); 
             val time = Ui.label(c, "", 11f, Color.WHITE, true).apply { setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt()) }; val heart = IconView(c, "hearton", Color.WHITE, 13); val mark = Mark(c); val g = maxOf(1, Ui.dp(c, 1) / 3); val q = Ui.dp(c, 6)

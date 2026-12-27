@@ -12,11 +12,9 @@ import com.shad.syed.core.Ui
 
 /**
  * The box style: a raised box with a coloured line icon, its name under it, three in a row. Every page and sheet that offers things to open
- * or choose is made of these. Settings, Appearance, "Box style" turns it off; then the wide cards and rows from before 1.9 come back.
+ * or choose is made of these.
  */
 object Boxy {
-    const val KEY = "box_style"
-    val on get() = Opt.bool(KEY, true)
     const val SIZE = 64; const val ICON = 30; const val ROUND = 20
     /** each kind of icon always has the same colour, one of the four of the style, or grey for papers */
     fun ink(icon: String): Int { val l = AppTheme.look ?: return Ui.accent; return when (icon) {

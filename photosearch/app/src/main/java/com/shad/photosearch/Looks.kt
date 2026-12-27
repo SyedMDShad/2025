@@ -30,7 +30,7 @@ import kotlin.math.min
 import com.shad.syed.core.*
 import com.shad.syed.core.Ui
 
-/** The styles a person can choose from, each with its own surface, corners and colours. All text colours were checked for contrast on every surface. */
+/** The one style, light or dark, and with glass under the finger if the owner wants it (the second one). All text colours were checked for contrast on every surface. */
 object Looks {
     class Two(val dark: Look, val light: Look?)
     private val ALL = listOf(
@@ -38,16 +38,7 @@ object Looks {
         Two(Look("soft", "Soft", true, 0xFF2D313A.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0, 0xFF2D313A.toInt(), 0xFF24272F.toInt(), 0x1AFFFFFF, 0, 0xFFECEFF5.toInt(), 0xFF969EAF.toInt(), 0xFFFF8A58.toInt(), 0xFFFFB591.toInt(), 0xFFFF7033.toInt(), 0xFFFF7033.toInt(), 0xFFFFFFFF.toInt(), 0xFF5CD69A.toInt(), 0xFFFFC266.toInt(), 0xFFFF8585.toInt(), 24, 99, 99, 0, 0xFF1B1E24.toInt(), false, 0xFFFF8A58.toInt(), 0xFF8FB4FF.toInt(), 0xFF7FD8C0.toInt(), 0xFFFFC266.toInt(), false, true, false),
             Look("soft", "Soft", false, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0x1F4A5878, 0, 0xFF24272F.toInt(), 0xFF687082.toInt(), 0xFFC84810.toInt(), 0xFF9A3A10.toInt(), 0xFFFF6A2B.toInt(), 0xFFFF6A2B.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B7A45.toInt(), 0xFF8A5200.toInt(), 0xFFB3261E.toInt(), 24, 99, 99, 0, 0xFFDDE2EC.toInt(), false, 0xFFC84810.toInt(), 0xFF2F62C4.toInt(), 0xFF1E7D6B.toInt(), 0xFF8A5A00.toInt(), false, true, false)),
         Two(Look("softglass", "Soft glass", true, 0xFF2D313A.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0xFF24272F.toInt(), 0, 0xFF2D313A.toInt(), 0xFF24272F.toInt(), 0x1AFFFFFF, 0, 0xFFECEFF5.toInt(), 0xFF969EAF.toInt(), 0xFFFF8A58.toInt(), 0xFFFFB591.toInt(), 0xFFFF7033.toInt(), 0xFFFF7033.toInt(), 0xFFFFFFFF.toInt(), 0xFF5CD69A.toInt(), 0xFFFFC266.toInt(), 0xFFFF8585.toInt(), 24, 99, 99, 0, 0xFF1B1E24.toInt(), false, 0xFFFF8A58.toInt(), 0xFF8FB4FF.toInt(), 0xFF7FD8C0.toInt(), 0xFFFFC266.toInt(), false, true, true),
-            Look("softglass", "Soft glass", false, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0x1F4A5878, 0, 0xFF24272F.toInt(), 0xFF687082.toInt(), 0xFFC84810.toInt(), 0xFF9A3A10.toInt(), 0xFFFF6A2B.toInt(), 0xFFFF6A2B.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B7A45.toInt(), 0xFF8A5200.toInt(), 0xFFB3261E.toInt(), 24, 99, 99, 0, 0xFFDDE2EC.toInt(), false, 0xFFC84810.toInt(), 0xFF2F62C4.toInt(), 0xFF1E7D6B.toInt(), 0xFF8A5A00.toInt(), false, true, true)),
-        Two(Look("glass", "Glass", true, 0xFF0B1226.toInt(), 0xFF1B1030.toInt(), 0xFF3B82F6.toInt(), 0xFFEC4899.toInt(), 0xFF14B8A6.toInt(), 144, 0x6B1B2446, 0x5C171B38, 0x66FFFFFF, 1, 0xFFFFFFFF.toInt(), 0xFFDFE4F3.toInt(), 0xFFA8DDFF.toInt(), 0xFFFFC4E2.toInt(), 0xFF2F6FD6.toInt(), 0xFF7A55D8.toInt(), 0xFFFFFFFF.toInt(), 0xFF8AF0AE.toInt(), 0xFFFFD978.toInt(), 0xFFFFB9B9.toInt(), 32, 99, 22, 0, 0x33FFFFFF, false, 0xFF8FD3FF.toInt(), 0xFFFFB3DA.toInt(), 0xFF7CF0D8.toInt(), 0xFFFFD08A.toInt(), true),
-            Look("glass", "Glass", false, 0xFFDCEBFF.toInt(), 0xFFFCE4F3.toInt(), 0xFF60A5FA.toInt(), 0xFFF9A8D4.toInt(), 0xFF5EEAD4.toInt(), 128, 0xC7FFFFFF.toInt(), 0x8FFFFFFF.toInt(), 0xE6FFFFFF.toInt(), 1, 0xFF0F1B33.toInt(), 0xFF3F4C68.toInt(), 0xFF0F5DB8.toInt(), 0xFFA8246E.toInt(), 0xFF2467CC.toInt(), 0xFF7A4FD0.toInt(), 0xFFFFFFFF.toInt(), 0xFF0B6B31.toInt(), 0xFF7F4600.toInt(), 0xFFA81E1E.toInt(), 32, 99, 22, 0, 0x16000000, false, 0xFF1F6FD1.toInt(), 0xFFC2417F.toInt(), 0xFF0B8273.toInt(), 0xFFA85A00.toInt(), true)),
-        // the two colours of the flag, side by side: green buttons and icons, red round buttons, chosen chips, icons and edges
-        Two(Look("bangladesh", "Bangladesh", true, 0xFF012A1D.toInt(), 0xFF33070F.toInt(), 0xFF00A070.toInt(), 0xFFE8243C.toInt(), 0xFFC41A30.toInt(), 96, 0xFF0B3526.toInt(), 0xFF0A2A1E.toInt(), 0x8CE0263C.toInt(), 1, 0xFFF4FBF7.toInt(), 0xFFA6C9BA.toInt(), 0xFF4FE3A9.toInt(), 0xFFFF8A94.toInt(), 0xFF007A5A.toInt(), 0xFF007A5A.toInt(), 0xFFFFFFFF.toInt(), 0xFF4ADE80.toInt(), 0xFFFBBF24.toInt(), 0xFFFF9A9A.toInt(), 24, 99, 20, 0, 0xFF24503F.toInt(), false, 0xFF4FE3A9.toInt(), 0xFFFF7A86.toInt(), 0xFF8EDCC0.toInt(), 0xFFFFC9A0.toInt(), false),
-            Look("bangladesh", "Bangladesh", false, 0xFFDDF5E8.toInt(), 0xFFFFDCE0.toInt(), 0xFF19A97C.toInt(), 0xFFF0304A.toInt(), 0xFFF0304A.toInt(), 92, 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x66D8203A, 1, 0xFF05281C.toInt(), 0xFF43604F.toInt(), 0xFF006A4E.toInt(), 0xFFC4152E.toInt(), 0xFF006A4E.toInt(), 0xFF006A4E.toInt(), 0xFFFFFFFF.toInt(), 0xFF15803D.toInt(), 0xFF8F5200.toInt(), 0xFFB3122A.toInt(), 24, 99, 20, 2, 0xFFD6EADF.toInt(), false, 0xFF006A4E.toInt(), 0xFFD0182F.toInt(), 0xFF2C7F67.toInt(), 0xFFA8541A.toInt(), false)),
-        Two(Look("midnight", "Midnight", true, 0xFF000000.toInt(), 0xFF000000.toInt(), 0xFF000000.toInt(), 0xFF000000.toInt(), 0xFF000000.toInt(), 0, 0xFF0D0D10.toInt(), 0xFF0D0D10.toInt(), 0xFF24242B.toInt(), 1, 0xFFF5F5F7.toInt(), 0xFF9A9AA6.toInt(), 0xFF8AB4FF.toInt(), 0xFFC5C5D0.toInt(), 0xFF2E62C9.toInt(), 0xFF2E62C9.toInt(), 0xFFFFFFFF.toInt(), 0xFF4ADE80.toInt(), 0xFFFBBF24.toInt(), 0xFFFB7A7A.toInt(), 20, 99, 14, 0, 0xFF22222A.toInt(), false, 0xFF8AB4FF.toInt(), 0xFFC084FC.toInt(), 0xFF5EEAD4.toInt(), 0xFFFFB454.toInt(), false),
-            null),
-        Two(Look("neon", "Neon", true, 0xFF05030F.toInt(), 0xFF0A0620.toInt(), 0xFFD946EF.toInt(), 0xFF06B6D4.toInt(), 0xFF7C3AED.toInt(), 60, 0xCC0D0A22.toInt(), 0xCC0A0818.toInt(), 0x9922D3EE.toInt(), 2, 0xFFF2FBFF.toInt(), 0xFFA7B3D6.toInt(), 0xFF22E6F5.toInt(), 0xFFFF6BE6.toInt(), 0xFFA21CAF.toInt(), 0xFF6D28D9.toInt(), 0xFFFFFFFF.toInt(), 0xFF5CFF9D.toInt(), 0xFFFFE45C.toInt(), 0xFFFF7A9C.toInt(), 14, 10, 10, 0, 0xFF2B2550.toInt(), false, 0xFF22E6F5.toInt(), 0xFFFF6BE6.toInt(), 0xFF5CFF9D.toInt(), 0xFFFFE45C.toInt(), false),
-            null))
+            Look("softglass", "Soft glass", false, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0xFFE4E8F0.toInt(), 0, 0xFFEFF2F7.toInt(), 0xFFE4E8F0.toInt(), 0x1F4A5878, 0, 0xFF24272F.toInt(), 0xFF687082.toInt(), 0xFFC84810.toInt(), 0xFF9A3A10.toInt(), 0xFFFF6A2B.toInt(), 0xFFFF6A2B.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B7A45.toInt(), 0xFF8A5200.toInt(), 0xFFB3261E.toInt(), 24, 99, 99, 0, 0xFFDDE2EC.toInt(), false, 0xFFC84810.toInt(), 0xFF2F62C4.toInt(), 0xFF1E7D6B.toInt(), 0xFF8A5A00.toInt(), false, true, true)))
     val ids get() = ALL.map { it.dark.id }
     const val DARK = 0; const val LIGHT = 1; const val PHONE = 2
     var reopen = false
@@ -55,12 +46,12 @@ object Looks {
     fun mode() = Api.sp.getInt("look_mode", LIGHT)
     /**
      * Soft, light and without glass, is what the app starts with. With 1.9 everybody comes here once, whatever was chosen before; every choice
-     * after that stays. Before that (look_v 2), once, the order and the size of the pictures go back to newest first, by day, four in a row.
+     * after that stays. Since 2.1 there is only this style: whoever had another one comes here once, a light or dark Soft stays as it is. Before that (look_v 2), once, the order and the size of the pictures go back to newest first, by day, four in a row.
      */
     private fun tidy() { val sp = Api.sp; val gone = sp.getString("look_id", null).let { it == null || it !in ids }; if (sp.getInt("look_v", 0) >= 4 && (!gone || !sp.contains("look_id"))) return; val e = sp.edit().putInt("look_v", 4).remove("look_id").remove("look_mode")
         if (sp.getInt("look_v", 0) < 2) e.remove("look_style").remove("look_before").remove("newest").remove("group").remove("columns").remove("at_size"); e.apply() }
     fun wantDark(ctx: Context) = when (mode()) { LIGHT -> false; PHONE -> ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_NO; DARK -> true; else -> false }
-    fun onlyDark(id: String) = ALL.first { it.dark.id == id }.light == null
+    var glass get() = id() == "softglass"; set(v) { Api.sp.edit().putString("look_id", if (v) "softglass" else "soft").apply() }
     fun of(ctx: Context, id: String, dark: Boolean): Look { val t = ALL.firstOrNull { it.dark.id == id } ?: ALL[0]; return if (dark) t.dark else t.light ?: t.dark }
     /** true when the style is now another one */
     fun apply(ctx: Context): Boolean { tidy(); Face.tidy(); val l = try { of(ctx, id(), wantDark(ctx)) } catch (_: Exception) { ALL[0].dark }; val same = AppTheme.look?.key == l.key; AppTheme.look = l; Ui.dark = l.dark; return !same }
@@ -89,7 +80,7 @@ class SwitchView(c: Context, private var on: Boolean, /** told at once, before t
 }
 
 /** the round-cornered tile behind the icon of a headline */
-fun iconTile(a: Context, kind: String, ink: Int = Ui.accent, size: Int = 34): View = android.widget.FrameLayout(a).apply { val col = if (ink == Ui.accent && Boxy.on) Boxy.ink(kind) else if (ink == Ui.accent && AppTheme.look?.id == "bangladesh" && kind.sumOf { it.code } % 2 == 1) Ui.accent2 else ink; val s = Ui.dp(a, size); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(a, 12) }
+fun iconTile(a: Context, kind: String, ink: Int = Ui.accent, size: Int = 34): View = android.widget.FrameLayout(a).apply { val col = if (ink == Ui.accent) Boxy.ink(kind) else ink; val s = Ui.dp(a, size); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(a, 12) }
     background = if (Soft.on) Soft.recessed(Ui.dp(a, 11).toFloat(), 3f) else Ui.roundBg(a, Look.alpha(col, if (Ui.dark) 0x2B else 0x1C), minOf(11, AppTheme.look?.radius ?: 11), 0); addView(IconView(a, kind, col, size * 6 / 10), android.widget.FrameLayout.LayoutParams(Ui.dp(a, size * 6 / 10), Ui.dp(a, size * 6 / 10), Gravity.CENTER)) }
 
 /** nothing to show yet: a quiet icon and one sentence */
@@ -210,25 +201,4 @@ class FloatBar(c: Context, private val labels: List<Pair<String, String>>, priva
 }
 
 // ───────────────────────────── Settings › Appearance ─────────────────────────────
-
-/** a small drawing of the app in one style */
-class LookTile(c: Context, private val l: Look, private val on: Boolean) : View(c) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val d = resources.displayMetrics.density
-    init { contentDescription = l.name + (if (on) ", chosen" else ""); isClickable = true; isFocusable = true; Ui.pressable(this) }
-    override fun onDraw(cv: Canvas) { val w = width.toFloat(); val h = height.toFloat(); val cr = 20 * d; val b = RectF(0f, 0f, w, h); val clip = Path().apply { addRoundRect(b, cr, cr, Path.Direction.CW) }; cv.save(); cv.clipPath(clip)
-        p.style = Paint.Style.FILL; p.wash(LinearGradient(0f, 0f, w * 0.3f, h, l.bg1, l.bg2, Shader.TileMode.CLAMP)); cv.drawRect(b, p)
-        if (l.glow > 0) for ((x, y, g) in listOf(Triple(0.05f, 0.05f, l.g1), Triple(1f, 0.4f, l.g2), Triple(0.15f, 0.95f, l.g3))) { p.wash(RadialGradient(w * x, h * y, w * 0.9f, Look.alpha(g, l.glow), Look.alpha(g, 0), Shader.TileMode.CLAMP)); cv.drawRect(b, p) }
-        val m = 11 * d; val k = minOf(l.radius * 0.62f, 18f) * d
-        fun box(t: Float, bo: Float) { val r = RectF(m, t, w - m, bo); if (l.soft) { Soft.up(cv, r, k, 4 * d, l); return }; if (l.shadow > 0) { p.shader = null; p.color = 0x14000000; cv.drawRoundRect(RectF(r.left, r.top + 2 * d, r.right, r.bottom + 2 * d), k, k, p) }; p.wash(LinearGradient(0f, t, 0f, bo, l.card1, l.card2, Shader.TileMode.CLAMP)); cv.drawRoundRect(r, k, k, p); p.shader = null; if (l.sw > 0) { p.style = Paint.Style.STROKE; p.strokeWidth = l.sw * d * 0.8f; p.color = l.stroke; cv.drawRoundRect(r, k, k, p); p.style = Paint.Style.FILL } }
-        fun t(s: String, x: Float, y: Float, sz: Float, col: Int, bold: Boolean = false) { p.shader = null; p.color = col; p.textSize = sz * d; p.typeface = if (bold) (if (l.serif) Typeface.create("serif", Typeface.BOLD) else Typeface.create("sans-serif-medium", Typeface.BOLD)) else Typeface.DEFAULT; cv.drawText(s, x, y, p) }
-        box(12 * d, 92 * d); t("Photos", m + 10 * d, 30 * d, 10.5f, l.text, true); t("248", m + 10 * d, 55 * d, 19f, l.text, true); t("new", m + 46 * d, 55 * d, 8.5f, l.muted); t("12 GB", w - m - 38 * d, 54 * d, 9f, l.accent2)
-        val pa = Path(); val ys = floatArrayOf(.7f, .5f, .62f, .25f, .42f, .1f, .35f); val x0 = m + 10 * d; val gw = w - 2 * m - 20 * d; for (i in ys.indices) { val x = x0 + gw * i / 6; val y = (63 + 20 * ys[i]) * d; if (i == 0) pa.moveTo(x, y) else { val px = x0 + gw * (i - 1) / 6; val py = (63 + 20 * ys[i - 1]) * d; pa.cubicTo((px + x) / 2, py, (px + x) / 2, y, x, y) } }
-        p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.strokeCap = Paint.Cap.ROUND; p.color = l.accent; cv.drawPath(pa, p); p.style = Paint.Style.FILL
-        box(100 * d, 146 * d); for ((i, c) in listOf(l.c1, l.c2, l.c4).withIndex()) { val y = (111 + i * 11) * d; p.color = l.track; if (l.soft) Soft.well(cv, RectF(x0, y - d, w - m - 10 * d, y + 6 * d), 4 * d, 1.5f * d, l) else cv.drawRoundRect(RectF(x0, y, w - m - 10 * d, y + 5 * d), 3 * d, 3 * d, p); p.color = c; cv.drawRoundRect(RectF(x0, y, x0 + gw * (0.85f - i * 0.25f), y + 5 * d), 3 * d, 3 * d, p) }
-        val by = h - 34 * d; val br = minOf(l.btn * 0.7f, 12f) * d; val bb = RectF(m, by, m + 62 * d, by + 24 * d); if (l.soft) Soft.up(cv, bb, br, 3 * d, l, l.fill1) else { p.wash(LinearGradient(m, 0f, m + 62 * d, 0f, l.fill1, l.fill2, Shader.TileMode.CLAMP)); cv.drawRoundRect(bb, br, br, p) }
-        if (l.lens) { bb.inset(-3.5f * d, -3.5f * d); val q = bb.height() / 2; p.wash(LinearGradient(0f, bb.top, 0f, bb.bottom, 0x66FFFFFF, 0x0AFFFFFF, Shader.TileMode.CLAMP)); cv.drawRoundRect(bb, q, q, p); p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = 0xD9FFFFFF.toInt(); cv.drawRoundRect(bb, q, q, p); p.style = Paint.Style.FILL }
-        p.shader = null; p.textAlign = Paint.Align.CENTER; t("Button", m + 31 * d, by + 15.5f * d, 9.5f, l.onFill, true); p.textAlign = Paint.Align.LEFT
-        cv.restore(); p.style = Paint.Style.STROKE; p.color = if (on) Ui.accent else Ui.stroke; p.strokeWidth = (if (on) 3 else 1) * d; val q = p.strokeWidth / 2; cv.drawRoundRect(RectF(q, q, w - q, h - q), cr - q, cr - q, p); p.style = Paint.Style.FILL
-        if (on) { p.color = Ui.fill1; cv.drawCircle(w - 21 * d, h - 22 * d, 11 * d, p); p.style = Paint.Style.STROKE; p.color = Ui.onFill; p.strokeWidth = 2.2f * d; p.strokeJoin = Paint.Join.ROUND; val x = w - 21 * d; val y = h - 22 * d; cv.drawPath(Path().apply { moveTo(x - 4.5f * d, y); lineTo(x - 1.2f * d, y + 3.6f * d); lineTo(x + 5 * d, y - 3.6f * d) }, p); p.style = Paint.Style.FILL } }
-}
 

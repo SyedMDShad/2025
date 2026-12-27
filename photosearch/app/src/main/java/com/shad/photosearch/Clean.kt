@@ -87,15 +87,15 @@ class CleanPage(private val a: MainActivity) : Screen {
     private fun words() { val s = sets(); line?.text = if (Alike.busy) Alike.say + ". Touch to stop" else if (s == null) "Touch to look. The first time takes a while" else if (s.isEmpty()) "Nothing found" else "${n(s.sumOf { it.size - 1 }, "file")}  ·  ${Tools.size(s.sumOf { x -> x.drop(1).sumOf { it.size } })}" }
     /** one picture in two qualities */
     private fun alike(): View { val act: () -> Unit = { val s = sets(); if (Alike.busy) Alike.cancel() else if (s.isNullOrEmpty()) { Alike.start(a) { if (on) words() }; beat.run() } else a.open("Lower quality copies", SetPage(a, "Lower quality copies", s, true)) }
-        val v = if (Boxy.on) Boxy.box(a, "image", "Same picture, lower quality", " ", act = act) else linkRow(a, "image", "Same picture, lower quality", " ", act); line = if (Boxy.on) Boxy.sub(v) else ((v as android.view.ViewGroup).getChildAt(1) as android.view.ViewGroup).getChildAt(1) as android.widget.TextView; words(); if (Alike.busy) { PageClock.stop(beat); PageClock.next(beat, 500) }; return v }
+        val v = Boxy.box(a, "image", "Same picture, lower quality", " ", act = act); line = Boxy.sub(v); words(); if (Alike.busy) { PageClock.stop(beat); PageClock.next(beat, 500) }; return v }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "restore", "Look again") { Clean.forget(); Lib.load(a, true) }) }
     private fun look() { val t = ++turn; val app = a.applicationContext
         if (!Safe.allowed()) { box.removeAllViews(); box.addView(Ui.card(a).apply { addView(Ui.title(a, "Allow all files access")); addView(Ui.label(a, "Needed to compare files and to delete here.", 13.5f, Ui.muted).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) }); addView(Ui.button(a, "Allow") { Act.ready(a) {} }) }); return }
         val say = Ui.label(a, "Looking through your phone…", 14f, Ui.muted); if (Clean.last == null || box.childCount == 0) { box.removeAllViews(); box.addView(Ui.card(a).apply { addView(say); addView(Skeleton(a, 5)) }) } else Clean.soon()?.let { draw(it) }
         bg { val f = Clean.find(app) { i, n -> ui { say.text = "Comparing $i of $n" } }; ui { if (t == turn) draw(f) } } }
     private fun draw(f: Clean.Found) { box.removeAllViews()
-        fun row(icon: String, name: String, count: Int, size: Long, act: () -> Unit): View = if (Boxy.on) Boxy.box(a, icon, name, if (count == 0) "Nothing found" else "${n(count, "file")}\n${Tools.size(size)}", if (count == 0) Ui.muted else Boxy.ink(icon)) { if (count > 0) act() } else linkRow(a, icon, name, if (count == 0) "Nothing found" else "${n(count, "file")}  ·  ${Tools.size(size)}") { if (count > 0) act() }.apply { if (count == 0) alpha = 0.5f }
-        fun put(l: List<View>) = if (Boxy.on) box.addView(Boxy.grid(a, l)) else box.addView(Ui.card(a).apply { val p = Ui.dp(a, 16); setPadding(p, Ui.dp(a, 6), p, Ui.dp(a, 6)); for (v in l) addView(v) })
+        fun row(icon: String, name: String, count: Int, size: Long, act: () -> Unit): View = Boxy.box(a, icon, name, if (count == 0) "Nothing found" else "${n(count, "file")}\n${Tools.size(size)}", if (count == 0) Ui.muted else Boxy.ink(icon)) { if (count > 0) act() }
+        fun put(l: List<View>) = box.addView(Boxy.grid(a, l))
         put(listOf(row("clone", "Duplicate copies", f.copies, f.copySize) { a.open("Duplicates", SetPage(a, "Duplicates", f.same, true)) },
             alike(),
             row("video", "Big videos", f.videos.size, f.videos.sumOf { it.size }) { a.open("Big videos", SetPage(a, "Big videos", listOf(f.videos), false)) },
