@@ -41,8 +41,18 @@ class Prefs(ctx: Context) {
         get() = active()?.voiceName ?: ""
         set(v) { active()?.let { update(it.copy(voiceName = v)) } }
     var model: String
-        get() = sp.getString("model", Eleven.MODEL_V2)!!
+        get() = sp.getString("model", Eleven.MODEL_V4)!!
         set(v) = sp.edit().putString("model", v).apply()
+    /** the free voice of the phone, or ElevenLabs; who has a key there starts there */
+    var free: Boolean
+        get() = sp.getBoolean("free", accounts().isEmpty())
+        set(v) = sp.edit().putBoolean("free", v).apply()
+    var lang: String
+        get() = sp.getString("lang", "bn")!!
+        set(v) = sp.edit().putString("lang", v).apply()
+    var woman: Boolean
+        get() = sp.getBoolean("woman", true)
+        set(v) = sp.edit().putBoolean("woman", v).apply()
     var speed: Float
         get() = sp.getFloat("speed", 1.0f)
         set(v) = sp.edit().putFloat("speed", v).apply()
@@ -143,15 +153,16 @@ object Secret {
 
 data class Clip(
     val id: String, val text: String, val engine: String, val voice: String,
-    val made: Long, val durationMs: Int, val chars: Int
+    val made: Long, val durationMs: Int, val chars: Int, val ext: String = "mp3"
 ) {
-    fun file(ctx: Context) = File(Clips.dir(ctx), "$id.mp3")
+    val mime get() = if (ext == "wav") "audio/x-wav" else "audio/mpeg"
+    fun file(ctx: Context) = File(Clips.dir(ctx), "$id.$ext")
     fun toJson() = JSONObject().put("id", id).put("text", text).put("engine", engine).put("voice", voice)
-        .put("made", made).put("dur", durationMs).put("chars", chars)
+        .put("made", made).put("dur", durationMs).put("chars", chars).put("ext", ext)
 
     companion object {
         fun from(o: JSONObject) = Clip(o.getString("id"), o.optString("text"), o.optString("engine"), o.optString("voice"),
-            o.optLong("made"), o.optInt("dur"), o.optInt("chars"))
+            o.optLong("made"), o.optInt("dur"), o.optInt("chars"), o.optString("ext", "mp3"))
     }
 }
 
@@ -182,10 +193,13 @@ object Clips {
         tmp.renameTo(index(ctx))
     }
 
-    fun add(ctx: Context, mp3: ByteArray, text: String, engine: String, voice: String): Clip {
+    fun add(ctx: Context, mp3: ByteArray, text: String, engine: String, voice: String): Clip = keep(ctx, "mp3", text, engine, voice) { it.writeBytes(mp3) }
+    /** a finished sound file goes into the list, and is gone from where it was */
+    fun take(ctx: Context, from: File, text: String, engine: String, voice: String): Clip = keep(ctx, from.extension, text, engine, voice) { from.copyTo(it, true); from.delete() }
+    private fun keep(ctx: Context, ext: String, text: String, engine: String, voice: String, put: (File) -> Unit): Clip {
         val id = "v" + System.currentTimeMillis()
-        val f = File(dir(ctx), "$id.mp3")
-        f.writeBytes(mp3)
+        val f = File(dir(ctx), "$id.$ext")
+        put(f)
         val dur = runCatching {
             MediaMetadataRetriever().run {
                 setDataSource(f.absolutePath)
@@ -193,7 +207,7 @@ object Clips {
                 release(); d
             }
         }.getOrDefault(0)
-        val clip = Clip(id, text, engine, voice, System.currentTimeMillis(), dur, text.length)
+        val clip = Clip(id, text, engine, voice, System.currentTimeMillis(), dur, text.length, ext)
         list.add(0, clip)
         save(ctx)
         return clip
@@ -208,10 +222,10 @@ object Clips {
 
     /** Copies the clip to the phone's Music/SYED Voice folder, so any player and file app can see it. */
     fun saveToPhone(ctx: Context, clip: Clip): String {
-        val name = "SYED Voice " + SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date(clip.made)) + ".mp3"
+        val name = "SYED Voice " + SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date(clip.made)) + "." + clip.ext
         val v = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, clip.mime)
             put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/SYED Voice")
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
@@ -224,7 +238,7 @@ object Clips {
 
     fun share(ctx: Context, clip: Clip) {
         val uri: Uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", clip.file(ctx))
-        val send = Intent(Intent.ACTION_SEND).setType("audio/mpeg").putExtra(Intent.EXTRA_STREAM, uri)
+        val send = Intent(Intent.ACTION_SEND).setType(clip.mime).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         ctx.startActivity(Intent.createChooser(send, "Share voice clip").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

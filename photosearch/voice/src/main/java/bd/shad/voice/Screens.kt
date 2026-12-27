@@ -30,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import bd.shad.skin.press
+import bd.shad.skin.raised
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,6 +53,18 @@ class AppState(ctx: Context) {
     var error by mutableStateOf("")
     var last by mutableStateOf<Clip?>(null)
     var theme by mutableStateOf(prefs.theme)
+    var free by mutableStateOf(prefs.free)
+    var model by mutableStateOf(prefs.model)
+    var lang by mutableStateOf(prefs.lang)
+    var woman by mutableStateOf(prefs.woman)
+    /** what the phone can speak; null = not looked yet */
+    var phone by mutableStateOf<Map<String, PhoneVoice.Has>?>(null)
+
+    fun way(f: Boolean) { free = f; prefs.free = f; error = "" }
+    fun choose(m: String) { model = m; prefs.model = m }
+    fun tongue(l: String) { lang = l; prefs.lang = l; error = "" }
+    fun who(w: Boolean) { woman = w; prefs.woman = w }
+    fun lookAtPhone(ctx: Context, scope: CoroutineScope) { scope.launch { phone = withContext(Dispatchers.IO) { runCatching { PhoneVoice.look(ctx) }.getOrDefault(emptyMap()) } } }
 
     fun putText(t: String) { text = t; prefs.draft = t }
 
@@ -78,13 +92,19 @@ class AppState(ctx: Context) {
         val t = text.trim()
         error = ""
         if (t.isEmpty()) { error = "Type or paste some text first."; return }
-        if (!hasKey) { error = "Add your ElevenLabs key in Settings first."; return }
+        if (!free && !hasKey) { error = "Add your ElevenLabs key in Settings first."; return }
+        // an English voice says nothing at Bangla letters
+        if (free && lang == "en" && hasBangla(t)) tongue("bn")
         busy = true; step = "Starting"
         Player.stop()
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    run {
+                    if (free) {
+                        val both = phone?.get(lang)?.both == true
+                        val f = PhoneVoice.speak(ctx, lang, woman, t) { i, n -> step = if (n > 1) "Making voice, part $i of $n" else "Making voice" }
+                        Clips.take(ctx, f, t, "Free", (if (lang == "bn") "Bangla" else "English") + if (both) (if (woman) ", woman" else ", man") else "")
+                    } else {
                         val key = prefs.apiKey
                         if (prefs.voiceId.isBlank()) {
                             step = "Finding the Adam voice"
@@ -99,7 +119,7 @@ class AppState(ctx: Context) {
                 }
             }
             busy = false; step = ""
-            r.onSuccess { last = it; Player.play(ctx, it); refreshAccount(scope) }
+            r.onSuccess { last = it; Player.play(ctx, it); if (!free) refreshAccount(scope) }
                 .onFailure { error = it.message ?: "Something went wrong. Try again." }
         }
     }
@@ -132,6 +152,22 @@ fun ErrorLine(text: String) {
     }
 }
 
+/** choices as chips; as many lit as [on] says */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Chips(l: List<String>, on: (Int) -> Boolean, pick: (Int) -> Unit) {
+    val c = V
+    val s = bd.shad.skin.Skin.now
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        l.forEachIndexed { i, t ->
+            val lit = on(i)
+            Box((if (s != null) Modifier.raised(s, 20.dp, 2.5.dp, if (lit) s.fill else null).press { pick(i) } else Modifier.clip(RoundedCornerShape(20.dp)).background(if (lit) c.cyan else c.field).clickable { pick(i) }).padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+                Text(t, color = if (lit) c.onAccent else c.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
+    }
+}
+
 /* ------------------------------ Speak ------------------------------ */
 
 @Composable
@@ -140,10 +176,25 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val c = V
     PlayerTicker()
-    LaunchedEffect(app.activeId) { app.refreshAccount(scope) }
+    LaunchedEffect(app.activeId, app.free) { if (!app.free) app.refreshAccount(scope) }
+    // looked at again when the owner comes back from the phone's page
+    androidx.lifecycle.compose.LifecycleResumeEffect(app.free) { if (app.free) app.lookAtPhone(ctx, scope); onPauseOrDispose { } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        BigTitle("Text to voice", if (app.activeName.isBlank()) "Adam · ElevenLabs" else "Adam · ${app.activeName}")
-        if (!app.hasKey) {
+        BigTitle("Text to voice")
+        Segments(listOf("Free", "ElevenLabs"), if (app.free) 0 else 1) { app.way(it == 0) }
+        Spacer(Modifier.height(14.dp))
+        if (app.free) {
+            val has = app.phone?.get(app.lang)
+            Chips(listOf("Bangla", "English") + if (has?.both == true) listOf("Woman", "Man") else emptyList(), { i -> when (i) { 0 -> app.lang == "bn"; 1 -> app.lang == "en"; 2 -> app.woman; else -> !app.woman } }) { i -> when (i) { 0 -> app.tongue("bn"); 1 -> app.tongue("en"); else -> app.who(i == 2) } }
+            if (app.phone != null && has?.any == null) {
+                Spacer(Modifier.height(10.dp))
+                Pane { Small("The ${if (app.lang == "bn") "Bangla" else "English"} voice is not on this phone yet. Load it once on the phone's own page, it is free."); Spacer(Modifier.height(10.dp)); SoftButton("Open the page", Ic.Download) { PhoneVoice.getIt(ctx) } }
+            } else Small("Your phone's own voice. No key, no limit", modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+        } else {
+            Chips(Eleven.MODELS.map { it.first }, { Eleven.MODELS[it].second == app.model }) { app.choose(Eleven.MODELS[it].second) }
+            Small(if (hasBangla(app.text) && Eleven.old(app.model)) "This model does not speak Bangla, so v3 reads it" else if (app.activeName.isBlank()) "Adam. Needs your ElevenLabs key" else "Adam, ${app.activeName}", modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+        }
+        if (!app.free && !app.hasKey) {
             Spacer(Modifier.height(8.dp))
             Pane(onClick = goSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +246,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             ClipPlayer(last)
         }
 
-        app.account?.let { a ->
+        app.account?.takeIf { !app.free }?.let { a ->
             Small("${num(a.left)} characters left on ${app.activeName}", color = c.faint, center = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
         }
@@ -304,7 +355,6 @@ fun SettingsScreen(app: AppState) {
     var removing by remember { mutableStateOf<Acct?>(null) }
     var keyMsg by remember { mutableStateOf("") }
     var keyBusy by remember { mutableStateOf(false) }
-    var model by remember { mutableStateOf(app.prefs.model) }
     var speed by remember { mutableFloatStateOf(app.prefs.speed) }
     LaunchedEffect(Unit) { upd.check(scope, false); app.refreshAccount(scope) }
 
@@ -405,23 +455,11 @@ fun SettingsScreen(app: AppState) {
             )
         }
 
-        Label("English model")
-        Pane {
-            val models = listOf(Eleven.MODEL_V2, Eleven.MODEL_V3, Eleven.MODEL_FLASH)
-            Segments(listOf("Multilingual", "Eleven v3", "Flash"), models.indexOf(model).coerceAtLeast(0)) {
-                model = models[it]; app.prefs.model = model
-            }
-            Spacer(Modifier.height(10.dp))
-            Small(when (model) {
-                Eleven.MODEL_V3 -> "Most expressive. Bangla text always uses Eleven v3."
-                Eleven.MODEL_FLASH -> "Fastest and costs half the characters. Bangla text always uses Eleven v3."
-                else -> "Best steady quality for English. Bangla text always uses Eleven v3."
-            })
-            if (model != Eleven.MODEL_V3) {
-                Spacer(Modifier.height(12.dp))
+        if (app.hasKey) {
+            Label("Speed")
+            Pane {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Speed", color = c.text, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
+                    Small("Only for v2 and Flash", modifier = Modifier.weight(1f))
                     Small("%.2fx".format(speed), color = c.sub)
                 }
                 Slider(speed, { speed = (it * 20).toInt() / 20f }, valueRange = 0.7f..1.2f,

@@ -73,18 +73,20 @@ object Lock {
 
     // ── when it is open ──
     @Volatile private var openApp = false; @Volatile var openPrivate = false
+    /** opened with the PIN itself, not with a finger */
+    @Volatile private var byPin = false
     private var shown = 0; private var leftAt = 0L
-    fun opened(all: Boolean) { openApp = true; if (all) openPrivate = true }
-    fun shut() { openPrivate = false }
+    fun opened(all: Boolean, pin: Boolean = false) { openApp = true; if (all) openPrivate = true; byPin = pin }
+    fun shut() { openPrivate = false; byPin = false }
     fun watch(a: Application) = a.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; App.long = x is MainActivity && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > MainActivity.SHORT; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; openPrivate = false } } }
+        override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; App.long = x is MainActivity && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > MainActivity.SHORT; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; shut() } } }
         override fun onActivityStopped(x: Activity) { if (--shown <= 0) { shown = 0; App.visible = false; leftAt = SystemClock.elapsedRealtime(); if (!x.isChangingConfigurations) mainHandler.postDelayed({ if (!App.visible) Face.change(x.applicationContext) }, 2500) } }
-        override fun onActivityResumed(x: Activity) { if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+        override fun onActivityResumed(x: Activity) { if (Guest.on) { if (x !is GuestActivity && x !is LockActivity) Guest.show(x); return }; if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
         override fun onActivityCreated(x: Activity, b: Bundle?) { if (app) x.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         override fun onActivityPaused(x: Activity) {}; override fun onActivitySaveInstanceState(x: Activity, b: Bundle) {}; override fun onActivityDestroyed(x: Activity) {} })
-    /** Runs [then] once the owner has shown that it is them. Without a PIN yet, they make one first. */
-    fun guard(a: Host, then: () -> Unit) { if (has && openPrivate) { then(); return }
-        a.ask(Intent(a, LockActivity::class.java).putExtra("mode", if (has) "check" else "new")) { r -> if (r.resultCode == Activity.RESULT_OK) { openPrivate = true; then() } } }
+    /** Runs [then] once the owner has shown that it is them. Without a PIN yet, they make one first. [pin]: a finger is not enough */
+    fun guard(a: Host, pin: Boolean = false, then: () -> Unit) { if (has && openPrivate && (!pin || byPin)) { then(); return }
+        a.ask(Intent(a, LockActivity::class.java).putExtra("mode", if (has) "check" else "new").putExtra("pin", pin)) { r -> if (r.resultCode == Activity.RESULT_OK) { openPrivate = true; then() } } }
     fun change(a: Host, then: () -> Unit) = a.ask(Intent(a, LockActivity::class.java).putExtra("mode", if (has) "change" else "new")) { r -> if (r.resultCode == Activity.RESULT_OK) then() }
     fun canFinger(c: Context) = c.getSystemService(BiometricManager::class.java).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
     fun canPhone(c: Context) = c.getSystemService(android.app.KeyguardManager::class.java).isDeviceSecure
@@ -93,6 +95,7 @@ object Lock {
 /** The PIN page. Modes: app (opens the app), check, change (old one first), new. */
 class LockActivity : AppCompatActivity() {
     private val mode by lazy { intent.getStringExtra("mode") ?: "check" }
+    private val fingers by lazy { Lock.finger && !intent.getBooleanExtra("pin", false) && Lock.canFinger(this) }
     private var step = 0   // 0 = the PIN there is, 1 = a new one, 2 = the new one again
     private var typed = ""; private var first = ""; private lateinit var say: android.widget.TextView; private lateinit var dots: LinearLayout; private lateinit var go: View; private lateinit var forgot: View; private var busy = false
     override fun onCreate(b: Bundle?) { super.onCreate(null); Ui.init(this); window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -112,10 +115,10 @@ class LockActivity : AppCompatActivity() {
         // private pictures from before, but no PIN: the app was removed and came back, so the phone's own lock must say yes first
         if (mode == "new" && Safe.privateAlbums().values.any { it.isNotEmpty() } && Lock.canPhone(this)) { step = -1; box.post { phone("Your private pictures are still here") { step = 1; draw() } } }
         draw() }
-    override fun onResume() { super.onResume(); if (step == 0 && mode != "change" && Lock.finger && Lock.canFinger(this) && !asked) { asked = true; finger() } }
+    override fun onResume() { super.onResume(); if (step == 0 && mode != "change" && fingers && !asked) { asked = true; finger() } }
     private var asked = false
     private fun keyView(k: Char): View { val s = Ui.dp(this, 74); val m = Ui.dp(this, 7); val box = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(s, s).apply { setMargins(m, m, m, m) } }
-        if (k == 'f' && !(step0() && Lock.finger && Lock.canFinger(this))) return box
+        if (k == 'f' && !(step0() && fingers)) return box
         box.background = if (k.isDigit()) Ui.glass(this, 99, Ui.card) else null; box.isFocusable = true; Ui.pressable(box)
         if (k.isDigit()) box.addView(Ui.label(this, k.toString(), 27f, Ui.text).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1)) else { box.contentDescription = if (k == 'f') "Fingerprint" else "Delete the last number"; box.addView(IconView(this, if (k == 'f') "privacy" else "back", Ui.text, 26), FrameLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26), Gravity.CENTER)) }
         box.setOnClickListener { it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); when (k) { 'f' -> finger(); 'x' -> { typed = typed.dropLast(1); draw() }; else -> press(k) } }; return box }
@@ -130,10 +133,10 @@ class LockActivity : AppCompatActivity() {
         go.visibility = if (step == 1) View.VISIBLE else View.INVISIBLE; go.alpha = if (typed.length >= 4) 1f else 0.4f; forgot.visibility = if (step == 0) View.VISIBLE else View.INVISIBLE }
     private val again = Runnable { draw() }
     private fun finishTyping() { when (step) {
-        0 -> { busy = true; val p = typed; bg { val ok = Lock.check(p); ui { busy = false; typed = ""; if (ok) { if (mode == "change") { step = 1; draw() } else yes() } else { dots.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT); dots.animate().translationX(18f).setDuration(50).withEndAction { dots.animate().translationX(0f).setInterpolator(android.view.animation.OvershootInterpolator(6f)).setDuration(260).start() }.start(); draw("That is not the PIN") } } } }
+        0 -> { busy = true; val p = typed; bg { val ok = Lock.check(p); ui { busy = false; typed = ""; if (ok) { if (mode == "change") { step = 1; draw() } else yes(true) } else { dots.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT); dots.animate().translationX(18f).setDuration(50).withEndAction { dots.animate().translationX(0f).setInterpolator(android.view.animation.OvershootInterpolator(6f)).setDuration(260).start() }.start(); draw("That is not the PIN") } } } }
         1 -> if (typed.length >= 4) { first = typed; typed = ""; step = 2; draw() }
-        else -> if (typed == first) { busy = true; bg { Lock.set(first); ui { yes() } } } else { typed = ""; first = ""; step = 1; draw("The two were not the same. Choose again.") } } }
-    private fun yes() { Lock.opened(mode != "app"); setResult(RESULT_OK); finish(); if (mode == "app") @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
+        else -> if (typed == first) { busy = true; bg { Lock.set(first); ui { yes(true) } } } else { typed = ""; first = ""; step = 1; draw("The two were not the same. Choose again.") } } }
+    private fun yes(pin: Boolean = false) { Lock.opened(mode != "app", pin); setResult(RESULT_OK); finish(); if (mode == "app") @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out) }
     private fun finger() { if (step != 0) return
         try { BiometricPrompt.Builder(this).setTitle("Gallery").setSubtitle("Use your fingerprint or face").setNegativeButton("Use PIN", mainExecutor) { _, _ -> }.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK).build()
             .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { if (mode == "change") { typed = ""; step = 1; draw() } else yes() } }) } catch (_: Exception) { } }

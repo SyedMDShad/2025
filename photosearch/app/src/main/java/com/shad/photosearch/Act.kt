@@ -37,6 +37,8 @@ class Sheet(val c: Activity, title: String, sub: String = "") {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(this, false) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(all) { v, i -> val t = androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.ime(); v.setPadding(p, Ui.dp(c, 12), p, i.getInsets(t).bottom + Ui.dp(c, 16)); i } }
     fun row(icon: String, text: String, sub: String = "", col: Int = Ui.text, act: () -> Unit) { Boxy.into(box, Boxy.box(c, icon, text, sub, if (col == Ui.text) Boxy.ink(icon) else col) { close(); act() }) }
+    /** a headline and its boxes, four in a row, all in one colour */
+    fun part(name: String, col: Int, vararg l: Triple<String, String, () -> Unit>) { box.addView(partHead(c, name)); box.addView(Boxy.grid(c, l.map { (icon, text, act) -> Boxy.box(c, icon, text, "", col) { close(); act() } }, 4)) }
     /** [bad]: something goes away, so the owner is always asked a second time; there the two buttons have changed places */
     fun buttons(yes: String, bad: Boolean = false, no: String = "Cancel", act: () -> Boolean) { if (!bad) { pair(yes, false, no, false, act); return }; pair(yes, true, no, false) { Sheet(c, "Are you sure?", what).apply { pair(yes, true, no, true, act) }.show(); true } }
     private val what = title
@@ -46,6 +48,8 @@ class Sheet(val c: Activity, title: String, sub: String = "") {
     fun close() { try { d.dismiss() } catch (_: Exception) { } }
 }
 
+/** the headline of a group of boxes */
+fun partHead(a: Context, name: String) = Ui.label(a, name, 16.5f, Ui.text, true).apply { typeface = Ui.head; setPadding(Ui.dp(a, 6), Ui.dp(a, 8), 0, 0) }
 fun n(k: Int, one: String = "item", many: String = one + "s") = "$k " + if (k == 1) one else many
 
 /** asked twice, like every delete */

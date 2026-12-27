@@ -20,14 +20,20 @@ object Eleven {
     const val ADAM_NAME = "Adam - Dominant, Firm"
     private const val ADAM_PREMADE_ID = "pNInz6obpgDQGcFmaJgB"
 
+    const val MODEL_V4 = "eleven_v4"
+    const val MODEL_V4_TURBO = "eleven_v4_turbo"
     const val MODEL_V2 = "eleven_multilingual_v2"
     const val MODEL_V3 = "eleven_v3"
     const val MODEL_FLASH = "eleven_flash_v2_5"
+    /** the models in the order of the page, with their short names */
+    val MODELS = listOf("v4" to MODEL_V4, "v4 Turbo" to MODEL_V4_TURBO, "v3" to MODEL_V3, "v2" to MODEL_V2, "Flash" to MODEL_FLASH)
+    /** the two older ones do not speak Bangla, but can go faster and slower */
+    fun old(model: String) = model == MODEL_V2 || model == MODEL_FLASH
 
     private fun call(method: String, path: String, key: String, body: JSONObject? = null): ByteArray {
         val c = URL(BASE + path).openConnection() as HttpURLConnection
         c.requestMethod = method
-        c.connectTimeout = 20000; c.readTimeout = 120000
+        c.connectTimeout = 20000; c.readTimeout = 300000
         c.setRequestProperty("xi-api-key", key)
         c.setRequestProperty("Accept", if (path.startsWith("/v1/text-to-speech")) "audio/mpeg" else "application/json")
         if (body != null) {
@@ -99,19 +105,19 @@ object Eleven {
         throw VoiceError("Could not find \"$ADAM_NAME\" in your ElevenLabs account or the Voice Library.")
     }
 
-    /** Bangla text always uses Eleven v3, because the older models do not speak Bangla. */
-    fun modelFor(text: String, english: String) = if (hasBangla(text)) MODEL_V3 else english
+    /** Bangla text goes to Eleven v3 when the chosen model is an older one, which does not speak Bangla. */
+    fun modelFor(text: String, chosen: String) = if (hasBangla(text) && old(chosen)) MODEL_V3 else chosen
 
-    fun speak(key: String, voiceId: String, text: String, englishModel: String, speed: Float, progress: (Int, Int) -> Unit): ByteArray {
-        val model = modelFor(text, englishModel)
-        val parts = splitText(text, if (model == MODEL_V3) 2500 else 4000)
+    fun speak(key: String, voiceId: String, text: String, chosen: String, speed: Float, progress: (Int, Int) -> Unit): ByteArray {
+        val model = modelFor(text, chosen)
+        val parts = splitText(text, when (model) { MODEL_V3 -> 2500; MODEL_V4, MODEL_V4_TURBO -> 8000; else -> 4000 })
         val out = ByteArrayOutputStream()
         parts.forEachIndexed { i, p ->
             progress(i + 1, parts.size)
             val settings = if (model == MODEL_V3) JSONObject().put("stability", 0.5)
             else JSONObject().put("stability", 0.5).put("similarity_boost", 0.75).put("style", 0.0)
                 .put("use_speaker_boost", true).put("speed", speed.toDouble())
-            val body = JSONObject().put("text", p).put("model_id", model).put("voice_settings", settings)
+            val body = JSONObject().put("text", p).put("model_id", model).apply { if (model != MODEL_V4 && model != MODEL_V4_TURBO) put("voice_settings", settings) }
             out.write(call("POST", "/v1/text-to-speech/$voiceId?output_format=mp3_44100_128", key, body))
         }
         return out.toByteArray()

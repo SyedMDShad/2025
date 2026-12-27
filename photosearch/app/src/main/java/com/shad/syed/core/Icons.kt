@@ -34,10 +34,32 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
     private fun rr(c: Canvas, l: Float, t: Float, r: Float, b: Float, rad: Float = 2.5f) = c.drawRoundRect(RectF(l, t, r, b), rad, rad, p)
     private fun ln(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float) = c.drawLine(x1, y1, x2, y2, p)
     private fun number(c: Canvas, s: String) { f.textSize = 7.6f; f.textAlign = Paint.Align.CENTER; f.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); c.drawText(s, 12f, 15.8f, f) }
+    /** lines, arcs and boxes measured from the middle: 1 = as far as a sign reaches */
+    private fun un(c: Canvas, vararg v: Float) { val pa = Path(); for (i in v.indices step 2) { val x = 12f + v[i] * Q; val y = 12f + v[i + 1] * Q; if (i == 0) pa.moveTo(x, y) else pa.lineTo(x, y) }; c.drawPath(pa, p) }
+    private fun ua(c: Canvas, x: Float, y: Float, r: Float, from: Float = 0f, to: Float = 360f) = c.drawArc(RectF(12f + (x - r) * Q, 12f + (y - r) * Q, 12f + (x + r) * Q, 12f + (y + r) * Q), from, to - from, false, p)
+    private fun ur(c: Canvas, x: Float, y: Float, w: Float, h: Float, r: Float) = c.drawRoundRect(RectF(12f + x * Q, 12f + y * Q, 12f + (x + w) * Q, 12f + (y + h) * Q), r * Q, r * Q, p)
+    private val Q = 8.6f
     override fun onDraw(c: Canvas) {
         val s = width / 24f; c.scale(s, s); p.color = tint; f.color = tint; p.strokeWidth = 1.8f
         when (kind) {
             "home" -> { val pa = Path(); pa.moveTo(3f, 11f); pa.lineTo(12f, 3.5f); pa.lineTo(21f, 11f); c.drawPath(pa, p); val b = Path(); b.moveTo(5.5f, 9.5f); b.lineTo(5.5f, 20f); b.lineTo(18.5f, 20f); b.lineTo(18.5f, 9.5f); c.drawPath(b, p); ln(c, 10f, 20f, 10f, 14f); ln(c, 14f, 20f, 14f, 14f); ln(c, 10f, 14f, 14f, 14f) }
+            "erase" -> { un(c, -.95f, .25f, .1f, -.8f, .85f, -.05f, -.1f, .9f, -.5f, .9f, -.95f, .45f, -.95f, .25f); un(c, -.4f, -.3f, .35f, .45f); un(c, .1f, .95f, .95f, .95f) }
+            "level" -> { ur(c, -1f, -.5f, 2f, 1f, .3f); ua(c, 0f, 0f, .25f); un(c, -.9f, .95f, .9f, .95f) }
+            "passport" -> { ur(c, -.8f, -1f, 1.6f, 2f, .25f); ua(c, 0f, -.25f, .32f); ua(c, 0f, .75f, .52f, 200f, 340f) }
+            "twotimes" -> { ur(c, -1f, -.8f, 2f, 1.6f, .25f); un(c, 0f, -1.05f, 0f, 1.05f); un(c, -.65f, 0f, -.35f, 0f); un(c, .35f, 0f, .65f, 0f); un(c, .5f, -.15f, .5f, .15f) }
+            "guest" -> { ua(c, 0f, -.45f, .45f); ua(c, 0f, 1.05f, .9f, 190f, 350f) }
+            "usb" -> { ur(c, -.4f, -1f, .8f, .65f, .1f); ur(c, -.65f, -.35f, 1.3f, 1.35f, .25f) }
+            "pie" -> { ua(c, 0f, 0f, .95f); un(c, 0f, -.95f, 0f, 0f, .8f, .5f) }
+            "idcard" -> { ur(c, -1f, -.7f, 2f, 1.4f, .25f); ua(c, -.45f, -.1f, .22f); ua(c, -.45f, .5f, .32f, 205f, 335f); un(c, .15f, -.2f, .65f, -.2f); un(c, .15f, .2f, .65f, .2f) }
+            "moveto" -> { un(c, -1f, .75f, -1f, -.75f, -.3f, -.75f, 0f, -.4f, 1f, -.4f, 1f, .75f, -1f, .75f); un(c, -.35f, .2f, .4f, .2f); un(c, .15f, -.05f, .4f, .2f, .15f, .45f) }
+            "rename" -> { un(c, -.9f, -.7f, .2f, -.7f); un(c, -.35f, -.7f, -.35f, .7f); un(c, .35f, .7f, 1f, .7f); un(c, .6f, .1f, .6f, .7f) }
+            "columns" -> { ur(c, -1f, -1f, .9f, 2f, .2f); ur(c, .1f, -1f, .9f, .9f, .2f); ur(c, .1f, .1f, .9f, .9f, .2f) }
+            "playring" -> { ua(c, 0f, 0f, 1f); val t = Path(); t.moveTo(12f - .28f * Q, 12f - .45f * Q); t.lineTo(12f + .5f * Q, 12f); t.lineTo(12f - .28f * Q, 12f + .45f * Q); t.close(); c.drawPath(t, f) }
+            "recring" -> { ua(c, 0f, 0f, 1f); c.drawCircle(12f, 12f, .45f * Q, f) }
+            "smaller" -> { un(c, -1f, -.2f, -.2f, -.2f, -.2f, -1f); un(c, -.2f, -.2f, -1f, -1f); un(c, 1f, .2f, .2f, .2f, .2f, 1f); un(c, .2f, .2f, 1f, 1f) }
+            "mic" -> { ur(c, -.38f, -1f, .76f, 1.25f, .38f); ua(c, 0f, -.05f, .75f, 20f, 160f); un(c, 0f, .7f, 0f, 1f) }
+            "say" -> { un(c, -1f, -.8f, 1f, -.8f, 1f, .45f, -.2f, .45f, -.65f, .95f, -.65f, .45f, -1f, .45f, -1f, -.8f); un(c, -.45f, -.3f, .45f, -.3f); un(c, -.45f, .05f, .15f, .05f) }
+            "points" -> { for (y in listOf(-.65f, 0f, .65f)) { c.drawCircle(12f - .85f * Q, 12f + y * Q, .13f * Q, f); un(c, -.4f, y, 1f, y) } }
             "folder" -> { val pa = Path(); pa.moveTo(3f, 18f); pa.lineTo(3f, 6f); pa.quadTo(3f, 5f, 4f, 5f); pa.lineTo(9f, 5f); pa.lineTo(11f, 7.5f); pa.lineTo(20f, 7.5f); pa.quadTo(21f, 7.5f, 21f, 8.5f); pa.lineTo(21f, 18f); pa.quadTo(21f, 19f, 20f, 19f); pa.lineTo(4f, 19f); pa.quadTo(3f, 19f, 3f, 18f); c.drawPath(pa, p) }
             "screen" -> { rr(c, 3f, 4f, 21f, 16f); ln(c, 8f, 20f, 16f, 20f); ln(c, 12f, 16f, 12f, 20f) }
             "apps" -> { rr(c, 4f, 4f, 10.5f, 10.5f, 2f); rr(c, 13.5f, 4f, 20f, 10.5f, 2f); rr(c, 4f, 13.5f, 10.5f, 20f, 2f); rr(c, 13.5f, 13.5f, 20f, 20f, 2f) }

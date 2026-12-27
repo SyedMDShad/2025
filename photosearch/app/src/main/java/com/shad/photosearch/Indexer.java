@@ -144,6 +144,7 @@ final class Indexer {
     private static boolean faces(Context c, Run run) {
         return People.look(c, new People.Go() {
             @Override public boolean on() { return mayGoOn(c, run); }
+            @Override public boolean still() { return run.mode == CHARGE && dark(c, run); }
             @Override public void say(String t) { status = t; }
         });
     }
@@ -264,6 +265,17 @@ final class Indexer {
             if (power.getCurrentThermalStatus() < PowerManager.THERMAL_STATUS_LIGHT) return true;
             if (run.mode == OPEN) return false;
             status = "Resting, the phone is warm";
+            for (int i = 0; i < 40 && !run.cancel; i++) SystemClock.sleep(500);
+        }
+        return false;
+    }
+
+    /** Waits until the screen is off, also when the app itself is on it. False when the run must stop. */
+    private static boolean dark(Context c, Run run) {
+        PowerManager power = c.getSystemService(PowerManager.class);
+        while (mayGoOn(c, run)) {
+            if (!power.isInteractive()) return true;
+            status = "";
             for (int i = 0; i < 40 && !run.cancel; i++) SystemClock.sleep(500);
         }
         return false;

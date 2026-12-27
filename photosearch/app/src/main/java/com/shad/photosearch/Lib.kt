@@ -29,6 +29,9 @@ object Opt {
     private fun flip(k: String, x: String) { val s = names(k).toMutableSet(); if (!s.remove(x)) s += x; sp.edit().putStringSet(k, s).apply(); Lib.sort() }
     fun locked(k: String) = k in names("locked")
     fun lockFlip(k: String) = flip("locked", k)
+    /** a locked album opens with the finger too, unless its owner wants the PIN each time */
+    fun byFinger(k: String) = k !in names("pin_only")
+    fun byFinger(k: String, on: Boolean) { val s = names("pin_only").toMutableSet(); if (on) s -= k else s += k; sp.edit().putStringSet("pin_only", s).apply() }
     /** folders that do not show under All on the first page; they stay in Albums, in search and on the phone */
     fun quiet(k: String) = k in names("home_off")
     fun quietFlip(k: String) = flip("home_off", k)
@@ -68,14 +71,16 @@ object Lib {
     private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
         val l = by.map { (k, v) -> val f = v[0]; Album(k.toString(), f.album, f.path.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }, v) }
         albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { x -> x.items.sumOf { it.size } }; else -> l.sortedByDescending { it.items[0].taken } }
-        val out = l.filter { it.locked }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
+        val out = l.filter { it.locked }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out }; shut = if (out.isEmpty()) emptySet() else raw.filter { it.bucket in out }.mapTo(HashSet()) { it.id } }
+    /** the numbers of all pictures that lie in locked albums */
+    @Volatile var shut: Set<Long> = emptySet(); private set
     private val memo = java.util.concurrent.ConcurrentHashMap<String, Album>()
     /** the same list again as long as nothing changed, so a page knows that it has nothing to draw anew */
-    fun album(key: String): Album? { val v = version; memo["$key#$v"]?.let { return it }; val x = find(key); if (memo.size > 40) memo.clear(); if (x != null) memo["$key#$v"] = x; return x }
+    fun album(key: String): Album? { val v = if (key == "day") "$version-${java.time.LocalDate.now()}" else "$version"; memo["$key#$v"]?.let { return it }; val x = find(key); if (memo.size > 40) memo.clear(); if (x != null) memo["$key#$v"] = x; return x }
     fun shot(m: Media) = !m.video && (m.folder.contains("screenshot", true) || m.name.startsWith("screenshot", true))
     private fun find(key: String): Album? = when (key) { "favorites" -> Album(key, "Favorites", null, all.filter { it.favorite }); "photos" -> Album(key, "Photos", null, all.filter { !it.video }); "videos" -> Album(key, "Videos", null, all.filter { it.video }); "screenshots" -> Album(key, "Screenshots", null, all.filter { shot(it) })
         "home" -> { val s = Opt.homeShots; val v = Opt.homeVideos; val off = Opt.quietNames().mapNotNull { it.toLongOrNull() }.toSet(); Album(key, "All", null, if (s && v && off.isEmpty()) all else all.filter { it.bucket !in off && (v || !it.video) && (s || !shot(it)) }) }
-        "recent" -> Album(key, "Recent", null, Recent.list(all))
+        "recent" -> Album(key, "Recent", null, Recent.list(all)); "day" -> Album(key, "On this day", null, OnThisDay.list(all))
         "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> if (key.startsWith("g:")) Groups.of(key)?.let { Album(key, it.name, null, Groups.list(key, all)) } else if (key.startsWith("p:")) People.album(key, all) else albums.firstOrNull { it.key == key } }
     /** everything but locked albums, also what is only left out of Photos */
     fun open(): List<Media> { val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }

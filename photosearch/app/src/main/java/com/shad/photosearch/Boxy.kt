@@ -21,7 +21,7 @@ object Boxy {
         "doc", "words", "clone", "gear", "dots", "app", "info", "close", "keyboard", "list" -> l.muted
         "image", "wall", "download", "upload", "send", "share", "hotspot", "search", "cloud", "phone", "people", "restore", "screen", "home", "next" -> l.c2
         "audio", "noiseclean", "code", "broom", "check", "select", "mac", "queue", "plus", "unlock", "noise" -> l.c3
-        "apps", "bolt", "squeeze", "cut", "lock", "sort", "calendar", "moon", "sliders", "rotate", "wand" -> l.c4
+        "idcard", "apps", "bolt", "squeeze", "cut", "lock", "sort", "calendar", "moon", "sliders", "rotate", "wand" -> l.c4
         else -> l.accent } }
     /** [chosen]: pressed in, as the open page in a bar. The name may take three lines; nothing of it is cut. */
     fun box(a: Context, icon: String, name: String, sub: String = "", col: Int = ink(icon), chosen: Boolean = false, act: () -> Unit): LinearLayout = vbox(a).apply { gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false; val q = Ui.dp(a, 4); setPadding(q, 0, q, Ui.dp(a, 14))
@@ -37,13 +37,13 @@ object Boxy {
     private fun feel(cell: View, face: View) = cell.setOnTouchListener { _, e -> if (Soft.lens) Lens.touch(face, e) else when (e.actionMasked) {
         MotionEvent.ACTION_DOWN -> face.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90).start()
         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> face.animate().scaleX(1f).scaleY(1f).setDuration(160).start() }; false }
-    fun grid(a: Context, l: List<View>) = BoxGrid(a).apply { for (v in l) add(v) }
+    fun grid(a: Context, l: List<View>, per: Int = 3) = BoxGrid(a, per).apply { for (v in l) add(v) }
     /** adds a box to the grid at the end of [p], or begins a new one there */
     fun into(p: LinearLayout, v: View) { val g = p.getChildAt(p.childCount - 1) as? BoxGrid ?: BoxGrid(p.context).also { p.addView(it) }; g.add(v) }
 }
 
-/** boxes in rows of three; a short last row begins at the left */
-class BoxGrid(c: Context) : LinearLayout(c) { private var n = 0
+/** boxes in rows of three or four; a short last row begins at the left */
+class BoxGrid(c: Context, private val per: Int = 3) : LinearLayout(c) { private var n = 0
     init { orientation = VERTICAL; clipChildren = false; clipToPadding = false; setPadding(0, Ui.dp(c, 10), 0, 0); layoutParams = LayoutParams(-1, -2) }
-    fun add(v: View) { if (n++ % 3 == 0) addView(LinearLayout(context).apply { weightSum = 3f; clipChildren = false }, LayoutParams(-1, -2)); (getChildAt(childCount - 1) as LinearLayout).addView(v, LayoutParams(0, -2, 1f)) }
+    fun add(v: View) { if (n++ % per == 0) addView(LinearLayout(context).apply { weightSum = per.toFloat(); clipChildren = false }, LayoutParams(-1, -2)); (getChildAt(childCount - 1) as LinearLayout).addView(v, LayoutParams(0, -2, 1f)) }
 }
