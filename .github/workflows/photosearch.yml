@@ -116,7 +116,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "Cleaner wording on the Send and receive pages. Nothing else changed."
+          --notes "A new soft theme, dark and light, each also with glass under your finger. The app opens in Soft dark once; all earlier themes are still in Settings, Appearance."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

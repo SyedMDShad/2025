@@ -47,6 +47,7 @@ public final class Ui {
 
     /** The violet-to-sky gradient used for highlights. */
     public static GradientDrawable aurora(float radius) {
+        if (com.shad.syed.core.Soft.INSTANCE.getOn()) return com.shad.syed.core.Soft.INSTANCE.filled(radius, fill1, 4f);
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{fill1, fill2});
         d.setCornerRadius(radius);
         return d;
@@ -57,6 +58,7 @@ public final class Ui {
 
     /** A rounded card with a fine edge line, like frosted iOS panels. */
     public static GradientDrawable panel(Context c, float radius) {
+        if (com.shad.syed.core.Soft.INSTANCE.getOn()) return com.shad.syed.core.Soft.INSTANCE.raised(radius, 5f);
         GradientDrawable d = round(card(c), radius);
         d.setStroke(Math.max(1, dp(c, 0.7f)), line(c));
         return d;
@@ -87,7 +89,7 @@ public final class Ui {
         TextView t = text(c, label, 15, BLUE, true);
         GradientDrawable g = round((BLUE & 0xFFFFFF) | 0x26000000, dp(c, 20));
         g.setStroke(Math.max(1, dp(c, 0.7f)), (BLUE & 0xFFFFFF) | 0x40000000);
-        t.setBackground(g);
+        t.setBackground(com.shad.syed.core.Soft.INSTANCE.getOn() ? com.shad.syed.core.Soft.INSTANCE.raised(dp(c, 20), 3f) : g);
         t.setPadding(dp(c, 14), dp(c, 7), dp(c, 14), dp(c, 7));
         t.setOnClickListener(click);
         return t;

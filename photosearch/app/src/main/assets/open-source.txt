@@ -10,6 +10,7 @@ Tesseract and its Bengali data (Apache 2.0)
 Tesseract4Android (Apache 2.0)
 ML Kit by Google (ML Kit terms)
 PdfBox-Android (Apache 2.0)
+Inter font (SIL Open Font License 1.1, text in assets/inter/OFL.txt)
 FFmpeg sound reader by Jellyfin (GPL 3)
 This app's own code: github.com/SyedMDShad/2025
 

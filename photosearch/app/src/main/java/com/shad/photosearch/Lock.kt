@@ -39,7 +39,7 @@ class App : Application() {
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this) }
 }
 /** the chosen colours, also for the older tool pages */
-fun restyle(c: Context) { Looks.apply(c); com.shad.photosearch.Ui.look(Ui.dark, Ui.bg1, Ui.text, Ui.muted, AppTheme.look?.solid ?: Ui.bg1, Ui.stroke, Ui.accent, Ui.accent2, Ui.fill1, Ui.fill2, Ui.onFill, Ui.bad) }
+fun restyle(c: Context) { Soft.begin(c); Looks.apply(c); com.shad.photosearch.Ui.look(Ui.dark, Ui.bg1, Ui.text, Ui.muted, AppTheme.look?.solid ?: Ui.bg1, Ui.stroke, Ui.accent, Ui.accent2, Ui.fill1, Ui.fill2, Ui.onFill, Ui.bad) }
 
 /** The small clocks of the pages: they rest while no page of Gallery is seen. The capture helper keeps the app awake for Android, so nothing would stop them otherwise. */
 object PageClock {

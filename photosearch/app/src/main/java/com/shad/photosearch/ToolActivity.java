@@ -232,6 +232,7 @@ public class ToolActivity extends Activity {
         s.setProgress(value - min);
         s.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
         s.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
+        com.shad.syed.core.Soft.INSTANCE.seek(s);
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int p, boolean user) {
                 val.setText(String.valueOf(p + min));

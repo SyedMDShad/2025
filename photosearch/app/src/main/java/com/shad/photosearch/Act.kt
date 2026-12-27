@@ -40,7 +40,7 @@ class Sheet(val c: Activity, title: String, sub: String = "") {
     fun buttons(yes: String, bad: Boolean = false, no: String = "Cancel", act: () -> Boolean) { if (!bad) { pair(yes, false, no, false, act); return }; pair(yes, true, no, false) { Sheet(c, "Are you sure?", what).apply { pair(yes, true, no, true, act) }.show(); true } }
     private val what = title
     private fun pair(yes: String, bad: Boolean, no: String, turned: Boolean, act: () -> Boolean) { box.addView(LinearLayout(c).apply { setPadding(0, Ui.dp(c, 8), 0, 0); addView(Ui.button(c, no, false) { close() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = Ui.dp(c, 10) } })
-        addView(Ui.button(c, yes) { if (act()) close() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f); if (bad) { background = Ui.roundBg(c, if (Ui.dark) 0xFFB3392F.toInt() else 0xFFC62828.toInt(), 18, 0); setTextColor(Color.WHITE) } }); if (turned) { val x = getChildAt(0); removeView(x); addView(x); (getChildAt(0).layoutParams as LinearLayout.LayoutParams).marginEnd = Ui.dp(c, 10); (x.layoutParams as LinearLayout.LayoutParams).marginEnd = 0 } }) }
+        addView(Ui.button(c, yes) { if (act()) close() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f); if (bad) { background = Ui.badBg(c); setTextColor(Color.WHITE) } }); if (turned) { val x = getChildAt(0); removeView(x); addView(x); (getChildAt(0).layoutParams as LinearLayout.LayoutParams).marginEnd = Ui.dp(c, 10); (x.layoutParams as LinearLayout.LayoutParams).marginEnd = 0 } }) }
     fun show(): Sheet { if (!c.isFinishing && !c.isDestroyed) d.show(); return this }
     fun close() { try { d.dismiss() } catch (_: Exception) { } }
 }

@@ -161,8 +161,8 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
 class SegControl(ctx: Context, private val labels: List<Pair<String, String>>, start: Int, private val onSelect: (Int) -> Unit) : LinearLayout(ctx) {
     private var sel = start
     init {
-        orientation = HORIZONTAL; background = Ui.glass(ctx, 99, Ui.track)
-        val q = Ui.dp(ctx, 3); setPadding(q, q, q, q); redraw()
+        orientation = HORIZONTAL; background = if (Soft.on) Ui.roundBg(ctx, Ui.track, 99) else Ui.glass(ctx, 99, Ui.track)
+        val q = Ui.dp(ctx, if (Soft.on) 4 else 3); setPadding(q, q, q, q); redraw()
     }
     fun select(i: Int) { sel = i; redraw() }
     private fun redraw() {
@@ -172,9 +172,9 @@ class SegControl(ctx: Context, private val labels: List<Pair<String, String>>, s
             addView(LinearLayout(context).apply {
                 orientation = HORIZONTAL; gravity = Gravity.CENTER; layoutParams = LayoutParams(0, -2, 1f)
                 val h = Ui.dp(context, 8); val v = Ui.dp(context, if (AppTheme.roomy) 12 else 8); setPadding(h, v, h, v)
-                if (on) background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Ui.fill1, Ui.fill2)).apply { cornerRadius = Ui.dp(context, AppTheme.look?.chip ?: 99).toFloat() }
-                addView(IconView(context, icon, if (on) Ui.onFill else Ui.muted, 18))
-                addView(Ui.label(context, name, 13f, if (on) Ui.onFill else Ui.text, true).apply { setPadding(Ui.dp(context, 6), 0, 0, 0) })
+                if (Soft.on) { if (on) background = Soft.raised(Ui.dp(context, 99).toFloat(), 2.5f); if (Soft.lens) Ui.pressable(this) } else if (on) background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Ui.fill1, Ui.fill2)).apply { cornerRadius = Ui.dp(context, AppTheme.look?.chip ?: 99).toFloat() }
+                addView(IconView(context, icon, if (on) (if (Soft.on) Ui.accent else Ui.onFill) else Ui.muted, 18))
+                addView(Ui.label(context, name, 13f, if (Soft.on) (if (on) Ui.text else Ui.muted) else if (on) Ui.onFill else Ui.text, true).apply { setPadding(Ui.dp(context, 6), 0, 0, 0) })
                 setOnClickListener { sel = i; redraw(); onSelect(i) }
             })
         }

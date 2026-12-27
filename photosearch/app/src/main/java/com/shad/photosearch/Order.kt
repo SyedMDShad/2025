@@ -7,7 +7,7 @@ import com.shad.syed.core.*
 import com.shad.syed.core.Ui
 
 /** A big button of a sheet: an icon over a word. The chosen one is filled. */
-fun tile(a: android.content.Context, icon: String, name: String, on: Boolean, sub: String = "", act: () -> Unit): View = vbox(a).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(a, if (sub.isEmpty()) 84 else 104); val q = Ui.dp(a, 8); setPadding(q, Ui.dp(a, 13), q, Ui.dp(a, 13)); background = if (on) Ui.fillBg(a, 20) else Ui.roundBg(a, Ui.track, 20, 0); val c = if (on) Ui.onFill else Ui.text
+fun tile(a: android.content.Context, icon: String, name: String, on: Boolean, sub: String = "", act: () -> Unit): View = vbox(a).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(a, if (sub.isEmpty()) 84 else 104); val q = Ui.dp(a, 8); setPadding(q, Ui.dp(a, 13), q, Ui.dp(a, 13)); background = if (on) Ui.fillBg(a, 20) else Ui.choiceBg(a, 20); val c = if (on) Ui.onFill else Ui.text
     addView(IconView(a, icon, c, 24), LinearLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24))); addView(Ui.label(a, name, 13f, c, true).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, Ui.dp(a, 9), 0, 0) }); if (sub.isNotEmpty()) addView(Ui.label(a, sub, 11.5f, if (on) c else Ui.muted).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, Ui.dp(a, 4), 0, 0) })
     isFocusable = true; isSelected = on; contentDescription = name + if (on) ", chosen" else ""; Ui.pressable(this); setOnClickListener { act() } }
 /** buttons of the same width beside each other */
@@ -19,7 +19,7 @@ fun orderSheet(a: MainActivity, p: GridPage, more: Sheet.() -> Unit = {}) { val 
     fun draw() { b.removeAllViews(); fun by(size: Boolean, newest: Boolean) { if (!size && Opt.newest != newest) { Opt.newest = newest; p.bySize = false; Lib.sort() } else p.bySize = size; draw() }
         b.addView(tiles(a, tile(a, "clock", "Newest", !p.bySize && Opt.newest) { by(false, true) }, tile(a, "calendar", "Oldest", !p.bySize && !Opt.newest) { by(false, false) }, tile(a, "sort", "Biggest", p.bySize) { by(true, true) }))
         if (!p.bySize) { b.addView(head("Together by")); b.addView(SegControl(a, listOf("calendar" to "Day", "apps" to "Month"), Opt.group.coerceIn(0, 1)) { Opt.group = it; Lib.sort() }) }
-        b.addView(head("Pictures in a row", "${Opt.columns}")); b.addView(LinearLayout(a).apply { for (k in 2..8) addView(Ui.label(a, "$k", 15f, if (k == Opt.columns) Ui.onFill else Ui.text, true).apply { gravity = Gravity.CENTER; background = if (k == Opt.columns) Ui.fillBg(a, 14) else Ui.roundBg(a, Ui.track, 14, 0); isFocusable = true; Ui.pressable(this); setOnClickListener { Opt.columns = k; p.grid.columnsNow(); draw() } }, LinearLayout.LayoutParams(0, Ui.dp(a, 44), 1f).apply { if (k > 2) marginStart = Ui.dp(a, 6) }) }); b.addView(View(a), LinearLayout.LayoutParams(1, Ui.dp(a, 8))) }
+        b.addView(head("Pictures in a row", "${Opt.columns}")); b.addView(LinearLayout(a).apply { for (k in 2..8) addView(Ui.label(a, "$k", 15f, if (k == Opt.columns) Ui.onFill else Ui.text, true).apply { gravity = Gravity.CENTER; background = if (k == Opt.columns) Ui.fillBg(a, 14) else Ui.choiceBg(a, 14); isFocusable = true; Ui.pressable(this); setOnClickListener { Opt.columns = k; p.grid.columnsNow(); draw() } }, LinearLayout.LayoutParams(0, Ui.dp(a, 44), 1f).apply { if (k > 2) marginStart = Ui.dp(a, 6) }) }); b.addView(View(a), LinearLayout.LayoutParams(1, Ui.dp(a, 8))) }
     draw(); s.more(); s.show() }
 
 /** a small sheet with ways to put a list in order; the chosen one has a tick */

@@ -289,6 +289,7 @@ class MediaTools {
         s.setProgress((int) ((start ? c.start : c.end) * 1000 / Math.max(1, c.dur)));
         s.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
         s.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
+        com.shad.syed.core.Soft.INSTANCE.seek(s);
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int p, boolean user) {
                 if (!user) return;

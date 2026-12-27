@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -64,9 +65,12 @@ class EarBars(c: Context, private val told: () -> Unit) : View(c) {
     override fun onDraw(c: Canvas) { val w = width / 11f; val mid = (top + low) / 2; Tap.bars(now); p.style = Paint.Style.FILL; val bw = (width - w) / now.size; for (i in now.indices) { calm[i] = max(now[i], calm[i] - 0.035f); val h = calm[i] * (low - top) * 0.86f; p.color = Look.alpha(Ui.accent, 0x24); c.drawRoundRect(w + i * bw + d, low - h, w + (i + 1) * bw - d, low, 2 * d, 2 * d, p) }
         p.color = Ui.stroke; c.drawRect(0f, mid - d / 2, width.toFloat(), mid + d / 2, p); p.textAlign = Paint.Align.CENTER; val hz = DoubleArray(64) { 22.0 * (20000 / 22.0).pow(it / 63.0) }; val cv = Shaper.curve(hz); path.reset(); val l0 = ln(31.0); val l1 = ln(16000.0); for (i in hz.indices) { val x = w * 1.5f + ((ln(hz[i]) - l0) / (l1 - l0)).toFloat() * w * 9; val yy = y((cv[i] - Ear.pre).coerceIn(-Ear.MOST * 1.1f, Ear.MOST * 1.1f)); if (i == 0) path.moveTo(x, yy) else path.lineTo(x, yy) }
         p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = Look.alpha(Ui.accent2, if (Ear.on) 0xB0 else 0x40); c.drawPath(path, p); p.style = Paint.Style.FILL
-        for (i in 0..10) { val x = w * (i + .5f); val v = value(i); val yy = y(v); p.color = Ui.track; c.drawRoundRect(x - 1.7f * d, top, x + 1.7f * d, low, 2 * d, 2 * d, p); p.color = if (Ear.on) Ui.accent else Ui.muted; c.drawRoundRect(x - 1.7f * d, min(mid, yy), x + 1.7f * d, max(mid, yy), 2 * d, 2 * d, p); c.drawCircle(x, yy, (if (held == i) 11 else 8) * d, p); p.color = Ui.onFill; c.drawCircle(x, yy, 3 * d, p)
+        for (i in 0..10) { val x = w * (i + .5f); val v = value(i); val yy = y(v); if (Soft.on) { ear(c, AppTheme.look!!, i, x, yy, mid); continue }; p.color = Ui.track; c.drawRoundRect(x - 1.7f * d, top, x + 1.7f * d, low, 2 * d, 2 * d, p); p.color = if (Ear.on) Ui.accent else Ui.muted; c.drawRoundRect(x - 1.7f * d, min(mid, yy), x + 1.7f * d, max(mid, yy), 2 * d, 2 * d, p); c.drawCircle(x, yy, (if (held == i) 11 else 8) * d, p); p.color = Ui.onFill; c.drawCircle(x, yy, 3 * d, p)
             p.color = if (held == i) Ui.accent else Ui.muted; p.textSize = 10.5f * d; p.typeface = Ui.head; c.drawText(if (i == 0) "All" else Ear.HZ[i - 1].let { if (it >= 1000) "${(it / 1000).toInt()}k" else "${it.toInt()}" }, x, height - 6 * d, p); c.drawText(if (v == 0f) "0" else "%+.0f".format(Locale.US, v).let { if (v != v.toInt().toFloat()) "%+.1f".format(Locale.US, v) else it }, x, 15 * d, p) }
         postInvalidateOnAnimation() }
+    /** one slider of the soft style: a groove, the colour from the middle, a raised knob */
+    private fun ear(c: Canvas, l: Look, i: Int, x: Float, yy: Float, mid: Float) { val v = value(i); Soft.well(c, RectF(x - 5 * d, top - 5 * d, x + 5 * d, low + 5 * d), 5 * d, 2 * d, l); p.color = if (Ear.on) l.fill1 else Ui.muted; c.drawRoundRect(x - 2 * d, min(mid, yy), x + 2 * d, max(mid, yy), 2 * d, 2 * d, p); Soft.up(c, RectF(x - 10 * d, yy - 10 * d, x + 10 * d, yy + 10 * d), 10 * d, 2.2f * d, l); c.drawCircle(x, yy, (if (held == i) 5 else 3) * d, p)
+        p.color = if (held == i) Ui.accent else Ui.muted; p.textSize = 10.5f * d; p.typeface = Ui.head; c.drawText(if (i == 0) "All" else Ear.HZ[i - 1].let { if (it >= 1000) "${(it / 1000).toInt()}k" else "${it.toInt()}" }, x, height - 6 * d, p); c.drawText(if (v == 0f) "0" else (if (v != v.toInt().toFloat()) "%+.1f" else "%+.0f").format(Locale.US, v), x, 15 * d, p) }
 }
 
 /** A round button that is turned by pulling up or down. */
@@ -78,7 +82,7 @@ class Knob(c: Context, private val name: String, /** 0 to 1 */ private var v: Fl
     override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { parent.requestDisallowInterceptTouchEvent(true); y0 = e.y; x0 = e.x; v0 = v; val n = System.currentTimeMillis(); if (n - last < 320) { v = rest; v0 = rest; move(v, true) }; last = n }
         MotionEvent.ACTION_MOVE -> { val was = v; v = (v0 + (y0 - e.y + e.x - x0) / (190 * d)).coerceIn(0f, 1f); if (abs(v - rest) < 0.025f) v = rest; if (v != was) { if (v == rest) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); move(v, false) } }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> move(v, true) }; invalidate(); return true }
     override fun onDraw(c: Canvas) { val r = min(width * 0.36f, 30 * d); val x = width / 2f; val y = r + 6 * d; p.style = Paint.Style.STROKE; p.strokeWidth = 4 * d; p.strokeCap = Paint.Cap.ROUND; p.color = Ui.track; c.drawArc(x - r, y - r, x + r, y + r, 135f, 270f, false, p); p.color = Ui.accent; val a = 135f + 270f * rest; c.drawArc(x - r, y - r, x + r, y + r, a, 270f * (v - rest), false, p)
-        p.style = Paint.Style.FILL; p.color = Look.over(Ui.card, Ui.bg1); c.drawCircle(x, y, r - 7 * d, p); val g = Math.toRadians(135.0 + 270.0 * v); p.color = Ui.accent; c.drawCircle((x + cos(g) * (r - 14 * d)).toFloat(), (y + sin(g) * (r - 14 * d)).toFloat(), 3.4f * d, p); p.textAlign = Paint.Align.CENTER; p.typeface = Ui.head; p.textSize = 12 * d; p.color = Ui.text; c.drawText(name, x, y + r + 16 * d, p); p.textSize = 11 * d; p.color = Ui.muted; c.drawText(say(v), x, y + r + 31 * d, p) }
+        p.style = Paint.Style.FILL; p.color = Look.over(Ui.card, Ui.bg1); if (Soft.on) Soft.up(c, RectF(x - r + 7 * d, y - r + 7 * d, x + r - 7 * d, y + r - 7 * d), r, 4 * d, AppTheme.look!!) else c.drawCircle(x, y, r - 7 * d, p); val g = Math.toRadians(135.0 + 270.0 * v); p.color = Ui.accent; c.drawCircle((x + cos(g) * (r - 14 * d)).toFloat(), (y + sin(g) * (r - 14 * d)).toFloat(), 3.4f * d, p); p.textAlign = Paint.Align.CENTER; p.typeface = Ui.head; p.textSize = 12 * d; p.color = Ui.text; c.drawText(name, x, y + r + 16 * d, p); p.textSize = 11 * d; p.color = Ui.muted; c.drawText(say(v), x, y + r + 31 * d, p) }
 }
 
 /** The equalizer with all its buttons; the same one for songs and films. */

@@ -10,7 +10,9 @@ class Look(val id: String, val name: String, val dark: Boolean,
     val fill1: Int, val fill2: Int, val onFill: Int, val good: Int, val warn: Int, val bad: Int,
     val radius: Int, val chip: Int, val btn: Int, val shadow: Int, val track: Int, val serif: Boolean,
     /** chart colours: mobile, Wi-Fi, computer, hotspot */
-    val c1: Int, val c2: Int, val c3: Int, val c4: Int, val blur: Boolean) {
+    val c1: Int, val c2: Int, val c3: Int, val c4: Int, val blur: Boolean,
+    /** raised and recessed surfaces (Soft.kt); [lens]: a control turns to glass under the finger (Lens.kt) */
+    val soft: Boolean = false, val lens: Boolean = false) {
     companion object {
         /** [top] laid over [under], as one solid colour */
         fun over(top: Int, under: Int): Int {
