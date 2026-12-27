@@ -5,6 +5,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | What | File: name |
 |---|---|
 | Window, three tabs, albums, boxes of Albums and Tools | Pages.kt: MainActivity, PhotosTab, Boxes, boxGrid |
+| Where the app opens: at the top of Photos; the old place only within 30 minutes (`stays`, `keep`, SHORT) or with `stay_closed` | Pages.kt: MainActivity.stays, onStart, PhotosTab.back; Grid.kt home(), place(); Lock.kt App.long; test OpenTest.kt |
 | Picture grid, choosing | Grid.kt, Thumbs.kt; order and groups: Order.kt, Groups.kt |
 | Full screen picture, picker for other apps | Viewer.kt: ViewerActivity, PickActivity |
 | What can be done with chosen pictures, sheets | Act.kt: Act, Sheet, askDelete |

@@ -32,7 +32,9 @@ val OLD_APPS = listOf(
     bd.shad.movein.Old("drop", "bd.shad.drop", "drop-build-", "Drop", link = { true }),
     bd.shad.movein.Old("wallpaper", "bd.shad.wallpaper", "wallpaper-build-", "Wallpaper", link = { true }))
 class App : Application() {
-    companion object { @Volatile var visible = false }
+    companion object { @Volatile var visible = false
+        /** the app came back to its first page after a long time */
+        var long = false }
     override fun onCreate() { super.onCreate(); bd.shad.movein.MoveIn.list = OLD_APPS; AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Recent.init(this); Opt.move(); Notes.init(this); restyle(this); bd.shad.skin.Skin.ask = ::skinOf; Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
         try { Walls.schedule(this); Power.plan(this, false); Lan.app = this } catch (_: Exception) { } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this) }
@@ -75,7 +77,7 @@ object Lock {
     fun opened(all: Boolean) { openApp = true; if (all) openPrivate = true }
     fun shut() { openPrivate = false }
     fun watch(a: Application) = a.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; openPrivate = false } } }
+        override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; App.long = x is MainActivity && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > MainActivity.SHORT; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; openPrivate = false } } }
         override fun onActivityStopped(x: Activity) { if (--shown <= 0) { shown = 0; App.visible = false; leftAt = SystemClock.elapsedRealtime(); if (!x.isChangingConfigurations) mainHandler.postDelayed({ if (!App.visible) Face.change(x.applicationContext) }, 2500) } }
         override fun onActivityResumed(x: Activity) { if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
         override fun onActivityCreated(x: Activity, b: Bundle?) { if (app) x.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }

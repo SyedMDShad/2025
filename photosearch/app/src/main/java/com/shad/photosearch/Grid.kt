@@ -22,6 +22,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.signature.ObjectKey
 import com.shad.syed.core.*
+import androidx.core.view.doOnNextLayout
 import com.shad.syed.core.Ui
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -94,8 +95,11 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
         if (limit == 1) { chosen.clear(); chosen += m } else if (!chosen.remove(m)) { if (limit > 0 && chosen.size >= limit) { a.toast("You can choose up to $limit"); return }; chosen += m }; marks(); onChoose() }
 
     /** where the page stands: the first picture on the screen and how far down it is; 0 = at the top */
-    fun place(cells: List<Any> = this.cells): Pair<Long, Int> { val i = lm.findFirstVisibleItemPosition(); if (i <= 0 && (lm.findViewByPosition(0)?.top ?: 0) >= list.paddingTop - Ui.dp(a, 40) || cells.isEmpty()) return 0L to 0
+    fun place(cells: List<Any> = this.cells): Pair<Long, Int> { if (rising) return 0L to 0; val i = lm.findFirstVisibleItemPosition(); if (i <= 0 && (lm.findViewByPosition(0)?.top ?: 0) >= list.paddingTop - Ui.dp(a, 40) || cells.isEmpty()) return 0L to 0
         for (k in maxOf(0, i) until minOf(cells.size, i + cols * 2 + 2)) { val m = cells[k] as? Media ?: continue; return m.id to (lm.findViewByPosition(k)?.top ?: 0) }; return 0L to 0 }
+    private var rising = false
+    /** to the very top at once; what the page finds on the way there does not count as its place */
+    fun home() { rising = true; list.stopScroll(); lm.scrollToPositionWithOffset(0, 0); list.doOnNextLayout { rising = false } }
     fun goTo(id: Long, top: Int): Boolean { val i = cells.indexOfFirst { it is Media && it.id == id }; if (i < 0) return false; lm.scrollToPositionWithOffset(i, top - list.paddingTop - Ui.dp(a, 1) - 1); return true }
 
     /** [redraw]: also the pictures that stay are drawn again, because their words change */

@@ -104,7 +104,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "The top of the Photos page comes in six designs, choose one in Settings, Appearance. One clean style, light or dark, with glass as an option; the older themes are gone. The app is smaller: the Telegram cloud is no longer a part of it, nothing is deleted on Telegram or on the phone."
+          --notes "Opening the app now always starts at the very top of the Photos page. If you only look into another app for a short time, you find your place again."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

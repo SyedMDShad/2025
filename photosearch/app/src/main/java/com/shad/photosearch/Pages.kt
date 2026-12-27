@@ -29,21 +29,30 @@ open class MainActivity : Host() {
         override fun start() { if (cur.view.parent !== box) { box.removeAllViews(); (cur.view.parent as? ViewGroup)?.removeView(cur.view); box.addView(cur.view, FrameLayout.LayoutParams(-1, -1)) }; cur.start() }
         override fun stop() = cur.stop(); override fun onBack() = cur.onBack(); override fun head(box: LinearLayout) = cur.head(box) }
     private fun tab(i: Int) { val t = stack[0].second as Tabs; if (i == now) { (t.cur as? PhotosTab)?.grid?.top(); return }; t.stop(); now = i; t.start(); headline(); t.cur.view.apply { alpha = 0f; animate().alpha(1f).setDuration(160).start() }; changed() }
-    override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); look = AppTheme.look?.key ?: ""; now = (b?.getInt("tab") ?: if (fresh()) Api.sp.getInt("was_tab", 0) else 0).coerceIn(0, 2); super.onCreate(b); if (b == null) bd.shad.movein.MoveIn.atStart(this); Lib.watch(this)
+    override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); look = AppTheme.look?.key ?: ""; keep = stays(b); now = (if (!keep) 0 else b?.getInt("tab") ?: Api.sp.getInt("was_tab", 0)).coerceIn(0, 2); super.onCreate(b); if (b == null) bd.shad.movein.MoveIn.atStart(this); Lib.watch(this)
         val labels = listOf("image" to "Photos", "folder" to "Albums", "wand" to "Tools"); val f = FloatBar(this, labels, now, frame) { tab(it) }; bar = f
         root.addView(f, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); shot = FrameLayout(this).apply { background = Ui.fillBg(context, 99); elevation = Ui.dp(context, 10).toFloat(); contentDescription = "Camera"; isFocusable = true; Ui.pressable(this); addView(IconView(context, "camera", Ui.onFill, 27), FrameLayout.LayoutParams(Ui.dp(context, 27), Ui.dp(context, 27), Gravity.CENTER)); setOnClickListener { startActivity(Intent(context, CameraActivity::class.java)) } }; root.addView(shot, FrameLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 60), Gravity.BOTTOM or Gravity.END)); insets(); changed()
         if (Opt.bool("go_look", false)) { Opt.set("go_look", false); open("Settings", SettingsPage(this)); open("Appearance", LookPage(this)) }
-        else { val again = b?.getStringArrayList("pages") ?: if (fresh()) ArrayList((Api.sp.getString("was_pages", "") ?: "").split("\n").filter { it.isNotEmpty() }) else null
+        else { val again = if (!keep) null else b?.getStringArrayList("pages") ?: ArrayList((Api.sp.getString("was_pages", "") ?: "").split("\n").filter { it.isNotEmpty() })
             again?.forEach { t -> again(t)?.let { if (it is AlbumPage && it.spot == Api.sp.getString("pg_key", "")) it.back = Api.sp.getLong("pg_id", 0) to Api.sp.getInt("pg_top", 0); open(it.title, it) } }
             // a picture was open when Android closed the app: the same one opens again
-            if (b == null && fresh() && Viewing.kept() != null) startActivity(Intent(this, ViewerActivity::class.java).putExtra("again", true)) }
+            if (b == null && keep && Viewing.kept() != null) startActivity(Intent(this, ViewerActivity::class.java).putExtra("again", true)) }
         if (!Lib.allowed(this)) askPictures(); if (b == null) from(intent) }
     /** a touch on one of the notifications leads to its page */
     private fun from(i: Intent?) { if (i == null) return; if (i.getBooleanExtra("near", false)) { i.removeExtra("near"); if (page?.tag != "near") open("Send and receive", SharePage(this)) } else if (i.getBooleanExtra("music", false)) { i.removeExtra("music"); if (page !is MusicPage) MusicPage.open(this); if (Safe.allowed()) SongActivity.open(this) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); from(i) }
-    /** closed by the phone, not long ago, and not by the owner */
-    private fun fresh() = intent?.action == Intent.ACTION_MAIN && Opt.bool("stay", true) && System.currentTimeMillis() - Api.sp.getLong("was_at", 0) < 12 * 3_600_000L
-    override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
+    /**
+     * The app opens at the top of the Photos page. It opens where the owner was only when Android had closed it while they were for a short time
+     * in another app, or after any closing if they turned that on in Settings; never the first time after an update.
+     */
+    private fun stays(b: Bundle?): Boolean { val sp = Api.sp; val away = System.currentTimeMillis() - sp.getLong("was_at", 0); if (away < 0 || sp.getLong("was_ver", 0) != packageManager.getPackageInfo(packageName, 0).longVersionCode) return false
+        return if (b != null && away < SHORT) true else Opt.bool("stay_closed", false) && away < 12 * 3_600_000L && (b != null || intent?.action == Intent.ACTION_MAIN) }
+    /** the page opens where the owner was */
+    var keep = false; private set
+    companion object { /** so long another app may be used before this one begins at the top again */ const val SHORT = 30 * 60_000L }
+    override fun onStart() { super.onStart(); if (App.long) { App.long = false; if (depth == 1 && now == 0 && !choosing()) photos.grid.home() } }
+    private val photos get() = tabs[0] as PhotosTab
+    override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putLong("was_ver", packageManager.getPackageInfo(packageName, 0).longVersionCode).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
     private fun again(t: String): Screen? = when { t == "settings" -> SettingsPage(this); t == "look" -> LookPage(this); t == "face" -> FacePage(this); t == "wall" -> WallPage(this); t == "bin" -> BinPage(this); t == "recent" -> RecentPage(this); t == "clean" -> CleanPage(this); t == "home" -> HomePage(this); t == "notes" -> NotesPage(this); t == "files" -> FilesPage(this); t == "people" -> PeoplePage(this); t == "search" -> SearchPage(this); t == "near" -> SharePage(this); t == "power" -> PowerPage(this); t == "capture" -> CapturePage(this); t == "spot" -> SpotPage(this); t == "player" -> OnlinePage(this); t == "drive" -> DrivePage(this); t == "hush" -> HushPage(this); t == "music" -> if (Safe.allowed()) MusicPage(this) else null; t == "paper" -> PaperPage(this); t.startsWith("album:") -> t.substring(6).let { r -> val i = r.indexOf(':', if (r.startsWith("g:") || r.startsWith("p:")) 2 else 0); if (r.startsWith("p:") && !People.loaded) People.show(this); if (i < 0) null else AlbumPage(this, r.substring(0, i), r.substring(i + 1)) }; else -> null }
@@ -58,7 +67,7 @@ open class MainActivity : Host() {
     private fun read() { val app = applicationContext; Indexer.stoppedByUser = false; Indexer.start(this, Indexer.OPEN) { ScanJob.plan(app) } }
     override fun onResume() { super.onResume(); Fresh.back(this); Fresh.quietly(this); Lib.load(this); if (Lib.allowed(this)) read(); if ((AppTheme.look?.key ?: "") != look) recreate() }
     override fun onStop() { super.onStop(); Indexer.stop(Indexer.OPEN) }
-    override fun leave() { if (now != 0) { bar?.select(0); tab(0) } else moveTaskToBack(true) }
+    override fun leave() { if (now != 0) { bar?.select(0); tab(0) } else { moveTaskToBack(true); photos.grid.home() } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this); if ((AppTheme.look?.key ?: "") != look) recreate() }
     fun view(l: List<Media>, i: Int, kind: Int = Viewing.NORMAL, from: View? = null, spot: String? = null) { Viewing.spot = if (Viewing.show) null else spot; Viewing.big = (page as? Tabs)?.let { (it.cur as? GridPage)?.bySize } ?: (page as? GridPage)?.bySize ?: false; Viewing.list = l; Viewing.kind = kind; Viewing.last = null; Viewing.secret = (page as? Hidden)?.secret == true; startActivity(Intent(this, ViewerActivity::class.java).putExtra("index", i), from?.let { android.app.ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }) }
 }
@@ -155,19 +164,19 @@ class NeedCard(private val a: MainActivity) : LinearLayout(a) {
 
 class PhotosTab private constructor(a: MainActivity, private val need: NeedCard, private val hold: FrameLayout) : GridPage(a, "Photos", true, vbox(a).apply { tag = "wide"; clipChildren = false; addView(hold); addView(need) }) {
     constructor(a: MainActivity) : this(a, NeedCard(a).apply { val q = Ui.dp(a, 10); setPadding(q, 0, q, 0) }, FrameLayout(a).apply { clipChildren = false })
-    private var key = Api.sp.getString("at_filter", "home").takeIf { k -> k in listOf("home", "photos", "videos", "screenshots", "favorites") } ?: "home"
+    private var key = Api.sp.getString("at_filter", "home").takeIf { k -> a.keep && k in listOf("home", "photos", "videos", "screenshots", "favorites") } ?: "home"
     /** where the owner was when the app was closed; used once, when the pictures are there */
-    private var back = if (Opt.bool("stay", true)) Api.sp.getLong("at_id", 0) to Api.sp.getInt("at_top", 0) else 0L to 0
+    private var back = if (a.keep) Api.sp.getLong("at_id", 0) to Api.sp.getInt("at_top", 0) else 0L to 0
     override val spot get() = key
-    init { bySize = Opt.bool("stay", true) && Opt.bool("at_size", false) }
+    init { bySize = a.keep && Opt.bool("at_size", false) }
     override fun list() = Lib.album(key)?.items ?: emptyList()
     override val nothing = "Nothing here"
     override fun sub(l: List<Media>) = if (l.isEmpty() || Tops.now == Tops.TILES && key == "home") "" else "%,d".format(java.util.Locale.ENGLISH, l.size)
     override val bigHead get() = !choosing
     override val headPaint get() = if (Tops.now == Tops.HEAD) Tops.FIRE else 0
-    private var seen = ""
+    private var seen = ""; private var top = Tops.now
     /** what to see, in the design the owner picked (Tops.kt); it goes away with the pictures */
-    private fun filters() { val k = "${Lib.version}|$bySize|$key|${Tops.now}"; if (k == seen && hold.childCount > 0) return; seen = k; val x = hold.findViewWithTag<View>("slide")?.scrollX ?: 0; hold.removeAllViews()
+    private fun filters() { val k = "${Lib.version}|$bySize|$key|${Tops.now}"; if (k == seen && hold.childCount > 0) return; seen = k; if (top != Tops.now) { top = Tops.now; grid.home() }; val x = hold.findViewWithTag<View>("slide")?.scrollX ?: 0; hold.removeAllViews()
         hold.addView(Tops.block(a, Tops.now, Tops.Say({ Lib.album(it)?.items?.size ?: 0 }, { if (it == "biggest") bySize else it == key }, { see(it) }, { act(it) })), FrameLayout.LayoutParams(-1, -2)); if (x > 0) hold.findViewWithTag<View>("slide")?.let { v -> v.post { v.scrollTo(x, 0) } } }
     private fun see(k: String) { when (k) { "recent" -> a.open("Recent", RecentPage(a)); "biggest" -> { bySize = !bySize; filters() }; key -> grid.top(); else -> { key = k; back = 0L to 0; draw(); filters(); grid.list.scrollToPosition(0) } } }
     private fun act(n: String) { when (n) { "Search" -> a.open("Search", SearchPage(a)); "Scan" -> a.open("Scan", ScanPage(a)); "Order" -> orders(); "Select" -> grid.choose(true); "Settings" -> a.open("Settings", SettingsPage(a))

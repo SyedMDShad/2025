@@ -42,7 +42,7 @@ object Viewing { const val NORMAL = 0; const val BIN = 1; const val PRIVATE = 2;
     var list: List<Media> = emptyList(); var kind = NORMAL; /** the picture that was open last, so the grid can go there */ var last: Media? = null; /** start as a slideshow */ var show = false; /** from a locked place: closes as soon as that place locks again */ var secret = false; /** the list it came from, so that it can be made again */ var spot: String? = null; var big = false
     fun keep(m: Media) { val s = spot; if (s == null || kind != NORMAL || secret) forget() else Api.sp.edit().putString("view_was", "$s\n$big\n${m.id}").apply() }
     fun forget() = Api.sp.edit().remove("view_was").apply()
-    fun kept() = Api.sp.getString("view_was", null)?.split("\n")?.takeIf { it.size == 3 && Opt.bool("stay", true) }
+    fun kept() = Api.sp.getString("view_was", null)?.split("\n")?.takeIf { it.size == 3 }
     /** the list and the place in it; only once the pictures are loaded */
     fun bring(): Int { val (s, b, id) = kept() ?: return -1; if (Lib.album(s)?.locked == true) return -1; val l = Lib.ordered(s, b == "true"); val i = l.indexOfFirst { it.id.toString() == id }; if (i < 0) return -1; list = l; kind = NORMAL; secret = false; spot = s; big = b == "true"; return i } }
 
