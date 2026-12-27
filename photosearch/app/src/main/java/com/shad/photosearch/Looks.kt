@@ -63,7 +63,7 @@ object Looks {
     fun onlyDark(id: String) = ALL.first { it.dark.id == id }.light == null
     fun of(ctx: Context, id: String, dark: Boolean): Look { val t = ALL.firstOrNull { it.dark.id == id } ?: ALL[0]; return if (dark) t.dark else t.light ?: t.dark }
     /** true when the style is now another one */
-    fun apply(ctx: Context): Boolean { tidy(); val l = try { of(ctx, id(), wantDark(ctx)) } catch (_: Exception) { ALL[0].dark }; val same = AppTheme.look?.key == l.key; AppTheme.look = l; Ui.dark = l.dark; return !same }
+    fun apply(ctx: Context): Boolean { tidy(); Face.tidy(); val l = try { of(ctx, id(), wantDark(ctx)) } catch (_: Exception) { ALL[0].dark }; val same = AppTheme.look?.key == l.key; AppTheme.look = l; Ui.dark = l.dark; return !same }
 }
 
 // ───────────────────────────── Parts that every page is made of ─────────────────────────────

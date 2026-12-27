@@ -17,7 +17,10 @@ object Face {
     val NAMES = listOf("Soft cards", "Sunset", "Mosaic", "Ribbon", "Glass album", "Open book", "Moon hills", "Bold frame")
     val ART = intArrayOf(R.mipmap.ic_art1, R.mipmap.ic_art2, R.mipmap.ic_art3, R.mipmap.ic_art4, R.mipmap.ic_art5, R.mipmap.ic_art6, R.mipmap.ic_art7, R.mipmap.ic_art8)
     private fun part(c: Context, i: Int) = ComponentName(c.packageName, "com.shad.photosearch." + if (i == 5) "MainActivity" else "Icon$i")
-    val now get() = Api.sp.getInt("face", 5)
+    const val USUAL = 3
+    /** everybody comes to the usual icon once; a later choice stays */
+    fun tidy() { if (Api.sp.getInt("face_v", 0) >= 1) return; Api.sp.edit().putInt("face_v", 1).putInt("face", USUAL).putBoolean("face_due", true).apply() }
+    val now get() = Api.sp.getInt("face", USUAL)
     /** Android closes an app the moment its icon changes. So the choice is only noted here, and the change is made after the owner has left the app. */
     fun set(i: Int) = Api.sp.edit().putInt("face", i).putBoolean("face_due", true).apply()
     /** the new one goes on before the old one goes off, so the app is never without an icon */

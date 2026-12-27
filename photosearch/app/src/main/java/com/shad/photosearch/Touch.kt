@@ -18,9 +18,7 @@ import android.graphics.Rect
 import android.os.Environment
 import android.provider.Settings
 import android.view.Display
-import android.view.GestureDetector
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -54,7 +52,9 @@ object Spot {
     val own get() = sp.contains("cap_w")
     fun reset() = sp.edit().remove("cap_w").remove("cap_h").remove("cap_x").remove("cap_y").apply()
     fun put(r: Rect, sw: Int, sh: Int, d: Float) = sp.edit().putFloat("cap_w", r.width() / d).putFloat("cap_h", r.height() / d).putFloat("cap_x", r.exactCenterX() / sw).putFloat("cap_y", r.exactCenterY() / sh).apply()
-    fun around(sw: Int, hole: Rect?, bar: Int, d: Float): Rect { val wide = max((84 * d).toInt(), (hole?.width() ?: 0) + (44 * d).toInt()); val mid = if (hole == null || hole.isEmpty) sw / 2 else hole.centerX(); return Rect(mid - wide / 2, 0, mid - wide / 2 + wide, bar) }
+    /** a finger that aims at the camera lands beside it and mostly a little below it */
+    const val WIDE = 108; const val BELOW = 10
+    fun around(sw: Int, hole: Rect?, bar: Int, d: Float): Rect { val wide = max((WIDE * d).toInt(), (hole?.width() ?: 0) + (60 * d).toInt()); val mid = if (hole == null || hole.isEmpty) sw / 2 else hole.centerX(); return Rect(mid - wide / 2, 0, mid - wide / 2 + wide, bar + (BELOW * d).toInt()) }
     fun area(sw: Int, sh: Int, hole: Rect?, bar: Int, d: Float): Rect { if (!own) return around(sw, hole, bar, d); val w = (sp.getFloat("cap_w", 84f) * d).toInt(); val h = (sp.getFloat("cap_h", 30f) * d).toInt(); return fit(Rect(0, 0, w, h).apply { offset((sp.getFloat("cap_x", .5f) * sw - w / 2f).toInt(), (sp.getFloat("cap_y", 0f) * sh - h / 2f).toInt()) }, sw, sh, d) }
     /** the same place of the phone while it lies on its side: [turn] is the display's rotation, [w] and [h] are the upright screen */
     fun lying(r: Rect, turn: Int, w: Int, h: Int): Rect = if (turn == 3) Rect(h - r.bottom, r.left, h - r.top, r.right) else Rect(r.top, w - r.right, r.bottom, w - r.left)
@@ -62,6 +62,31 @@ object Spot {
     fun upright(r: Rect, turn: Int, w: Int, h: Int): Rect = if (turn == 3) Rect(r.top, h - r.right, r.bottom, h - r.left) else Rect(w - r.bottom, r.left, w - r.top, r.right)
     /** never smaller than a fingertip can find, never outside the screen, never most of it */
     fun fit(r: Rect, sw: Int, sh: Int, d: Float): Rect { val w = r.width().coerceIn((24 * d).toInt(), sw); val h = r.height().coerceIn((16 * d).toInt(), sh / 3); val x = r.left.coerceIn(0, max(0, sw - w)); val y = r.top.coerceIn(0, max(0, sh - h)); return Rect(x, y, x + w, y + h) }
+}
+
+/** Knows one touch, two touches and holding. The phone's own reader lost a touch that slid a few steps of the screen or stayed a little long, and both happen all the time on so small a place.
+ *  [uses]: is "tap", "double" or "long" in use; [ends]: would it stop a recording, then the finger is told later; [go] gets "felt" the moment a touch is taken, then what it was, or "down" for a pull down. */
+class Taps(private val d: Float, private val uses: (String) -> Boolean, private val ends: (String) -> Boolean, private val go: (String) -> Unit) {
+    companion object { const val SLIP = 26f; const val HOLD = 600L; const val AGAIN = 300L }
+    private var x = 0f; private var y = 0f; private var down = false; private var far = false; private var held = false; private var first = false; private var second = false
+    private val hold = Runnable { if (down && !far && uses("long")) { held = true; if (first) { first = false; second = false }; go("long") } }
+    private val single = Runnable { if (first) { first = false; if (uses("tap")) { if (ends("double") && !ends("tap")) go("felt"); go("tap") } } }
+    fun drop() { down = false; mainHandler.removeCallbacks(hold) }
+    fun on(e: MotionEvent) { when (e.actionMasked) {
+        MotionEvent.ACTION_DOWN -> { x = e.rawX; y = e.rawY; down = true; far = false; held = false; second = first; if (first) mainHandler.removeCallbacks(single); mainHandler.removeCallbacks(hold); mainHandler.postDelayed(hold, HOLD) }
+        MotionEvent.ACTION_MOVE -> if (down && !far && (abs(e.rawX - x) > SLIP * d || abs(e.rawY - y) > SLIP * d)) { far = true; mainHandler.removeCallbacks(hold) }
+        MotionEvent.ACTION_UP -> { if (!down) return; drop(); if (abs(e.rawX - x) > SLIP * d || abs(e.rawY - y) > SLIP * d) far = true; if (held) return
+            if (far) { if (first) single.run(); if (e.rawY - y > SLIP * d && e.rawY - y > abs(e.rawX - x)) go("down"); return }
+            if (second) { first = false; second = false; if (!ends("double")) go("felt"); go("double"); return }
+            if (uses("double")) { first = true; if (uses("tap") && !ends("double") && !ends("tap")) go("felt"); mainHandler.postDelayed(single, AGAIN) } else if (uses("tap")) { if (!ends("tap")) go("felt"); go("tap") } }
+        MotionEvent.ACTION_CANCEL -> { drop(); if (first) single.run() } } }
+}
+
+/** One short push of the phone under the finger. */
+object Buzz {
+    /** Sent as the answer of an accessibility helper: Android lets this kind through while the phone is muted, with the touch vibration turned off and from an app that is not in front. While the phone saves power only the kind of its own buttons gets through. */
+    fun now(c: Context) { try { val v = c.getSystemService(android.os.VibratorManager::class.java).defaultVibrator; if (!v.hasVibrator()) return; val e = android.os.VibrationEffect.createOneShot(35, if (v.hasAmplitudeControl()) 220 else android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+        if (android.os.Build.VERSION.SDK_INT >= 33) v.vibrate(e, android.os.VibrationAttributes.createForUsage(if (c.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode) android.os.VibrationAttributes.USAGE_HARDWARE_FEEDBACK else android.os.VibrationAttributes.USAGE_ACCESSIBILITY)) else @Suppress("DEPRECATION") v.vibrate(e, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).build()) } catch (e: Exception) { android.util.Log.w("SyedGallery", "buzz", e) } }
 }
 
 /** The helper the owner turns on once in Accessibility. It knows a touch on the front camera, on the floating button and quick presses of the power button, and moves a page up for a long screenshot. It reads nothing of what is on the screen. */
@@ -105,15 +130,14 @@ class CaptureTouch : AccessibilityService() {
         if (Spot.button) { button(sw, sh); return }
         val r = area(); val p = window(r.width(), r.height()).apply { x = r.left; y = r.top }; val v = Place(); if (editing) v.systemGestureExclusionRects = listOf(Rect(0, 0, r.width(), r.height())); try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "strip", e) } }
 
-    private fun feel(v: View) = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() { override fun onDown(e: MotionEvent) = true; override fun onSingleTapConfirmed(e: MotionEvent): Boolean { fire(act("tap")); return true }; override fun onDoubleTap(e: MotionEvent): Boolean { fire(act("double")); return true }; override fun onLongPress(e: MotionEvent) { fire(act("long")) }
-        override fun onFling(a: MotionEvent?, b: MotionEvent, x: Float, y: Float): Boolean { if (v is Place && y > 300 && y > abs(x)) performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); return true } })
+    private fun feel(v: View) = Taps(dp, { act(it) != "off" }, { act(it) != "shot" && Capture.running }) { g -> when (g) { "felt" -> Buzz.now(this); "down" -> if (v is Place) performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); else -> fire(act(g), g != "long") } }
 
     /** the place: nothing can be seen of it but while it is being set */
     @SuppressLint("ClickableViewAccessibility", "ViewConstructor")
     private inner class Place : View(this) { private val pt = Paint(Paint.ANTI_ALIAS_FLAG); private val g = feel(this); private var ox = 0f; private var oy = 0f; private var was = Rect(); private var pull = false
         init { contentDescription = "Touch area of Gallery" }
         override fun onDraw(c: Canvas) { if (!editing) return; val w = width.toFloat(); val h = height.toFloat(); val r = min(14 * dp, h / 2); pt.style = Paint.Style.FILL; pt.color = Ui.accent and 0xFFFFFF or 0x66000000; c.drawRoundRect(0f, 0f, w, h, r, r, pt); pt.style = Paint.Style.STROKE; pt.strokeWidth = 2 * dp; pt.color = Color.WHITE; c.drawRoundRect(dp, dp, w - dp, h - dp, r, r, pt); pt.style = Paint.Style.FILL; c.drawCircle(w - 9 * dp, h - 9 * dp, 5 * dp, pt) }
-        override fun onTouchEvent(e: MotionEvent): Boolean { if (!editing) { g.onTouchEvent(e); return true }; val m = wm.currentWindowMetrics.bounds; val p = layoutParams as WindowManager.LayoutParams
+        override fun onTouchEvent(e: MotionEvent): Boolean { if (!editing) { g.on(e); return true }; val m = wm.currentWindowMetrics.bounds; val p = layoutParams as WindowManager.LayoutParams
             when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { ox = e.rawX; oy = e.rawY; was = Rect(p.x, p.y, p.x + p.width, p.y + p.height); pull = e.x > width - 26 * dp && e.y > height - 26 * dp }
                 MotionEvent.ACTION_MOVE -> { val dx = (e.rawX - ox).toInt(); val dy = (e.rawY - oy).toInt(); val r = Spot.fit(if (pull) Rect(was.left, was.top, was.right + dx, was.bottom + dy) else Rect(was).apply { offset(dx, dy) }, m.width(), m.height(), dp); p.x = r.left; p.y = r.top; p.width = r.width(); p.height = r.height(); wm.updateViewLayout(this, p); invalidate() }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { Spot.put(Rect(p.x, p.y, p.x + p.width, p.y + p.height), m.width(), m.height(), dp); moved?.invoke() } }
@@ -121,15 +145,16 @@ class CaptureTouch : AccessibilityService() {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun button(sw: Int, sh: Int) { val s = (Spot.size * dp).toInt(); val p = window(s, s).apply { x = ((sw - s) * Spot.bx).toInt(); y = ((sh - s) * Spot.by).toInt() }; val v = FrameLayout(this).apply { background = Ui.roundBg(context, 0xE6202226.toInt(), 99, 0x66FFFFFF); alpha = Spot.clear / 100f; contentDescription = "Floating button of Gallery"; val i = (Spot.size * 0.5f).toInt(); addView(IconView(context, Spot.icon, Color.WHITE, i), FrameLayout.LayoutParams((i * dp).toInt(), (i * dp).toInt(), Gravity.CENTER)) }
-        val g = feel(v); var ox = 0f; var oy = 0f; var px = 0; var py = 0; var drag = false; val slop = 12 * dp
-        v.setOnTouchListener { _, e -> when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { ox = e.rawX; oy = e.rawY; px = p.x; py = p.y; drag = false; g.onTouchEvent(e) }
-            MotionEvent.ACTION_MOVE -> { if (!drag && (abs(e.rawX - ox) > slop || abs(e.rawY - oy) > slop)) { drag = true; val c = MotionEvent.obtain(e); c.action = MotionEvent.ACTION_CANCEL; g.onTouchEvent(c); c.recycle() }; if (drag) { p.x = (px + e.rawX - ox).toInt().coerceIn(0, sw - s); p.y = (py + e.rawY - oy).toInt().coerceIn(0, sh - s); wm.updateViewLayout(v, p) } else g.onTouchEvent(e) }
-            else -> if (drag) { Spot.bx = p.x.toFloat() / (sw - s); Spot.by = p.y.toFloat() / (sh - s) } else g.onTouchEvent(e) }
+        val g = feel(v); var ox = 0f; var oy = 0f; var px = 0; var py = 0; var drag = false; val slop = Taps.SLIP * dp
+        v.setOnTouchListener { _, e -> when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { ox = e.rawX; oy = e.rawY; px = p.x; py = p.y; drag = false; g.on(e) }
+            MotionEvent.ACTION_MOVE -> { if (!drag && (abs(e.rawX - ox) > slop || abs(e.rawY - oy) > slop)) { drag = true; g.drop() }; if (drag) { p.x = (px + e.rawX - ox).toInt().coerceIn(0, sw - s); p.y = (py + e.rawY - oy).toInt().coerceIn(0, sh - s); wm.updateViewLayout(v, p) } else g.on(e) }
+            else -> if (drag) { Spot.bx = p.x.toFloat() / (sw - s); Spot.by = p.y.toFloat() / (sh - s) } else g.on(e) }
             true }
         v.systemGestureExclusionRects = listOf(Rect(0, 0, s, s)) // at the edge a pull moves the button and is not the phone's "back"
         try { wm.addView(v, p); strip = v } catch (e: Exception) { android.util.Log.w("SyedGallery", "button", e) } }
 
-    private fun fire(k: String) { if (editing) return; strip?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); when (k) { "shot" -> shot(); "audio", "video", "voice" -> if (Capture.running) Capture.stop(this) else Capture.outside(this, k) } }
+    /** [felt]: the finger was already told. A stop is told only after the recording is closed, so that it is not heard in it. */
+    private fun fire(k: String, felt: Boolean = false) { if (editing || k == "off") return; val ends = k != "shot" && Capture.running; if (ends) Capture.told = true else if (!felt) Buzz.now(this); when (k) { "shot" -> shot(); "audio", "video", "voice" -> if (ends) Capture.stop(this) else Capture.outside(this, k) } }
 
     // ── screenshots ──
     private var tools: ShotTools? = null; private fun say(t: String) = Toast.makeText(applicationContext, t, Toast.LENGTH_SHORT).show()

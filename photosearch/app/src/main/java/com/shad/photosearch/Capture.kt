@@ -51,6 +51,8 @@ import kotlin.math.abs
 /** Records a video or a sound, also with the screen off, and takes screenshots: from its page, from a touch on the front camera, from the power button or from a widget. */
 object Capture {
     @Volatile var running = false; @Volatile var began = 0L; @Volatile var kind = ""; @Volatile var file: File? = null
+    /** a touch asked for the end: the finger is told once the recording is closed */
+    @Volatile var told = false
     /** minutes a recording may last, 0 = no limit */
     val most get() = Api.sp.getInt("cap_len", 0).coerceIn(0, 24 * 60)
     fun span(m: Int) = if (m <= 0) "No limit" else listOf(if (m >= 60) "${m / 60} h" else "", if (m % 60 > 0) "${m % 60} min" else "").filter { it.isNotEmpty() }.joinToString(" ")
@@ -94,7 +96,7 @@ class CaptureService : Service() {
     private fun note(k: String): Notification { val m = getSystemService(NotificationManager::class.java); m.createNotificationChannel(channel()); return NotificationCompat.Builder(this, "capture").setSmallIcon(if (k == "video") android.R.drawable.presence_video_online else android.R.drawable.ic_btn_speak_now).setContentTitle(if (k == "video") "Recording a video" else "Recording a sound").setShowWhen(false).setOngoing(true).setSilent(true).setVisibility(NotificationCompat.VISIBILITY_SECRET)
         .addAction(0, "Stop", PendingIntent.getService(this, 45, Intent(this, CaptureService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)).build() }
     @SuppressLint("MissingPermission")
-    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { Api.init(this); if (i == null || i.action == "stop") { end(); stopSelf(); return START_NOT_STICKY }; if (Capture.running) return START_NOT_STICKY; val k = i.getStringExtra("kind") ?: "audio"; val film = k == "video"
+    override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { Api.init(this); if (i == null || i.action == "stop") { end(); stopSelf(); return START_NOT_STICKY }; if (Capture.running || rec != null) return START_NOT_STICKY; val k = i.getStringExtra("kind") ?: "audio"; val film = k == "video"
         try { startForeground(45, note(k), if (film) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) } catch (e: Exception) { android.util.Log.w("SyedGallery", "capture", e); say("The phone did not let it start"); stopSelf(); return START_NOT_STICKY }
         val out = File(Capture.place(film), "${if (film) "Video" else if (k == "voice") "Voice" else "Sound"} ${Tools.stamp()}.${if (film) "mp4" else "m4a"}"); Capture.file = out; val r = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder(); rec = r
         r.setOnErrorListener { _, _, _ -> end(); stopSelf() }
@@ -113,7 +115,7 @@ class CaptureService : Service() {
     private fun say(t: String) = ui { Toast.makeText(applicationContext, t, Toast.LENGTH_SHORT).show() }
     private fun on(k: String) { Capture.kind = k; Capture.began = System.currentTimeMillis(); Capture.running = true; CaptureWidget.draw(this); try { awake = getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "gallery:capture").apply { setReferenceCounted(false); acquire(48 * 3600_000L) } } catch (_: Exception) { }; mainHandler.postDelayed(watch, 60_000) }
     private fun fail(e: Exception?) { if (e != null) android.util.Log.w("SyedGallery", "capture", e); say("The recording could not start"); val o = Capture.file; val was = Capture.running; end(); if (!was) o?.let { if (it.length() == 0L) it.delete() }; stopSelf() }
-    @Synchronized private fun end() { val was = Capture.running; var ok = was; if (was) try { rec?.stop() } catch (_: Exception) { ok = false }; try { rec?.release() } catch (_: Exception) { }; rec = null; try { cam?.close() } catch (_: Exception) { }; cam = null; line?.quitSafely(); line = null; Capture.running = false; mainHandler.removeCallbacks(watch); try { awake?.release() } catch (_: Exception) { }; awake = null
+    @Synchronized private fun end() { val was = Capture.running; var ok = was; if (was) try { rec?.stop() } catch (_: Exception) { ok = false }; try { rec?.release() } catch (_: Exception) { }; rec = null; try { cam?.close() } catch (_: Exception) { }; cam = null; line?.quitSafely(); line = null; Capture.running = false; mainHandler.removeCallbacks(watch); try { awake?.release() } catch (_: Exception) { }; awake = null; if (Capture.told) { Capture.told = false; if (was) Buzz.now(this) }
         if (was) { val f = Capture.file; if (f != null && ok) { android.media.MediaScannerConnection.scanFile(applicationContext, arrayOf(f.path), null, null); say("Saved") } else f?.let { if (it.length() < 2000) it.delete() }; CaptureWidget.draw(this) } }
     override fun onDestroy() { end(); super.onDestroy() }
 }

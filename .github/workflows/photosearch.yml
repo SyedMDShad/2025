@@ -116,7 +116,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "The last row of Tools is no longer hidden under the bar at the bottom: every page scrolls to its end."
+          --notes "Every page scrolls to its end, the last row of Tools too. A touch on the front camera is taken more surely and answers with a short vibration, for a screenshot and for the start and end of a recording. The Mosaic icon is now the usual one."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
