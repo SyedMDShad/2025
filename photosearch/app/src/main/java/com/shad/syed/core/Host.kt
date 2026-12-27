@@ -54,7 +54,7 @@ abstract class Host : AppCompatActivity() {
         frame = FrameLayout(this); column.addView(head); column.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f)); root.addView(column, FrameLayout.LayoutParams(-1, -1))
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, ins ->
             val s = ins.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); val ime = ins.getInsets(WindowInsetsCompat.Type.ime())
-            column.setPadding(s.left, s.top, s.right, if (ime.bottom > s.bottom) ime.bottom else 0); bottomInset = s.bottom; insets(); WindowInsetsCompat.CONSUMED }
+            column.setPadding(s.left, s.top, s.right, if (ime.bottom > s.bottom) ime.bottom else 0); if (bottomInset != s.bottom) { bottomInset = s.bottom; lowAgain(column) }; insets(); WindowInsetsCompat.CONSUMED }
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { val top = stack.lastOrNull()?.second; if (top?.onBack() == true) return; if (stack.size > 1) pop() else leave() } })

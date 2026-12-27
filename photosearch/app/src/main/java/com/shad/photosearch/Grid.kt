@@ -52,14 +52,14 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     /** sets of its own instead of days: the number of the set and its headline */
     var part: ((Media) -> Pair<Long, String>)? = null
     private var cells: List<Any> = emptyList(); var media: List<Media> = emptyList(); private set
-    private var cols = Opt.columns; private val ad = Ad(); private val lm = GridLayoutManager(a, cols); val list = RecyclerView(a)
+    private var cols = Opt.columns; private val ad = Ad(); private val lm = GridLayoutManager(a, cols); val list = LowList(a, Ui.dp(a, 110))
     private val none = Ui.label(a, "", 15f, Ui.muted).apply { gravity = Gravity.CENTER; setPadding(Ui.dp(a, 40), 0, Ui.dp(a, 40), Ui.dp(a, 90)) }
     private val slider = Slider(a)
 
     init {
         lm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (cells.getOrNull(i) is Media) 1 else cols }
         list.layoutManager = lm; list.adapter = ad; list.itemAnimator = null; list.setHasFixedSize(true); list.clipToPadding = false; list.isVerticalScrollBarEnabled = false; list.setItemViewCacheSize(24); list.recycledViewPool.setMaxRecycledViews(0, 60)
-        list.setPadding(0, 0, 0, Ui.dp(a, 110) + a.bottomInset); list.overScrollMode = OVER_SCROLL_NEVER
+        list.overScrollMode = OVER_SCROLL_NEVER
         addView(none, LayoutParams(-1, -1)); addView(list, LayoutParams(-1, -1)); addView(slider, LayoutParams(Ui.dp(a, 150), -1, Gravity.END)); none.visibility = GONE
         val pinch = ScaleGestureDetector(a, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { var z = 1f
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean { z = 1f; return true }

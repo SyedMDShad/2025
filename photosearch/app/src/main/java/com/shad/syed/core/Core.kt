@@ -23,6 +23,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -188,13 +189,20 @@ fun scroll(ctx: Context, v: View): Roll = Roll(ctx).apply {
  * A page that scrolls. Android's own ScrollView forgets its padding when it decides whether a finger on a button may scroll: a page that ends
  * inside its bottom padding, for example under the floating bar, stays stuck there. This one counts the padding.
  */
-open class Roll(c: Context) : ScrollView(c) {
+open class Roll(c: Context) : ScrollView(c), Low {
     /** free space under the last thing of the page, over the phone's own bar at the bottom; -1 = the page gives its own padding */
     var low = -1; set(v) { field = v; requestLayout() }
     override fun onMeasure(w: Int, h: Int) { if (low >= 0) { val b = low + ((context as? Host)?.bottomInset ?: 0); if (b != paddingBottom) super.setPadding(paddingLeft, paddingTop, paddingRight, b) }; super.onMeasure(w, h) }
     override fun setPadding(l: Int, t: Int, r: Int, b: Int) { low = -1; super.setPadding(l, t, r, b) }
     override fun computeVerticalScrollRange() = if (childCount == 0) super.computeVerticalScrollRange() else maxOf(super.computeVerticalScrollRange(), getChildAt(0).bottom + paddingBottom)
 }
+/** measures its own room at the bottom; the window asks it again when the phone's bar changes */
+interface Low
+/** a long list with the same free space under its end */
+class LowList(c: Context, private val low: Int) : androidx.recyclerview.widget.RecyclerView(c), Low {
+    override fun onMeasure(w: Int, h: Int) { val b = low + ((context as? Host)?.bottomInset ?: 0); if (b != paddingBottom) setPadding(paddingLeft, paddingTop, paddingRight, b); super.onMeasure(w, h) }
+}
+fun lowAgain(v: View) { if (v is Low) v.requestLayout(); if (v is ViewGroup) for (i in 0 until v.childCount) lowAgain(v.getChildAt(i)) }
 fun edit(ctx: Context, hint: String, text: String = ""): EditText = EditText(ctx).apply {
     this.hint = hint; setText(text); setTextColor(Ui.text); setHintTextColor(Ui.muted); textSize = 15f; setSingleLine(true)
     background = if (Soft.on) Ui.roundBg(ctx, Ui.track, 99) else Ui.roundBg(ctx, if (Ui.dark) 0x22FFFFFF else 0x14000000, 12); val p = Ui.dp(ctx, 12); val x = if (Soft.on) Ui.dp(ctx, 18) else p; setPadding(x, p, x, p)
