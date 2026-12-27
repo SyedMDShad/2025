@@ -474,6 +474,48 @@ def soft():
     home('Tools'); go('Notes and lists', 3); shot('notes'); home(); home('Tools'); go('Capture', 3, scroll=2); shot('capture'); go('Where to touch', 3, scroll=1, must=False); shot('sliders'); home(); crashes('soft')
     sh(f'am force-stop {PKG}'); opened(6); shot('opened again'); home(); go('Settings', 3); check('the choice stayed', find('Soft glass') is not None, words()[:12]); go('Appearance', 3); go('Neon', 4, scroll=2); home(); shot('neon'); speed('scroll neon'); crashes('end of soft')
 
+def v24():
+    """2.4: which way is up in the grid, erasing on a real picture, the camera's filters, makeup and stickers, the camera pack, Studio"""
+    from PIL import Image; import piexif, pillow_heif, skimage.data as D; pillow_heif.register_heif_opener(); d = '/tmp/v24'; os.makedirs(d, exist_ok=True)
+    cat = Image.fromarray(D.chelsea()).resize((1350, 900)); flip = {1: None, 3: 180, 6: 90, 8: 270}
+    def stored(o): return cat if o == 1 else cat.rotate(flip[o], expand=True)
+    def small(im): im = im.copy(); im.thumbnail((320, 320)); b = io.BytesIO(); im.save(b, 'JPEG', quality=80); return b.getvalue()
+    def jpg(n, im, o, th=None): im.save(f'{d}/{n}.jpg', quality=92, exif=piexif.dump({'0th': {piexif.ImageIFD.Orientation: o}, '1st': ({piexif.ImageIFD.Compression: 6} if th else {}), 'thumbnail': th}))
+    for o in (3, 6, 8): jpg(f'a-plain-turn{o}', stored(o), o); jpg(f'b-own-small-turn{o}', stored(o), o, small(stored(o))); jpg(f'c-small-already-up-turn{o}', stored(o), o, small(cat)); jpg(f'd-turned-by-an-app-old-small{o}', cat, 1, small(stored(o)))
+    jpg('e-nothing', cat, 1)
+    for o in (3, 6, 8): stored(o).save(f'{d}/f-heic-turn{o}.heic', quality=85, exif=piexif.dump({'0th': {piexif.ImageIFD.Orientation: o}}))
+    sh('mkdir -p /sdcard/Pictures/Turns /sdcard/Pictures/Rub'); adb('push', d + '/.', '/sdcard/Pictures/Turns/'); Image.fromarray(D.coffee()).resize((2400, 1600), Image.LANCZOS).save('/tmp/coffee.jpg', quality=93); adb('push', '/tmp/coffee.jpg', '/sdcard/Pictures/Rub/coffee.jpg')
+    face = Image.open('emu/v24/face.webp').convert('RGB').crop((60, 100, 540, 640)).resize((960, 1080)); face.save('/tmp/face.png'); log(adb('emu', 'virtualscene-image', 'wall', '/tmp/face.png')); log(adb('emu', 'virtualscene-image', 'table', '/tmp/face.png'))
+    sh('content call --uri content://media --method scan_volume --arg external_primary', 120); time.sleep(3)
+    def turns(n): home('Albums'); go('Turns', 5, scroll=4); shot(n); down(); shot(n + ' 2')
+    check('install 1.7', install('apk/v132.apk')); opened(9); turns('turns before'); check('update', install('apk/SyedGallery.apk')); opened(9); turns('turns after'); crashes('turns')
+    # erase: a spot on the table, then the spoon
+    home('Tools'); go('Studio', 4, scroll=3); shot('studio'); home('Tools'); go('Erase', 4, scroll=2); shot('pick'); log(words()[:40]); v = find('coffee.jpg') or find('coffee', part=True)
+    if v: tap(v.x, v.y)
+    else: go('Rub', 3, must=False); shot('pick 2'); l = [x for x in views() if x.b[2] - x.b[0] > 250 and x.y > 500]; tap(l[0].x, l[0].y) if l else None
+    time.sleep(5); shot('erase'); go('Download, 93 MB', 5, must=False)
+    for k in range(40):
+        if find('Rub over what should go', part=True): break
+        time.sleep(4)
+    v = find('Rub over what should go'); shot('ready'); log(words()[:20]); sh('input swipe 330 1330 420 1340 500'); sh('input swipe 420 1360 330 1355 500'); shot('rubbed'); go('Erase', 2); 
+    for k in range(40):
+        time.sleep(2)
+        if not find('Erasing', part=True): break
+    shot('erased'); sh('input swipe 760 1240 1130 1500 700'); sh('input swipe 1130 1520 760 1270 700'); shot('rubbed 2'); go('Erase', 2)
+    for k in range(40):
+        time.sleep(2)
+        if not find('Erasing', part=True): break
+    shot('erased 2'); crashes('erase'); go('Save', 4, must=False); shot('save question'); sh(f'am force-stop {PKG}')
+    f = sh("ls -t /sdcard/Pictures/Rub | head -3"); log(f)
+    # the camera
+    opened(5); home(); v = find('Camera'); tap(v.x, v.y) if v else tap(1240, 2850); time.sleep(9); shot('camera'); log(words()[:40]); go('Filters', 4); shot('filters'); go('Peach Light', 3); shot('peach'); go('Beauty', 2); shot('beauty'); go('Bigger', 2, must=False); go('Before and after', 2); shot('before after'); go('Before and after', 1)
+    go('Face', 2); go('Slim', 2); shot('slim'); go('Makeup', 3); go('Rose', 3); shot('makeup rose'); go('Lips', 2); go('Red', 2); shot('red lips'); go('Stickers', 3); go('Bunny', 3); shot('bunny'); go('Take the picture', 7); shot('taken'); crashes('camera')
+    sh('input swipe 700 2000 700 1200 250'); time.sleep(2); shot('all stickers'); go('Get the other 45 at once', 4, must=False); shot('pack'); go('Download', 12, must=False); shot('pack after'); check('the pack came', seen('On this phone'), words()[:30]); back(); time.sleep(2); shot('camera with the pack'); go('Glasses', 2, must=False); go('Sunglasses', 4, must=False); shot('sunglasses'); go('Close', 2); time.sleep(1); shot('closed'); crashes('pack')
+    n = sh('ls -t /sdcard/DCIM/Camera | head -2').split(); log(n)
+    if n: b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{n[0]}', raw=True); im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo.jpg', quality=85)
+    log(sh(f'top -b -n 1 -m 5')); home(); sh('input keyevent 3'); time.sleep(20); log('after the camera was closed', sh(f'top -b -n 1 | grep {PKG}'))
+
+
 try:
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global verifier_verify_adb_installs 0'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82'); time.sleep(25); sh('input keyevent 3')
     globals()[PART]()
