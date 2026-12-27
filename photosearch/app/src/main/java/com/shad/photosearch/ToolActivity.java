@@ -190,37 +190,13 @@ public class ToolActivity extends Activity {
 
     /** A large rounded button used to start a tool. */
     View bigButton(String symbol, String name, String about, int[] colors, View.OnClickListener click) {
-        if (Boxy.INSTANCE.getOn()) {
-            String icon = "♫".equals(symbol) ? "audio" : "+".equals(symbol) ? "plus" : "↺".equals(symbol) ? "restore" : "⇲".equals(symbol) || "▶".equals(symbol) ? "video" : "⌗".equals(symbol) ? "code" : "image";
-            View[] v = new View[1];
-            v[0] = Boxy.INSTANCE.box(this, icon, name, about, Boxy.INSTANCE.ink(icon), false, () -> { click.onClick(v[0]); return kotlin.Unit.INSTANCE; });
-            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, -2);
-            at.setMargins(0, dp(20), 0, dp(6));
-            v[0].setLayoutParams(at);
-            return v[0];
-        }
-        LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        card.setBackground(Ui.panel(this, dp(22)));
-        card.setElevation(dp(2));
-        TextView badge = Ui.text(this, symbol, 20, Ui.ON, true);
-        badge.setGravity(Gravity.CENTER);
-        GradientDrawable g = Ui.aurora(0);
-        g.setCornerRadius(dp(14));
-        badge.setBackground(g);
-        card.addView(badge, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(14), 0, 0, 0);
-        words.addView(Ui.text(this, name, 16, Ui.fg(this), true));
-        if (!about.isEmpty()) words.addView(Ui.text(this, about, 13, Ui.grey(this), false));
-        card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        card.setOnClickListener(click);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(6), 0, dp(6));
-        card.setLayoutParams(lp);
-        return card;
+        String icon = "♫".equals(symbol) ? "audio" : "+".equals(symbol) ? "plus" : "↺".equals(symbol) ? "restore" : "⇲".equals(symbol) || "▶".equals(symbol) ? "video" : "⌗".equals(symbol) ? "code" : "image";
+        View[] v = new View[1];
+        v[0] = Boxy.INSTANCE.box(this, icon, name, about, Boxy.INSTANCE.ink(icon), false, () -> { click.onClick(v[0]); return kotlin.Unit.INSTANCE; });
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, -2);
+        at.setMargins(0, dp(20), 0, dp(6));
+        v[0].setLayoutParams(at);
+        return v[0];
     }
 
     interface IntChange { void on(int v); }
