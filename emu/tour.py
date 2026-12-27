@@ -488,7 +488,7 @@ def v24():
     face = Image.open('emu/v24/face.webp').convert('RGB').crop((60, 100, 540, 640)).resize((960, 1080)); face.save('/tmp/face.png'); log(adb('emu', 'virtualscene-image', 'wall', '/tmp/face.png')); log(adb('emu', 'virtualscene-image', 'table', '/tmp/face.png'))
     sh('content call --uri content://media --method scan_volume --arg external_primary', 120); time.sleep(3)
     def turns(n): home('Albums'); go('Turns', 5, scroll=4); shot(n); down(); shot(n + ' 2')
-    check('install 1.7', install('apk/v132.apk')); opened(9); turns('turns before'); check('update', install('apk/SyedGallery.apk')); opened(9); turns('turns after'); crashes('turns')
+    check('install 2.3', install('apk/v167.apk')); opened(9); turns('turns before'); check('update', install('apk/SyedGallery.apk')); opened(9); turns('turns after'); crashes('turns')
     # erase: a spot on the table, then the spoon
     home('Tools'); go('Studio', 4, scroll=3); shot('studio'); home('Tools'); go('Erase', 4, scroll=2); shot('pick'); log(words()[:40]); v = find('coffee.jpg') or find('coffee', part=True)
     if v: tap(v.x, v.y)
@@ -498,23 +498,26 @@ def v24():
         if find('Rub over what should go', part=True): break
         time.sleep(4)
     v = find('Rub over what should go'); shot('ready'); log(words()[:20]); sh('input swipe 330 1330 420 1340 500'); sh('input swipe 420 1360 330 1355 500'); shot('rubbed'); go('Erase', 2); 
-    for k in range(40):
-        time.sleep(2)
+    for k in range(110):
+        time.sleep(4)
         if not find('Erasing', part=True): break
     shot('erased'); sh('input swipe 760 1240 1130 1500 700'); sh('input swipe 1130 1520 760 1270 700'); shot('rubbed 2'); go('Erase', 2)
-    for k in range(40):
-        time.sleep(2)
+    for k in range(110):
+        time.sleep(4)
         if not find('Erasing', part=True): break
     shot('erased 2'); crashes('erase'); go('Save', 4, must=False); shot('save question'); sh(f'am force-stop {PKG}')
     f = sh("ls -t /sdcard/Pictures/Rub | head -3"); log(f)
-    # the camera
-    opened(5); home(); v = find('Camera'); tap(v.x, v.y) if v else tap(1240, 2850); time.sleep(9); shot('camera'); log(words()[:40]); go('Filters', 4); shot('filters'); go('Peach Light', 3); shot('peach'); go('Beauty', 2); shot('beauty'); go('Bigger', 2, must=False); go('Before and after', 2); shot('before after'); go('Before and after', 1)
-    go('Face', 2); go('Slim', 2); shot('slim'); go('Makeup', 3); go('Rose', 3); shot('makeup rose'); go('Lips', 2); go('Red', 2); shot('red lips'); go('Stickers', 3); go('Bunny', 3); shot('bunny'); go('Take the picture', 7); shot('taken'); crashes('camera')
-    sh('input swipe 700 2000 700 1200 250'); time.sleep(2); shot('all stickers'); go('Get the other 45 at once', 4, must=False); shot('pack'); go('Download', 12, must=False); shot('pack after'); check('the pack came', seen('On this phone'), words()[:30]); back(); time.sleep(2); shot('camera with the pack'); go('Glasses', 2, must=False); go('Sunglasses', 4, must=False); shot('sunglasses'); go('Close', 2); time.sleep(1); shot('closed'); crashes('pack')
-    n = sh('ls -t /sdcard/DCIM/Camera | head -2').split(); log(n)
-    if n: b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{n[0]}', raw=True); im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo.jpg', quality=85)
-    log(sh(f'top -b -n 1 -m 5')); home(); sh('input keyevent 3'); time.sleep(20); log('after the camera was closed', sh(f'top -b -n 1 | grep {PKG}'))
 
+def v24cam():
+    """a drawn face in front of the camera: beauty, makeup, stickers live and in the photo; the camera pack"""
+    from PIL import Image
+    fresh(things=False); home(); v = find('Camera'); tap(v.x, v.y) if v else tap(1240, 2850); time.sleep(12); shot('camera')
+    def photo(n):
+        go('Take the picture', 14); f = sh('ls -t /sdcard/DCIM/Camera | head -1').strip(); b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{f}', raw=True); im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo-{n}.jpg', quality=88); log('photo', n, f)
+    photo('plain'); go('Beauty', 4); go('Under eyes', 1, must=False); go('Face', 3); go('Slim', 4); go('Eyes', 3); go('Bigger', 4); shot('slim and bigger'); photo('slim-bigger'); go('Reset this page', 2)
+    go('Makeup', 4); go('Lips', 3); go('Red', 4); go('Eye color', 3); go('Gold', 3); go('Liner', 3); go('Wing', 4); time.sleep(6); shot('makeup live'); photo('makeup'); go('Stickers', 4); go('Bunny', 8); shot('bunny live'); photo('bunny')
+    sh('input swipe 700 1620 700 900 700'); time.sleep(4); shot('all stickers'); check('all stickers opens', seen('Get the other 45 at once'), words()[:30]); go('Get the other 45 at once', 6, must=False); shot('pack'); go('Download', 15, must=False); shot('pack after'); check('the pack came', seen('On this phone'), words()[:30]); back(1, 5); shot('camera with the pack'); go('Glasses', 4); go('Sunglasses', 9); shot('sunglasses'); photo('sunglasses'); crashes('faces')
+    back(1, 3); back(1, 3); shot('closed'); sh('input swipe 900 900 250 900 200'); time.sleep(4); shot('next filter'); crashes('camera')
 
 try:
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global verifier_verify_adb_installs 0'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82'); time.sleep(25); sh('input keyevent 3')
