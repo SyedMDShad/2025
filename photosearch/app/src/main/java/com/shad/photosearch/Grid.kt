@@ -59,7 +59,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     init {
         lm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (cells.getOrNull(i) is Media) 1 else cols }
         list.layoutManager = lm; list.adapter = ad; list.itemAnimator = null; list.setHasFixedSize(true); list.clipToPadding = false; list.isVerticalScrollBarEnabled = false; list.setItemViewCacheSize(24); list.recycledViewPool.setMaxRecycledViews(0, 60)
-        list.overScrollMode = OVER_SCROLL_NEVER
+        list.overScrollMode = OVER_SCROLL_NEVER; if (topView?.tag == "wide") list.clipChildren = false // the shadows of the top reach a little over its end
         addView(none, LayoutParams(-1, -1)); addView(list, LayoutParams(-1, -1)); addView(slider, LayoutParams(Ui.dp(a, 150), -1, Gravity.END)); none.visibility = GONE
         val pinch = ScaleGestureDetector(a, object : ScaleGestureDetector.SimpleOnScaleGestureListener() { var z = 1f
             override fun onScaleBegin(d: ScaleGestureDetector): Boolean { z = 1f; return true }

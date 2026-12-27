@@ -31,7 +31,7 @@ class SoftTest {
         assertEquals(listOf("soft", "softglass"), Looks.ids)
         sp.edit().clear().commit(); restyle(c); assertEquals("soft", AppTheme.look!!.id); assertFalse(AppTheme.look!!.dark) }
     @Test fun drawn() { org.robolectric.shadows.ShadowEnvironment.addExternalDir("phone"); val app = RuntimeEnvironment.getApplication(); Api.init(app); Notes.init(app); Recent.init(app); shadowOf(app).declareComponentUnbindable(android.content.ComponentName(app, MusicService::class.java)); val out = File("build/pictures").apply { mkdirs() }
-        bd.shad.skin.Skin.ask = ::skinOf; for ((id, look, mode, boxes) in listOf(Four("white", "soft", Looks.LIGHT, true), Four("dark", "soft", Looks.DARK, true))) { Api.sp.edit().clear().putInt("look_v", 4).putString("look_id", look).putInt("look_mode", mode).commit(); restyle(app)
+        bd.shad.skin.Skin.ask = ::skinOf; for ((id, look, mode, boxes) in listOf(Four("white", "soft", Looks.LIGHT, true), Four("dark", "soft", Looks.DARK, true), Four("bigfont", "soft", Looks.LIGHT, true))) { RuntimeEnvironment.setFontScale(if (id == "bigfont") 1.3f else 1f); Api.sp.edit().clear().putInt("look_v", 4).putString("look_id", look).putInt("look_mode", mode).commit(); restyle(app)
             val h = Robolectric.buildActivity(HomeActivity::class.java, Intent(Intent.ACTION_MAIN)).setup(); rest(); val a = h.get(); val v = a.window.decorView
             fun shot(n: String) { rest(); val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); b.eraseColor(0); v.draw(Canvas(b)); File(out, "$id-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             fun page(n: String, s: Screen) { a.open(n, s); shot(n.lowercase().replace(" ", "-")); a.pop() }

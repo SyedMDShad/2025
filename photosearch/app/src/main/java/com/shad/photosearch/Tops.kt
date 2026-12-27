@@ -48,6 +48,8 @@ object Tops {
     private fun icon(a: Context, n: String, col: Int, s: Int) = IconView(a, n, col, s).apply { layoutParams = LinearLayout.LayoutParams(a.px(s), a.px(s)) }
     /** one line that gets smaller before it is cut, also with a big font of the phone */
     private fun fit(a: Context, t: String, sp: Float, col: Int, bold: Boolean, g: Int = Gravity.CENTER): TextView = Ui.label(a, t, sp, col, bold).apply { gravity = g; maxLines = 1; includeFontPadding = false; setAutoSizeTextTypeUniformWithConfiguration(7, maxOf(8, sp.toInt()), 1, TypedValue.COMPLEX_UNIT_SP) }
+    /** for words that share one line with others: they grow only a little with a big font of the phone */
+    private fun lim(a: Context, sp: Float) = a.resources.configuration.fontScale.let { if (it > 1.1f) sp * 1.1f / it else sp }
     private fun press(v: View, name: String, on: Boolean = false, act: () -> Unit) = v.apply { contentDescription = name; isFocusable = true; isSelected = on; setOnClickListener { act() }; Ui.pressable(this) }
     private fun number(n: Int) = "%,d".format(Locale.ENGLISH, n)
     private fun Say.press(a: Context, v: View, i: Item) = press(v, if (i.key == "biggest") "Biggest first" else if (i.key == "recent") "Recent" else "${i.name}, ${number(count(i.key))}", on(i.key)) { pick(i.key) }
@@ -70,8 +72,8 @@ object Tops {
     /** goes sideways when it does not fit */
     private fun slide(a: Context, r: LinearLayout) = HorizontalScrollView(a).apply { tag = "slide"; isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; clipToPadding = false; addView(r) }
 
-    private fun tiles(a: Context, s: Say) = row(a) { setPadding(a.px(14), a.px(6), a.px(14), a.px(6)); val all = item("home")
-        addView(s.press(a, col(a) { background = full(a, 26, FIRE, 6f); setPadding(a.px(14), a.px(14), a.px(12), a.px(12)); addView(icon(a, "apps", WHITE, 27)); addView(View(a), lp(1, 0, 1f))
+    private fun tiles(a: Context, s: Say) = row(a) { setPadding(a.px(14), a.px(9), a.px(14), a.px(8)); val all = item("home")
+        addView(s.press(a, col(a) { background = full(a, 26, FIRE, 4f); setPadding(a.px(14), a.px(14), a.px(12), a.px(12)); addView(icon(a, "apps", WHITE, 27)); addView(View(a), lp(1, 0, 1f))
             addView(fit(a, number(s.count("home")), 25f, WHITE, true, Gravity.START or Gravity.CENTER_VERTICAL).apply { typeface = Ui.head }, lp(-1, a.px(32))); addView(fit(a, "All photos", 13f, WHITE, true, Gravity.START or Gravity.CENTER_VERTICAL), lp(-1, a.px(20))) }, all), lp(0, a.px(120), 150f))
         addView(col(a) { for (k in 0..1) addView(row(a) { for (i in ITEMS.subList(1 + k * 3, 4 + k * 3)) { val on = s.on(i.key); addView(s.press(a, col(a) { gravity = Gravity.CENTER_HORIZONTAL; setPadding(a.px(3), a.px(9), a.px(3), 0); background = if (on) well(a, 18, 4f) else up(a, 18, 4f); addView(icon(a, i.icon, if (on) Ui.accent else ink(i), 24)); addView(fit(a, i.name, 11f, if (on) Ui.accent else Ui.text, on), lp(-1, a.px(18)) { topMargin = a.px(2) }) }, i), lp(0, a.px(57), 1f) { marginStart = a.px(7) }) } }, lp(-1, -2) { if (k == 1) topMargin = a.px(6) }) }, lp(0, -2, 226f) { marginStart = a.px(3) }) }
 
@@ -83,9 +85,9 @@ object Tops {
 
     private fun three(a: Context, s: Say) = col(a) { setPadding(a.px(14), a.px(4), a.px(14), 0)
         addView(row(a) { background = well(a, 27, 5f); setPadding(a.px(5), a.px(5), a.px(5), a.px(5)); for (k in listOf("home", "photos", "videos")) { val i = item(k); val on = s.on(k)
-            addView(s.press(a, row(a) { gravity = Gravity.CENTER; if (on) background = up(a, 22, 3f); addView(icon(a, i.icon, if (on) Ui.accent else Ui.muted, 22)); addView(Ui.label(a, i.name, 15f, if (on) Ui.accent else Ui.text, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(6) }) }, i), lp(0, a.px(44), 1f)) } }, lp(-1, a.px(54)))
+            addView(s.press(a, row(a) { gravity = Gravity.CENTER; if (on) background = up(a, 22, 3f); addView(icon(a, i.icon, if (on) Ui.accent else Ui.muted, 22)); addView(Ui.label(a, i.name, lim(a, 15f), if (on) Ui.accent else Ui.text, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(6) }) }, i), lp(0, a.px(44), 1f)) } }, lp(-1, a.px(54)))
         addView(row(a) { for (k in listOf("recent", "biggest", "screenshots", "favorites")) { val i = item(k); val on = s.on(k); val c = if (on) Ui.accent else Ui.muted
-            addView(s.press(a, row(a) { gravity = Gravity.CENTER; addView(icon(a, i.icon, c, 18)); addView(Ui.label(a, i.name, 12.8f, c, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(5) }) }, i), lp(0, a.px(42), 1f)) } }, lp(-1, -2) { topMargin = a.px(4) }) }
+            addView(s.press(a, row(a) { gravity = Gravity.CENTER; addView(icon(a, i.icon, c, 18)); addView(Ui.label(a, i.name, lim(a, 12.8f), c, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(5) }) }, i), lp(0, a.px(42), 1f)) } }, lp(-1, -2) { topMargin = a.px(4) }) }
 
     private fun round(a: Context, s: Say) = slide(a, row(a) { setPadding(a.px(8), a.px(6), a.px(8), a.px(4)); for (i in ITEMS) { val on = s.on(i.key)
         addView(s.press(a, col(a) { gravity = Gravity.CENTER_HORIZONTAL
@@ -94,15 +96,21 @@ object Tops {
 
     /** the orange of the title row goes on behind the card and ends round */
     private class Under(private val c: Context) : Drawable() { private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FIRE }
-        override fun draw(cv: Canvas) { val r = c.px(34).toFloat(); val w = bounds.width().toFloat(); cv.save(); cv.clipRect(0f, 0f, w, c.px(44).toFloat()); cv.drawRoundRect(0f, -3 * r, w, c.px(44).toFloat(), r, r, p); cv.restore() }
+        override fun draw(cv: Canvas) { val r = c.px(34).toFloat(); val w = bounds.width().toFloat(); cv.save(); cv.clipRect(0f, -2f, w, c.px(48).toFloat()); cv.drawRoundRect(0f, -3 * r, w, c.px(48).toFloat(), r, r, p); cv.restore() }
         override fun setAlpha(x: Int) {}; override fun setColorFilter(f: ColorFilter?) {}; @Deprecated("x") override fun getOpacity() = PixelFormat.TRANSLUCENT }
-    private fun head(a: Context, s: Say) = col(a) { background = Under(a); setPadding(a.px(14), a.px(6), a.px(14), a.px(8))
-        addView(row(a) { background = up(a, 24, 7f); setPadding(a.px(3), 0, a.px(3), 0); for (i in ITEMS) { val on = s.on(i.key)
+    /** the card on the orange: only a dark shadow, a light one would glow there */
+    private class Card(private val c: Context) : Drawable() { private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val l = AppTheme.look!!
+        override fun draw(cv: Canvas) { val b = android.graphics.RectF(bounds); val r = c.px(24).toFloat(); p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF000000.toInt()
+            for (i in 6 downTo 1) { val o = c.px(i).toFloat(); p.alpha = if (l.dark) 22 else 9; cv.drawRoundRect(b.left - o * 0.5f, b.top + o * 0.4f, b.right + o * 0.5f, b.bottom + o * 1.4f, r + o * 0.5f, r + o * 0.5f, p) }
+            p.alpha = 255; p.shader = android.graphics.LinearGradient(b.left, b.top, b.right, b.bottom, l.card1, l.card2, android.graphics.Shader.TileMode.CLAMP); cv.drawRoundRect(b, r, r, p); Soft.shine(cv, b, r, l) }
+        override fun setAlpha(x: Int) {}; override fun setColorFilter(f: ColorFilter?) {}; @Deprecated("x") override fun getOpacity() = PixelFormat.TRANSLUCENT }
+    private fun head(a: Context, s: Say) = col(a) { background = Under(a); setPadding(a.px(14), a.px(10), a.px(14), a.px(10))
+        addView(row(a) { background = Card(a); setPadding(a.px(3), 0, a.px(3), 0); for (i in ITEMS) { val on = s.on(i.key)
             addView(s.press(a, col(a) { gravity = Gravity.CENTER; addView(icon(a, i.icon, ink(i), 25)); addView(fit(a, i.name, 11f, if (on) Ui.accent else Ui.text, on), lp(-1, a.px(18)) { topMargin = a.px(3) }); addView(View(a).apply { if (on) background = GradientDrawable().apply { setColor(Ui.fill1); cornerRadius = a.px(2).toFloat() } }, lp(a.px(16), a.px(3)) { topMargin = a.px(1) }) }, i), lp(0, -1, 1f)) } }, lp(-1, a.px(68))) }
 
-    private fun bar(a: Context, s: Say) = col(a) { setPadding(a.px(14), a.px(4), a.px(14), a.px(6)); val dark = AppTheme.look!!.dark; val c = 0xFFE2E6F0.toInt()
-        addView(row(a) { background = full(a, 28, if (dark) 0xFF444B59.toInt() else 0xFF20232B.toInt(), 5f); setPadding(a.px(6), 0, a.px(6), 0); for (i in ITEMS) { val on = s.on(i.key)
-            if (on) addView(s.press(a, row(a) { gravity = Gravity.CENTER; background = full(a, 22, FIRE, 0f); setPadding(a.px(11), 0, a.px(13), 0); addView(icon(a, i.icon, WHITE, 22)); addView(Ui.label(a, i.name, 14.5f, WHITE, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(5) }) }, i), lp(-2, a.px(44)))
+    private fun bar(a: Context, s: Say) = col(a) { setPadding(a.px(14), a.px(9), a.px(14), a.px(8)); val dark = AppTheme.look!!.dark; val c = 0xFFE2E6F0.toInt()
+        addView(row(a) { background = full(a, 28, if (dark) 0xFF444B59.toInt() else 0xFF20232B.toInt(), 4f); setPadding(a.px(6), 0, a.px(6), 0); for (i in ITEMS) { val on = s.on(i.key)
+            if (on) addView(s.press(a, row(a) { gravity = Gravity.CENTER; background = GradientDrawable().apply { setColor(FIRE); cornerRadius = a.px(22).toFloat() }; setPadding(a.px(11), 0, a.px(13), 0); addView(icon(a, i.icon, WHITE, 22)); addView(Ui.label(a, i.name, lim(a, 14.5f), WHITE, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(5) }) }, i), lp(-2, a.px(44)))
             else addView(s.press(a, FrameLayout(a).apply { addView(IconView(a, i.icon, c, 24), FrameLayout.LayoutParams(a.px(24), a.px(24), Gravity.CENTER)) }, i), lp(0, a.px(48), 1f)) } }, lp(-1, a.px(56))) }
 }
 
