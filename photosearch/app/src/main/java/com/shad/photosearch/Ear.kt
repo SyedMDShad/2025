@@ -141,8 +141,5 @@ object Watch {
     /** [pos] of [dur]; the last twentieth counts as seen */
     @Synchronized fun put(k: String, pos: Long, dur: Long, change: (At) -> Unit = {}) { val l = all(); val x = l.remove(k) ?: At(0, 0, 0, false); if (dur > 0) { x.dur = dur; val end = pos >= dur * 95 / 100 || dur > 1_200_000 && dur - pos < 40_000; if (end) x.done = true; x.pos = if (end) 0 else pos }; x.time = System.currentTimeMillis(); change(x); l[k] = x; while (l.size > MOST) l.remove(l.keys.first()); save() }
     @Synchronized fun edit(k: String, f: (At) -> Unit) { val l = all(); val x = l.getOrPut(k) { At(0, 0, System.currentTimeMillis(), false) }; f(x); save() }
-    @Synchronized fun forget(k: String) { all().remove(k); save() }
     private fun save() { turn++; val l = all(); Api.sp.edit().putString("watch", JSONObject().also { o -> for ((k, x) in l) o.put(k, JSONArray().put(x.pos).put(x.dur).put(x.time).put(if (x.done) 1 else 0).put(x.subs).put(x.late).put(x.audio)) }.toString()).apply() }
-    /** films that were begun and not finished, the last one first */
-    fun begun(l: List<Media>): List<Media> = l.filter { it.video && it.duration > 300_000 }.mapNotNull { m -> of(m)?.takeIf { it.pos > 20_000 }?.let { m to it.time } }.sortedByDescending { it.second }.map { it.first }
 }

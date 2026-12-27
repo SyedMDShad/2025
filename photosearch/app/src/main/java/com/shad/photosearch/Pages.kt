@@ -146,15 +146,6 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
     }
 }
 
-/** Films and long videos that were not finished, the last one first. */
-class GoOn(private val a: MainActivity) : LinearLayout(a) { private var was = ""
-    init { orientation = VERTICAL }
-    fun draw() { val l = Watch.begun(Lib.all).take(12); val k = "${Watch.turn}|${Lib.version}"; if (k == was) return; was = k; removeAllViews(); if (l.isEmpty()) return; addView(Ui.label(a, "Go on watching", 17f, Ui.text, true).apply { typeface = Ui.head; setPadding(Ui.dp(a, 4), Ui.dp(a, 10), 0, Ui.dp(a, 10)) }); val row = hbox(a)
-        for (m in l) { val w = Watch.of(m) ?: continue; row.addView(vbox(a).apply { layoutParams = LayoutParams(Ui.dp(a, 172), -2).apply { marginEnd = Ui.dp(a, 12) }; isFocusable = true; contentDescription = "Go on with ${m.name}"; Ui.pressable(this); setOnClickListener { VideoActivity.open(a, m) }; setOnLongClickListener { Sheet(a, m.name).apply { row("close", "Take out of this row", "The video stays on the phone") { Watch.forget(Watch.key(m)); draw() } }.show(); true }
-            addView(FrameLayout(a).apply { rounded(this, 16); addView(android.widget.ImageView(a).apply { show(m, true) }, FrameLayout.LayoutParams(-1, -1)); addView(Mark(a).apply { seen(w.part, false) }, FrameLayout.LayoutParams(-1, -1)); addView(IconView(a, "play", 0xF2FFFFFF.toInt(), 30), FrameLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 30), Gravity.CENTER)) }, LayoutParams(-1, Ui.dp(a, 98))); addView(Ui.label(a, m.name.substringBeforeLast('.'), 13.5f, Ui.text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(Ui.dp(a, 2), Ui.dp(a, 7), 0, 0) }); addView(Ui.label(a, "${Media.clock(w.dur - w.pos)} left", 12f, Ui.muted).apply { setPadding(Ui.dp(a, 2), Ui.dp(a, 4), 0, Ui.dp(a, 6)) }) }) }
-        addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; overScrollMode = OVER_SCROLL_NEVER; addView(row) }) }
-}
-
 /** asks for what is still missing, at the top of the first page */
 class NeedCard(private val a: MainActivity) : LinearLayout(a) {
     init { orientation = VERTICAL }
@@ -164,11 +155,13 @@ class NeedCard(private val a: MainActivity) : LinearLayout(a) {
 
 class PhotosTab private constructor(a: MainActivity, private val need: NeedCard, private val hold: FrameLayout) : GridPage(a, "Photos", true, vbox(a).apply { tag = "wide"; clipChildren = false; addView(hold); addView(need) }) {
     constructor(a: MainActivity) : this(a, NeedCard(a).apply { val q = Ui.dp(a, 10); setPadding(q, 0, q, 0) }, FrameLayout(a).apply { clipChildren = false })
-    private var key = Api.sp.getString("at_filter", "home").takeIf { k -> a.keep && k in listOf("home", "photos", "videos", "screenshots", "favorites") } ?: "home"
+    private var key = Api.sp.getString("at_filter", "home").takeIf { k -> a.keep && k in listOf("home", "recent", "photos", "videos", "screenshots", "favorites") } ?: "home"
     /** where the owner was when the app was closed; used once, when the pictures are there */
     private var back = if (a.keep) Api.sp.getLong("at_id", 0) to Api.sp.getInt("at_top", 0) else 0L to 0
     override val spot get() = key
-    init { bySize = a.keep && Opt.bool("at_size", false) }
+    init { bySize = a.keep && Opt.bool("at_size", false); byDay() }
+    /** Recent goes by the day on which a picture came in, all others by the day on which it was taken */
+    private fun byDay() { grid.stamp = if (key == "recent") { m -> val (t, k) = Recent.of(m); t to Recent.word(k) } else null }
     override fun list() = Lib.album(key)?.items ?: emptyList()
     override val nothing = "Nothing here"
     override fun sub(l: List<Media>) = if (l.isEmpty() || Tops.now == Tops.TILES && key == "home") "" else "%,d".format(java.util.Locale.ENGLISH, l.size)
@@ -178,24 +171,23 @@ class PhotosTab private constructor(a: MainActivity, private val need: NeedCard,
     /** what to see, in the design the owner picked (Tops.kt); it goes away with the pictures */
     private fun filters() { val k = "${Lib.version}|$bySize|$key|${Tops.now}"; if (k == seen && hold.childCount > 0) return; seen = k; if (top != Tops.now) { top = Tops.now; grid.home() }; val x = hold.findViewWithTag<View>("slide")?.scrollX ?: 0; hold.removeAllViews()
         hold.addView(Tops.block(a, Tops.now, Tops.Say({ Lib.album(it)?.items?.size ?: 0 }, { if (it == "biggest") bySize else it == key }, { see(it) }, { act(it) })), FrameLayout.LayoutParams(-1, -2)); if (x > 0) hold.findViewWithTag<View>("slide")?.let { v -> v.post { v.scrollTo(x, 0) } } }
-    private fun see(k: String) { when (k) { "recent" -> a.open("Recent", RecentPage(a)); "biggest" -> { bySize = !bySize; filters() }; key -> grid.top(); else -> { key = k; back = 0L to 0; draw(); filters(); grid.list.scrollToPosition(0) } } }
+    /** every box is a switch: the first touch shows only that, the second shows everything again; All turns off whatever is on */
+    private fun see(k: String) { if (k == "biggest") { bySize = !bySize; filters(); return }; if (k == "home" && key == "home" && !bySize) { grid.top(); return }
+        key = if (k == key) "home" else k; if (k == "home") bySize = false; byDay(); back = 0L to 0; draw(); filters(); grid.list.scrollToPosition(0) }
     private fun act(n: String) { when (n) { "Search" -> a.open("Search", SearchPage(a)); "Scan" -> a.open("Scan", ScanPage(a)); "Order" -> orders(); "Select" -> grid.choose(true); "Settings" -> a.open("Settings", SettingsPage(a))
         "More" -> Sheet(a, "Photos").apply { row("code", "Scan") { act("Scan") }; row("sort", "Order") { act("Order") }; row("gear", "Settings") { act("Settings") } }.show() } }
-    /** films that were begun stand above the videos */
-    private val begun = GoOn(a)
-    private fun films() { val on = key == "videos"; if (on) begun.draw(); if (on == (begun.parent != null)) return; if (on) need.addView(begun) else need.removeView(begun) }
-    override fun placed() { filters(); films(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; if (!grid.goTo(b.first, b.second)) Api.sp.getLong("at_taken", 0).let { if (it > 0 && !bySize) grid.jump(it, it + 1) } } }
-    override fun start() { need.draw(); super.start(); filters(); films() }
+    override fun placed() { filters(); if (back.first != 0L && grid.media.isNotEmpty()) { val b = back; back = 0L to 0; if (!grid.goTo(b.first, b.second)) Api.sp.getLong("at_taken", 0).let { if (it > 0 && !bySize) grid.jump(it, it + 1) } } }
+    override fun start() { need.draw(); super.start(); filters() }
     override fun stop() { if (on && grid.media.isNotEmpty()) { val (id, top) = grid.place(); Api.sp.edit().putString("at_filter", key).putLong("at_id", id).putInt("at_top", top).putBoolean("at_size", bySize).putLong("at_taken", grid.media.firstOrNull { it.id == id }?.taken ?: 0).apply() }; super.stop() }
     override fun orders() = orderSheet(a, this) { row("calendar", "Go to a date") { dates() }; row("folder", "Choose folders", "Turn any folder on or off here") { a.open("Photos page", HomePage(a)) } }
     override fun more(box: LinearLayout) = Tops.acts(a, box, Tops.now, headInk) { act(it) }
 }
 
-class AlbumPage(a: MainActivity, private val key: String, name: String, private val begun: GoOn? = if (key == "videos") GoOn(a) else null) : GridPage(a, name, key != "favorites", begun), Hidden {
+class AlbumPage(a: MainActivity, private val key: String, name: String) : GridPage(a, name, key != "favorites"), Hidden {
     override val secret get() = Lib.album(key)?.locked == true
     override val tag = "album:$key:$name"
     override fun list() = Lib.album(key)?.items ?: emptyList()
-    override fun start() { if (Lib.album(key)?.locked == true && !Lock.openPrivate) { mainHandler.post { if (a.page === this) a.pop() }; return }; begun?.draw(); super.start() }
+    override fun start() { if (Lib.album(key)?.locked == true && !Lock.openPrivate) { mainHandler.post { if (a.page === this) a.pop() }; return }; super.start() }
     override val spot get() = key
     /** set when Android had closed the app: the picture to come back to */
     var back: Pair<Long, Int>? = null
