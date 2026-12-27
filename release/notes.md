@@ -1,1 +1,5 @@
-Clearer words in Settings and on the RAM page.
+- Phone heat on Home, right under Live speed: how warm the phone is, which app is most likely the reason and how often it was hot today
+- Touch it for the last 3 hours, every app that worked, what else makes heat, and Stop
+- Hot times: from when to when, how many degrees, how long and which app, for today, yesterday, 7 days and a month
+- A Phone heat widget with the same
+- Glass boxes is the main icon now, so the notification shows it too
