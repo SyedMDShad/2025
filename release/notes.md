@@ -1,1 +1,1 @@
-Phone screen shows whole Mac windows, with scroll bars and zoom. The trackpad has a bar to move it and corners to size it. The app finds the Mac by itself without SyedPlus, also on the phone's hotspot. Allow for notification history opens the right switch.
+New soft theme, light and dark, each also with glass under the finger. The app opens in the light one; all earlier colours stay. Clear steps when Android refuses SMS or calls.
