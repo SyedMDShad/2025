@@ -1,0 +1,21 @@
+[    4] Physical size: 1440x3120
+Physical density: 560
+x86_64,arm64-v8a
+[   36] install apk/SyedGallery.apk Performing Streamed Install
+Success
+[   36] PASS install apk/SyedGallery.apk 
+[   74] Glasses [262, 1755, 546, 1888]
+[   97] FAIL Glasses opens 0 | ['All stickers', '4 here, 45 to get', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies, in the camera pack', 'Butterflies', 'Rose band, in the camera pack', 'Rose band', 'Daisy, in
+[  106] Eid [574, 1755, 747, 1888]
+[  128] FAIL Eid opens 0 | ['All stickers', '4 here, 45 to get', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies, in the camera pack', 'Butterflies', 'Rose band, in the camera pack', 'Rose band', 'Daisy, in
+[  136] Hot [49, 1755, 234, 1888]
+[  150] PASS Hot opens 0 | ['All stickers', '4 here, 45 to get', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies, in the camera pack', 'Butterflies', 'Rose band, in the camera pack', 'Rose band', 'Daisy, in
+[  195] Glasses [262, 1755, 546, 1888]
+[  215] FAIL Glasses opens 1 | ['All stickers', '49, Camera pack', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies', 'Butterflies', 'Rose band', 'Rose band', 'Daisy', 'Daisy', 'Leaf crown']
+[  224] Eid [574, 1755, 747, 1888]
+[  245] FAIL Eid opens 1 | ['All stickers', '49, Camera pack', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies', 'Butterflies', 'Rose band', 'Rose band', 'Daisy', 'Daisy', 'Leaf crown']
+[  252] Hot [49, 1755, 234, 1888]
+[  260] PASS Hot opens 1 | ['All stickers', '49, Camera pack', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'Butterflies', 'Butterflies', 'Rose band', 'Rose band', 'Daisy', 'Daisy', 'Leaf crown']
+[  283] FAIL find "Sunglasses" | ['Close', 'Flash', 'Timer', 'Shape', '4:3', 'Find codes and text by itself', 'Lines and level', 'Close', 'All stickers', '49, Camera pack', 'Hot', 'Glasses', 'Eid', 'Cute', 'Winter', 'Party', 'None', 'None', 'Bunny', 'Bunny', 'Kitten', 'Kitten', 'Flower band', 'Flower band', 'Hearts', 'Hearts', 'But
+[  319] 
+[  319] done
