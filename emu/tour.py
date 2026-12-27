@@ -457,6 +457,22 @@ def monkey():
     for s in (4, 7, 8, 9, 4):
         r = sh(f'monkey -p {PKG} -s {s * 17} --throttle 90 --pct-syskeys 0 --pct-flip 0 --pct-appswitch 3 --pct-trackball 0 --ignore-security-exceptions 1800 2>&1 | tail -4', 400); log(s, r[-260:].replace('\n', ' ')); crashes(f'wild touches {s}'); shot(f'after {s}'); sh(f'am force-stop {PKG}'); sh('settings put system user_rotation 0'); opened(4)
 
+def soft():
+    # the real 1.7 with an older theme first, then the new one over it
+    push(); check('install 1.7', install('apk/v132.apk')); opened(9); home(); go('Settings', 3); go('Appearance', 3); go('Bangladesh', 4, scroll=3); home(); shot('before 1.7 bangladesh')
+    check('update to the new one', install('apk/SyedGallery.apk')); opened(9); home(); shot('photos soft dark'); crashes('first start')
+    home('Albums'); shot('albums'); home('Tools'); shot('tools'); down(); shot('tools 2'); crashes('tools')
+    def held(n, x, y, x2=None, y2=None, ms=2600, wait=1.3):
+        p = subprocess.Popen(['adb', 'shell', f'input swipe {x} {y} {x2 or x} {y2 or y} {ms}']); time.sleep(wait); shot(n); p.wait(); time.sleep(1.2)
+    def speed(n):
+        home('Photos'); up(2); sh(f'dumpsys gfxinfo {PKG} reset'); [sh('input swipe 700 2300 700 700 250') for _ in range(6)]; time.sleep(1); log(n, re.findall(r'(Total frames rendered: \d+|Janky frames: [^\n]+|\d+th percentile: \S+)', sh(f'dumpsys gfxinfo {PKG}'))[:6]); up(4)
+    speed('scroll soft'); home(); go('Settings', 3); shot('settings'); go('Appearance', 3); l = views(); check('all styles are there', all(find(t, l) for t in ('Soft', 'Soft glass', 'Glass', 'Bangladesh')), words()); shot('appearance')
+    go('Soft glass', 4); shot('soft glass at rest'); v = find('Light'); held('glass on Light', v.x, v.y); shot('after Light'); home(); shot('photos glass light'); v = find('Albums'); held('glass on the bar', v.x, v.y, wait=0.9); home('Tools'); v = find('Files and PDF'); held('glass on a box', v.x, v.y, ms=420, wait=0.25); home()
+    v = find('Camera'); held('glass on the camera', v.x, v.y, v.x + 400 if v.x < 900 else v.x - 500, v.y - 700, ms=3000, wait=0.7); home(); go('Settings', 3); go('Viewing and updates', 3); v = next((x for x in views() if x.c == 'android.widget.Switch'), None); held('glass on a switch', v.x, v.y) if v else None; shot('viewing'); back(); go('Appearance', 3); go('Dark', 4); home()
+    speed('scroll soft glass'); v = find('Photos'); held('dark glass on the bar', v.x, v.y); go('Order', 3); shot('order sheet'); back(); home('Tools'); go('Music', 5); shot('music'); v = next((x for x in views() if x.y > 700 and re.search('mp3|Song|Track|m4a|ogg', x.name)), None); log(words()[:40]); (tap(v.x, v.y), time.sleep(4), shot('music bar'), go('Open the player', 4, must=False), shot('song'), go('Equalizer', 3, must=False), shot('equalizer'), back(), back()) if v else None; crashes('music')
+    home('Tools'); go('Notes and lists', 3); shot('notes'); home(); home('Tools'); go('Capture', 3, scroll=2); shot('capture'); go('Where to touch', 3, scroll=1, must=False); shot('sliders'); home(); crashes('soft')
+    sh(f'am force-stop {PKG}'); opened(6); shot('opened again'); home(); go('Settings', 3); check('the choice stayed', find('Soft glass') is not None, words()[:12]); go('Appearance', 3); go('Neon', 4, scroll=2); home(); shot('neon'); speed('scroll neon'); crashes('end of soft')
+
 try:
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global verifier_verify_adb_installs 0'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82'); time.sleep(25); sh('input keyevent 3')
     globals()[PART]()
