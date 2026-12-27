@@ -19,7 +19,7 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 | Map download | `Pack.kt`, `PackService.kt` |
 | Saved places and settings (file `settings`, `saved.json`) | `Store.kt` |
 | Update from inside the app (reads `app.json` in release `map-data-2`) | `Updater.kt`, `/syed-map/data/appjson.py` |
-| Colours, cards, buttons | `Look.kt` |
+| Colours, cards, buttons, switches; the soft surfaces of Compose (`raised`, `floating`, `sheet`, `hollow`, `picked`, `glassy`) | `Look.kt`; which theme: `Store.kt` `themeMode` (0 phone, 1 light, 2 dark, 3 Soft Dark = default, 4 Soft Light, 5 and 6 the same with Glass) |
 
 ## Tools (own process `:tools`, Android views)
 | What | Where |
@@ -31,7 +31,9 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 | Steps: settings, body and step length, counting check, reminder, backup, share picture | `bd/shad/steps/More.kt` |
 | Steps: the counting (no Android in it, tested by `/syed-map/app/src/test/.../EngineTest.kt`) | `bd/shad/steps/Engine.kt` |
 | Steps: sensor, all-day service, notification (`CountService.words`, one line), distance | `bd/shad/steps/Count.kt`: `Count`, `CountService`, `Notes`, `Clock`, `Body` |
-| The 8 themes (also for speed meter and weather) | `bd/shad/steps/Themes.kt` |
+| The 12 themes (also for speed meter and weather): 4 soft ones first, then the 8 older | `bd/shad/steps/Themes.kt` |
+| Soft theme: shadows, recessed surfaces, slider (also used by the map's `Look.kt`); the glass under the finger | `com/shad/syed/core/Soft.kt`, `Lens.kt` |
+| Pictures of the pages in the themes, made by every build on `map-dev` (`soft-pictures.tar.gz` in release `map-work`) | `/syed-map/app/src/test/.../SoftTest.kt` |
 | Bars, calendar, icons of steps | `bd/shad/steps/Views.kt` |
 | Boxes for the home screen | `bd/shad/steps/Widgets.kt` |
 | Speed meter: GPS sums, service (a forgotten trip ends by itself: `still`), page, saved trips | `bd/shad/speedmeter/SpeedMeter.kt`: `Trip`, `TripService`, `SpeedMeterScreen` |
@@ -50,6 +52,8 @@ Data of the tools: `files/steps.json`, `hours-YYYY-MM.json`, `walks.json`, `walk
 5. `/syed-map/test/steps.txt` changed on `map-dev` = short run of the update, steps and menu (`map-steps-try.yml`, `test/steps.py`, pretend sensor `test/Fake.kt`); pictures in `steps-try-N.tar.gz` in release `map-work`.
 
 ## Traps
+- Version 1.3 set everybody once to Soft Dark: `theme_v` in `settings` (map) and `st_theme_v` in `mp` (tools). Don't raise them again, a choice of his must stay.
+- `Soft.kt` draws on the main thread only (shared paints). The first software drawing of a page cuts the shadows, the second doesn't; on a phone it is right at once.
 - No daily goal any more (his word, Dec 26 2026): bars have no line through them, the highest bar is the strong one. The old setting `st_goals` stays unread in `mp`.
 - Battery is a rule of his: nothing in the background without need. In the background run only the step sensor (collected by the phone, no wake lock) and an hourly job; weather alerts every 3 hours and only after the weather was opened once.
 - No list of credits in the pages (his word); what the licences ask for is behind the small text on the map.

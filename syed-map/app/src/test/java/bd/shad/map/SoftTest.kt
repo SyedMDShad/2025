@@ -40,7 +40,7 @@ import java.time.LocalDate
 class SoftTest {
     private val out = File("build/pictures").apply { mkdirs() }
     private fun rest() { repeat(10) { Thread.sleep(30); shadowOf(Looper.getMainLooper()).idle() } }
-    private fun shot(a: Activity, n: String) { rest(); val v = a.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+    private fun shot(a: Activity, n: String) { rest(); val v = a.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); b.eraseColor(0); v.draw(Canvas(b)); File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
 
     @Test fun once() {
         val c = RuntimeEnvironment.getApplication(); Api.init(c); val sp = Api.sp
@@ -48,7 +48,10 @@ class SoftTest {
         assertEquals("softdark", AppTheme.look!!.id); assertTrue(AppTheme.look!!.dark); assertFalse(AppTheme.look!!.lens); assertEquals("other settings stay", 6, sp.getInt("st_week", 0))
         for (t in Themes.ALL) { sp.edit().putString("st_theme", t.id).commit(); Themes.load(); assertEquals("a new choice stays", t.id, AppTheme.look!!.id) }
         assertEquals(12, Themes.ALL.size)
-        assertEquals(Store.SOFT_DARK, Store.themeMode)
+        fun start() { Store::class.java.getDeclaredField("prefs").apply { isAccessible = true }.set(Store, null); Store.init(c) }
+        // the map's own choice: once back to the default, then never again
+        val mp = c.getSharedPreferences("settings", 0); mp.edit().clear().putInt("theme", 1).putString("other", "x").commit(); start()
+        assertEquals(Store.SOFT_DARK, Store.themeMode); assertEquals("x", mp.getString("other", "")); Store.setTheme(2); start(); assertEquals(2, Store.themeMode)
     }
     private fun page(n: String, p: @Composable () -> Unit) { val h = Robolectric.buildActivity(ComponentActivity::class.java).setup(); h.get().setContent { Look(wantDark()) { Box(Modifier.fillMaxSize().background(C.page)) { p() } } }
         try { shot(h.get(), n) } catch (e: Throwable) { println("PICTURE $n failed: $e"); e.printStackTrace() } }
