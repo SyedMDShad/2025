@@ -82,6 +82,18 @@ class Taps(private val d: Float, private val uses: (String) -> Boolean, private 
         MotionEvent.ACTION_CANCEL -> { drop(); if (first) single.run() } } }
 }
 
+/** The small picture of a screenshot and its tools in one slim column at its right edge, from its top to its bottom. */
+object Side {
+    class Key(val icon: String, val name: String, val sign: String = "", val act: () -> Unit)
+    const val WIDE = 64; private const val LEAST = 27; private const val MORE = 8
+    /** The marks are tiny, but what feels the finger is wider and leaves no gap between two of them; the first and the last reach a little further. [h]: height of the picture in pixels, [left] and [bottom]: what the phone keeps for itself. */
+    fun row(c: Context, pic: View?, h: Int, keys: List<Key>, left: Int, bottom: Int): LinearLayout = LinearLayout(c).apply { gravity = Gravity.BOTTOM; clipChildren = false; val q = Ui.dp(c, 12); setPadding(left + q, 0, 0, bottom + Ui.dp(c, 10 - MORE)); val more = Ui.dp(c, MORE); val cell = max(Ui.dp(c, LEAST), h / keys.size); val s = Ui.dp(c, 24)
+        if (pic != null) addView(pic, LinearLayout.LayoutParams(Ui.dp(c, WIDE), h).apply { bottomMargin = more })
+        addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; keys.forEachIndexed { i, k -> val up = if (i == 0) more else 0; val low = if (i == keys.lastIndex) more else 0
+            addView(FrameLayout(c).apply { contentDescription = k.name; isFocusable = true; Ui.pressable(this); setOnClickListener { k.act() }
+                addView(FrameLayout(c).apply { background = Ui.roundBg(c, 0xE6202226.toInt(), 12, 0x59FFFFFF); if (k.sign.isEmpty()) addView(IconView(c, k.icon, Color.WHITE, 14), FrameLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14), Gravity.CENTER)) else addView(Ui.label(c, k.sign, 10.5f, Color.WHITE, true), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)) }, FrameLayout.LayoutParams(s, s, Gravity.CENTER_VERTICAL or Gravity.START).apply { leftMargin = Ui.dp(c, 6); topMargin = up / 2; bottomMargin = low / 2 }) }, LinearLayout.LayoutParams(Ui.dp(c, 46), cell + up + low)) } }, LinearLayout.LayoutParams(-2, -2)) }
+}
+
 /** One short push of the phone under the finger. */
 object Buzz {
     /** Sent as the answer of an accessibility helper: Android lets this kind through while the phone is muted, with the touch vibration turned off and from an app that is not in front. While the phone saves power only the kind of its own buttons gets through. */
@@ -183,15 +195,14 @@ class CaptureTouch : AccessibilityService() {
         /** it is saved at once; what is asked for before that waits for it */
         private fun store(b: Bitmap) { val old = file; file = null; bg { val f = ShotFile.save(applicationContext, b, old); ui { if (f == null) say("The screenshot could not be saved") else { file = f; saved.forEach { it(f) } }; saved.clear() } } }
         private fun with(act: (ShotFile) -> Unit) { val f = file; if (f != null) act(f) else saved += act }
-        /** a tiny button: a picture, or a short sign like +1 */
-        private fun key(icon: String, n: String, sign: String = "", act: () -> Unit): View = FrameLayout(c).apply { val s = Ui.dp(c, 38); layoutParams = LinearLayout.LayoutParams(s, s); if (sign.isEmpty()) addView(IconView(c, icon, Color.WHITE, 17), FrameLayout.LayoutParams(Ui.dp(c, 17), Ui.dp(c, 17), Gravity.CENTER)) else addView(Ui.label(c, sign, 13f, Color.WHITE, true), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); contentDescription = n; isFocusable = true; Ui.pressable(this); setOnClickListener { later(); act() } }
-        private fun line(vararg v: View) = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; background = Ui.roundBg(c, 0xE6202226.toInt(), 19, 0x33FFFFFF); val q = Ui.dp(c, 4); setPadding(q, 0, q, 0); for (x in v) addView(x) }
-        /** at the lower left: the picture, small, and beside it the tiny tools, so that the rest of the screen stays free */
-        private fun draw(low: Boolean = false) { box.removeAllViews(); val m = wm.currentWindowMetrics; val bottom = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom; val all = LinearLayout(c).apply { gravity = Gravity.BOTTOM; val q = Ui.dp(c, 12); setPadding(q, 0, q, bottom + Ui.dp(c, 10)) }; box.addView(all, FrameLayout.LayoutParams(-2, -2)); val s = stitch
-            if (low) { all.addView(line(Ui.label(c, "${s?.count ?: 1}", 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER; minWidth = Ui.dp(c, 30); contentDescription = "Long screenshot, ${s?.count ?: 1} parts" }, key("check", "Stop") { stop = true })); return }
-            val w = Ui.dp(c, 50); all.addView(ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(small(pic, w * 2)); rounded(this, 9); foreground = Ui.roundBg(c, 0, 9, 0xCCFFFFFF.toInt()); contentDescription = "The screenshot"; setOnClickListener { with { f -> out(Intent(c, ViewerActivity::class.java).setDataAndType(f.uri, Docs.mime(f.file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }; layoutParams = LinearLayout.LayoutParams(w, min(Ui.dp(c, 108), max(Ui.dp(c, 24), w * pic.height / pic.width))).apply { marginEnd = Ui.dp(c, 7) } })
-            if (s == null) all.addView(line(key("edit", "Edit") { with { f -> PhotoEditor.open(Out(c), f.uri); close() } }, key("expand", "Long") { long(2) }, key("share", "Share") { with { f -> out(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(Docs.mime(f.file)).putExtra(Intent.EXTRA_STREAM, f.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)) } }, key("trash", "Delete") { with { f -> close(); bg { val k = Safe.eraseFiles(applicationContext, listOf(f.file)); ui { say(if (k == 1) "Deleted" else "It could not be deleted") } } } }, key("close", "Close") { close() }))
-            else all.addView(line(key("", "1 page more", "+1") { long(2) }, key("", "3 pages more", "+3") { long(6) }, key("down", "To the end") { long(60) }, key("check", "Done") { finish() })) }
+        private fun key(icon: String, n: String, sign: String = "", act: () -> Unit) = Side.Key(icon, n, sign) { later(); act() }
+        /** at the lower left: the picture, small, and close beside it the tiny tools one under another, so that the rest of the screen stays free */
+        private fun draw(low: Boolean = false) { box.removeAllViews(); val i = wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout()); val s = stitch
+            fun show(p: View?, h: Int, vararg k: Side.Key) { box.addView(Side.row(c, p, h, k.toList(), i.left, i.bottom), FrameLayout.LayoutParams(-2, -2)) }
+            if (low) { val n = "${s?.count ?: 1}"; show(null, 0, Side.Key("", "Long screenshot, $n parts", n) { }, key("check", "Stop") { stop = true }); return }
+            val w = Ui.dp(c, Side.WIDE); val h = min(Ui.dp(c, 140), max(Ui.dp(c, 28), w * pic.height / pic.width)); val p = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(small(pic, w * 2)); rounded(this, 9); foreground = Ui.roundBg(c, 0, 9, 0xCCFFFFFF.toInt()); contentDescription = "The screenshot"; setOnClickListener { with { f -> out(Intent(c, ViewerActivity::class.java).setDataAndType(f.uri, Docs.mime(f.file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } } }
+            if (s == null) show(p, h, key("edit", "Edit") { with { f -> PhotoEditor.open(Out(c), f.uri); close() } }, key("expand", "Long") { long(2) }, key("share", "Share") { with { f -> out(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(Docs.mime(f.file)).putExtra(Intent.EXTRA_STREAM, f.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)) } }, key("trash", "Delete") { with { f -> close(); bg { val k = Safe.eraseFiles(applicationContext, listOf(f.file)); ui { say(if (k == 1) "Deleted" else "It could not be deleted") } } } }, key("close", "Close") { close() })
+            else show(p, h, key("", "1 page more", "+1") { long(2) }, key("", "3 pages more", "+3") { long(6) }, key("down", "To the end") { long(60) }, key("check", "Done") { finish() }) }
         private fun small(b: Bitmap, w: Int): Bitmap = Bitmap.createScaledBitmap(b, w, max(1, (b.height.toLong() * w / b.width).toInt()).coerceAtMost(4000), true)
         private fun out(i: Intent) { try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { say("No app can take it") }; close() }
 
