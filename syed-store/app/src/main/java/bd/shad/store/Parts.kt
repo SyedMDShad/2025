@@ -72,7 +72,8 @@ object Fmt {
         }
     }
 
-    fun ver(build: Int) = "1.0.$build"
+    /** The short number of the release title (2.3); the build number only where a title has none. */
+    fun ver(r: Release) = r.version.ifBlank { "1.0.${r.build}" }
 }
 
 private val tilePalettes = listOf(
@@ -153,8 +154,8 @@ fun versionLine(s: StoreApp): String {
     val job = Installer.jobs[s.app.id]
     if (job is JobState.Failed) return job.msg
     return when (Repo.action(s)) {
-        Action.INSTALL -> listOf(rel?.let { Fmt.ver(it.build) }, rel?.let { Fmt.size(it.size) }).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
-        Action.UPDATE -> "${inst?.name?.ifBlank { null } ?: inst?.code} → ${Fmt.ver(rel!!.build)} · ${Fmt.size(rel.size)}"
+        Action.INSTALL -> listOf(rel?.let { Fmt.ver(it) }, rel?.let { Fmt.size(it.size) }).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
+        Action.UPDATE -> "${inst?.name?.ifBlank { null } ?: inst?.code} → ${Fmt.ver(rel!!)} · ${Fmt.size(rel.size)}"
         Action.OPEN -> "Installed ${inst?.name?.ifBlank { null } ?: inst?.code}"
         Action.NONE -> "Not built yet"
     }

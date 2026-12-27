@@ -241,7 +241,7 @@ fun DetailScreen(id: String, onBack: () -> Unit) {
                 GlassCard { Text(s.app.about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
             }
             if (rel != null) {
-                SectionLabel("What's new in ${Fmt.ver(rel.build)}")
+                SectionLabel("What's new in ${Fmt.ver(rel)}")
                 GlassCard {
                     val t = whatsNew
                     Text(when { t == null -> "Loading…"; t.isBlank() -> "This version came without notes."; else -> t },
@@ -250,7 +250,7 @@ fun DetailScreen(id: String, onBack: () -> Unit) {
             }
             SectionLabel("Information")
             GlassCard(padding = 16.dp) {
-                InfoRow("Newest version", rel?.let { Fmt.ver(it.build) } ?: "Not built yet")
+                InfoRow("Newest version", rel?.let { Fmt.ver(it) } ?: "Not built yet")
                 if (rel != null) { InfoRow("Size", Fmt.size(rel.size)); InfoRow("Released", Fmt.date(rel.publishedAt)) }
                 InfoRow("On this phone", inst?.let { it.name.ifBlank { "${it.code}" } } ?: "Not installed")
                 InfoRow("Package", s.app.pkg, last = true)

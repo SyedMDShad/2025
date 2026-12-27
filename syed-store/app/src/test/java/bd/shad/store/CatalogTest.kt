@@ -107,6 +107,13 @@ class CatalogTest {
         assertEquals(12, out["islam"]!!.latest!!.build)
     }
 
+    @Test fun theShortVersionIsShown() {
+        val page = """[{"tag_name":"photosearch-v1.0.167","name":"Gallery 2.3 · 27 Dec 2026","published_at":"2026-12-27T16:59:54Z","body":"New things","assets":[{"name":"SyedGallery.apk","size":5,"browser_download_url":"https://x/g"}]}]"""
+        val r = CatalogParser.group(catalog, listOf(page)).first { it.app.id == "gallery" }.latest!!
+        assertEquals("2.3", Fmt.ver(r)); assertEquals(167, r.build)
+        assertEquals("1.0.5", Fmt.ver(r.copy(build = 5, version = "")))
+    }
+
     @Test fun theListTellsItsAge() {
         assertEquals(0L, CatalogParser.parseCatalog("""{"apps":[]}""").rev)
         assertEquals(29970001L, CatalogParser.parseCatalog("""{"rev":29970001,"apps":[]}""").rev)

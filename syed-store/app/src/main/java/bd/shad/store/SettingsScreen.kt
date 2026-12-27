@@ -73,7 +73,7 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onHistory: () -> Unit, onOpen: (Strin
                         val newest = self?.latest
                         SmallNote(when {
                             newest == null -> Fmt.ago(Repo.checkedAt)
-                            newest.build > BuildConfig.VERSION_CODE -> "Version ${Fmt.ver(newest.build)} is ready (${Fmt.size(newest.size)})"
+                            newest.build > BuildConfig.VERSION_CODE -> "Version ${Fmt.ver(newest)} is ready (${Fmt.size(newest.size)})"
                             else -> "You have the newest version"
                         })
                     }

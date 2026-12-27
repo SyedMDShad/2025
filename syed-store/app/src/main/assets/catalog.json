@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "rev": 29971680,
+  "rev": 29973183,
   "ignore": [
     "apps-v",
     "tools-v",
@@ -290,10 +290,10 @@
       "name": "Gallery",
       "pkg": "com.shad.photosearch",
       "tag": "photosearch-v1.0.",
-      "about": "Your main gallery: albums, hidden and locked files, photo and video editor, PDF and text files, notes, film and music player, camera, sending to a nearby phone or computer, auto wallpaper, cloud space on Telegram and Google Drive, and text to voice.",
+      "about": "Your main gallery: albums, hidden and locked files, photo and video editor, PDF and text files, notes, film and music player, camera, sending to a nearby phone or computer, auto wallpaper, upload to Google Drive, and text to voice.",
       "no": 28,
       "cat": "Media",
-      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও print recorder noise audio প্রিন্ট রেকর্ড cloud drive backup telegram voice text to speech wallpaper drop share send ক্লাউড ভয়েস ওয়ালপেপার পাঠানো"
+      "words": "gallery photo video editor pdf scan notes list গ্যালারি ছবি ভিডিও print recorder noise audio প্রিন্ট রেকর্ড cloud drive backup voice text to speech wallpaper drop share send ক্লাউড ভয়েস ওয়ালপেপার পাঠানো"
     },
     {
       "id": "hotspot",

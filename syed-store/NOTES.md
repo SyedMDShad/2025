@@ -1,3 +1,2 @@
-- Apps that became a part of a bigger app leave the list at once. Before, an old copy of the list could come back
-- When the list can't be renewed, the Store says so
+- Every app shows its short version number, like Gallery 2.3, not a long build number
 - Everything else works as before
