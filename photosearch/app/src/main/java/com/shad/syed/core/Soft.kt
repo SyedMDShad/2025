@@ -104,7 +104,7 @@ object Soft {
     internal fun air(v: View): Boolean { var kid = v; var q = v.parent; var n = 0
         while (n < 4 && q is ViewGroup) { val g: ViewGroup = q; if (g.id == android.R.id.content || g.clipToOutline) return n > 0; val rolls = rolls(g)
             if (!rolls) for (i in 0 until g.childCount) { val o = g.getChildAt(i); if (o !== kid && rolls(o)) return n > 0 }
-            if (g.clipChildren) g.clipChildren = false; n++; if (rolls) return true; kid = g; q = g.parent }
+            if (g.clipChildren) g.clipChildren = false; if (!rolls && g.clipToPadding) g.clipToPadding = false; n++; if (rolls) return true; kid = g; q = g.parent }
         return n > 0 }
     private fun rolls(v: View) = v is RecyclerView || v is ScrollView || v is HorizontalScrollView
 
