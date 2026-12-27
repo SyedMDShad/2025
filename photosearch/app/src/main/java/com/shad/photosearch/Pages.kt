@@ -51,7 +51,7 @@ open class MainActivity : Host() {
     var keep = false; private set
     companion object { /** so long another app may be used before this one begins at the top again */ const val SHORT = 30 * 60_000L }
     override fun onStart() { super.onStart(); if (App.long) { App.long = false; if (depth == 1 && now == 0 && !choosing()) photos.grid.home() } }
-    private val photos get() = tabs[0] as PhotosTab
+    val photos get() = tabs[0] as PhotosTab
     override fun onPause() { super.onPause(); Api.sp.edit().putLong("was_at", System.currentTimeMillis()).putLong("was_ver", packageManager.getPackageInfo(packageName, 0).longVersionCode).putInt("was_tab", now).putString("was_pages", stack.drop(1).takeWhile { it.second.tag.startsWith("album:") && (it.second as? Hidden)?.secret != true }.joinToString("\n") { it.second.tag }).apply() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", now); o.putStringArrayList("pages", ArrayList(stack.drop(1).map { it.second.tag }.takeWhile { it.isNotEmpty() })) }
     /** Android builds the window again when the wallpaper or the language changes; the same pages open again */
