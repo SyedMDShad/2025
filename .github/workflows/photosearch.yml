@@ -104,7 +104,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "Opening the app now always starts at the very top of the Photos page. If you only look into another app for a short time, you find your place again. The boxes on top are switches: touch Videos to see only videos, touch it again to see everything. The row Go on watching is gone; a video still starts where you left it."
+          --notes "Opening the app now always starts at the very top of the Photos page. If you only look into another app for a short time, you find your place again. The boxes on top are switches: touch Videos to see only videos, touch it again to see everything. Recent opens right there too. The row Go on watching and the Dark bar design are gone; a video still starts where you left it."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

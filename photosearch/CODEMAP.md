@@ -11,7 +11,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | What can be done with chosen pictures, sheets | Act.kt: Act, Sheet, askDelete |
 | Reading photos of the phone | Lib.kt |
 | Private, PIN | Lock.kt: Lock, LockActivity; hidden files: Safe.kt; backup: Backup.kt |
-| **Top of the Photos page**, six designs (`photos_top`), the filters, small previews | Tops.kt: Tops.block, acts, TopMini; used by Pages.kt PhotosTab; colour of the title row: Host.kt headPaint |
+| **Top of the Photos page**, five designs (`photos_top`), the filters, small previews | Tops.kt: Tops.block, acts, TopMini; used by Pages.kt PhotosTab; colour of the title row: Host.kt headPaint |
 | Settings, app icons, themes | Settings.kt: SettingsPage, OptPage; Looks.kt |
 | Styles: list, who starts with which | Looks.kt: Looks (tidy = the change to Soft once, `look_v`); **Soft styles**: surfaces, shadows, slider, font `core/Soft.kt`; glass under the finger `core/Lens.kt` (one shader); colours in the Look lines of Looks.kt; pictures of both in every gallery-dev build: test SoftTest.kt, branch shots-gallery-dev |
 | **Boxes** (64 dp box, line icon in its colour, name under it, three in a row) | Boxy.kt: Boxy.box, ink (colour of each icon), BoxGrid; used by boxGrid, Order.kt tile/choice, Act.kt Sheet.row, SettingsPage, Private, Clean up, Files, ToolActivity.bigButton. The only style since 2.1 |

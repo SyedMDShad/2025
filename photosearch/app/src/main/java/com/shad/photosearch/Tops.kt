@@ -20,14 +20,15 @@ import com.shad.syed.core.Ui
 import java.util.Locale
 
 /**
- * The top of the Photos page in six designs; the owner picks one in Settings, Appearance. The numbers are those of the drawings they were picked from.
+ * The top of the Photos page in five designs; the owner picks one in Settings, Appearance. The numbers are those of the drawings they were picked from.
  * The row with the title and its buttons stays, the part below it ([block]) goes away with the pictures.
  * In every design all of this can be reached: Search, Scan, Order, Select, Settings, and the seven things to see.
  */
 object Tops {
-    const val TILES = 6; const val SEARCH = 2; const val THREE = 13; const val ROUND = 16; const val HEAD = 17; const val BAR = 19
-    val ALL = listOf(TILES to "Tiles", SEARCH to "Search first", THREE to "Three choices", ROUND to "Big round", HEAD to "Orange head", BAR to "Dark bar")
+    const val TILES = 6; const val SEARCH = 2; const val THREE = 13; const val ROUND = 16; const val HEAD = 17
+    val ALL = listOf(TILES to "Tiles", SEARCH to "Search first", THREE to "Three choices", ROUND to "Big round", HEAD to "Orange head")
     const val KEY = "photos_top"
+    /** a design that is gone (19, the dark bar) becomes Tiles */
     var now get() = Api.sp.getInt(KEY, TILES).takeIf { k -> ALL.any { it.first == k } } ?: TILES; set(v) { Api.sp.edit().putInt(KEY, v).apply() }
     /** a little deeper than the orange of the style, so that white words on it are easy to read */
     const val FIRE = 0xFFE04E10.toInt()
@@ -65,7 +66,7 @@ object Tops {
             else -> { flat("search", "Search"); flat("code", "Scan"); flat("sort", "Order"); flat("select", "Select"); flat("gear", "Settings") } } }
 
     // ── the part below the title ──
-    fun block(a: Context, t: Int, s: Say): View = when (t) { SEARCH -> search(a, s); THREE -> three(a, s); ROUND -> round(a, s); HEAD -> head(a, s); BAR -> bar(a, s); else -> tiles(a, s) }
+    fun block(a: Context, t: Int, s: Say): View = when (t) { SEARCH -> search(a, s); THREE -> three(a, s); ROUND -> round(a, s); HEAD -> head(a, s); else -> tiles(a, s) }
 
     private fun col(a: Context, f: LinearLayout.() -> Unit) = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false; f() }
     private fun row(a: Context, f: LinearLayout.() -> Unit) = LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false; f() }
@@ -107,11 +108,6 @@ object Tops {
     private fun head(a: Context, s: Say) = col(a) { background = Under(a); setPadding(a.px(14), a.px(10), a.px(14), a.px(10))
         addView(row(a) { background = Card(a); setPadding(a.px(3), 0, a.px(3), 0); for (i in ITEMS) { val on = s.on(i.key)
             addView(s.press(a, col(a) { gravity = Gravity.CENTER; addView(icon(a, i.icon, ink(i), 25)); addView(fit(a, i.name, 11f, if (on) Ui.accent else Ui.text, on), lp(-1, a.px(18)) { topMargin = a.px(3) }); addView(View(a).apply { if (on) background = GradientDrawable().apply { setColor(Ui.fill1); cornerRadius = a.px(2).toFloat() } }, lp(a.px(16), a.px(3)) { topMargin = a.px(1) }) }, i), lp(0, -1, 1f)) } }, lp(-1, a.px(68))) }
-
-    private fun bar(a: Context, s: Say) = col(a) { setPadding(a.px(14), a.px(9), a.px(14), a.px(8)); val dark = AppTheme.look!!.dark; val c = 0xFFE2E6F0.toInt()
-        addView(row(a) { background = full(a, 28, if (dark) 0xFF444B59.toInt() else 0xFF20232B.toInt(), 4f); setPadding(a.px(6), 0, a.px(6), 0); for (i in ITEMS) { val on = s.on(i.key)
-            if (on) addView(s.press(a, row(a) { gravity = Gravity.CENTER; background = GradientDrawable().apply { setColor(FIRE); cornerRadius = a.px(22).toFloat() }; setPadding(a.px(11), 0, a.px(13), 0); addView(icon(a, i.icon, WHITE, 22)); addView(Ui.label(a, i.name, lim(a, 14.5f), WHITE, true).apply { maxLines = 1; includeFontPadding = false }, lp(-2, -2) { marginStart = a.px(5) }) }, i), lp(-2, a.px(44)))
-            else addView(s.press(a, FrameLayout(a).apply { addView(IconView(a, i.icon, c, 24), FrameLayout.LayoutParams(a.px(24), a.px(24), Gravity.CENTER)) }, i), lp(0, a.px(48), 1f)) } }, lp(-1, a.px(56))) }
 }
 
 /** One design drawn small, made of the same parts as the real one. */
