@@ -512,8 +512,11 @@ def v24cam():
     """a drawn face in front of the camera: beauty, makeup, stickers live and in the photo; the camera pack"""
     from PIL import Image
     fresh(things=False); home(); v = find('Camera'); tap(v.x, v.y) if v else tap(1240, 2850); time.sleep(12); shot('camera')
+    NAV[0] = False
     def photo(n):
-        go('Take the picture', 14); f = sh('ls -t /sdcard/DCIM/Camera | head -1').strip(); b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{f}', raw=True); im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo-{n}.jpg', quality=88); log('photo', n, f)
+        go('Take the picture', 14); f = sh('ls -t /sdcard/DCIM/Camera | head -1').strip(); b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{f}', raw=True)
+        if len(b) < 9000: return check('photo ' + n, False, f)
+        im = Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo-{n}.jpg', quality=88); log('photo', n, f)
     photo('plain'); go('Beauty', 4); go('Under eyes', 1, must=False); go('Face', 3); go('Slim', 4); go('Eyes', 3); go('Bigger', 4); shot('slim and bigger'); photo('slim-bigger'); go('Reset this page', 2)
     go('Makeup', 4); go('Lips', 3); go('Red', 4); go('Eye color', 3); go('Gold', 3); go('Liner', 3); go('Wing', 4); time.sleep(6); shot('makeup live'); photo('makeup'); go('Stickers', 4); go('Bunny', 8); shot('bunny live'); photo('bunny')
     sh('input swipe 700 1620 700 900 700'); time.sleep(4); shot('all stickers'); check('all stickers opens', seen('Get the other 45 at once'), words()[:30]); go('Get the other 45 at once', 6, must=False); shot('pack'); go('Download', 15, must=False); shot('pack after'); check('the pack came', seen('On this phone'), words()[:30]); back(1, 5); shot('camera with the pack'); go('Glasses', 4); go('Sunglasses', 9); shot('sunglasses'); photo('sunglasses'); crashes('faces')
