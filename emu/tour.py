@@ -522,6 +522,18 @@ def v24cam():
     sh('input swipe 700 1620 700 900 700'); time.sleep(4); shot('all stickers'); check('all stickers opens', seen('Get the other 45 at once'), words()[:30]); go('Get the other 45 at once', 6, must=False); shot('pack'); go('Download', 15, must=False); shot('pack after'); check('the pack came', seen('On this phone'), words()[:30]); back(1, 5); shot('camera with the pack'); go('Glasses', 4); go('Sunglasses', 9); shot('sunglasses'); photo('sunglasses'); crashes('faces')
     back(1, 3); back(1, 3); shot('closed'); sh('input swipe 900 900 250 900 200'); time.sleep(4); shot('next filter'); crashes('camera')
 
+def v24chips():
+    """the groups on the big sheet of the camera"""
+    from PIL import Image, ImageOps
+    fresh(things=False); home(); v = find('Camera'); tap(v.x, v.y) if v else tap(1240, 2850); time.sleep(12); NAV[0] = False
+    go('Stickers', 5); sh('input swipe 700 1620 700 900 700'); time.sleep(4)
+    for k in range(2):
+        for n, w in (('Glasses', 'Sunglasses'), ('Eid', 'Crescent band'), ('Hot', 'Bunny')):
+            x = find(n); log(n, x and x.b); go(n, 5); check(f'{n} opens {k}', seen(w), [t for t in words() if t not in ('Close', 'Flash')][5:30]); shot(f'{n} {k}')
+        if not k: go('Get the other', 6, part=True); go('Download', 14); back(1, 12)
+    go('Glasses', 5); go('Sunglasses', 9); shot('sunglasses'); back(1, 4); go('Take the picture', 14)
+    f = sh('ls -t /sdcard/DCIM/Camera | head -1').strip(); b = adb('exec-out', 'cat', f'/sdcard/DCIM/Camera/{f}', raw=True); im = ImageOps.exif_transpose(Image.open(io.BytesIO(b))).convert('RGB'); im.thumbnail((900, 1200)); im.save(f'{OUT}/photo-sunglasses.jpg', quality=88); crashes('chips')
+
 try:
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put secure immersive_mode_confirmations confirmed; svc power stayon true; settings put global hide_error_dialogs 1; locksettings set-disabled true; settings put global verifier_verify_adb_installs 0'); log(sh('wm size; wm density; getprop ro.product.cpu.abilist')); sh('input keyevent 82'); time.sleep(25); sh('input keyevent 3')
     globals()[PART]()
