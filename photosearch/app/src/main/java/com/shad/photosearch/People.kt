@@ -119,6 +119,17 @@ class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, 
     @Synchronized fun gather() { open(); for (round in 1..6) { val no = apart(); val l = who.values.filter { it.n > 0 }.sortedByDescending { it.n }; val c = ArrayList<Triple<Float, Long, Long>>()
         for (i in 0 until min(400, l.size)) for (j in i + 1 until l.size) { val q = FaceMath.like(l[i].middle(), l[j].middle()); if (q > SAME) c += Triple(q, l[i].id, l[j].id) }; val used = HashSet<Long>()
         for ((_, x, y) in c.sortedByDescending { it.first }) { if (x in used || y in used || pair(x, y) in no || who[x]!!.name.isNotEmpty() && who[y]!!.name.isNotEmpty() || together(x, y)) continue; used += x; used += y; join(y, x) }; if (used.isEmpty()) return } }
+    /**
+     * Faces that found nobody, mostly turned aside or small in a picture of several people, go to the person they are clearly nearest to. So a picture with three
+     * people stands in the album of each of them. Never to somebody who is in that picture already, and never against the owner's word.
+     */
+    @Synchronized fun spread(few: Int = 3): Int { open(); val no = apart(); val big = who.values.filter { it.n >= few || it.n > 0 && it.name.isNotEmpty() }.sortedByDescending { it.n }.take(80).map { it.id }.toSet(); if (big.isEmpty()) return 0
+        class One(val id: Long, val uri: String, val v: FloatArray, val w: Long, val q: Float); val alone = ArrayList<One>(); val know = HashMap<Long, ArrayList<One>>(); val inside = HashMap<String, HashSet<Long>>()
+        readableDatabase.rawQuery("SELECT id,uri,v,person,score*w*h FROM faces", null).use { while (it.moveToNext()) { val p = it.getLong(3); val u = it.getString(1); inside.getOrPut(u) { HashSet() } += p; if (p in big) { val l = know.getOrPut(p) { ArrayList() }; val q = it.getFloat(4); if (l.size < 24 || q > l.last().q) { l += One(it.getLong(0), u, FaceMath.unpack(it.getBlob(2)), p, q); l.sortByDescending { x -> x.q }; if (l.size > 24) l.removeAt(24) } } else alone += One(it.getLong(0), u, FaceMath.unpack(it.getBlob(2)), p, 0f) } }
+        val not = HashSet<Pair<Long, Long>>(); readableDatabase.rawQuery("SELECT face,person FROM nots", null).use { while (it.moveToNext()) not += it.getLong(0) to it.getLong(1) }; var moved = 0
+        val to = ArrayList<Pair<One, Long>>(); for (f in alone) { if (who[f.w]?.hidden == true) continue; var a = 0f; var b = 0f; var best = 0L; for ((p, l) in know) { if (l.isEmpty()) continue; val three = l.map { FaceMath.like(f.v, it.v) }.sortedDescending().take(3); val s = max(three.average().toFloat(), FaceMath.like(f.v, who[p]!!.middle())); if (s > a) { b = a; a = s; best = p } else if (s > b) b = s }
+            if (a >= NEAR && a - b >= CLEAR && best !in inside[f.uri]!! && (f.id to best) !in not && pair(f.w, best) !in no) { to += f to best; inside[f.uri]!! += best } }
+        whole { for ((f, p) in to) { who[f.w]?.let { it.add(f.v, -1); keep(it) }; val t = who[p]!!; t.add(f.v, 1); keep(t); writableDatabase.execSQL("UPDATE faces SET person=$p WHERE id=${f.id}"); moved++ }; tidy() }; return moved }
     /** both in one picture, or the owner took a face of one out of the other: two people */
     private fun together(a: Long, b: Long) = one("SELECT count(*) FROM nots WHERE person=$a AND face IN (SELECT id FROM faces WHERE person=$b) OR person=$b AND face IN (SELECT id FROM faces WHERE person=$a)") > 0 || one("SELECT count(*) FROM (SELECT uri FROM faces WHERE person=$a INTERSECT SELECT uri FROM faces WHERE person=$b)") > 0
     private fun pair(a: Long, b: Long) = min(a, b) to max(a, b)
@@ -147,7 +158,7 @@ class FaceDb(c: Context, file: String = "faces.db") : SQLiteOpenHelper(c, file, 
     @Synchronized fun mark() = "${one("SELECT count(*) FROM pics")}-${one("SELECT count(*) FROM faces")}-${one("SELECT count(*) FROM people WHERE name<>''")}-${one("SELECT count(*) FROM byhand")}-${one("SELECT count(*) FROM apart")}"
     @Synchronized fun saved(work: (SQLiteDatabase) -> Unit) = work(writableDatabase)
     @Synchronized fun wipe() { whole { for (t in listOf("pics", "faces", "people", "nots", "apart", "byhand")) writableDatabase.execSQL("DELETE FROM $t") }; who.clear(); try { writableDatabase.execSQL("VACUUM") } catch (_: Exception) { } }
-    companion object { /** on test pictures the same person gave 0.52 and more, two people 0.30 and less */ const val JOIN = 0.50f; const val SAME = 0.62f; const val ASK = 0.46f; const val MORE = 0.03f }
+    companion object { /** on test pictures the same person gave 0.52 and more, two people 0.30 and less */ const val JOIN = 0.50f; const val SAME = 0.62f; const val ASK = 0.46f; const val MORE = 0.03f; /** the makers of the model call 0.363 the same person */ const val NEAR = 0.42f; const val CLEAR = 0.06f }
 }
 
 object People {
@@ -184,7 +195,7 @@ object People {
             waiting = l.size - n; if (n % 150 == 0) show(c) }
             n = 0; for (p in v) { if (!go.still()) break; if (!prefs(c)) return false; go.say("Looking for faces in videos ${++n} of ${v.size}"); d.put(p.uri, p.name, p.size, emptyList())
                 try { val f = film(c, it, p.uri) { go.on() }; if (f.isNotEmpty()) d.put(p.uri, p.name, p.size, f) } catch (e: Throwable) { android.util.Log.w("Gallery", "no faces from a video", e) }
-                films = v.size - n; if (n % 60 == 0) show(c) } }; d.gather(); return true } finally { show(c) } }
+                films = v.size - n; if (n % 60 == 0) show(c) } }; d.gather(); d.spread(FEW); return true } finally { show(c) } }
     /** the moments of a video that are looked at: few, spread over all of it */
     fun moments(ms: Long): List<Long> { val k = if (ms < 4_000) 2 else if (ms < 30_000) 4 else if (ms < 180_000) 6 else 10; return List(k) { ms * (2 * it + 1) / (2 * k) } }
     /** a few pictures of the video; the same face in several of them counts once, the clearest one */
@@ -195,7 +206,7 @@ object People {
     fun once(l: ArrayList<FaceReader.Got>, g: FaceReader.Got) { fun q(x: FaceReader.Got): Float { return x.face.w * x.face.h * x.face.score }; val i = l.indices.maxByOrNull { FaceMath.like(l[it].v, g.v) }?.takeIf { FaceMath.like(l[it].v, g.v) > FaceDb.JOIN }; if (i == null) l += g else if (q(g) > q(l[i])) l[i] = g }
     private fun still(m: android.media.MediaMetadataRetriever, ms: Long, max: Int): Bitmap? = m.getScaledFrameAtTime(ms * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max, max)
     /** reads who is in which picture, for the pages */
-    fun show(c: Context) { val app = c.applicationContext; line.execute { try { File(app.cacheDir, "faces").let { if (it.isDirectory) it.deleteRecursively() }; val d = db(app).open(); val ids = HashMap<Long, LinkedHashSet<Long>>(); val good = HashMap<Long, ArrayList<Pair<FaceDb.Shot, Float>>>(); d.all { p, s, q -> if (s.media == 0L) return@all; ids.getOrPut(p) { LinkedHashSet() } += s.media; val g = good.getOrPut(p) { ArrayList() }; g += s to if (s.video) q * 0.02f else q; if (g.size > 40) { g.sortByDescending { it.second }; while (g.size > TURNS) g.removeAt(g.size - 1) } }
+    fun show(c: Context) { val app = c.applicationContext; line.execute { try { File(app.cacheDir, "faces").let { if (it.isDirectory) it.deleteRecursively() }; val d = db(app).open(); val sp = app.getSharedPreferences("mp", 0); if (!sp.getBoolean("people_spread", false)) { d.spread(FEW); sp.edit().putBoolean("people_spread", true).apply() }; val ids = HashMap<Long, LinkedHashSet<Long>>(); val good = HashMap<Long, ArrayList<Pair<FaceDb.Shot, Float>>>(); d.all { p, s, q -> if (s.media == 0L) return@all; ids.getOrPut(p) { LinkedHashSet() } += s.media; val g = good.getOrPut(p) { ArrayList() }; g += s to if (s.video) q * 0.02f else q; if (g.size > 40) { g.sortByDescending { it.second }; while (g.size > TURNS) g.removeAt(g.size - 1) } }
         mix = turn(); val best = HashMap<Long, List<FaceDb.Shot>>(); for ((p, g) in good) { val one = pick(g, mix * 31 + p).first; best[p] = listOf(one) + g.sortedByDescending { it.second }.map { it.first }.filter { it !== one } }
         for ((p, u) in d.byHand()) { ids.getOrPut(p) { LinkedHashSet() } += u.substringAfterLast('/').toLongOrNull() ?: continue; if (p !in best) best[p] = listOf(FaceDb.Shot(-p, u, RectF(0.2f, 0.12f, 0.8f, 0.7f))) }
         list = synchronized(d) { d.who.values.mapNotNull { w -> best[w.id]?.let { P(w.id, w.name, w.hidden, ids[w.id]!!, it) } } }; loaded = true; Lib.sort() } catch (e: Exception) { android.util.Log.w("Gallery", "people", e) } } }

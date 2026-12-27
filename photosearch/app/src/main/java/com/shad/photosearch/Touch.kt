@@ -37,7 +37,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Where a finger starts a recording or a screenshot: a clear place of any size, at first around the front camera, or a floating button. */
+/** Where a finger starts a recording or a screenshot: a clear place of any size, at first at the top in the middle, or a floating button. */
 object Spot {
     private val sp get() = Api.sp
     val button get() = sp.getString("cap_where", "hole") == "button"
@@ -48,14 +48,13 @@ object Spot {
     val clear get() = sp.getInt("cap_bclear", 80).coerceIn(15, 100)
     var bx get() = sp.getFloat("cap_bx", 1f); set(v) { sp.edit().putFloat("cap_bx", v.coerceIn(0f, 1f)).apply() }
     var by get() = sp.getFloat("cap_by", 0.45f); set(v) { sp.edit().putFloat("cap_by", v.coerceIn(0f, 1f)).apply() }
-    /** the owner's own place: middle in parts of the screen, size in dp; without one it lies around the camera */
+    /** the owner's own place: middle in parts of the screen, size in dp; without one it is the usual place */
     val own get() = sp.contains("cap_w")
     fun reset() = sp.edit().remove("cap_w").remove("cap_h").remove("cap_x").remove("cap_y").apply()
     fun put(r: Rect, sw: Int, sh: Int, d: Float) = sp.edit().putFloat("cap_w", r.width() / d).putFloat("cap_h", r.height() / d).putFloat("cap_x", r.exactCenterX() / sw).putFloat("cap_y", r.exactCenterY() / sh).apply()
-    /** a finger that aims at the camera lands beside it and mostly a little below it */
-    const val WIDE = 108; const val BELOW = 10
-    fun around(sw: Int, hole: Rect?, bar: Int, d: Float): Rect { val wide = max((WIDE * d).toInt(), (hole?.width() ?: 0) + (60 * d).toInt()); val mid = if (hole == null || hole.isEmpty) sw / 2 else hole.centerX(); return Rect(mid - wide / 2, 0, mid - wide / 2 + wide, bar + (BELOW * d).toInt()) }
-    fun area(sw: Int, sh: Int, hole: Rect?, bar: Int, d: Float): Rect { if (!own) return around(sw, hole, bar, d); val w = (sp.getFloat("cap_w", 84f) * d).toInt(); val h = (sp.getFloat("cap_h", 30f) * d).toInt(); return fit(Rect(0, 0, w, h).apply { offset((sp.getFloat("cap_x", .5f) * sw - w / 2f).toInt(), (sp.getFloat("cap_y", 0f) * sh - h / 2f).toInt()) }, sw, sh, d) }
+    /** the place it starts with: the owner's own numbers, in the middle at the very top */
+    const val WIDE = 100; const val HIGH = 50
+    fun area(sw: Int, sh: Int, hole: Rect?, bar: Int, d: Float): Rect { val w = (sp.getFloat("cap_w", WIDE.toFloat()) * d).toInt(); val h = (sp.getFloat("cap_h", HIGH.toFloat()) * d).toInt(); return fit(Rect(0, 0, w, h).apply { offset((sp.getFloat("cap_x", .5f) * sw - w / 2f).toInt(), (sp.getFloat("cap_y", 0f) * sh - h / 2f).toInt()) }, sw, sh, d) }
     /** the same place of the phone while it lies on its side: [turn] is the display's rotation, [w] and [h] are the upright screen */
     fun lying(r: Rect, turn: Int, w: Int, h: Int): Rect = if (turn == 3) Rect(h - r.bottom, r.left, h - r.top, r.right) else Rect(r.top, w - r.right, r.bottom, w - r.left)
     /** the camera hole as it is on the upright phone, from where the lying phone says it is */
@@ -256,7 +255,7 @@ class SpotPage(private val a: MainActivity) : Screen {
                 slide(this, "Left or right", (r.centerX() * 100f / m.width()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(m.width() * v / 100 - o.centerX(), 0); set(o) }
                 slide(this, "Up or down", (r.centerY() * 100f / m.height()).roundToInt(), 0, 100, "%") { v -> val o = now(); o.offset(0, m.height() * v / 100 - o.centerY()); set(o) }
                 addView(Pad { x, y, done -> val o = now(); o.offset(x, y); set(o); if (done) box.post { draw() } }, LinearLayout.LayoutParams(-1, Ui.dp(a, 170)).apply { topMargin = Ui.dp(a, 10) })
-                addView(Ui.button(a, "Back around the camera", false) { Spot.reset(); me.lay(); draw() }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 10) } }); addView(Ui.label(a, "What lies under this place cannot be touched, so keep it small.", 12.5f, Ui.muted).apply { setPadding(0, Ui.dp(a, 12), 0, 0) }) }) }
+                addView(Ui.button(a, "Back to the usual place", false) { Spot.reset(); me.lay(); draw() }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(a, 10) } }); addView(Ui.label(a, "What lies under this place cannot be touched, so keep it small.", 12.5f, Ui.muted).apply { setPadding(0, Ui.dp(a, 12), 0, 0) }) }) }
         else box.addView(Ui.card(a).apply { addView(Ui.title(a, "The button")); addView(Ui.label(a, "Move it with a finger to any place. It is never in a screenshot.", 13f, Ui.muted).apply { setPadding(0, 0, 0, Ui.dp(a, 12)) })
             addView(flow(a).apply { for (k in Spot.ICONS) addView(FrameLayout(a).apply { val s = Ui.dp(a, 50); layoutParams = android.view.ViewGroup.MarginLayoutParams(s, s).apply { setMargins(0, 0, Ui.dp(a, 8), Ui.dp(a, 8)) }; val on = k == Spot.icon; background = if (on) Ui.fillBg(a, 16) else Ui.choiceBg(a, 16); addView(IconView(a, k, if (on) Ui.onFill else Ui.text, 24), FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER)); contentDescription = "Icon $k"; isFocusable = true; Ui.pressable(this); setOnClickListener { put { putString("cap_bicon", k) }; draw() } }) })
             slide(this, "Size", Spot.size, 28, 96, "") { v -> put { putInt("cap_bsize", v) } }; slide(this, "How clearly it shows", Spot.clear, 15, 100, "%") { v -> put { putInt("cap_bclear", v) } } }) }

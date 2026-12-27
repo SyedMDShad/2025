@@ -3,14 +3,13 @@ package com.shad.photosearch
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.RectF
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.face.Face as Head
+import com.google.mlkit.vision.face.Face as Seen
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.shad.syed.core.*
@@ -21,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /** What the owner had chosen when the button was pressed. */
-class Wish(val tone: Int, val fair: Float, val soft: Float, val square: Boolean, /** the background becomes soft here, not in the camera */ val portrait: Boolean) { val plain get() = tone == 0 && fair == 0f && soft == 0f && !square && !portrait }
+class Wish(val style: Style, val look: Look3?, val sticker: Sticker?, val square: Boolean, /** the background becomes soft here, not in the camera */ val portrait: Boolean) { val plain get() = style.plain && !square && !portrait }
 
 /** Finishes the photos behind the camera, one after the other, so the button is free again at once. */
 object Shots {
@@ -37,13 +36,13 @@ object Shots {
 
     @androidx.annotation.RequiresApi(33)
     private fun work(c: Context, f: File, o: Wish): File { var b = Tools.load(c, Uri.fromFile(f), 8200).copy(Bitmap.Config.ARGB_8888, false); if (o.square) { val s = minOf(b.width, b.height); b = Bitmap.createBitmap(b, (b.width - s) / 2, (b.height - s) / 2, s, s) }
-        fun all(p: Bitmap): Bitmap { var x = p; if (o.tone != 0 || o.fair > 0 || o.soft > 0) x = Darkness.lens(x, TONES[o.tone], o.fair, o.soft, if (o.fair > 0 || o.soft > 0) places(x) else emptyList()); if (o.portrait) soft(x)?.let { x = it }; return x }
+        fun all(p: Bitmap): Bitmap { var x = p; if (!o.style.plain) { val m = if (o.style.faces) places(x, o.style.fine) else null; val pic = o.sticker?.takeIf { it.whole || m?.main != null }?.let { Pack.art(c, it, 1400) }; if (!o.style.plainPicture || pic != null) x = Darkness.lens(x, o.style, o.look, m, if (pic == null) null else o.sticker, pic) }; if (o.portrait) soft(x)?.let { x = it }; return x }
         val out = try { all(b) } catch (x: Throwable) { if (maxOf(b.width, b.height) <= 4096) throw x; val k = 4096f / maxOf(b.width, b.height); all(Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true)) }
         val to = File(dir(c), "done-${System.nanoTime()}.jpg"); FileOutputStream(to).use { if (!out.compress(Bitmap.CompressFormat.JPEG, 96, it)) error("not written"); it.fd.sync() }; tags(f, to); return to }
-    private fun places(b: Bitmap): List<RectF> { val k = scale(b); val w = b.width * k; val h = b.height * k; return heads(b, false).map { it.boundingBox }.map { RectF(it.left / w, it.top / h, it.right / w, it.bottom / h) } }
+    private fun places(b: Bitmap, fine: Boolean): FaceMap? { val k = scale(b); val w = b.width * k; val h = b.height * k; return FaceMap.of(heads(b, false, fine), w, h, false)?.on(b.width.toFloat(), b.height.toFloat()) }
     private fun scale(b: Bitmap) = minOf(1f, 1600f / maxOf(b.width, b.height))
     /** faces in a copy of at most 1600 pixels */
-    private fun heads(b: Bitmap, moods: Boolean): List<Head> { val k = scale(b); val s = if (k < 1f) Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true) else b; val d = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).setMinFaceSize(0.05f).apply { if (moods) setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL) }.build()); return try { Tasks.await(d.process(InputImage.fromBitmap(s, 0)), 15, TimeUnit.SECONDS) } catch (_: Exception) { emptyList() } finally { d.close() } }
+    private fun heads(b: Bitmap, moods: Boolean, lines: Boolean = false): List<Seen> { val k = scale(b); val s = if (k < 1f) Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true) else b; val d = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).setMinFaceSize(if (lines) 0.1f else 0.05f).apply { if (lines) setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL); if (moods) setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL) }.build()); return try { Tasks.await(d.process(InputImage.fromBitmap(s, 0)), 15, TimeUnit.SECONDS) } catch (_: Exception) { emptyList() } finally { d.close() } }
     @androidx.annotation.RequiresApi(33)
     private fun soft(b: Bitmap): Bitmap? { val k = minOf(1f, 1200f / maxOf(b.width, b.height)); val s = Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true); val g = com.google.mlkit.vision.segmentation.Segmentation.getClient(com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.Builder().setDetectorMode(com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
         val m = try { val r = Tasks.await(g.process(InputImage.fromBitmap(s, 0)), 20, TimeUnit.SECONDS); PersonMask.of(r.buffer, r.width, r.height) } finally { g.close() } ?: return null; return Darkroom(b, m).render(Edit().apply { person[Edit.BLUR] = 0.6f }) }

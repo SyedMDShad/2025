@@ -31,6 +31,10 @@ class PeopleTest {
         d.left(l.drop(1)); assertEquals(0, d.left(l.drop(1) + pic("m/50", "0.jpg", 100)).size); assertTrue("50" in groups(d).values.first()); assertEquals(1, d.left(l.drop(2) + pic("m/1", "1.jpg", 999) + pic("m/50", "0.jpg", 100)).size)
         d.left(listOf(pic("m/2", "2.jpg", 102)), 1000); d.left(listOf(pic("m/2", "2.jpg", 102)), 1000 + 61L * 86400); assertEquals(listOf("2"), groups(d).values.first()); assertEquals(1, d.who.values.first().n); d.close() }
 
+    /** a face that was turned aside found nobody; still the picture stands in the album of each of the three */
+    @Test fun threeInOnePictureAreInThreeAlbums() { val d = FaceDb(c, "t4.db"); val l = List(3) { someone() }; for ((k, p) in l.withIndex()) for (i in 0..5) d.put("m/$k$i", "$k$i.jpg", 100L + i, listOf(again(p)))
+        d.gather(); assertEquals(3, d.who.values.count { it.n > 0 }); fun aside(v: FloatArray): FaceReader.Got { val o = someone(); return FaceReader.Got(FaceAt(0.5f, 0.2f, 0.1f, 0.1f, 0.8f, FloatArray(10)), FaceMath.unit(FloatArray(128) { v[it] * 0.62f + 0.785f * o[it] })) }
+        d.put("m/all", "all.jpg", 900, l.map { aside(it) }); d.spread(3); val g = groups(d); assertEquals("each of the three has it", 3, g.values.count { "all" in it && it.size > 3 }); d.close() }
     @Test fun twoInOnePictureAreTwo() { val d = FaceDb(c, "t3.db"); val a = someone(); d.put("m/1", "1.jpg", 1, listOf(again(a), again(a))); d.gather(); assertEquals(2, d.who.size); d.close() }
 
     @Test fun faceMaths() { val at = floatArrayOf(38.2946f, 51.6963f, 73.5318f, 51.5014f, 56.0252f, 71.7366f, 41.5493f, 92.3655f, 70.7299f, 92.2041f); val p = FloatArray(10); for (i in 0..4) { p[2 * i] = 300 - 2.5f * at[2 * i + 1]; p[2 * i + 1] = 40 + 2.5f * at[2 * i] }; val m = FaceMath.fit(p)

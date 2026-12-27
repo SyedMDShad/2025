@@ -146,7 +146,6 @@
         </activity>
         <activity android:name=".LiveActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".PageActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
-        <activity android:name=".GuestActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="" android:excludeFromRecents="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".CollageActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Dark" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <activity android:name=".CutoutActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />

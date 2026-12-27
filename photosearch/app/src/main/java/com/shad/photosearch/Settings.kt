@@ -39,7 +39,7 @@ class SettingsPage(private val a: MainActivity) : Screen {
         card(door("folder", 0xFF1A936F.toInt(), "Photos page", Opt.quietNames().size.let { k -> if (k == 0) "All folders show" else n(k, "folder") + " turned off" }) { a.open("Photos page", HomePage(a)) }, door("video", 0xFFC2417F.toInt(), "Viewing", "Slideshow, videos, new versions") { a.open("Viewing", OptPage(a, "Viewing")) })
         card(door("lock", 0xFFC62839.toInt(), "Private", if (!Lock.has) "No PIN yet" else if (Lock.app) "The app is locked" else "Private is locked") { a.open("Private", OptPage(a, "Private")) }, door("search", 0xFFB7791F.toInt(), "Text in pictures", "So that Search finds words") { a.open("Text in pictures", OptPage(a, "Text in pictures")) })
         if (!Safe.allowed()) card(door("folder", 0xFFC62839.toInt(), "Allow all files access", "Needed to delete, move and hide") { Act.ready(a) {} })
-        box.addView(creditView(a)); view.post { (view as android.widget.ScrollView).scrollTo(0, y) } }
+        (view as Roll).isFillViewport = true; box.addView(View(a), LinearLayout.LayoutParams(-1, 0, 1f)); box.addView(creditView(a)); view.post { (view as android.widget.ScrollView).scrollTo(0, y) } }
     companion object { fun app(a: Context, p: String) = try { a.packageManager.getLaunchIntentForPackage(p) } catch (_: Exception) { null } }
 }
 

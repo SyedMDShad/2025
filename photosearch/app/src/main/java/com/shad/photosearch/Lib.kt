@@ -20,7 +20,7 @@ object Opt {
     var newest get() = bool("newest", true); set(v) = set("newest", v)
     /** 0 days, 1 months */
     var group get() = sp.getInt("group", 0); set(v) = sp.edit().putInt("group", v).apply()
-    var columns get() = sp.getInt("columns", 4).coerceIn(2, 8); set(v) = sp.edit().putInt("columns", v).apply()
+    var columns get() = sp.getInt("columns", 3).coerceIn(2, 8); set(v) = sp.edit().putInt("columns", v).apply()
     var albumSort get() = sp.getInt("album_sort", 0); set(v) = sp.edit().putInt("album_sort", v).apply()
     /** what the first page shows under All; the chips and Albums always have everything */
     var homeShots get() = bool("home_shots", true); set(v) { set("home_shots", v); Lib.sort() }

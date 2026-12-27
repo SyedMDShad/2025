@@ -46,9 +46,9 @@ object Looks {
     fun mode() = Api.sp.getInt("look_mode", LIGHT)
     /**
      * Soft, light and without glass, is what the app starts with. With 1.9 everybody comes here once, whatever was chosen before; every choice
-     * after that stays. Since 2.1 there is only this style: whoever had another one comes here once, a light or dark Soft stays as it is. Before that (look_v 2), once, the order and the size of the pictures go back to newest first, by day, four in a row.
+     * after that stays. Since 2.1 there is only this style: whoever had another one comes here once, a light or dark Soft stays as it is. Before that (look_v 2), once, the order and the size of the pictures go back to newest first, by day. Since 2.4 three pictures stand in a row, once for everybody.
      */
-    private fun tidy() { val sp = Api.sp; val gone = sp.getString("look_id", null).let { it == null || it !in ids }; if (sp.getInt("look_v", 0) >= 4 && (!gone || !sp.contains("look_id"))) return; val e = sp.edit().putInt("look_v", 4).remove("look_id").remove("look_mode")
+    private fun tidy() { val sp = Api.sp; if (!sp.getBoolean("three", false)) sp.edit().putBoolean("three", true).remove("columns").apply(); val gone = sp.getString("look_id", null).let { it == null || it !in ids }; if (sp.getInt("look_v", 0) >= 4 && (!gone || !sp.contains("look_id"))) return; val e = sp.edit().putInt("look_v", 4).remove("look_id").remove("look_mode")
         if (sp.getInt("look_v", 0) < 2) e.remove("look_style").remove("look_before").remove("newest").remove("group").remove("columns").remove("at_size"); e.apply() }
     fun wantDark(ctx: Context) = when (mode()) { LIGHT -> false; PHONE -> ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_NO; DARK -> true; else -> false }
     var glass get() = id() == "softglass"; set(v) { Api.sp.edit().putString("look_id", if (v) "softglass" else "soft").apply() }

@@ -42,7 +42,7 @@ private class Square(c: Context) : FrameLayout(c) { override fun onMeasure(w: In
  * Pictures in squares with a headline for each day or month. Pinch for more or fewer columns, hold and drag to choose many, pull the handle at the right to run through the years.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class Grid(private val a: Host, var heads: Boolean, private val topView: View? = null, private val open: (List<Media>, Int, View?) -> Unit) : FrameLayout(a) {
+class Grid(private val a: Host, var heads: Boolean, private val topView: View? = null, private val lowView: View? = null, private val open: (List<Media>, Int, View?) -> Unit) : FrameLayout(a) {
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
@@ -86,6 +86,15 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     /** begins to choose at a picture; the finger goes on and takes what it touches */
     private fun pull(i: Int, m: Media, x: Float, y: Float) { choosing = true; before = LinkedHashSet(chosen); adding = true; from = i; last = -1; drag = true; px = x; py = y; chosen += m; marks(); onChoose() }
 
+    // ── a look at a picture while choosing, only as long as the finger lies on it ──
+    private var seen: FrameLayout? = null
+    private fun peek(m: Media) { unpeek(); val room = a.window.decorView as ViewGroup; val pic = ImageView(a).apply { scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = m.name }; val g = Ui.dp(a, 18)
+        val f = FrameLayout(a).apply { setBackgroundColor(0xD9000000.toInt()); addView(pic, LayoutParams(-1, -1).apply { setMargins(g, g * 3, g, g * 3) }); alpha = 0f }; seen = f; room.addView(f, ViewGroup.LayoutParams(-1, -1)); f.animate().alpha(1f).setDuration(110).start()
+        Glide.with(pic).load(m.full()).thumbnail(Glide.with(pic).load(m.thumb()).signature(m.key() as ObjectKey)).fitCenter().into(pic) }
+    private fun unpeek() { val f = seen ?: return; seen = null; if (!a.isDestroyed) Glide.with(f.getChildAt(0)).clear(f.getChildAt(0)); (f.parent as? ViewGroup)?.removeView(f) }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { if (seen != null) { if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) unpeek() else return true }; return super.dispatchTouchEvent(e) }
+    override fun onDetachedFromWindow() { unpeek(); super.onDetachedFromWindow() }
+
     fun marks() = ad.notifyItemRangeChanged(0, cells.size, 1)
     fun choose(on: Boolean) { if (choosing == on && !on) return; choosing = on; chosen.clear(); marks(); onChoose() }
     /** starts choosing with these already chosen */
@@ -110,6 +119,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
                     val w = s?.second ?: ""; fun put(t: String) = if (w.isEmpty()) t else w + if (t == "Today" || t == "Yesterday") t.lowercase() else t
                     head = Head(k, put(if (month) SimpleDateFormat(if (y == year) "MMMM" else "MMMM yyyy", Locale.ENGLISH).format(d) else if (ago == 0) "Today" else if (ago == 1) "Yesterday" else SimpleDateFormat(if (y == year) "EEE, d MMMM" else "d MMMM yyyy", Locale.ENGLISH).format(d))); out.add(head) }
                 head!!.items += m; out.add(m) } } else out.addAll(l)
+        if (lowView != null) out.add(lowView)
         val old = cells; val was = if (old.isEmpty()) 0L to 0 else place(old); val ids = l.associateBy { it.id }; if (chosen.isNotEmpty()) { val keep = chosen.mapNotNull { ids[it.id] }; chosen.clear(); chosen += keep }
         cells = out; media = l
         fun same(p: Any, q: Any) = p === q || p is Media && q is Media && p.id == q.id || p is Head && q is Head && p.key == q.key
@@ -142,7 +152,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             val box = Square(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(g, g, g, g) }; addView(pic, LayoutParams(-1, -1)); addView(time, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(q, q, q, q) }); addView(heart, LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.BOTTOM or Gravity.START).apply { setMargins(q, q, q, q) }); addView(mark, LayoutParams(-1, -1)) }
             val h = Cell(box, pic, time, heart, mark)
             box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it, box) } }
-            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
+            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (choosing) { box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); peek(m); return@setOnLongClickListener true }; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); if (m.video) { val w = Watch.of(m); h.mark.seen(w?.part ?: 0f, w?.done == true) } else h.mark.seen(0f, false); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }

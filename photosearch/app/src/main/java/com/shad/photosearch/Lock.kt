@@ -81,7 +81,7 @@ object Lock {
     fun watch(a: Application) = a.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
         override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; App.long = x is MainActivity && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > MainActivity.SHORT; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; shut() } } }
         override fun onActivityStopped(x: Activity) { if (--shown <= 0) { shown = 0; App.visible = false; leftAt = SystemClock.elapsedRealtime(); if (!x.isChangingConfigurations) mainHandler.postDelayed({ if (!App.visible) Face.change(x.applicationContext) }, 2500) } }
-        override fun onActivityResumed(x: Activity) { if (Guest.on) { if (x !is GuestActivity && x !is LockActivity) Guest.show(x); return }; if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+        override fun onActivityResumed(x: Activity) { if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
         override fun onActivityCreated(x: Activity, b: Bundle?) { if (app) x.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         override fun onActivityPaused(x: Activity) {}; override fun onActivitySaveInstanceState(x: Activity, b: Bundle) {}; override fun onActivityDestroyed(x: Activity) {} })
     /** Runs [then] once the owner has shown that it is them. Without a PIN yet, they make one first. [pin]: a finger is not enough */

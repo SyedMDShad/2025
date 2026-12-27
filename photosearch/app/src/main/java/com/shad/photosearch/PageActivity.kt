@@ -32,7 +32,7 @@ class PageActivity : Host() {
     override fun changed() { if (begun && depth < 2) finish() }
     companion object {
         fun open(c: Context, what: String, vararg u: Uri) = c.startActivity(Intent(c, PageActivity::class.java).putExtra("what", what).putParcelableArrayListExtra("uris", ArrayList(u.toList())))
-        fun make(a: Host, what: String, u: List<Uri>): Screen? = when { what == "dates" -> DatePage(a, u.firstOrNull()); u.isEmpty() -> null; what == "card" -> CardPage(a, u); what == "passport" -> PassportPage(a, u[0]); what == "straight" -> StraightPage(a, u[0]); what == "times" && u.size > 1 -> TimesPage(a, u[0], u[1]); what == "erase" -> ErasePage(a, u[0]); else -> null }
+        fun make(a: Host, what: String, u: List<Uri>): Screen? = when { what == "dates" -> DatePage(a, u.firstOrNull()); what == "pack" -> PackPage(a); u.isEmpty() -> null; what == "card" -> CardPage(a, u); what == "straight" -> StraightPage(a, u[0]); what == "times" && u.size > 1 -> TimesPage(a, u[0], u[1]); what == "erase" -> ErasePage(a, u[0]); else -> null }
     }
 }
 

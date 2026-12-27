@@ -73,12 +73,16 @@ class Tune(val uri: String, val name: String, val dur: Long, var start: Long = 0
 class Pose(var scale: Float = 1f, var tx: Float = 0f, var ty: Float = 0f, var turn: Float = 0f, var black: Float = 0f, var white: Float = 0f)
 
 class Film { val cuts = ArrayList<Cut>(); val words = ArrayList<Words>(); var tune: Tune? = null; /** 0 = as the first piece */ var shape = 0; var fill = false; var quality = 1
+    /** its place among the drafts; the name is empty until the owner gives one; [at] = last worked on */
+    var id = java.lang.Long.toString(System.nanoTime(), 36) + (0..999).random(); var name = ""; var at = 0L
     val len get() = cuts.sumOf { it.len }
     fun from(i: Int): Long { var s = 0L; for (k in 0 until min(i, cuts.size)) s += cuts[k].len; return s }
     /** the piece at this time and the time inside it */
     fun at(t: Long): Pair<Int, Long> { var s = 0L; for (i in cuts.indices) { val l = cuts[i].len; if (t < s + l) return i to t - s; s += l }; return if (cuts.isEmpty()) 0 to 0L else cuts.size - 1 to cuts.last().len }
-    fun copy() = Film().also { f -> f.cuts += cuts.map { it.copy() }; f.words += words.map { it.copy() }; f.tune = tune?.copy(); f.shape = shape; f.fill = fill; f.quality = quality }
+    fun copy() = Film().also { f -> f.cuts += cuts.map { it.copy() }; f.words += words.map { it.copy() }; f.tune = tune?.copy(); f.shape = shape; f.fill = fill; f.quality = quality; f.id = id; f.name = name; f.at = at }
     fun json(): JSONObject = JSONObject().put("c", JSONArray(cuts.map { it.json() })).put("w", JSONArray(words.map { it.json() })).put("m", tune?.json()).put("s", shape).put("f", fill).put("q", quality)
+    /** without a name, the day it was last worked on */
+    val title get() = name.ifEmpty { "Video of ${java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(if (at > 0) at else System.currentTimeMillis()))}" }
     fun aspect(): Float { val k = SHAPES[shape].second; if (k > 0) return k; val c = cuts.firstOrNull() ?: return 16f / 9; val a = if (c.turn % 2 == 0) c.w / c.h.toFloat() else c.h / c.w.toFloat(); return a.coerceIn(0.4f, 2.6f) }
     fun size(): Pair<Int, Int> { val a = aspect(); val s = intArrayOf(720, 1080, 2160)[quality.coerceIn(0, 2)]; return if (a >= 1) ((s * a).toInt() and 1.inv()) to s else s to ((s / a).toInt() and 1.inv()) }
 
@@ -91,9 +95,18 @@ class Film { val cuts = ArrayList<Cut>(); val words = ArrayList<Words>(); var tu
     companion object { val SHAPES = listOf("Original" to 0f, "9:16" to 9f / 16, "16:9" to 16f / 9, "1:1" to 1f, "4:5" to 0.8f, "4:3" to 4f / 3)
         val QUALITY = listOf("720p", "1080p", "4K")
         fun of(o: JSONObject) = Film().apply { o.getJSONArray("c").let { a -> for (i in 0 until a.length()) cuts += Cut.of(a.getJSONObject(i)) }; o.getJSONArray("w").let { a -> for (i in 0 until a.length()) words += Words.of(a.getJSONObject(i)) }; tune = o.optJSONObject("m")?.let { Tune.of(it) }; shape = o.optInt("s").coerceIn(0, SHAPES.size - 1); fill = o.optBoolean("f"); quality = o.optInt("q", 1).coerceIn(0, 2) }
-        private fun file(c: Context) = File(c.filesDir, "studio.json")
-        fun keep(c: Context, f: Film?) = try { if (f == null || f.cuts.isEmpty()) file(c).delete() else { val t = File(c.filesDir, "studio.tmp"); t.writeText(f.json().toString()); t.renameTo(file(c)) } } catch (_: Exception) { false }
-        fun kept(c: Context): Film? = try { file(c).takeIf { it.isFile }?.let { of(JSONObject(it.readText())) }?.takeIf { it.cuts.isNotEmpty() } } catch (_: Exception) { null } }
+        /** every film has a draft of its own */
+        private fun dir(c: Context) = File(c.filesDir, "studio").apply { mkdirs() }
+        private fun file(c: Context, id: String) = File(dir(c), "$id.json")
+        @Synchronized fun keep(c: Context, f: Film) = try { if (f.cuts.isEmpty()) file(c, f.id).delete() else { f.at = System.currentTimeMillis(); write(c, f) } } catch (_: Exception) { false }
+        private fun write(c: Context, f: Film): Boolean { val t = File(dir(c), "new.tmp"); t.writeText(f.json().put("n", f.name).put("at", f.at).toString()); return t.renameTo(file(c, f.id)) }
+        private fun read(x: File): Film? = try { val o = JSONObject(x.readText()); of(o).apply { id = x.nameWithoutExtension; name = o.optString("n"); at = o.optLong("at", x.lastModified()) }.takeIf { it.cuts.isNotEmpty() } } catch (_: Exception) { null }
+        fun kept(c: Context, id: String): Film? = file(c, id).takeIf { it.isFile }?.let { read(it) }
+        /** the last worked on first; the one draft of the versions before 2.4 moves in here */
+        @Synchronized fun drafts(c: Context): List<Film> { val old = File(c.filesDir, "studio.json"); if (old.isFile) { val f = read(old); if (f == null) old.delete() else { f.id = "first"; if (write(c, f)) old.delete() } }
+            return dir(c).listFiles { x -> x.name.endsWith(".json") }.orEmpty().mapNotNull { read(it) }.sortedByDescending { it.at } }
+        fun rename(c: Context, id: String, t: String) { kept(c, id)?.let { it.name = t; write(c, it) } }
+        fun drop(c: Context, id: String) { file(c, id).delete() } }
 }
 
 /** Louder or softer, with a soft end. Counts on over a song that starts again. */
