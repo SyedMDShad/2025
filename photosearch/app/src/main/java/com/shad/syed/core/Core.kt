@@ -179,10 +179,21 @@ fun vbox(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.VE
 fun hbox(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
 /** a row that wraps to the next line when the chips or buttons don't fit, so nothing is cut */
 fun flow(ctx: Context) = FlowRow(ctx)
-fun scroll(ctx: Context, v: View): ScrollView = ScrollView(ctx).apply {
+fun scroll(ctx: Context, v: View): Roll = Roll(ctx).apply {
     isFillViewport = false; overScrollMode = View.OVER_SCROLL_NEVER
-    val p = Ui.dp(ctx, 14); setPadding(p, 4, p, Ui.dp(ctx, 40)); clipToPadding = false
+    val p = Ui.dp(ctx, 14); setPadding(p, 4, p, 0); low = Ui.dp(ctx, 40); clipToPadding = false
     addView(v)
+}
+/**
+ * A page that scrolls. Android's own ScrollView forgets its padding when it decides whether a finger on a button may scroll: a page that ends
+ * inside its bottom padding, for example under the floating bar, stays stuck there. This one counts the padding.
+ */
+open class Roll(c: Context) : ScrollView(c) {
+    /** free space under the last thing of the page, over the phone's own bar at the bottom; -1 = the page gives its own padding */
+    var low = -1; set(v) { field = v; requestLayout() }
+    override fun onMeasure(w: Int, h: Int) { if (low >= 0) { val b = low + ((context as? Host)?.bottomInset ?: 0); if (b != paddingBottom) super.setPadding(paddingLeft, paddingTop, paddingRight, b) }; super.onMeasure(w, h) }
+    override fun setPadding(l: Int, t: Int, r: Int, b: Int) { low = -1; super.setPadding(l, t, r, b) }
+    override fun computeVerticalScrollRange() = if (childCount == 0) super.computeVerticalScrollRange() else maxOf(super.computeVerticalScrollRange(), getChildAt(0).bottom + paddingBottom)
 }
 fun edit(ctx: Context, hint: String, text: String = ""): EditText = EditText(ctx).apply {
     this.hint = hint; setText(text); setTextColor(Ui.text); setHintTextColor(Ui.muted); textSize = 15f; setSingleLine(true)

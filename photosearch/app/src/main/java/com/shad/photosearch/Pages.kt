@@ -344,12 +344,12 @@ class AlbumsTab(private val a: MainActivity) : Screen {
     init { list.layoutManager = GridLayoutManager(a, cols).apply { spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() { override fun getSpanSize(i: Int) = if (i == 0) cols else 1 } }; list.adapter = ad; list.itemAnimator = null; list.clipToPadding = false; val q = Ui.dp(a, 11); list.setPadding(q, 0, q, Ui.dp(a, 120)); list.overScrollMode = View.OVER_SCROLL_NEVER }
     private fun draw() { l = Lib.albums; top.removeAllViews(); top.addView(boxGrid(a, "albums")); groupRow(a)?.let { top.addView(it) }; top.addView(hbox(a).apply { setPadding(Ui.dp(a, 6), Ui.dp(a, 16), 0, Ui.dp(a, 8)); addView(Ui.label(a, "On this phone", 18f, Ui.text, true).apply { typeface = Ui.head }, LinearLayout.LayoutParams(0, -2, 1f)); addView(Ui.chip(a, listOf("Newest", "Name", "Biggest")[Opt.albumSort.coerceIn(0, 2)] + "  ⌄", false) { sortSheet(a, listOf("Newest", "Name", "Biggest"), Opt.albumSort) { Opt.albumSort = it; Lib.sort() } }) }); ad.notifyDataSetChanged(); a.headline(title, if (l.isEmpty()) "" else n(l.size, "album")) }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "search", "Search") { a.open("Search", SearchPage(a)) }); box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
-    override fun start() { Lib.listen(ear); draw(); Groups.look(a); People.fresh(a) }
+    override fun start() { list.setPadding(list.paddingLeft, 0, list.paddingRight, Ui.dp(a, 104) + a.bottomInset); Lib.listen(ear); draw(); Groups.look(a); People.fresh(a) }
     override fun stop() = Lib.unlisten(ear)
 }
 
 class ToolsTab(private val a: MainActivity) : Screen {
-    private val box = vbox(a); override val view: View = scroll(a, box).apply { setPadding(paddingLeft - Ui.dp(a, 4), paddingTop, paddingRight - Ui.dp(a, 4), Ui.dp(a, 120)) }; override val title = "Tools"
+    private val box = vbox(a); override val view: View = scroll(a, box).apply { setPadding(paddingLeft - Ui.dp(a, 4), paddingTop, paddingRight - Ui.dp(a, 4), 0); low = Ui.dp(a, 104) /* the floating bar and a little air */ }; override val title = "Tools"
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "search", "Search") { a.open("Search", SearchPage(a)) }); box.addView(NamedBtn(a, "gear", "Settings") { a.open("Settings", SettingsPage(a)) }) }
     override fun start() { box.removeAllViews(); box.addView(boxGrid(a, "tools")); a.headline(title) }
 }

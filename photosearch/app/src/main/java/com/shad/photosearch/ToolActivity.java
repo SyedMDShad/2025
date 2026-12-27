@@ -75,7 +75,7 @@ public class ToolActivity extends Activity {
         tool = getIntent().getIntExtra("tool", 0);
         root = new FrameLayout(this);
         root.setBackground(Ui.backdrop(this));
-        scroll = new ScrollView(this);
+        scroll = new com.shad.syed.core.Roll(this);
         scroll.setClipToPadding(false);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);

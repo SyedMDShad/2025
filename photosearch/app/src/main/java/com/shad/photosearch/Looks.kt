@@ -105,7 +105,7 @@ class Skeleton(c: Context, private val rows: Int = 3) : View(c) {
 }
 
 /** a page that fades out at the bottom, so no edge of a card shows under the floating bar */
-class FadeScroll(c: Context) : ScrollView(c) { init { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(Ui.dp(c, 58)) }; override fun getTopFadingEdgeStrength() = 0f; override fun getBottomFadingEdgeStrength() = 1f }
+class FadeScroll(c: Context) : Roll(c) { init { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(Ui.dp(c, 58)) }; override fun getTopFadingEdgeStrength() = 0f; override fun getBottomFadingEdgeStrength() = 1f }
 
 /** The clear drop of glass of the bar: it makes what is under it larger, bends it at its edge and splits the light there a little. Android 13 and newer. */
 @RequiresApi(33) private object Drop {

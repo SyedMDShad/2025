@@ -34,4 +34,4 @@ Data: settings in prefs "mp" (Api.sp); parts keep theirs in files `m/cloud`, `m/
 
 Build and release: push to `gallery-dev` builds only; push to `photosearch` releases to both stores. Before a release: notes text (ONE line) in `.github/workflows/photosearch.yml`; `VERSION` is the name of this release, raise it by one step after it (1.9, then 2.0). Errors of a failed build: branch `shots-gallery-dev`. Test phone: branch `gallery-emu`.
 
-Traps: `res/xml/net.xml` lets only named sites through, a new site needs a line there. A method named wait() clashes with Java. `fun x() = a; next` on one line does not parse. Kotlin 1.9 here, Compose only in the two modules. Tests in app/src/test run in every build.
+Traps: pages scroll in `Roll` (core/Core.kt), never in a plain ScrollView: that one is stuck when a page ends inside its bottom padding (RollTest.kt). `res/xml/net.xml` lets only named sites through, a new site needs a line there. A method named wait() clashes with Java. `fun x() = a; next` on one line does not parse. Kotlin 1.9 here, Compose only in the two modules. Tests in app/src/test run in every build.
