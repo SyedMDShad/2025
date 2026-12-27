@@ -26,7 +26,7 @@ object Boxy {
         "apps", "bolt", "squeeze", "cut", "lock", "sort", "calendar", "moon", "sliders", "rotate", "wand" -> l.c4
         else -> l.accent } }
     /** [chosen]: pressed in, as the open page in a bar. The name may take three lines; nothing of it is cut. */
-    fun box(a: Context, icon: String, name: String, sub: String = "", col: Int = ink(icon), chosen: Boolean = false, act: () -> Unit): LinearLayout = vbox(a).apply { gravity = Gravity.CENTER_HORIZONTAL; val q = Ui.dp(a, 4); setPadding(q, 0, q, Ui.dp(a, 14))
+    fun box(a: Context, icon: String, name: String, sub: String = "", col: Int = ink(icon), chosen: Boolean = false, act: () -> Unit): LinearLayout = vbox(a).apply { gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false; val q = Ui.dp(a, 4); setPadding(q, 0, q, Ui.dp(a, 14))
         val face = FrameLayout(a).apply { background = if (!chosen) Ui.glass(a, ROUND) else if (Soft.on) Soft.recessed(Ui.dp(a, ROUND).toFloat(), 4f) else Ui.fillBg(a, minOf(ROUND, AppTheme.look?.radius ?: ROUND)); addView(IconView(a, icon, if (!chosen) col else if (Soft.on) Ui.accent else Ui.onFill, ICON), FrameLayout.LayoutParams(Ui.dp(a, ICON), Ui.dp(a, ICON), Gravity.CENTER)) }
         addView(face, LinearLayout.LayoutParams(Ui.dp(a, SIZE), Ui.dp(a, SIZE)))
         addView(Ui.label(a, name, 12f, if (chosen) Ui.accent else Ui.text, chosen).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(a, 6), 0, 0); maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(-1, -2))

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -141,7 +139,7 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
         placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
         visualTransformation = if (secret && !show) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = when { number -> KeyboardType.Number; secret -> KeyboardType.Password; else -> KeyboardType.Text }),
-        trailingIcon = if (secret) ({ IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) "Hide" else "Show") } }) else null,
+        trailingIcon = if (secret) ({ IconButton({ show = !show }) { Icon(if (show) Ic.VisibilityOff else Ic.Visibility, if (show) "Hide" else "Show") } }) else null,
         shape = RoundedCornerShape(if (Skin.now != null) 24.dp else 14.dp)
     )
 }
@@ -211,11 +209,11 @@ fun Busy(text: String) {
 fun ErrorBox(text: String, retry: (() -> Unit)? = null) {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.ErrorOutline, null, tint = Danger)
+            Icon(Ic.ErrorOutline, null, tint = Danger)
             Spacer(Modifier.width(10.dp))
             Text(text, Modifier.weight(1f), color = cs.onSurface, style = MaterialTheme.typography.bodyMedium)
         }
-        if (retry != null) { Spacer(Modifier.height(10.dp)); SoftButton("Try again", retry, icon = Icons.Filled.Refresh) }
+        if (retry != null) { Spacer(Modifier.height(10.dp)); SoftButton("Try again", retry, icon = Ic.Refresh) }
     }
 }
 
@@ -250,15 +248,15 @@ object When {
 }
 
 fun kindIcon(k: Kind): ImageVector = when (k) {
-    Kind.FOLDER -> Icons.Filled.Folder
-    Kind.IMAGE -> Icons.Filled.Image
-    Kind.VIDEO -> Icons.Filled.Movie
-    Kind.AUDIO -> Icons.Filled.MusicNote
-    Kind.PDF -> Icons.Filled.PictureAsPdf
-    Kind.DOC -> Icons.Filled.Description
-    Kind.ARCHIVE -> Icons.Filled.FolderZip
-    Kind.APK -> Icons.Filled.Android
-    Kind.OTHER -> Icons.Filled.InsertDriveFile
+    Kind.FOLDER -> Ic.Folder
+    Kind.IMAGE -> Ic.Image
+    Kind.VIDEO -> Ic.Movie
+    Kind.AUDIO -> Ic.MusicNote
+    Kind.PDF -> Ic.PictureAsPdf
+    Kind.DOC -> Ic.Description
+    Kind.ARCHIVE -> Ic.FolderZip
+    Kind.APK -> Ic.Android
+    Kind.OTHER -> Ic.InsertDriveFile
 }
 
 fun kindColor(k: Kind): Color = Skin.now?.let { s -> when (k) {

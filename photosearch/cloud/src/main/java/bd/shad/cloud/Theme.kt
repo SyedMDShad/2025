@@ -81,7 +81,7 @@ fun CloudTheme(mode: Int, content: @Composable () -> Unit) {
             secondaryContainer = s.track, onSecondaryContainer = s.text, tertiary = s.c2, error = s.bad, background = Color(s.bg1), onBackground = s.text, surface = s.card, onSurface = s.text,
             surfaceVariant = s.track, onSurfaceVariant = s.muted, outline = s.muted.copy(alpha = 0.5f), outlineVariant = s.line, surfaceTint = s.card,
             surfaceContainer = s.card, surfaceContainerLow = s.card, surfaceContainerLowest = s.card, surfaceContainerHigh = s.card, surfaceContainerHighest = s.track, inverseSurface = s.text, inverseOnSurface = s.card)
-        fun TextStyle.own(strong: Boolean = false) = copy(fontFamily = if (strong) s.strong else s.font, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal)
+        fun TextStyle.own(strong: Boolean = false) = copy(fontFamily = s.font, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal)
         val t = Typography(displaySmall = Type.displaySmall.own(true), headlineMedium = Type.headlineMedium.own(true).copy(fontSize = 26.sp, letterSpacing = (-0.3).sp), titleLarge = Type.titleLarge.own(true), titleMedium = Type.titleMedium.own(true),
             bodyLarge = Type.bodyLarge.own().copy(fontSize = 15.sp), bodyMedium = Type.bodyMedium.own(), bodySmall = Type.bodySmall.own(), labelLarge = Type.labelLarge.own(true).copy(fontSize = 14.sp), labelMedium = Type.labelMedium.own().copy(letterSpacing = 0.sp))
         CompositionLocalProvider(LocalDark provides s.dark) { MaterialTheme(colorScheme = c, typography = t, content = content) }

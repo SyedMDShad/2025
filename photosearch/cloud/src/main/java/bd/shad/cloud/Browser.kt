@@ -21,8 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,25 +115,25 @@ fun Browser(act: MainActivity, space: Space, brush: Brush, sub: String, onOpen: 
                 onRename = if (sel.size == 1) ({ renaming = idx[sel.first()] }) else null)
         } else if (searching) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundIcon(Icons.Filled.ArrowBack, "Close search", { searching = false; query = "" })
+                RoundIcon(Ic.ArrowBack, "Close search", { searching = false; query = "" })
                 Spacer(Modifier.width(8.dp))
                 Field(query, { query = it }, "Search all files", Modifier.weight(1f))
             }
         } else {
             Title(space.title, sub) {
-                RoundIcon(Icons.Filled.Search, "Search", { searching = true })
+                RoundIcon(Ic.Search, "Search", { searching = true })
                 Spacer(Modifier.width(6.dp))
                 Box {
-                    RoundIcon(Icons.Filled.Sort, "Sort", { sortMenu = true })
+                    RoundIcon(Ic.Sort, "Sort", { sortMenu = true })
                     DropdownMenu(sortMenu, { sortMenu = false }) {
                         sorts.forEachIndexed { i, s ->
                             DropdownMenuItem({ Text(s) }, { sort = i; Prefs.sort = i; sortMenu = false },
-                                trailingIcon = { if (i == sort) Icon(Icons.Filled.Check, null) })
+                                trailingIcon = { if (i == sort) Icon(Ic.Check, null) })
                         }
                     }
                 }
                 Spacer(Modifier.width(6.dp))
-                RoundIcon(if (grid) Icons.Filled.ViewList else Icons.Filled.GridView, if (grid) "List view" else "Grid view", { grid = !grid; Prefs.grid = grid })
+                RoundIcon(if (grid) Ic.ViewList else Ic.GridView, if (grid) "List view" else "Grid view", { grid = !grid; Prefs.grid = grid })
             }
         }
         if (!searching && sel.isEmpty()) Crumbs(path) { folder = it }
@@ -170,12 +168,12 @@ fun Browser(act: MainActivity, space: Space, brush: Brush, sub: String, onOpen: 
                 Box(Modifier.align(Alignment.BottomEnd).padding(18.dp)) {
                     val s = Skin.now
                     Box((if (s != null) Modifier.size(60.dp).raised(s, 30.dp, 5.dp, s.fill).clip(CircleShape) else Modifier.size(60.dp).clip(RoundedCornerShape(20.dp)).background(brush)).clickable { addMenu = true }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Add, "Add", tint = OnBrush, modifier = Modifier.size(30.dp))
+                        Icon(Ic.Add, "Add", tint = OnBrush, modifier = Modifier.size(30.dp))
                     }
                     DropdownMenu(addMenu, { addMenu = false }) {
-                        DropdownMenuItem({ Text("Upload files") }, { addMenu = false; AutoLock.hold = true; pickFiles.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Filled.UploadFile, null) })
-                        DropdownMenuItem({ Text("Upload a folder") }, { addMenu = false; AutoLock.hold = true; pickFolder.launch(null) }, leadingIcon = { Icon(Icons.Filled.DriveFolderUpload, null) })
-                        DropdownMenuItem({ Text("New folder") }, { addMenu = false; newFolder = true }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) })
+                        DropdownMenuItem({ Text("Upload files") }, { addMenu = false; AutoLock.hold = true; pickFiles.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Ic.UploadFile, null) })
+                        DropdownMenuItem({ Text("Upload a folder") }, { addMenu = false; AutoLock.hold = true; pickFolder.launch(null) }, leadingIcon = { Icon(Ic.DriveFolderUpload, null) })
+                        DropdownMenuItem({ Text("New folder") }, { addMenu = false; newFolder = true }, leadingIcon = { Icon(Ic.CreateNewFolder, null) })
                     }
                 }
             }
@@ -217,8 +215,8 @@ fun BackHandlerCompat(enabled: Boolean, onBack: () -> Unit) = androidx.activity.
 
 @Composable
 private fun Empty(searching: Boolean) {
-    if (searching) EmptyState(Icons.Filled.SearchOff, "Nothing found", "Try another word.")
-    else EmptyState(Icons.Filled.CloudUpload, "Nothing here yet", "Press + to upload files or make a folder.")
+    if (searching) EmptyState(Ic.SearchOff, "Nothing found", "Try another word.")
+    else EmptyState(Ic.CloudUpload, "Nothing here yet", "Press + to upload files or make a folder.")
 }
 
 @Composable
@@ -229,7 +227,7 @@ private fun Crumbs(path: List<Node>, go: (String) -> Unit) {
             val last = i == all.lastIndex
             Text(name, Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = !last) { go(id) }.padding(horizontal = 8.dp, vertical = 6.dp),
                 color = if (last) cs.onBackground else cs.primary, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            if (!last) Icon(Icons.Filled.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            if (!last) Icon(Ic.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -258,14 +256,14 @@ private fun ListRow(idx: CloudIndex, n: Node, selected: Boolean, withPath: Boole
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selected) Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(cs.primary), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, null, tint = cs.onPrimary)
+            Icon(Ic.Check, null, tint = cs.onPrimary)
         } else KindTile(n.kind)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(n.name, style = MaterialTheme.typography.bodyLarge, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle(idx, n, withPath), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onMore) { Icon(Icons.Filled.MoreVert, "More for ${n.name}", tint = cs.onSurfaceVariant) }
+        IconButton(onMore) { Icon(Ic.MoreVert, "More for ${n.name}", tint = cs.onSurfaceVariant) }
     }
 }
 
@@ -297,14 +295,14 @@ private fun GridCell(idx: CloudIndex, n: Node, selected: Boolean, modifier: Modi
 @Composable
 private fun SelectionBar(count: Int, onClose: () -> Unit, onAll: () -> Unit, onSave: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit, onRename: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundIcon(Icons.Filled.Close, "Cancel selection", onClose)
+        RoundIcon(Ic.Close, "Cancel selection", onClose)
         Spacer(Modifier.width(10.dp))
         Text("$count selected", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = cs.onBackground)
-        IconButton(onAll) { Icon(Icons.Filled.SelectAll, "Select all") }
-        if (onRename != null) IconButton(onRename) { Icon(Icons.Filled.Edit, "Rename") }
-        IconButton(onSave) { Icon(Icons.Filled.Download, "Save to phone") }
-        IconButton(onMove) { Icon(Icons.Filled.DriveFileMove, "Move") }
-        IconButton(onDelete) { Icon(Icons.Filled.Delete, "Delete", tint = Danger) }
+        IconButton(onAll) { Icon(Ic.SelectAll, "Select all") }
+        if (onRename != null) IconButton(onRename) { Icon(Ic.Edit, "Rename") }
+        IconButton(onSave) { Icon(Ic.Download, "Save to phone") }
+        IconButton(onMove) { Icon(Ic.DriveFileMove, "Move") }
+        IconButton(onDelete) { Icon(Ic.Delete, "Delete", tint = Danger) }
     }
 }
 
@@ -319,18 +317,18 @@ private fun ItemSheet(n: Node, onDismiss: () -> Unit, onOpen: () -> Unit, onSave
         }
         Spacer(Modifier.height(6.dp))
         if (Skin.now != null) {
-            val l = listOfNotNull(Act(Icons.Filled.OpenInNew, "Open", cs.primary, onOpen), Act(Icons.Filled.Download, "Save to phone", Skin.now!!.c2, onSave), onShare?.let { Act(Icons.Filled.Share, "Share", Skin.now!!.c2, it) }, Act(Icons.Filled.Edit, "Rename", cs.primary, onRename),
-                Act(Icons.Filled.DriveFileMove, "Move", Skin.now!!.c4, onMove), Act(Icons.Filled.Info, "Details", Skin.now!!.muted, onInfo), Act(Icons.Filled.Delete, "Delete", Danger, onDelete))
+            val l = listOfNotNull(Act(Ic.OpenInNew, "Open", cs.primary, onOpen), Act(Ic.Download, "Save to phone", Skin.now!!.c2, onSave), onShare?.let { Act(Ic.Share, "Share", Skin.now!!.c2, it) }, Act(Ic.Edit, "Rename", cs.primary, onRename),
+                Act(Ic.DriveFileMove, "Move", Skin.now!!.c4, onMove), Act(Ic.Info, "Details", Skin.now!!.muted, onInfo), Act(Ic.Delete, "Delete", Danger, onDelete))
             Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 20.dp)) { l.chunked(3).forEach { r -> Row(Modifier.fillMaxWidth()) { r.forEach { ActBox(it, Modifier.weight(1f)) }; repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } } } }
             return@ModalBottomSheet
         }
-        SheetRow(Icons.Filled.OpenInNew, "Open", onOpen)
-        SheetRow(Icons.Filled.Download, "Save to phone", onSave)
-        if (onShare != null) SheetRow(Icons.Filled.Share, "Share", onShare)
-        SheetRow(Icons.Filled.Edit, "Rename", onRename)
-        SheetRow(Icons.Filled.DriveFileMove, "Move", onMove)
-        SheetRow(Icons.Filled.Info, "Details", onInfo)
-        SheetRow(Icons.Filled.Delete, "Delete", onDelete, Danger)
+        SheetRow(Ic.OpenInNew, "Open", onOpen)
+        SheetRow(Ic.Download, "Save to phone", onSave)
+        if (onShare != null) SheetRow(Ic.Share, "Share", onShare)
+        SheetRow(Ic.Edit, "Rename", onRename)
+        SheetRow(Ic.DriveFileMove, "Move", onMove)
+        SheetRow(Ic.Info, "Details", onInfo)
+        SheetRow(Ic.Delete, "Delete", onDelete, Danger)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -371,7 +369,7 @@ private fun MoveDialog(space: Space, ids: List<String>, onDismiss: () -> Unit, o
         Text(listOf("Home").plus(idx.path(at).map { it.name }).joinToString(" / "), style = MaterialTheme.typography.labelLarge, color = cs.primary)
         Column(Modifier.heightIn(max = 320.dp).verticalScrollCompat()) {
             if (at.isNotEmpty()) Row(Modifier.fillMaxWidth().clickable { at = idx[at]?.parent ?: "" }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.ArrowUpward, null); Spacer(Modifier.width(12.dp)); Text("Up one level")
+                Icon(Ic.ArrowUpward, null); Spacer(Modifier.width(12.dp)); Text("Up one level")
             }
             folders.forEach { f ->
                 Row(Modifier.fillMaxWidth().clickable { at = f.id }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

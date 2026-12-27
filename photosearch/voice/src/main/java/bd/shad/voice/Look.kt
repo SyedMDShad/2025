@@ -76,7 +76,7 @@ fun VoiceTheme(dark: Boolean, content: @Composable () -> Unit) {
     val c = if (s != null) VoiceColors(s.dark, Color(s.bg1), s.card, s.text, s.muted, s.muted, s.card, s.line, s.track, s.accent, s.c2, s.onFill, s.bad, s.good, s.track) else if (dark) DarkVoice else LightVoice
     val scheme = if (c.dark) darkColorScheme(primary = c.cyan, secondary = c.sun, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
     else lightColorScheme(primary = c.cyan, secondary = c.sun, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
-    CompositionLocalProvider(LocalVoice provides c) { MaterialTheme(colorScheme = scheme) { if (s != null) ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = s.font), content) else content() } }
+    CompositionLocalProvider(LocalVoice provides c) { MaterialTheme(colorScheme = scheme) { if (s != null) ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = s.font, letterSpacing = 0.sp), content) else content() } }
 }
 
 fun accentBrush(c: VoiceColors) = Skin.now?.let { androidx.compose.ui.graphics.SolidColor(it.fill) } ?: Brush.linearGradient(listOf(c.cyan, c.sun))

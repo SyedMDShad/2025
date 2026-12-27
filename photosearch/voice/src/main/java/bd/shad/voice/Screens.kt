@@ -13,8 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -128,7 +126,7 @@ fun ErrorLine(text: String) {
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(V.bad.copy(alpha = 0.12f)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.ErrorOutline, null, tint = V.bad, modifier = Modifier.size(20.dp))
+        Icon(Ic.ErrorOutline, null, tint = V.bad, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Small(text, color = V.text)
     }
@@ -149,13 +147,13 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Pane(onClick = goSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Key, null, tint = c.sun, modifier = Modifier.size(24.dp))
+                    Icon(Ic.Key, null, tint = c.sun, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Add your ElevenLabs key", color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         Small("One time, in Settings. It stays locked on this phone.")
                     }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = c.faint)
+                    Icon(Ic.ChevronRight, null, tint = c.faint)
                 }
             }
         }
@@ -168,13 +166,13 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, lineHeight = 25.sp)
         )
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SoftButton("Paste", Icons.Rounded.ContentPaste) {
+            SoftButton("Paste", Ic.ContentPaste) {
                 val cm = ctx.getSystemService(ClipboardManager::class.java)
                 val p = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
                 if (!p.isNullOrBlank()) app.putText(if (app.text.isBlank()) p else app.text + "\n" + p)
             }
             Spacer(Modifier.width(8.dp))
-            SoftButton("Clear", Icons.Rounded.Close, enabled = app.text.isNotEmpty()) { app.putText("") }
+            SoftButton("Clear", Ic.Close, enabled = app.text.isNotEmpty()) { app.putText("") }
             Spacer(Modifier.weight(1f))
             Small(num(app.text.length.toLong()) + " characters" + if (hasBangla(app.text)) " · Bangla" else "", color = c.faint)
         }
@@ -187,7 +185,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
                 Small(app.step + "…", center = true, modifier = Modifier.fillMaxWidth())
             }
         } else {
-            BigButton("Make voice", Icons.Rounded.GraphicEq) { app.generate(ctx, scope) }
+            BigButton("Make voice", Ic.GraphicEq) { app.generate(ctx, scope) }
         }
         ErrorLine(app.error)
 
@@ -212,7 +210,7 @@ fun ClipPlayer(clip: Clip) {
     val mine = Player.current == clip.id
     Pane {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(if (mine && Player.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play", size = 54.dp, filled = true) { Player.toggle(ctx, clip) }
+            RoundIcon(if (mine && Player.playing) Ic.Pause else Ic.PlayArrow, "Play", size = 54.dp, filled = true) { Player.toggle(ctx, clip) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(clip.voice, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -229,9 +227,9 @@ fun ClipPlayer(clip: Clip) {
         Row { Small(timeText(p), color = c.faint); Spacer(Modifier.weight(1f)); Small(timeText(d), color = c.faint) }
         Spacer(Modifier.height(10.dp))
         Row {
-            SoftButton("Save to phone", Icons.Rounded.Download, Modifier.weight(1f)) { saveClip(ctx, clip) }
+            SoftButton("Save to phone", Ic.Download, Modifier.weight(1f)) { saveClip(ctx, clip) }
             Spacer(Modifier.width(8.dp))
-            SoftButton("Share", Icons.Rounded.Share, Modifier.weight(1f)) { Clips.share(ctx, clip) }
+            SoftButton("Share", Ic.Share, Modifier.weight(1f)) { Clips.share(ctx, clip) }
         }
     }
 }
@@ -257,7 +255,7 @@ fun HistoryScreen(app: AppState, goSpeak: () -> Unit) {
             val mine = Player.current == clip.id
             Pane(Modifier.padding(bottom = 10.dp), pad = 14.dp) {
                 Row(verticalAlignment = Alignment.Top) {
-                    RoundIcon(if (mine && Player.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play", filled = mine) { Player.toggle(ctx, clip) }
+                    RoundIcon(if (mine && Player.playing) Ic.Pause else Ic.PlayArrow, "Play", filled = mine) { Player.toggle(ctx, clip) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(clip.text, color = c.text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -271,11 +269,11 @@ fun HistoryScreen(app: AppState, goSpeak: () -> Unit) {
                         color = c.cyan, trackColor = c.track)
                 }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoundIcon(Icons.Rounded.Download, "Save to phone", 38.dp) { saveClip(ctx, clip) }
-                    RoundIcon(Icons.Rounded.Share, "Share", 38.dp) { Clips.share(ctx, clip) }
-                    RoundIcon(Icons.Rounded.EditNote, "Use this text again", 38.dp) { app.putText(clip.text); goSpeak() }
+                    RoundIcon(Ic.Download, "Save to phone", 38.dp) { saveClip(ctx, clip) }
+                    RoundIcon(Ic.Share, "Share", 38.dp) { Clips.share(ctx, clip) }
+                    RoundIcon(Ic.EditNote, "Use this text again", 38.dp) { app.putText(clip.text); goSpeak() }
                     Spacer(Modifier.weight(1f))
-                    RoundIcon(Icons.Rounded.DeleteOutline, "Delete", 38.dp) { ask = clip }
+                    RoundIcon(Ic.DeleteOutline, "Delete", 38.dp) { ask = clip }
                 }
             }
         }
@@ -320,7 +318,7 @@ fun SettingsScreen(app: AppState) {
                 val on = acc.id == app.activeId
                 Row(Modifier.fillMaxWidth().clickable { app.pick(acc.id) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+                    Icon(if (on) Ic.CheckCircle else Ic.RadioButtonUnchecked, null,
                         tint = if (on) c.good else c.faint, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -329,7 +327,7 @@ fun SettingsScreen(app: AppState) {
                             ?: "Checking characters…")
                     }
                     IconButton(onClick = { removing = acc }) {
-                        Icon(Icons.Rounded.DeleteOutline, "Remove ${acc.name}", tint = c.faint)
+                        Icon(Ic.DeleteOutline, "Remove ${acc.name}", tint = c.faint)
                     }
                 }
             }
@@ -354,7 +352,7 @@ fun SettingsScreen(app: AppState) {
                 shape = RoundedCornerShape(16.dp), colors = voiceFieldColors()
             )
             Spacer(Modifier.height(10.dp))
-            BigButton(if (keyBusy) "Checking…" else "Save key", Icons.Rounded.Key, enabled = keyText.isNotBlank() && !keyBusy) {
+            BigButton(if (keyBusy) "Checking…" else "Save key", Ic.Key, enabled = keyText.isNotBlank() && !keyBusy) {
                 val k = keyText.trim()
                 val name = nameText.trim().ifBlank { "Account ${app.accts.size + 1}" }
                 keyBusy = true; keyMsg = ""
@@ -377,7 +375,7 @@ fun SettingsScreen(app: AppState) {
             Spacer(Modifier.height(10.dp))
             Pane {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.RecordVoiceOver, null, tint = c.cyan, modifier = Modifier.size(22.dp))
+                    Icon(Ic.RecordVoiceOver, null, tint = c.cyan, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.voiceName.ifBlank { Eleven.ADAM_NAME }, color = c.text, fontWeight = FontWeight.SemiBold)

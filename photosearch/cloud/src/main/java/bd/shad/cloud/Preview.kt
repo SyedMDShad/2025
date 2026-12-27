@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -97,15 +95,15 @@ fun PreviewScreen(act: MainActivity, space: Space, id: String, onBack: () -> Uni
     val mime = n.mime.ifBlank { Transfers.mimeOf(n.name) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.Filled.ArrowBack, "Back", onBack)
+            RoundIcon(Ic.ArrowBack, "Back", onBack)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(n.name, style = MaterialTheme.typography.titleMedium, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Fmt.size(n.size), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
-            IconButton({ scope.launch { msg = shareNode(ctx, space, n) ?: "" } }) { Icon(Icons.Filled.Share, "Share") }
-            IconButton({ file?.let { msg = openWith(ctx, it, mime) ?: "" } }, enabled = file != null) { Icon(Icons.Filled.OpenInNew, "Open with") }
-            IconButton({ act.askNotify(); Transfers.save(space, listOf(n.id)); msg = "Saving to Download/SYED Cloud" }) { Icon(Icons.Filled.Download, "Save to phone") }
+            IconButton({ scope.launch { msg = shareNode(ctx, space, n) ?: "" } }) { Icon(Ic.Share, "Share") }
+            IconButton({ file?.let { msg = openWith(ctx, it, mime) ?: "" } }, enabled = file != null) { Icon(Ic.OpenInNew, "Open with") }
+            IconButton({ act.askNotify(); Transfers.save(space, listOf(n.id)); msg = "Saving to Download/SYED Cloud" }) { Icon(Ic.Download, "Save to phone") }
         }
         if (msg.isNotEmpty()) { LaunchedEffect(msg) { kotlinx.coroutines.delay(2500); msg = "" }; Note(msg, Modifier.padding(horizontal = 20.dp)) }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -128,7 +126,7 @@ fun PreviewScreen(act: MainActivity, space: Space, id: String, onBack: () -> Uni
                     Spacer(Modifier.height(12.dp))
                     Text("No preview for this kind of file", color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
-                    BigButton("Open with another app", { msg = openWith(ctx, f, mime) ?: "" }, icon = Icons.Filled.OpenInNew)
+                    BigButton("Open with another app", { msg = openWith(ctx, f, mime) ?: "" }, icon = Ic.OpenInNew)
                 }
             }
         }

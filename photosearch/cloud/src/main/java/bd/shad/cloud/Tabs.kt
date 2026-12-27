@@ -6,8 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +24,7 @@ import org.drinkless.tdlib.TdApi
 fun DemoBanner() {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Science, null, tint = Amber)
+            Icon(Ic.Science, null, tint = Amber)
             Spacer(Modifier.width(10.dp))
             Text("Demo mode: files stay on this phone. Turn it off in Settings to use your real accounts.", style = MaterialTheme.typography.bodySmall, color = cs.onSurface)
         }
@@ -98,7 +96,7 @@ fun ApiSetup(onSaved: () -> Unit) {
 fun SeparateAccountNote() {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row {
-            Icon(Icons.Filled.Shield, null, tint = Amber)
+            Icon(Ic.Shield, null, tint = Amber)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("Use a separate Telegram account", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
@@ -200,7 +198,7 @@ fun DriveTab(act: MainActivity, onOpen: (String, String) -> Unit) {
     if (accs.isEmpty()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Title("Google Drive", "Many free accounts as one big drive")
-            EmptyState(Icons.Filled.Cloud, "Join your Gmail accounts", "Every Google account has 15 GB free. Add as many as you like; Cloud puts each file where there is room, and big files are split across accounts.")
+            EmptyState(Ic.Cloud, "Join your Gmail accounts", "Every Google account has 15 GB free. Add as many as you like; Cloud puts each file where there is room, and big files are split across accounts.")
             AccountsCard(act)
         }
         return
@@ -242,7 +240,7 @@ private fun AccountLine(email: String, used: Long, limit: Long, broken: Boolean,
             Spacer(Modifier.height(4.dp))
             Bar(if (limit > 0) used.toFloat() / limit else 0f, brush = GdBrush, height = 5.dp)
         }
-        if (onRemove != null) IconButton(onRemove) { Icon(Icons.Filled.MoreVert, "Account options for $email", tint = cs.onSurfaceVariant) }
+        if (onRemove != null) IconButton(onRemove) { Icon(Ic.MoreVert, "Account options for $email", tint = cs.onSurfaceVariant) }
     }
 }
 
@@ -271,7 +269,7 @@ fun AccountsCard(act: MainActivity) {
                     withContext(Dispatchers.IO) { GdSpace.restore() }
                 } catch (e: Exception) { err = e.message ?: "Sign-in failed" }
             }
-        }, Modifier.fillMaxWidth(), brush = GdBrush, enabled = Drive.hasClient() && Drive.busy.isEmpty(), icon = Icons.Filled.PersonAdd, busy = Drive.busy.isNotEmpty())
+        }, Modifier.fillMaxWidth(), brush = GdBrush, enabled = Drive.hasClient() && Drive.busy.isEmpty(), icon = Ic.PersonAdd, busy = Drive.busy.isNotEmpty())
         if (!clientOpen && Drive.hasClient()) { Spacer(Modifier.height(4.dp)); Note("Google shows \"This app isn't verified\" on your own sign-in page: press Advanced, then Go to Cloud.") }
     }
     removing?.let { a ->
@@ -284,7 +282,7 @@ fun AccountsCard(act: MainActivity) {
             SoftButton("Sign in again instead", {
                 removing = null; AutoLock.hold = true
                 scope.launch { try { Drive.signIn(act) } catch (e: Exception) { err = e.message ?: "Sign-in failed" } }
-            }, icon = Icons.Filled.Login)
+            }, icon = Ic.Login)
         }
     }
 }
@@ -300,6 +298,6 @@ fun ClientSetup(onSaved: () -> Unit) {
     Spacer(Modifier.height(8.dp))
     Field(secret, { secret = it.trim() }, "Client secret", secret = true)
     Spacer(Modifier.height(10.dp))
-    SoftButton("Save", { Prefs.gClientId = id; Prefs.gClientSecret = secret; onSaved() }, icon = Icons.Filled.Check, color = Teal,
+    SoftButton("Save", { Prefs.gClientId = id; Prefs.gClientSecret = secret; onSaved() }, icon = Ic.Check, color = Teal,
         enabled = id.endsWith(".apps.googleusercontent.com") && secret.isNotBlank())
 }

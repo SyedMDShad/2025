@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -144,7 +142,7 @@ fun SetupScreen() {
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(22.dp)) {
         Spacer(Modifier.height(36.dp))
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(MainBrush), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.CloudQueue, null, tint = OnBrush, modifier = Modifier.size(34.dp))
+            Icon(Ic.CloudQueue, null, tint = OnBrush, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(18.dp))
         Text("Cloud", style = MaterialTheme.typography.displaySmall, color = cs.onBackground)
@@ -168,7 +166,7 @@ fun SetupScreen() {
                     Spaces.all.forEach { it.reload() }
                     busy = false
                 }
-            }, Modifier.fillMaxWidth(), enabled = code.length >= 6 && code == again, busy = busy, icon = Icons.Filled.Lock)
+            }, Modifier.fillMaxWidth(), enabled = code.length >= 6 && code == again, busy = busy, icon = Ic.Lock)
         }
         Spacer(Modifier.height(14.dp))
         Note("Used Cloud before on another phone? Make a code here. After you sign in, the app asks for your old code once and brings all your files back.",
@@ -186,7 +184,7 @@ fun LockScreen(act: MainActivity) {
     LaunchedEffect(Unit) { if (bioOk) act.bio { Vault.unlocked = true } }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(78.dp).clip(CircleShape).background(MainBrush), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Lock, null, tint = OnBrush, modifier = Modifier.size(36.dp))
+            Icon(Ic.Lock, null, tint = OnBrush, modifier = Modifier.size(36.dp))
         }
         Spacer(Modifier.height(18.dp))
         Text("Cloud is locked", style = MaterialTheme.typography.titleLarge, color = cs.onBackground)
@@ -204,13 +202,13 @@ fun LockScreen(act: MainActivity) {
         }, Modifier.fillMaxWidth(), enabled = code.isNotEmpty(), busy = busy)
         if (bioOk) {
             Spacer(Modifier.height(12.dp))
-            SoftButton("Use fingerprint", { act.bio { Vault.unlocked = true } }, icon = Icons.Filled.Fingerprint)
+            SoftButton("Use fingerprint", { act.bio { Vault.unlocked = true } }, icon = Ic.Fingerprint)
         }
     }
 }
 
 enum class HomeTab(val label: String, val icon: ImageVector) {
-    TG("Telegram", Icons.Filled.Send), GD("Drive", Icons.Filled.Cloud), TR("Transfers", Icons.Filled.SwapVert), SET("Settings", Icons.Filled.Settings)
+    TG("Telegram", Ic.Send), GD("Drive", Ic.Cloud), TR("Transfers", Ic.SwapVert), SET("Settings", Ic.Settings)
 }
 
 @Composable

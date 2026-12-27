@@ -1,6 +1,6 @@
 # Gallery (app 28): where things are
 Open only the file named here; every file starts its parts with a one line `/** what it is */`. Find a part with `grep -n "class NAME\|object NAME\|fun NAME"`.
-Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small helpers: `com/shad/syed/core/` (Ui, Api = settings, Store = data files, Host = window). Parts that were apps: modules `cloud/` and `voice/`.
+Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small helpers: `com/shad/syed/core/` (Ui, Api = settings, Store = data files, Host = window). Parts that were apps: modules `cloud/` and `voice/`; what both wear: module `skin/`.
 
 | What | File: name |
 |---|---|
@@ -12,6 +12,8 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | Private, PIN | Lock.kt: Lock, LockActivity; hidden files: Safe.kt; backup: Backup.kt |
 | Settings, app icons, themes | Settings.kt: SettingsPage, OptPage; Looks.kt |
 | Styles: list, who starts with which | Looks.kt: Looks (tidy = the change to Soft once, `look_v`); **Soft styles**: surfaces, shadows, slider, font `core/Soft.kt`; glass under the finger `core/Lens.kt` (one shader); colours in the Look lines of Looks.kt; pictures of both in every gallery-dev build: test SoftTest.kt, branch shots-gallery-dev |
+| **Box style** (64 dp box, line icon in its colour, name under it, three in a row) | Boxy.kt: Boxy.box, ink (colour of each icon), BoxGrid; used by boxGrid, Order.kt tile/choice, Act.kt Sheet.row, SettingsPage, Private, Clean up, Files, ToolActivity.bigButton; switch in Settings.kt LookPage (`box_style`), off = the look before 1.9 |
+| Look of Gallery in Cloud and Text to voice | module `skin/` Skin.kt (Modifier.raised, sunk, press), filled by Lock.kt: skinOf; icons Ic.kt in each part |
 | Photo editor | Editor.kt, Colour.kt, Heal.kt, Cutout.kt; the save question: Save.kt |
 | Video studio | Studio.kt, Film.kt; Live Photo: Live.kt; collage: Collage.kt |
 | Film player | Video.kt, Subs.kt (subtitles), Links.kt (online links); sound and equalizer: Ear.kt |

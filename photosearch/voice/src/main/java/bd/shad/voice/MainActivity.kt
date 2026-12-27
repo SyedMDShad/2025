@@ -12,10 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -82,7 +78,7 @@ fun Root(app: AppState) {
 @Composable
 fun TabBar(tab: Int, modifier: Modifier, onTab: (Int) -> Unit) {
     val c = V
-    val items = listOf(Triple("Speak", Icons.Rounded.GraphicEq, 0), Triple("History", Icons.Rounded.History, 1), Triple("Settings", Icons.Rounded.Tune, 2))
+    val items = listOf(Triple("Speak", Ic.GraphicEq, 0), Triple("History", Ic.History, 1), Triple("Settings", Ic.Tune, 2))
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 10.dp)) {
         val s = Skin.now
         Row(

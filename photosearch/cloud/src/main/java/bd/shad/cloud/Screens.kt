@@ -11,8 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,12 +36,12 @@ fun TransfersTab() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             Title("Transfers", if (Prefs.wifiOnly) "Only on Wi-Fi (change in Settings)" else "On any internet") {
-                if (active.any { it.state != TState.PAUSED }) RoundIcon(Icons.Filled.Pause, "Pause all", { Transfers.pauseAll() })
-                else if (active.isNotEmpty() || failed.isNotEmpty()) RoundIcon(Icons.Filled.PlayArrow, "Resume all", { Transfers.resumeAll() })
-                if (done.isNotEmpty()) { Spacer(Modifier.width(6.dp)); RoundIcon(Icons.Filled.ClearAll, "Clear finished", { Transfers.clearFinished() }) }
+                if (active.any { it.state != TState.PAUSED }) RoundIcon(Ic.Pause, "Pause all", { Transfers.pauseAll() })
+                else if (active.isNotEmpty() || failed.isNotEmpty()) RoundIcon(Ic.PlayArrow, "Resume all", { Transfers.resumeAll() })
+                if (done.isNotEmpty()) { Spacer(Modifier.width(6.dp)); RoundIcon(Ic.ClearAll, "Clear finished", { Transfers.clearFinished() }) }
             }
         }
-        if (jobs.isEmpty()) item { EmptyState(Icons.Filled.SwapVert, "No uploads or downloads", "Files you upload or save show here with their progress.") }
+        if (jobs.isEmpty()) item { EmptyState(Ic.SwapVert, "No uploads or downloads", "Files you upload or save show here with their progress.") }
         if (active.isNotEmpty()) { item { Section("In progress (${active.size})") }; items(active, key = { it.id }) { JobRow(it) } }
         if (failed.isNotEmpty()) { item { Section("Didn't finish (${failed.size})") }; items(failed, key = { it.id }) { JobRow(it) } }
         if (done.isNotEmpty()) { item { Section("Finished") }; items(done, key = { it.id }) { JobRow(it) } }
@@ -56,7 +54,7 @@ private fun JobRow(j: TJob) {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), pad = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background((if (j.space.endsWith("gd")) GdBrush else TgBrush)), contentAlignment = Alignment.Center) {
-                Icon(if (j.up) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null, tint = OnBrush)
+                Icon(if (j.up) Ic.ArrowUpward else Ic.ArrowDownward, null, tint = OnBrush)
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -72,11 +70,11 @@ private fun JobRow(j: TJob) {
                 Text(line, style = MaterialTheme.typography.bodySmall, color = if (j.state == TState.FAILED) Danger else cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             when (j.state) {
-                TState.RUNNING, TState.WAITING -> IconButton({ Transfers.pause(j.id) }) { Icon(Icons.Filled.Pause, "Pause") }
-                TState.PAUSED, TState.FAILED -> IconButton({ Transfers.resume(j.id) }) { Icon(Icons.Filled.PlayArrow, "Resume") }
+                TState.RUNNING, TState.WAITING -> IconButton({ Transfers.pause(j.id) }) { Icon(Ic.Pause, "Pause") }
+                TState.PAUSED, TState.FAILED -> IconButton({ Transfers.resume(j.id) }) { Icon(Ic.PlayArrow, "Resume") }
                 TState.DONE -> {}
             }
-            if (j.state != TState.DONE) IconButton({ Transfers.cancel(j.id) }) { Icon(Icons.Filled.Close, "Cancel") }
+            if (j.state != TState.DONE) IconButton({ Transfers.cancel(j.id) }) { Icon(Ic.Close, "Cancel") }
         }
         if (j.state == TState.RUNNING) { Spacer(Modifier.height(8.dp)); Bar(if (j.size > 0) now.toFloat() / j.size else 0f, brush = if (j.space.endsWith("gd")) GdBrush else TgBrush, height = 6.dp) }
     }
@@ -106,9 +104,9 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
 
         Section("Storage")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            SettingRow("Storage summary", "Files, sizes and free space", Icons.Filled.PieChart, onStats) { Icon(Icons.Filled.ChevronRight, null) }
+            SettingRow("Storage summary", "Files, sizes and free space", Ic.PieChart, onStats) { Icon(Ic.ChevronRight, null) }
             Line()
-            SettingRow("Bring back files from the cloud", "Reads the saved file lists again (new phone or reinstall)", Icons.Filled.CloudSync, {
+            SettingRow("Bring back files from the cloud", "Reads the saved file lists again (new phone or reinstall)", Ic.CloudSync, {
                 msg = "Checking…"
                 scope.launch {
                     withContext(Dispatchers.IO) { listOf(Spaces.tg, Spaces.gd).forEach { runCatching { it.restore() } } }
@@ -121,26 +119,26 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
 
         Section("Telegram")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            SettingRow("Account", if (Tg.ready) Tg.me.ifBlank { "Signed in" } else "Not signed in", Icons.Filled.Send)
+            SettingRow("Account", if (Tg.ready) Tg.me.ifBlank { "Signed in" } else "Not signed in", Ic.Send)
             Line()
-            SettingRow("API ID and hash", if (Tg.hasApi()) "Saved (ID ${Prefs.tgApiId})" else "Not set", Icons.Filled.Key, { dialog = "api" })
-            if (Tg.ready) { Line(); SettingRow("Sign out of Telegram", "Your files stay in the channel", Icons.Filled.Logout, { dialog = "tgout" }) }
+            SettingRow("API ID and hash", if (Tg.hasApi()) "Saved (ID ${Prefs.tgApiId})" else "Not set", Ic.Key, { dialog = "api" })
+            if (Tg.ready) { Line(); SettingRow("Sign out of Telegram", "Your files stay in the channel", Ic.Logout, { dialog = "tgout" }) }
         }
         SeparateAccountNote()
 
         Section("Google Drive")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            SettingRow("Google sign-in key", if (Drive.hasClient()) "Saved" else "Not set", Icons.Filled.Key, { dialog = "client" })
+            SettingRow("Google sign-in key", if (Drive.hasClient()) "Saved" else "Not set", Ic.Key, { dialog = "client" })
             Line()
             ToggleRow("Lock files on Google Drive", if (Prefs.driveEncrypt) "Files are encrypted; only Cloud can open them" else "Files are plain copies you can also open in the Drive app",
-                Prefs.driveEncrypt, Icons.Filled.EnhancedEncryption) { Prefs.driveEncrypt = it; refresh() }
+                Prefs.driveEncrypt, Ic.EnhancedEncryption) { Prefs.driveEncrypt = it; refresh() }
         }
 
         Section("Transfers")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            ToggleRow("Wi-Fi only", "Upload and download only on Wi-Fi", Prefs.wifiOnly, Icons.Filled.Wifi) { Prefs.wifiOnly = it; Transfers.kick(); Backup.schedule(ctx); refresh() }
+            ToggleRow("Wi-Fi only", "Upload and download only on Wi-Fi", Prefs.wifiOnly, Ic.Wifi) { Prefs.wifiOnly = it; Transfers.kick(); Backup.schedule(ctx); refresh() }
             Line()
-            SettingRow("Piece size", "Big files are split into pieces of this size", Icons.Filled.ViewModule)
+            SettingRow("Piece size", "Big files are split into pieces of this size", Ic.ViewModule)
             FlowRow(Modifier.padding(start = 62.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(128, 512, 1024, 1900).forEach { m -> Pill(if (m >= 1024) "%.1f GB".format(m / 1024f).replace(".0", "") else "$m MB", Prefs.pieceMiB == m) { Prefs.pieceMiB = m; refresh() } }
             }
@@ -148,41 +146,41 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
 
         Section("Auto backup")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            ToggleRow("Back up folders by themselves", "New files in the folders below are uploaded every few hours", Prefs.backupOn, Icons.Filled.Backup) {
+            ToggleRow("Back up folders by themselves", "New files in the folders below are uploaded every few hours", Prefs.backupOn, Ic.Backup) {
                 Prefs.backupOn = it; Backup.schedule(ctx); if (it) Backup.runNow(ctx); refresh()
             }
             Prefs.backupFolders.forEach { t ->
                 Line()
-                SettingRow(Backup.folderName(ctx, Uri.parse(t)), "Folder", Icons.Filled.Folder) {
-                    IconButton({ Prefs.backupFolders = Prefs.backupFolders - t; Backup.schedule(ctx); refresh() }) { Icon(Icons.Filled.Close, "Remove folder") }
+                SettingRow(Backup.folderName(ctx, Uri.parse(t)), "Folder", Ic.Folder) {
+                    IconButton({ Prefs.backupFolders = Prefs.backupFolders - t; Backup.schedule(ctx); refresh() }) { Icon(Ic.Close, "Remove folder") }
                 }
             }
             Line()
-            SettingRow("Add a folder", "For example DCIM/Camera or WhatsApp media", Icons.Filled.CreateNewFolder, { AutoLock.hold = true; pickBackup.launch(null) })
+            SettingRow("Add a folder", "For example DCIM/Camera or WhatsApp media", Ic.CreateNewFolder, { AutoLock.hold = true; pickBackup.launch(null) })
             Line()
-            SettingRow("Keep backups on", "", Icons.Filled.CloudUpload)
+            SettingRow("Keep backups on", "", Ic.CloudUpload)
             FlowRow(Modifier.padding(start = 62.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Telegram", Prefs.backupTarget == "tg") { Prefs.backupTarget = "tg"; refresh() }
                 Pill("Google Drive", Prefs.backupTarget == "gd") { Prefs.backupTarget = "gd"; refresh() }
             }
             Line()
-            SettingRow("Back up now", Backup.status, Icons.Filled.Sync, { act.askNotify(); Backup.runNow(ctx) })
+            SettingRow("Back up now", Backup.status, Ic.Sync, { act.askNotify(); Backup.runNow(ctx) })
         }
 
         Section("Security")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
             if (act.canBio()) {
-                ToggleRow("Unlock with fingerprint", "Instead of typing the lock code", Prefs.bio, Icons.Filled.Fingerprint) { on ->
+                ToggleRow("Unlock with fingerprint", "Instead of typing the lock code", Prefs.bio, Ic.Fingerprint) { on ->
                     if (on) act.bio { Prefs.bio = true; refresh() } else { Prefs.bio = false; refresh() }
                 }
                 Line()
             }
-            SettingRow("Lock the app", "After leaving it for this long", Icons.Filled.Timer)
+            SettingRow("Lock the app", "After leaving it for this long", Ic.Timer)
             FlowRow(Modifier.padding(start = 62.dp, end = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0 to "At once", 1 to "1 min", 5 to "5 min", 30 to "30 min").forEach { (m, t) -> Pill(t, Prefs.autoLockMin == m) { Prefs.autoLockMin = m; refresh() } }
             }
             Line()
-            SettingRow("Change lock code", "", Icons.Filled.Password, { dialog = "code" })
+            SettingRow("Change lock code", "", Ic.Password, { dialog = "code" })
         }
 
         if (bd.shad.skin.Skin.now == null) { Section("Look")
@@ -194,14 +192,14 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
 
         Section("Try it out")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            ToggleRow("Demo mode", "Use both sections with storage on this phone, no sign-in", Prefs.demo, Icons.Filled.Science) {
+            ToggleRow("Demo mode", "Use both sections with storage on this phone, no sign-in", Prefs.demo, Ic.Science) {
                 Prefs.demo = it; if (!it && Tg.hasApi()) Tg.start(); refresh()
             }
         }
 
         Section("Phone storage")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
-            SettingRow("Clear cache", "Removes opened copies and Telegram's temporary files", Icons.Filled.CleaningServices, {
+            SettingRow("Clear cache", "Removes opened copies and Telegram's temporary files", Ic.CleaningServices, {
                 scope.launch {
                     withContext(Dispatchers.IO) { listOf("preview", "share").forEach { java.io.File(ctx.cacheDir, it).deleteRecursively() }; if (Tg.ready) Tg.clearCache() }
                     msg = "Cache cleared."
@@ -255,7 +253,7 @@ fun StatsScreen(onBack: () -> Unit) {
     BackHandlerCompat(true, onBack)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.Filled.ArrowBack, "Back", onBack); Spacer(Modifier.width(10.dp))
+            RoundIcon(Ic.ArrowBack, "Back", onBack); Spacer(Modifier.width(10.dp))
             Text("Storage summary", style = MaterialTheme.typography.titleLarge, color = cs.onBackground)
         }
         listOf(Spaces.tg to TgBrush, Spaces.gd to GdBrush).forEach { (s, b) -> SpaceStats(s, b) }
