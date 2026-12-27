@@ -24,9 +24,9 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
-/** The camera's looks, makeup and stickers. A part comes with the app; the rest is one file from our own releases. It is fetched once and stays through updates. */
+/** The camera's looks, makeup and stickers. A part comes with the app; the rest is one file from our own place on GitHub, named by its exact commit. It is fetched once and stays through updates. */
 object Pack {
-    const val SIZE = 1145399L; private const val SUM = "bec3cb9d2388baa7d39698719981d15ba8e3cdda66f5478d82a890c0bfd6a629"; private const val FROM = "https://github.com/SyedMDShad/2025/releases/download/gallery-camera-pack-1/camera-pack-1.zip"
+    const val SIZE = 1145399L; private const val SUM = "bec3cb9d2388baa7d39698719981d15ba8e3cdda66f5478d82a890c0bfd6a629"; private const val FROM = "https://raw.githubusercontent.com/SyedMDShad/2025/282f8ca688abba3998efcf30d4ec31acef486ce6/photosearch/pack/camera-pack-1.zip"
     const val NONE = 0; const val COMING = 1; const val PAUSED = 2; const val READY = 3
     @Volatile var state = -1; private set; @Volatile var got = 0L; private set; /** what went wrong, in words for the owner */ @Volatile var bad = ""; private set
     val ears = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()

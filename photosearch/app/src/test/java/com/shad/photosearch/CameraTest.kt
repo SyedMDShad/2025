@@ -6,6 +6,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.shad.syed.core.*
+import com.shad.syed.core.Ui
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -23,7 +24,8 @@ import java.util.zip.ZipOutputStream
 /** the lines of the drawn face in face.webp, as the finder would give them, in parts of the picture; the order is mixed on purpose */
 fun drawnHead(): Head { fun l(vararg v: Float) = FloatArray(v.size) { v[it] / (if (it % 2 == 0) 300f else 400f) }
     val oval = FloatArray(72); for (i in 0 until 36) { val t = Math.toRadians(i * 10.0 - 90); val y = 173 + 89 * Math.sin(t); val k = if (y > 173) 1 - 0.28 * Math.pow((y - 173) / 89, 2.0) else 1.0; oval[i * 2] = ((150 + 62 * k * Math.cos(t)) / 300).toFloat(); oval[i * 2 + 1] = (y / 400).toFloat() }
-    fun eye(x: Float, s: Float) = l(x - 15 * s, 164f, x, 154.5f, x + 15.5f * s, 163f, x, 168.5f, x - 8 * s, 156.5f, x + 8 * s, 156f, x + 8 * s, 167.5f, x - 8 * s, 167.5f); fun brow(x: Float) = l(x - 18, 144f, x, 141f, x + 18, 144f)
+    fun eye(x: Float, s: Float) = l(x - 15 * s, 164f, x, 154.5f, x + 15.5f * s, 163f, x, 168.5f, x - 8 * s, 156.5f, x + 8 * s, 156f, x + 8 * s, 167.5f, x - 8 * s, 167.5f)
+    fun brow(x: Float) = l(x - 18, 144f, x, 141f, x + 18, 144f)
     return Head(oval, eye(179f, -1f), eye(121f, 1f), brow(179f), brow(121f), l(126f, 228.5f, 138f, 224.5f, 150f, 225.5f, 162f, 224.5f, 174f, 228.5f), l(128f, 229f, 150f, 232f, 172f, 229f), l(172f, 229.2f, 150f, 232.4f, 128f, 229.2f), l(172f, 230f, 164f, 241f, 150f, 245f, 136f, 241f, 128f, 230f), l(137f, 206f, 150f, 211f, 163f, 206f), l(188f, 190f), l(112f, 190f)) }
 
 /** The pages of the camera, and the makeup on a drawn face, for SoftTest to draw. */
@@ -43,7 +45,8 @@ class CameraTest { private val c: Context get() = RuntimeEnvironment.getApplicat
     @Test fun whatComesWithTheApp() { val l = Pack.looks(c); assertEquals(22, l.size); assertEquals(4, Pack.makes(c).size); assertEquals(4, Pack.stickers(c).size); assertEquals(50, Pack.others(c, "looks").size); val all = l.map { it.name to it.group } + Pack.others(c, "looks"); assertEquals(72, all.map { it.first }.distinct().size); assertTrue(all.count { it.second == "USA" } >= 10); assertTrue(all.count { it.second == "Korean" } >= 10)
         for (s in all.map { it.first } + Pack.makes(c).map { it.name } + Pack.others(c, "makeup").map { it.first } + Make.LIPS.map { it.first } + Make.CHEEKS.map { it.first } + Style.TOOLS.map { it.name }) assertFalse(s, Regex("fair|white\\b|dark|skin|tan\\b|black|brown|nude", RegexOption.IGNORE_CASE).containsMatchIn(s) && s != "Whiten teeth" && s != "Warm brown" && s != "Soft nude")
         for ((n, _) in all) assertNotNull(n, Pack.face(c, "f", n)); for (n in Pack.makes(c).map { it.name } + Pack.others(c, "makeup").map { it.first }) assertNotNull(n, Pack.face(c, "m", n)); for (n in Pack.stickers(c).map { it.name } + Pack.others(c, "stickers").map { it.first }) assertNotNull(n, Pack.face(c, "s", n)); for (s in Pack.stickers(c)) assertTrue(Pack.art(c, s, 600)!!.width in 600..1470) }
-    @Test fun thePackIsUnpackedWholeOrNotAtAll() { fun zip(vararg n: String) = ByteArrayInputStream(ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> for (x in n) { z.putNextEntry(ZipEntry(x)); z.write(x.toByteArray()) } } }.toByteArray()); val to = File(c.filesDir, "try/1"); Pack.unpack(zip("looks.json", "s/fox.webp"), to); assertEquals("s/fox.webp", File(to, "s/fox.webp").readText())
+    @Test fun thePackIsUnpackedWholeOrNotAtAll() { fun zip(vararg n: String) = ByteArrayInputStream(ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> for (x in n) { z.putNextEntry(ZipEntry(x)); z.write(x.toByteArray()) } } }.toByteArray())
+        val to = File(c.filesDir, "try/1"); Pack.unpack(zip("looks.json", "s/fox.webp"), to); assertEquals("s/fox.webp", File(to, "s/fox.webp").readText())
         for (bad in listOf("../evil.json", "s/../../evil.json", "/etc/evil.json", "s/evil.sh")) { try { Pack.unpack(zip("looks.json", bad), to); fail(bad) } catch (_: IllegalStateException) { } catch (_: java.util.zip.ZipException) { }; assertTrue("what was there stays", File(to, "s/fox.webp").isFile) } }
     @Test fun aStyleComesBack() { val s = Style("Cali Sun", 0.6f, make = Make(5, 6, 7, 3, true, 0.4f, "Bride"), sticker = "Bunny"); s.beauty[Style.CHIN] = -0.5f; val t = Style.of(s.json().toString()); assertEquals("Cali Sun", t.look); assertEquals(0.6f, t.strength, 0.001f); assertEquals(-0.5f, t.beauty[Style.CHIN], 0.001f); assertEquals(s.make, t.make); assertEquals("a sticker does not wait for the next time", "", t.sticker); assertTrue(Style.of("nonsense").plain); assertTrue(Style().plain) }
     @Test fun theLinesOfAFace() { val h = drawnHead().map { x, y -> PointF(x * 300, y * 400) }; assertEquals(1f, h.ux, 0.01f); assertEquals(121f, h.eyes[0].x, 1.5f); assertEquals(179f, h.eyes[1].x, 1.5f); assertEquals(150f, h.mouth.x, 1f); assertEquals(124f, h.wide, 1.5f)

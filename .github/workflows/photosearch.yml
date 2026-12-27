@@ -104,7 +104,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "Seventeen new things. Tools stands in five groups. New for pictures: Erase object, Straighten, Passport size, Before and after, ID page, all in the three dots of an open picture too. New in Tools: Pen drive, Space map, Guest mode, Fix date. Albums shows On this day and small pictures of your papers, and any album can have a lock. Search listens when you speak. People finds faces in videos too, only while the phone charges. Text to voice has a free voice and ElevenLabs v4. Private is in Settings now."
+          --notes "The camera is new: 72 filters from Korea, USA, Japan, Europe and more, Beauty for skin, face, eyes, nose and mouth, Makeup and Stickers. A part comes with the app, the rest is one small download that then works without internet. Studio opens with Start new, your drafts and finished videos. Erase fills a place with the colours around it. Pictures that lay on their side in the grid stand upright. A picture with three people shows in the album of each. Search shows pictures first, then videos, then documents. Holding a picture while choosing shows it large. In Collage a held picture moves in its own frame, Swap has its own button. Photos starts with three in a row. Fix date is in the three dots of a picture. Passport size and Guest mode are gone."
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true

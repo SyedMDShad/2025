@@ -22,7 +22,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | Music | Music.kt, SongPage.kt |
 | Camera | CameraPage.kt: CameraActivity (bind, zoomed), Lens.kt (one shader for live and photo: LensPaint; Look3), Shots.kt, Sizes.kt, Cam.kt |
 | **Camera: Filters, Beauty, Makeup, Stickers** | Booth.kt: Booth (buttons, sheet, "all" sheet, slider), Sign (icons), Deco; FaceMap.kt: Style (TOOLS, what is chosen, pref `cam_style`), Make (colours), Head (lines of a face, pushes = shape), Makeup.sheet, Sticker |
-| Camera pack (one file, release `gallery-camera-pack-1`, kept in files/m/camera) | Pack.kt: Pack (SIZE, SUM, FROM), PackPage. What comes with the app: assets/camera (looks, makeup, stickers, more.json = names still to get, t/ = small pictures). All made by gallery-2.4/demo/src/pack.py in the project files |
+| Camera pack (one file: photosearch/pack/camera-pack-1.zip, fetched by its commit; a new pack = new file, SIZE, SUM, FROM; kept in files/m/camera) | Pack.kt: Pack (SIZE, SUM, FROM), PackPage. What comes with the app: assets/camera (looks, makeup, stickers, more.json = names still to get, t/ = small pictures). All made by gallery-2.4/demo/src/pack.py in the project files |
 | Battery: page clocks rest with the app (Lock.kt: PageClock), reading only a little on battery (Indexer.java) | |
 | Quiet recorder, screenshots | Capture.kt: CaptureService, CapturePage; **0.5x / 0.6x wide: object Wide**; touch area, floating button: Touch.kt (what a finger did: class Taps; the short vibration: object Buzz; tools beside the small picture: object Side); long screenshot: Stitch.kt |
 | PDF and text files | Files.kt, Pdf.kt, Build.kt; printer: Print.kt; scanner: Scan.kt |
