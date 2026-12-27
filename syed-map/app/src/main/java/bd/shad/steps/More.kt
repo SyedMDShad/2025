@@ -122,7 +122,7 @@ class BackupPage(private val a: StepsActivity) : Screen {
 /** A picture of one day to send to someone. Only steps, distance and the week are on it. */
 object Share {
     fun picture(d: LocalDate): Bitmap { val b = Bitmap.createBitmap(1080, 1080, Bitmap.Config.ARGB_8888); val c = Canvas(b); val p = Draw.paint(); val v = Count.of(d); val l = AppTheme.look!!; val L = Paint.Align.LEFT; val R = Paint.Align.RIGHT
-        c.drawColor(l.bg1); p.color = l.solid; c.drawRoundRect(50f, 50f, 1030f, 1030f, 56f, 56f, p)
+        c.drawColor(if (l.soft) l.track else l.bg1); p.color = l.solid; c.drawRoundRect(50f, 50f, 1030f, 1030f, 56f, 56f, p)
         Draw.text(c, Fmt.full(d), 110f, 150f, 44f, l.muted, al = L); Draw.text(c, Fmt.n(v), 104f, 330f, 170f, l.text, 560f, Draw.bold, L); Draw.text(c, Body.km(v), 970f, 330f, 78f, l.accent, 330f, Draw.bold, R); Draw.text(c, "steps", 110f, 395f, 44f, l.muted, al = L)
         val w = Week.start(d); val mx = maxOf(1.0, (0..6).maxOf { Count.of(w.plusDays(it.toLong())) }); for (i in 0..6) { val x = 175f + i * 122f; val q = w.plusDays(i.toLong()); val s = Count.of(q); val r = Draw.paint(); r.color = l.track; c.drawRoundRect(x - 36, 540f, x + 36, 930f, 20f, 20f, r); val k = if (s >= mx) Themes.hit else Themes.plain; if (s > 0) { Draw.bar(c, x - 36, 930f - maxOf(16f, (390 * s / mx).toFloat()), x + 36, 930f, 20f, k.first, k.second); Draw.text(c, Draw.k(s), x, 524f, 30f, if (q == d) l.text else l.muted, f = Draw.bold) }; Draw.text(c, Fmt.wd(q), x, 980f, 34f, if (q == d) l.accent else l.muted, f = if (q == d) Draw.bold else Draw.medium) }
         return b }

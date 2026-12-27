@@ -56,7 +56,7 @@ fun SearchPage(askPosition: () -> Unit) {
     BackHandler { Ui.search = null }
     LaunchedEffect(what) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize().background(C.page).statusBarsPadding().imePadding()) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).floating(RoundedCornerShape(28.dp), 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).let { if (LocalSoft.current != null) it.raised(28.dp) else it.floating(RoundedCornerShape(28.dp), 6.dp) }, verticalAlignment = Alignment.CenterVertically) {
             InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", size = 54.dp) { Ui.search = null }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (Ui.typed.isEmpty()) Text(
@@ -124,7 +124,7 @@ fun SearchPage(askPosition: () -> Unit) {
 @Composable
 fun Row1(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(C.soft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(22.dp)) }
+        Box(Modifier.size(42.dp).tinted(21.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.width(14.dp))
         Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
@@ -166,7 +166,7 @@ fun SavedPage(bar: Int) {
                 for (k in listOf(Kind.HOME, Kind.WORK)) {
                     val s = Store.quick(k)
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(C.card).tap("${k.label} directions") {
+                        Modifier.weight(1f).sheet(22.dp).tap("${k.label} directions") {
                             if (s != null) Ui.go(Spotted.of(s))
                             else Ui.addPlace(k, k.label)
                         }.padding(vertical = 14.dp, horizontal = 8.dp),
@@ -293,8 +293,10 @@ fun MorePage(bar: Int) {
             Head("Look")
             Card {
                 Text("Colours", fontWeight = FontWeight.Medium)
-                Row(Modifier.padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Like the phone", "Light", "Dark").forEachIndexed { i, t -> Choice(t, Store.themeMode == i) { Store.setTheme(i) } }
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(Modifier.padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for ((i, t) in listOf(Store.SOFT_DARK to "Soft Dark", Store.SOFT_LIGHT to "Soft Light", Store.SOFT_DARK_GLASS to "Soft Dark + Glass", Store.SOFT_LIGHT_GLASS to "Soft Light + Glass", 0 to "Like the phone", 1 to "Light", 2 to "Dark"))
+                        Choice(t, Store.themeMode == i) { Store.setTheme(i) }
                 }
                 Text("Names on the map", fontWeight = FontWeight.Medium)
                 Row(Modifier.padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -351,7 +353,7 @@ fun MorePage(bar: Int) {
 @Composable
 fun UpdateBar() = Column {
     Dim("Fetching the update, ${(Updater.progress * 100).toInt()}%", 14, modifier = Modifier.padding(bottom = 8.dp))
-    LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
+    Progress { Updater.progress }
 }
 
 /**

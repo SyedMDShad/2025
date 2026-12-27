@@ -139,23 +139,24 @@ class GaugeView(c: Context) : View(c) {
         val w = width.toFloat(); val sw = w * 0.07f; track.strokeWidth = sw; arc.strokeWidth = sw
         track.color = Ui.track
         val r = RectF(sw, sw, w - sw, w - sw)
-        cv.drawArc(r, 140f, 260f, false, track)
+        val l = AppTheme.look; val soft = l?.soft == true
+        if (soft) { val o = sw * 0.3f; Soft.well(cv, RectF(o, o, w - o, w - o), w / 2, 6 * Soft.d, l!!); val i = sw * 1.75f; Soft.up(cv, RectF(i, i, w - i, w - i), w / 2, 6 * Soft.d, l); arc.strokeWidth = sw * 0.7f } else cv.drawArc(r, 140f, 260f, false, track)
         shown += (value - shown) * 0.35; if (kotlin.math.abs(value - shown) > 0.01) postInvalidateOnAnimation()
         val frac = (shown / max).coerceIn(0.0, 1.0).toFloat()
-        arc.shader = SweepGradient(w / 2, w / 2, colors + colors[0], null).also { m -> val mx = android.graphics.Matrix(); mx.setRotate(130f, w / 2, w / 2); m.setLocalMatrix(mx) }
+        if (soft) { arc.shader = null; arc.color = l!!.fill1 } else arc.shader = SweepGradient(w / 2, w / 2, colors + colors[0], null).also { m -> val mx = android.graphics.Matrix(); mx.setRotate(130f, w / 2, w / 2); m.setLocalMatrix(mx) }
         if (frac > 0.002f) cv.drawArc(r, 140f, 260f * frac, false, arc)
         tick.color = Ui.muted; tick.textSize = w * 0.045f; tick.textAlign = Paint.Align.CENTER
-        for (i in 0..4) { val ang = Math.toRadians(140.0 + 260.0 * i / 4); val rr = w / 2 - sw * 2.2f
+        for (i in 0..4) { val ang = Math.toRadians(140.0 + 260.0 * i / 4); val rr = w / 2 - sw * (if (soft) 2.7f else 2.2f)
             cv.drawText("%.0f".format(max * i / 4), (w / 2 + rr * Math.cos(ang)).toFloat(), (w / 2 + rr * Math.sin(ang)).toFloat() + tick.textSize / 3, tick) }
-        t1.color = Ui.text; t1.textSize = w * 0.22f; cv.drawText(big, w / 2, w / 2 + t1.textSize * 0.3f, t1)
+        Soft.face("Light")?.let { t1.typeface = it }; Soft.face("Medium")?.let { t2.typeface = it; tick.typeface = it }; t1.color = Ui.text; t1.textSize = w * 0.22f; cv.drawText(big, w / 2, w / 2 + t1.textSize * 0.3f, t1)
         t2.color = Ui.muted; t2.textSize = w * 0.06f; cv.drawText(unit, w / 2, w / 2 + t1.textSize * 0.3f + t2.textSize * 1.8f, t2)
-        if (sub.isNotEmpty()) { t2.color = Ui.accent; cv.drawText(sub, w / 2, w * 0.93f, t2) }
+        if (sub.isNotEmpty()) { t2.color = Ui.accent; cv.drawText(sub, w / 2, w * (if (soft) 0.8f else 0.93f), t2) }
     }
     override fun onMeasure(wm: Int, hm: Int) { val s = minOf(MeasureSpec.getSize(wm), Ui.dp(this, 300)); setMeasuredDimension(s, s) }
 }
 
 fun statBox(c: Context, k: String, v: String): LinearLayout = vbox(c).apply {
-    gravity = Gravity.CENTER; background = Ui.glass(c, 18); val p = Ui.dp(c, 10); setPadding(p, p, p, p)
+    gravity = Gravity.CENTER; background = Ui.holdBg(c, 18); val p = Ui.dp(c, 10); setPadding(p, p, p, p)
     layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3)) }
     addView(Ui.label(c, v, 17f, Ui.text, true).apply { gravity = Gravity.CENTER }); addView(Ui.label(c, k, 11f, Ui.muted).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 3), 0, 0) })
 }

@@ -16,12 +16,12 @@ class Root(private val a: StepsActivity) : Screen {
     private val frame = FrameLayout(a); private val bar = hbox(a); private val box = vbox(a); override val view: View = box
     private val history = HistoryPage(a)
     private val pages = listOf<Screen>(history, WalksPage(a), RecordsPage(a, this)); private var sel = 0; private var shown = -1
-    init { box.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f)); val m = Ui.dp(a, 14); bar.background = Ui.glass(a, 22, AppTheme.look!!.solid); box.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(a, 62)).apply { setMargins(m, Ui.dp(a, 4), m, Ui.dp(a, 8)) }) }
+    init { box.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f)); val m = Ui.dp(a, 14); bar.background = if (Soft.on) Soft.raised(Ui.dp(a, 28).toFloat(), 5f) else Ui.glass(a, 22, AppTheme.look!!.solid); box.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(a, 62)).apply { setMargins(m, Ui.dp(a, 4), m, Ui.dp(a, 8)) }) }
     fun go(i: Int) { if (i == sel && shown == i) { (pages[i].view as? android.widget.ScrollView)?.smoothScrollTo(0, 0); return }; sel = i.coerceIn(0, 2); start() }
     /** History with this period and this day chosen */
     fun history(period: Int, day: LocalDate?) { history.show(period, day); go(0) }
     private fun drawBar() { bar.removeAllViews(); listOf("History", "Walks", "Records").forEachIndexed { i, n -> val col = if (i == sel) Ui.accent else Ui.muted
-        bar.addView(vbox(a).apply { gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); contentDescription = n; addView(when (i) { 0 -> IconView(a, "usage", col, 23); 1 -> Glyph(a, "walk", col, 23); else -> Glyph(a, "cup", col, 23) }); addView(Ui.label(a, n, 11.5f, col, i == sel).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(a, 4), 0, 0) }); setOnClickListener { go(i) } }) } }
+        bar.addView(vbox(a).apply { gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); contentDescription = n; if (Soft.on) { if (i == sel) { background = Soft.recessed(Ui.dp(a, 22).toFloat(), 3f); (layoutParams as LinearLayout.LayoutParams).setMargins(Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5), Ui.dp(a, 5)) }; if (Soft.lens) Ui.pressable(this) }; addView(when (i) { 0 -> IconView(a, "usage", col, 23); 1 -> Glyph(a, "walk", col, 23); else -> Glyph(a, "cup", col, 23) }); addView(Ui.label(a, n, 11.5f, col, i == sel).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(a, 4), 0, 0) }); setOnClickListener { go(i) } }) } }
     override fun start() { if (shown != sel) { if (shown >= 0) pages[shown].stop(); frame.removeAllViews(); frame.addView(pages[sel].view); shown = sel; drawBar(); frame.alpha = 0.4f; frame.animate().alpha(1f).setDuration(180).start() }; pages[sel].start() }
     override fun stop() { if (shown >= 0) pages[shown].stop() }
     override fun onBack(): Boolean { if (sel != 0) { go(0); return true }; return pages[0].onBack() }
@@ -148,7 +148,7 @@ class HistoryPage(private val a: StepsActivity) : Screen {
 }
 class Part(c: Context, private val p: Float, private val hit: Boolean) : View(c) {
     init { layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(c, 5)).apply { topMargin = Ui.dp(c, 6) } }
-    override fun onDraw(cv: android.graphics.Canvas) { val q = Draw.paint(); val h = height.toFloat(); q.color = Ui.track; cv.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, q); q.color = if (hit) Themes.hit.second else Themes.plain.second; cv.drawRoundRect(0f, 0f, maxOf(h, width * p.coerceIn(0f, 1f)), h, h / 2, h / 2, q) }
+    override fun onDraw(cv: android.graphics.Canvas) { val q = Draw.paint(); val h = height.toFloat(); Draw.groove(cv, 0f, 0f, width.toFloat(), h, h / 2); q.color = if (hit) Themes.hit.second else Themes.plain.second; cv.drawRoundRect(0f, 0f, maxOf(h, width * p.coerceIn(0f, 1f)), h, h / 2, h / 2, q) }
 }
 
 class WalkRow(a: StepsActivity, w: Walks.W, date: Boolean, changed: () -> Unit) : LinearLayout(a) {
@@ -200,7 +200,7 @@ class RecordsPage(private val a: StepsActivity, private val root: Root) : Screen
     private fun marks(c: LinearLayout, name: String, have: Double, l: List<Int>) {
         fun s(n: Int) = if (n >= 1_000_000) "${"%.1f".format(n / 1e6).removeSuffix(".0")}M" else if (n >= 10_000 || n >= 1000 && n % 1000 == 0) "${n / 1000}k" else if (n in 1001..9999) "%.1fk".format(n / 1000.0) else "$n"
         c.addView(Ui.label(a, name, 13f, Ui.accent, true).apply { setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8)) }); val next = l.firstOrNull { have < it }
-        c.addView(hbox(a).apply { for (n in l) addView(Ui.label(a, s(n), 13f, if (have >= n) Ui.onFill else Ui.muted, true).apply { gravity = Gravity.CENTER; maxLines = 1; background = if (have >= n) Ui.fillBg(a, 14) else Ui.glass(a, 99); layoutParams = LinearLayout.LayoutParams(0, Ui.dp(a, 36), 1f).apply { marginEnd = Ui.dp(a, 5) }; contentDescription = "${Fmt.n(n.toDouble())}, ${if (have >= n) "reached" else "not yet"}" }) })
+        c.addView(hbox(a).apply { for (n in l) addView(Ui.label(a, s(n), 13f, if (have >= n) Ui.onFill else Ui.muted, true).apply { gravity = Gravity.CENTER; maxLines = 1; background = if (have >= n) Ui.fillBg(a, if (Soft.on) 99 else 14) else Ui.holdBg(a, 99); layoutParams = LinearLayout.LayoutParams(0, Ui.dp(a, 36), 1f).apply { marginEnd = Ui.dp(a, 5) }; contentDescription = "${Fmt.n(n.toDouble())}, ${if (have >= n) "reached" else "not yet"}" }) })
         if (next != null) c.addView(Part(a, (have / next).toFloat(), false).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = Ui.dp(a, 10) }); c.addView(gap(a, 6))
     }
     override fun start() { draw() }

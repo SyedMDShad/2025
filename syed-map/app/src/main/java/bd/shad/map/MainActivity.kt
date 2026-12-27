@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.shad.syed.core.Soft.begin(this)
         super.onCreate(savedInstanceState)
         val clear = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 val b = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(b, b)
+                if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(if (dark) R.style.Theme_SyedMap else R.style.Theme_SyedMap_Light)
             }
             Look(dark) { Root(dark) }
         }
@@ -210,7 +212,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Tabs(modifier: Modifier) {
         Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 10.dp, top = 6.dp)) {
-            Row(Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(6.dp)) {
+            Row(Modifier.fillMaxWidth().let { if (LocalSoft.current != null && Ui.tab != Tab.MAP) it.raised(28.dp, 5.dp) else it.floating(RoundedCornerShape(26.dp), 12.dp) }.padding(6.dp)) {
                 One(Icons.Rounded.Map, "Map", Tab.MAP)
                 One(Icons.Rounded.DirectionsBus, "Bus, train", Tab.RIDES)
                 One(Icons.AutoMirrored.Rounded.DirectionsWalk, "Steps", null) { openSteps() }
@@ -224,7 +226,7 @@ class MainActivity : ComponentActivity() {
     private fun RowScope.One(icon: ImageVector, label: String, t: Tab?, open: () -> Unit = { Ui.tab = t!! }) {
         val on = Ui.tab == t || t == Tab.MORE && Ui.tab == Tab.SAVED
         Column(
-            Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(20.dp)).background(if (on) C.soft else Color.Transparent)
+            Modifier.weight(1f).height(54.dp).glassy().tinted(20.dp, on)
                 .tap { open() }.semantics { role = Role.Tab; selected = on },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {

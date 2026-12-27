@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.2"
+        versionName = "1.3"
         // Where the app looks for updates. Only a test build looks elsewhere.
         val updates = (project.findProperty("updates") as String?) ?: "https://github.com/SyedMDShad/2025/releases/download/map-data-2/"
         buildConfigField("String", "UPDATES", "\"$updates\"")
@@ -57,7 +57,7 @@ android {
     }
     androidResources { noCompress += listOf("map") }
     packaging { resources { excludes += listOf("META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*") } }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 }
 
 dependencies {
@@ -81,5 +81,6 @@ dependencies {
     if (project.hasProperty("emulator")) runtimeOnly("org.mapsforge:vtm-android:0.25.0:natives-x86_64")
     implementation("com.caverock:androidsvg:1.4")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
     testImplementation("org.json:json:20240303")
 }

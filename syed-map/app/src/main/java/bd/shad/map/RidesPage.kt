@@ -92,7 +92,7 @@ fun RidesPage(bar: Int) {
                 for (x in Ride.entries) {
                     val on = r == x
                     Row(
-                        Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(18.dp)).background(if (on) C.main else C.card).tap { Rides.part = x },
+                        Modifier.weight(1f).height(50.dp).picked(18.dp, on).tap { Rides.part = x },
                         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(rideIcon(x), null, tint = if (on) C.onMain else rideColor(x), modifier = Modifier.size(21.dp))
@@ -143,7 +143,7 @@ private fun Ends(t: Transit, r: Ride) {
 
 @Composable
 private fun One(name: String?, empty: String, dot: Color, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(C.fill).tap(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).hollow(14.dp).tap(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
@@ -307,7 +307,7 @@ private fun MetroTimes(t: Transit) {
             Spacer(Modifier.height(6.dp))
             for (e in l) {
                 val on = isToday && now in e.from..e.to
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) C.soft else Color.Transparent).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                Row(Modifier.fillMaxWidth().tinted(10.dp, on).padding(horizontal = 10.dp, vertical = 5.dp)) {
                     Text("${Rides.time(e.from)} to ${Rides.time(e.to)}", Modifier.weight(1f), fontSize = 14.sp, color = if (on) C.onSoft else C.text)
                     Text("every ${e.gap} min", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) C.onSoft else C.dim)
                 }
@@ -462,7 +462,7 @@ private fun Paper(title: String, below: String = "", content: LazyListScope.() -
 
 @Composable
 private fun Field(text: String, hint: String, change: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp)).background(C.card).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(54.dp).sheet(27.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Search, null, tint = C.main)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -491,7 +491,7 @@ private fun PickPage(t: Transit, p: RidePage.Pick) {
             item { Head("All") }
         }
         items(found, { it.id }) { s ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.card).tap { take(s) }.padding(horizontal = 16.dp, vertical = 11.dp)) {
+            Row(Modifier.fillMaxWidth().sheet(16.dp).tap { take(s) }.padding(horizontal = 16.dp, vertical = 11.dp)) {
                 Column { Text(s.show(), fontSize = 16.sp, fontWeight = FontWeight.Medium); if (s.second().isNotEmpty()) Dim(s.second(), 13) }
             }
         }
@@ -580,7 +580,7 @@ private fun AllBusesPage(t: Transit) {
     Paper("All buses", "Dhaka city") {
         item { Field(text, "Name of the bus") { text = it } }
         items(l, { it.no }) { b ->
-            Row(Modifier.clip(RoundedCornerShape(18.dp)).background(C.card)) {
+            Row(Modifier.sheet(18.dp)) {
                 Entry(Icons.Rounded.DirectionsBus, rideColor(Ride.BUS), b.show(), (if (english) b.bn else b.en) + "\n" + ends(t, b)) { Rides.open(RidePage.Bus(b.no)) }
             }
         }
@@ -733,7 +733,7 @@ fun RideTrips() {
 @Composable
 private fun TripRow(x: Trip, on: Boolean, today: Int, onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) C.soft else Color.Transparent).tap(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.padding(horizontal = 10.dp).fillMaxWidth().tinted(18.dp, on).tap(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -769,7 +769,7 @@ private fun WalkRow(m: Double, to: String) {
 @Composable
 private fun LegBlock(t: Transit, l: Leg) {
     var open by remember(l) { mutableStateOf(false) }
-    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.fill).padding(12.dp)) {
+    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().hollow(18.dp).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(rideIcon(l.ride), null, tint = rideColor(l.ride), modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))

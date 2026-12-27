@@ -64,6 +64,11 @@ jobs:
       - name: Build APK
         run: gradle testReleaseUnitTest assembleRelease -q --no-daemon -PverCode=${{ github.run_number }} -PkeyPass="$KEYPASS"
 
+      - name: Keep the pictures of the test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pictures, path: syed-map/app/build/pictures, if-no-files-found: ignore, retention-days: 3 }
+
       - name: Check signature
         run: |
           APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner

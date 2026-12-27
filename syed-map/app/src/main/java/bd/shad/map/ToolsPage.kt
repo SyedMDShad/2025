@@ -44,10 +44,10 @@ fun ToolsPage(bar: Int) {
 private fun Tool(icon: ImageVector, name: String, below: String, page: Class<out Activity>) {
     val ctx = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.card).tap("Open $name") { ctx.startActivity(Intent(ctx, page)) }.padding(18.dp),
+        Modifier.fillMaxWidth().sheet(24.dp).tap("Open $name") { ctx.startActivity(Intent(ctx, page)) }.padding(18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(54.dp).clip(CircleShape).background(C.soft), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(28.dp)) }
+        Box(Modifier.size(54.dp).tinted(27.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(28.dp)) }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)

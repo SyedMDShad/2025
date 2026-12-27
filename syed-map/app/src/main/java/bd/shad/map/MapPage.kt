@@ -113,7 +113,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
                 for (g in Group.entries) {
                     val on = Ui.group == g
                     Row(
-                        Modifier.height(38.dp).floating(RoundedCornerShape(19.dp), 4.dp).background(if (on) C.main else C.card)
+                        Modifier.height(38.dp).floating(RoundedCornerShape(19.dp), 4.dp).background(if (on) C.fillMain else Color.Transparent)
                             .tap { Ui.show(if (on) null else g) }.padding(horizontal = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -132,7 +132,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
           Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MapButtons(askPosition)
             if (Ui.place == null && Pack.have > 0) Row(
-                Modifier.height(56.dp).floating(RoundedCornerShape(28.dp)).background(C.main).tap { Ui.go(null) }.padding(horizontal = 20.dp),
+                Modifier.height(56.dp).floating(RoundedCornerShape(28.dp)).background(C.fillMain).tap { Ui.go(null) }.padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Rounded.Directions, null, tint = C.onMain, modifier = Modifier.size(25.dp))
@@ -298,7 +298,7 @@ fun PackPanel() {
     val i = Pack.info
     LaunchedEffect(Unit) { if (i == null) Thread { Pack.refresh() }.start() }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(C.soft), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(46.dp).tinted(15.dp), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Map, null, tint = C.main)
         }
         Spacer(Modifier.width(14.dp))
@@ -318,7 +318,7 @@ fun PackPanel() {
     Spacer(Modifier.height(10.dp))
     if (Pack.busy) {
         val part = if (Pack.total > 0) (Pack.done.toFloat() / Pack.total).coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator({ part }, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
+        Progress { part }
         Spacer(Modifier.height(12.dp))
         SoftButton("Stop", Icons.Rounded.Close, Modifier.fillMaxWidth()) { Pack.cancel() }
     } else {
@@ -374,14 +374,14 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
                 for (t in Travel.entries) {
                     val on = Ui.travel == t && !Ui.byBus
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) C.soft else Color.Transparent).tap(word(t)) { Ui.by(t) }.padding(vertical = 7.dp),
+                        Modifier.weight(1f).tinted(16.dp, on).tap(word(t)) { Ui.by(t) }.padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(icon(t), null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
                         Text(word(t), fontSize = tight(12), color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                     if (t == Travel.CAR) Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (Ui.byBus) C.soft else Color.Transparent).tap("Bus and train") { Ui.byBus() }.padding(vertical = 7.dp),
+                        Modifier.weight(1f).tinted(16.dp, Ui.byBus).tap("Bus and train") { Ui.byBus() }.padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(Icons.Rounded.DirectionsBus, null, tint = if (Ui.byBus) C.main else C.dim, modifier = Modifier.size(23.dp))
@@ -415,7 +415,7 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
 @Composable
 private fun End(name: String?, empty: String, dot: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(C.fill).tap(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.fillMaxWidth().height(44.dp).hollow(14.dp).tap(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
@@ -460,7 +460,7 @@ private fun WaysPanel(askPosition: () -> Unit) {
 @Composable
 private fun Way(r: Route, on: Boolean, first: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) C.soft else Color.Transparent)
+        Modifier.padding(horizontal = 10.dp).fillMaxWidth().tinted(18.dp, on)
             .tap(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -476,7 +476,7 @@ private fun Way(r: Route, on: Boolean, first: Boolean, onClick: () -> Unit) {
 @Composable
 private fun StepLine(s: Step, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(C.fill), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).hollow(19.dp), contentAlignment = Alignment.Center) {
             Icon(turnIcon(s.turn), null, tint = if (s.turn == Turn.ARRIVE) C.red else C.main, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(14.dp))
@@ -510,7 +510,7 @@ private fun BoxScope.GuidePanels() {
     val bangla = Store.labels == 1
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)) {
         Row(
-            Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 14.dp).background(GreenDeep).padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().floating(RoundedCornerShape(26.dp), 14.dp).background(C.way).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val n = s?.next
@@ -525,7 +525,7 @@ private fun BoxScope.GuidePanels() {
         // The turn right after the next one, when it comes quickly
         val after = r?.steps?.getOrNull((s?.nextNo ?: -2) + 1)
         if (after != null && s?.next != null && s.next.meters < 150 && !Guide.arrived) Row(
-            Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(Green).padding(horizontal = 14.dp, vertical = 7.dp),
+            Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(C.wayNext).padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Then", color = Color.White, fontSize = 14.sp)
@@ -559,7 +559,7 @@ private fun BoxScope.GuidePanels() {
                     val clock = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(System.currentTimeMillis() + (left * 1000).toLong())
                     if (!Guide.arrived) Dim("${distanceText(s?.left ?: r?.meters ?: 0.0)} · there at $clock", 14, 1)
                 }
-                MainButton(if (Guide.arrived) "Done" else "End", Icons.Rounded.Close, color = if (Guide.arrived) C.main else C.red, on = Color.White) { Ui.stopGuide() }
+                MainButton(if (Guide.arrived) "Done" else "End", Icons.Rounded.Close, color = if (Guide.arrived) C.fillMain else C.stop, on = Color.White) { Ui.stopGuide() }
             }
         }
     }
@@ -583,7 +583,7 @@ private fun UpdateCard(r: AppRelease) {
     Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp)) {
         Column(Modifier.fillMaxWidth().floating(RoundedCornerShape(24.dp)).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(C.soft), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).tinted(15.dp), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.SystemUpdate, null, tint = C.main)
                 }
                 Spacer(Modifier.width(14.dp))

@@ -11,14 +11,17 @@ import java.time.LocalDate
 
 /** Drawing shared by the pages, the widgets and the picture to share. */
 object Draw {
-    val bold: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val b0: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); private val m0: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val bold: Typeface get() = Soft.face("SemiBold") ?: b0; val medium: Typeface get() = Soft.face("Medium") ?: m0
     fun paint() = Paint(Paint.ANTI_ALIAS_FLAG)
     fun fit(p: Paint, s: String, size: Float, w: Float) { p.textSize = size; val m = p.measureText(s); if (m > w && m > 0) p.textSize = size * w / m }
     fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, w: Float = 1e6f, f: Typeface = medium, al: Paint.Align = Paint.Align.CENTER) { val p = paint(); p.typeface = f; p.color = col; p.textAlign = al; fit(p, s, size, w); c.drawText(s, x, y, p) }
     fun bar(c: Canvas, l: Float, t: Float, r: Float, b: Float, q: Float, top: Int, low: Int, alpha: Int = 255) { if (b <= t || r <= l) return; val p = paint(); p.color = Color.BLACK; p.shader = LinearGradient(0f, t, 0f, b, top, low, Shader.TileMode.CLAMP); p.alpha = alpha; c.drawRoundRect(l, t, r, b, q, q, p) }
     /** a part of a whole, as one line */
-    fun meter(c: Canvas, l: Float, t: Float, r: Float, b: Float, part: Float, track: Int = Ui.track, from: Int = Themes.hit.first, to: Int = Themes.hit.second) { val p = paint(); val q = (b - t) / 2; p.color = track; c.drawRoundRect(l, t, r, b, q, q, p); if (part <= 0.001f) return
+    fun meter(c: Canvas, l: Float, t: Float, r: Float, b: Float, part: Float, track: Int = Ui.track, from: Int = Themes.hit.first, to: Int = Themes.hit.second) { val p = paint(); val q = (b - t) / 2; groove(c, l, t, r, b, q, track); if (part <= 0.001f) return
         val e = l + maxOf(b - t, (r - l) * part.coerceAtMost(1f)); val f = paint(); f.color = Color.BLACK; f.shader = LinearGradient(l, 0f, e, 0f, from, to, Shader.TileMode.CLAMP); c.drawRoundRect(l, t, e, b, q, q, f) }
+    /** the empty part of a bar: flat, or a groove in the soft themes */
+    fun groove(c: Canvas, l: Float, t: Float, r: Float, b: Float, q: Float, track: Int = Ui.track) { val k = AppTheme.look; if (k?.soft == true && track == k.track) { Soft.well(c, RectF(l, t, r, b), q, 2.5f * Soft.d, k); return }; val p = paint(); p.color = track; c.drawRoundRect(l, t, r, b, q, q, p) }
     fun k(v: Double) = if (v >= 999_500) "%.1fM".format(v / 1_000_000) else if (v >= 9_950) "%.0fk".format(v / 1000) else if (v >= 1000) "%.1fk".format(v / 1000) else "%.0f".format(v)
     fun hour(h: Int) = when { h == 0 || h == 24 -> "12 AM"; h < 12 -> "$h AM"; h == 12 -> "12 PM"; else -> "${h - 12} PM" }
 }
@@ -35,7 +38,7 @@ class Bars(c: Context, private val h: Int = 150) : View(c) {
         val d = resources.displayMetrics.density; val top = if (numbers) 19 * d else 6 * d; val bot = height - 18 * d; val cw = width.toFloat() / list.size; val bw = minOf(cw * 0.66f, 30 * d); val p = Draw.paint()
         val mx = maxOf(list.maxOf { it.v }, 1.0); val every = Math.ceil(30.0 * d / cw).toInt().coerceAtLeast(1); val q = minOf(bw / 2, 8 * d)
         list.forEachIndexed { i, b -> val x = cw * (i + 0.5f)
-            p.shader = null; p.color = Ui.track; cv.drawRoundRect(x - bw / 2, top, x + bw / 2, bot, q, q, p)
+            Draw.groove(cv, x - bw / 2, top, x + bw / 2, bot, q)
             if (b.v > 0) { val y = bot - maxOf(((bot - top) * b.v / mx).toFloat(), 3 * d)
                 val g = if (b.hit) Themes.hit else Themes.plain; Draw.bar(cv, x - bw / 2, y, x + bw / 2, bot, q, g.first, g.second)
                 if (numbers) Draw.text(cv, Draw.k(b.v), x, y - (if (i == sel && y < top + 14 * d) 7 else 5) * d, 11 * d, if (i == sel || sel < 0 && b.now) Ui.text else Ui.muted, if (i == sel && y >= top + 14 * d) bw - 2 * d else cw * 0.98f, if (i == sel) Draw.bold else Draw.medium) }
@@ -68,7 +71,7 @@ class MonthView(c: Context) : View(c) {
         val s = width / 7f; val today = LocalDate.now(); val p = Draw.paint(); val g = maxOf(1.0, (0L until first.lengthOfMonth()).maxOf { days[first.plusDays(it).toString()] ?: 0.0 })
         for (i in 0..6) Draw.text(cv, Week.first().plus(i.toLong()).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH), s * (i + 0.5f), 12 * d, 11 * d, Ui.muted)
         for (n in 1..first.lengthOfMonth()) { val i = lead() + n - 1; val x = s * (i % 7); val y = top + ch * (i / 7); val day = first.withDayOfMonth(n); val v = days[day.toString()] ?: 0.0; val m = 2 * d; val on = day == sel; val fut = day.isAfter(today)
-            if (on) { p.style = Paint.Style.FILL; p.color = Ui.accent; p.alpha = 34; cv.drawRoundRect(x + m, y + m, x + s - m, y + ch - m, 12 * d, 12 * d, p); p.style = Paint.Style.STROKE; p.strokeWidth = 1.8f * d; p.color = Ui.accent; cv.drawRoundRect(x + m, y + m, x + s - m, y + ch - m, 12 * d, 12 * d, p) }
+            if (on && Soft.on) Soft.up(cv, RectF(x + m, y + m, x + s - m, y + ch - m), 12 * d, 3 * d, AppTheme.look!!) else if (on) { p.style = Paint.Style.FILL; p.color = Ui.accent; p.alpha = 34; cv.drawRoundRect(x + m, y + m, x + s - m, y + ch - m, 12 * d, 12 * d, p); p.style = Paint.Style.STROKE; p.strokeWidth = 1.8f * d; p.color = Ui.accent; cv.drawRoundRect(x + m, y + m, x + s - m, y + ch - m, 12 * d, 12 * d, p) }
             Draw.text(cv, "$n", x + s / 2, y + 18 * d, 12 * d, if (fut) Look.alpha(Ui.muted, 90) else if (day == today) Ui.accent else Ui.muted, f = if (day == today) Draw.bold else Draw.medium)
             if (!fut) { Draw.text(cv, if (v < 1) "0" else Draw.k(v), x + s / 2, y + 35 * d, 13.5f * d, if (v < 1) Look.alpha(Ui.muted, 130) else Ui.text, s - 6 * d, Draw.bold); val c = if (v >= g) Themes.hit else Themes.plain; Draw.meter(cv, x + 7 * d, y + 42 * d, x + s - 7 * d, y + 47 * d, (v / g).toFloat(), from = if (v >= g) c.first else c.second, to = c.second) } }
     }
@@ -91,7 +94,10 @@ class Glyph(c: Context, private val kind: String, var col: Int, size: Int = 24) 
 class Toggle(c: Context, private var on: Boolean, private val change: (Boolean) -> Unit) : View(c) {
     private var at = if (on) 1f else 0f
     init { layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 52), Ui.dp(c, 32)); isClickable = true; setOnClickListener { on = !on; android.animation.ValueAnimator.ofFloat(at, if (on) 1f else 0f).apply { duration = 160; addUpdateListener { at = it.animatedValue as Float; invalidate() } }.start(); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); change(on) } }
-    override fun onDraw(c: Canvas) { val p = Draw.paint(); val h = height.toFloat(); p.color = Ui.track; c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p); p.color = Ui.fill1; p.alpha = (255 * at).toInt(); c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p); p.color = Color.WHITE; p.alpha = 255; c.drawCircle(h / 2 + (width - h) * at, h / 2, h / 2 - Ui.dp(this, 4), p) }
+    private fun knob(): RectF { val h = height.toFloat(); val r = h / 2 - Ui.dp(this, 4); val x = h / 2 + (width - h) * at; return RectF(x - r, h / 2 - r, x + r, h / 2 + r) }
+    @android.annotation.SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean { if (Soft.lens) Lens.touch(this, e, true) { knob() }; return super.onTouchEvent(e) }
+    private fun soft(c: Canvas, l: Look) { val h = height.toFloat(); Soft.well(c, RectF(0f, 0f, width.toFloat(), h), h / 2, 3 * Soft.d, l); val k = knob(); Soft.up(c, k, k.height() / 2, 2.2f * Soft.d, l); if (at > 0f) { val p = Draw.paint(); p.color = Look.alpha(l.fill1, (255 * at).toInt()); c.drawCircle(k.centerX(), k.centerY(), k.height() / 2, p) } }
+    override fun onDraw(c: Canvas) { if (Soft.on) { soft(c, AppTheme.look!!); return }; val p = Draw.paint(); val h = height.toFloat(); p.color = Ui.track; c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p); p.color = Ui.fill1; p.alpha = (255 * at).toInt(); c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p); p.color = Color.WHITE; p.alpha = 255; c.drawCircle(h / 2 + (width - h) * at, h / 2, h / 2 - Ui.dp(this, 4), p) }
     override fun onInitializeAccessibilityNodeInfo(i: android.view.accessibility.AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(i); i.isCheckable = true; @Suppress("DEPRECATION") run { i.isChecked = on } }
 }
 
@@ -110,15 +116,15 @@ object Fmt {
 /** one line that gets smaller instead of breaking, whatever text size the phone uses */
 fun one(t: android.widget.TextView, max: Float) = t.apply { maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(8, max.toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
 fun stat(c: Context, k: String, v: String): LinearLayout = vbox(c).apply {
-    background = Ui.glass(c, 18); val p = Ui.dp(c, 8); setPadding(p, Ui.dp(c, 10), p, Ui.dp(c, 10)); layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { val m = Ui.dp(c, 3); setMargins(m, m, m, m) }
+    background = Ui.holdBg(c, 18); val p = Ui.dp(c, 8); setPadding(p, Ui.dp(c, 10), p, Ui.dp(c, 10)); layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { val m = Ui.dp(c, 3); setMargins(m, m, m, m) }
     val u = c.resources.configuration.fontScale.coerceIn(1f, 1.5f); fun h(x: Int) = LinearLayout.LayoutParams(-1, Ui.dp(c, (x * u).toInt()))
     addView(one(Ui.label(c, v, 17f, Ui.text, true), 17f).apply { gravity = android.view.Gravity.CENTER; layoutParams = h(24) }); addView(one(Ui.label(c, k, 12f, Ui.muted), 12f).apply { gravity = android.view.Gravity.CENTER; layoutParams = h(18) })
 }
 fun stats(c: Context, vararg kv: Pair<String, String>): LinearLayout = hbox(c).apply { for ((k, v) in kv) addView(stat(c, k, v)) }
 /** a few choices side by side */
 class Pick4(c: Context, private val names: List<String>, private var sel: Int, private val go: (Int) -> Unit) : LinearLayout(c) {
-    init { background = Ui.glass(c, 99, Ui.track); val q = Ui.dp(c, 3); setPadding(q, q, q, q); layoutParams = LayoutParams(-1, Ui.dp(c, 48))
-        names.forEachIndexed { i, n -> addView(one(Ui.label(c, n, 14f, if (i == sel) Ui.onFill else Ui.text, true), 14f).apply { gravity = android.view.Gravity.CENTER; setPadding(q, 0, q, 0); layoutParams = LayoutParams(0, -1, 1f); if (i == sel) background = Ui.fillBg(c, 99); setOnClickListener { go(i) } }) } }
+    init { background = if (Soft.on) Ui.holdBg(c, 99) else Ui.glass(c, 99, Ui.track); val q = Ui.dp(c, if (Soft.on) 4 else 3); setPadding(q, q, q, q); layoutParams = LayoutParams(-1, Ui.dp(c, 48))
+        names.forEachIndexed { i, n -> addView(one(Ui.label(c, n, 14f, if (Soft.on) (if (i == sel) Ui.text else Ui.muted) else if (i == sel) Ui.onFill else Ui.text, true), 14f).apply { gravity = android.view.Gravity.CENTER; setPadding(q, 0, q, 0); layoutParams = LayoutParams(0, -1, 1f); if (i == sel) background = if (Soft.on) Ui.glass(c, 99) else Ui.fillBg(c, 99); if (Soft.lens) Ui.pressable(this); setOnClickListener { go(i) } }) } }
 }
 fun gap(c: Context, h: Int) = Ui.sp(c, h)
 fun grow(v: View) = v.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
@@ -129,5 +135,5 @@ fun line(c: Context, title: String, sub: String, end: View?, click: (() -> Unit)
     if (end != null) addView(end); if (click != null) { setOnClickListener { click() }; Ui.pressable(this) }
 }
 /** back and on, big enough for a finger */
-fun step(c: Context, on: Boolean, name: String, click: () -> Unit): View = android.widget.FrameLayout(c).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)); background = Ui.glass(c, 14, Ui.track); contentDescription = name; addView(IconView(c, "back", Ui.text, 20).apply { if (name.startsWith("Next")) rotation = 180f }, android.widget.FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), android.view.Gravity.CENTER)); alpha = if (on) 1f else 0.3f; if (on) { setOnClickListener { click() }; Ui.pressable(this) } }
+fun step(c: Context, on: Boolean, name: String, click: () -> Unit): View = android.widget.FrameLayout(c).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)); background = Ui.glass(c, 14, Ui.track); contentDescription = name; addView(IconView(c, "back", Ui.text, 20).apply { if (name.startsWith("Next")) rotation = 180f }, android.widget.FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), android.view.Gravity.CENTER)); (if (Soft.on) getChildAt(0) else this).alpha = if (on) 1f else 0.3f; if (on) { setOnClickListener { click() }; Ui.pressable(this) } }
 fun arrow(c: Context) = Ui.label(c, "›", 22f, Ui.muted)

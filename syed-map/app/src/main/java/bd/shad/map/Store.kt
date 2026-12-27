@@ -39,11 +39,12 @@ data class SavedPlace(
  * is updated, so saved places and maps are never lost. Files are written safely (new copy first).
  */
 object Store {
+    const val SOFT_DARK = 3; const val SOFT_LIGHT = 4; const val SOFT_DARK_GLASS = 5; const val SOFT_LIGHT_GLASS = 6
     private lateinit var prefs: SharedPreferences
     private lateinit var dir: File
 
     var saved by mutableStateOf(listOf<SavedPlace>()); private set
-    var themeMode by mutableIntStateOf(0); private set      // 0 system, 1 light, 2 dark
+    var themeMode by mutableIntStateOf(SOFT_DARK); private set      // 0 system, 1 light, 2 dark, 3 to 6 the soft ones
     var labels by mutableIntStateOf(0); private set         // 0 English when there is one, 1 local (Bangla)
     var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 motorbike, 2 walk, 3 bicycle, 4 bus and train
     var showSaved by mutableStateOf(true); private set
@@ -52,7 +53,9 @@ object Store {
         if (::prefs.isInitialized) return
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         dir = ctx.filesDir
-        themeMode = prefs.getInt("theme", 0)
+        // with 1.3 everybody comes to Soft Dark once; every choice after that stays
+        if (prefs.getInt("theme_v", 0) < 1) prefs.edit().remove("theme").putInt("theme_v", 1).apply()
+        themeMode = prefs.getInt("theme", SOFT_DARK)
         labels = prefs.getInt("labels", 0)
         travelMode = prefs.getInt("travel", 0)
         showSaved = prefs.getBoolean("showSaved", true)

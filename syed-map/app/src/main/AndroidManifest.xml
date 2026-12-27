@@ -69,11 +69,11 @@
             android:foregroundServiceType="location" />
 
         <!-- Tools. All in one process of their own: they share the settings file "mp". -->
-        <activity android:name="bd.shad.steps.StepsActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+        <activity android:name="bd.shad.steps.StepsActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
             android:label="Steps" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".tools.SpeedActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+        <activity android:name=".tools.SpeedActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
             android:label="Speed meter" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".tools.WeatherActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/Tools"
+        <activity android:name=".tools.WeatherActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
             android:label="Weather" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
         <service android:name="bd.shad.steps.CountService" android:process=":tools" android:exported="false" android:foregroundServiceType="health" />
         <service android:name="bd.shad.speedmeter.TripService" android:process=":tools" android:exported="false" android:foregroundServiceType="location" />

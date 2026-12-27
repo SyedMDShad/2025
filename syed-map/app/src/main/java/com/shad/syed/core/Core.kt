@@ -44,7 +44,7 @@ fun ui(block: () -> Unit) { mainHandler.post { try { block() } catch (_: Throwab
 /** Settings of the tools, in the file "mp". Only the :tools process opens it. */
 object Api {
     lateinit var sp: SharedPreferences
-    fun init(ctx: Context) { if (!::sp.isInitialized) { sp = ctx.applicationContext.getSharedPreferences("mp", 0) } }
+    fun init(ctx: Context) { if (!::sp.isInitialized) { sp = ctx.applicationContext.getSharedPreferences("mp", 0); Soft.begin(ctx) } }
 }
 
 /** Lifetime data files, written the safe way (temp file, then rename, plus a second copy). */
@@ -94,7 +94,7 @@ object Ui {
     /** round corners never rounder than the style allows */
     private fun rad(c: Context, r: Int) = dp(c, k?.let { if (r >= 99) it.chip else minOf(r, it.radius) } ?: r).toFloat()
     /** the font of headlines */
-    val head: Typeface get() = if (k?.serif == true) Typeface.create("serif", Typeface.BOLD) else Typeface.create("sans-serif-medium", Typeface.BOLD)
+    val head: Typeface get() = Soft.face("SemiBold") ?: if (k?.serif == true) Typeface.create("serif", Typeface.BOLD) else Typeface.create("sans-serif-medium", Typeface.BOLD)
     val card get() = k?.card1 ?: if (dark) 0x17FFFFFF else 0x99FFFFFF.toInt()
     val cardHi get() = k?.let { Look.over(it.card1, it.track) } ?: if (dark) 0x40FFFFFF else 0xCCFFFFFF.toInt()
     val stroke get() = k?.stroke ?: if (dark) 0x2EFFFFFF else 0x22000000
@@ -107,7 +107,10 @@ object Ui {
     val good get() = k?.good ?: if (dark) 0xFF30D158.toInt() else 0xFF1E8E3E.toInt()
     fun pressable(v: View) {
         v.setOnTouchListener { x, e ->
-            when (e.actionMasked) {
+            if (Soft.lens) Lens.touch(x, e) else if (Soft.on) when (e.actionMasked) {   // without a change of alpha, which would cut the shadows
+                android.view.MotionEvent.ACTION_DOWN -> x.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> x.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
+            } else when (e.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> x.animate().scaleX(0.96f).scaleY(0.96f).alpha(0.85f).setDuration(90).start()
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> x.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
             }
@@ -137,24 +140,28 @@ object Ui {
         @Deprecated("x") override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
     }
     fun background(): Drawable = Backdrop()
-    fun glass(c: Context, radius: Int = 24, fill: Int = card): GradientDrawable = GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, k?.sw ?: 1), stroke) }
+    fun glass(c: Context, radius: Int = 24, fill: Int = card): GradientDrawable = if (Soft.on) Soft.raised(rad(c, radius), if (radius >= 90) 2.5f else 4f) else GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, k?.sw ?: 1), stroke) }
     /** the filling of a main button or a chosen chip */
-    fun fillBg(c: Context, radius: Int) = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(fill1, fill2)).apply { cornerRadius = dp(c, radius).toFloat() }
-    fun cardBg(c: Context): GradientDrawable = k?.let { GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(it.card1, it.card2)).apply { cornerRadius = dp(c, it.radius).toFloat(); setStroke(dp(c, it.sw), it.stroke) } } ?: GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+    fun fillBg(c: Context, radius: Int): GradientDrawable = if (Soft.on) Soft.filled(dp(c, radius).toFloat(), deep = if (radius >= 90) 2.5f else 4f) else GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(fill1, fill2)).apply { cornerRadius = dp(c, radius).toFloat() }
+    fun cardBg(c: Context): GradientDrawable = if (Soft.on) Soft.raised(dp(c, k!!.radius).toFloat(), 5f) else k?.let { GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(it.card1, it.card2)).apply { cornerRadius = dp(c, it.radius).toFloat(); setStroke(dp(c, it.sw), it.stroke) } } ?: GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
         if (dark) intArrayOf(0x22FFFFFF, 0x0DFFFFFF) else intArrayOf(0xE6FFFFFF.toInt(), 0xB3FFFFFF.toInt())).apply { cornerRadius = dp(c, 26).toFloat(); setStroke(dp(c, 1), if (dark) 0x2EFFFFFF else 0x14000000) }
-    fun roundBg(c: Context, fill: Int, radius: Int = 18, stroke: Int = this.stroke) = GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, 1), stroke) }
+    fun roundBg(c: Context, fill: Int, radius: Int = 18, stroke: Int = this.stroke): GradientDrawable = if (Soft.on && (fill == track || fill == card)) Soft.recessed(rad(c, radius)) else GradientDrawable().apply { setColor(fill); cornerRadius = rad(c, radius); setStroke(dp(c, 1), stroke) }
+    /** a small box that shows something, and is not pressed */
+    fun holdBg(c: Context, radius: Int): GradientDrawable = if (Soft.on) Soft.recessed(rad(c, radius), 3f) else glass(c, radius)
+    /** something that can be chosen or pressed, but is not chosen now */
+    fun choiceBg(c: Context, radius: Int): GradientDrawable = if (Soft.on) Soft.raised(rad(c, radius)) else roundBg(c, track, radius, 0)
     fun card(c: Context): LinearLayout = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL; background = cardBg(c)
         val p = dp(c, 18); setPadding(p, p, p, p); elevation = k?.let { dp(c, it.shadow).toFloat() } ?: if (dark) 0f else dp(c, 2).toFloat(); outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, dp(c, 14)) }
     }
     fun label(c: Context, s: String, size: Float = 15f, color: Int = text, bold: Boolean = false): TextView = TextView(c).apply {
-        text = s; textSize = size; setTextColor(color); typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
+        text = s; textSize = size; setTextColor(color); typeface = Soft.face(if (bold) "SemiBold" else "Regular") ?: if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
         includeFontPadding = false
     }
     fun title(c: Context, s: String) = label(c, s, 17f, text, true).apply { typeface = head; letterSpacing = -0.01f; setPadding(0, 0, 0, dp(c, 12)) }
     fun button(c: Context, s: String, primary: Boolean = true, onClick: () -> Unit): TextView = TextView(c).apply {
-        text = s; textSize = 14f; gravity = Gravity.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        text = s; textSize = 14f; gravity = Gravity.CENTER; typeface = Soft.face("SemiBold") ?: Typeface.create("sans-serif-medium", Typeface.BOLD)
         setTextColor(if (primary) onFill else Ui.text)
         background = if (primary) fillBg(c, k?.btn ?: 18)
                      else glass(c, k?.btn ?: 16, k?.track ?: if (dark) 0x30FFFFFF else 0x22000000)
@@ -163,7 +170,7 @@ object Ui {
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, 0, dp(c, 8), 0) }
     }
     fun chip(c: Context, s: String, on: Boolean, onClick: () -> Unit): TextView = TextView(c).apply {
-        text = s; textSize = 13f; setTextColor(if (on) onFill else Ui.text); gravity = Gravity.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        text = s; textSize = 13f; setTextColor(if (on) onFill else Ui.text); gravity = Gravity.CENTER; typeface = Soft.face("Medium") ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
         background = if (on) fillBg(c, k?.chip ?: 99) else glass(c, 99, k?.track ?: if (dark) 0x26FFFFFF else 0x18000000)
         val h = dp(c, 14); val v = dp(c, 8); setPadding(h, v, h, v); setOnClickListener { onClick() }; pressable(this); if (AppTheme.roomy) minHeight = dp(c, if (k == null) 40 else 44)
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { if (AppTheme.roomy) setMargins(0, 0, dp(c, 8), dp(c, 8)) else setMargins(0, dp(c, 3), dp(c, 8), dp(c, 6)) }
@@ -175,7 +182,7 @@ object Ui {
     }
     fun bigNum(c: Context, s: String, size: Float = 30f, color: Int = text): TextView = TextView(c).apply {
         text = s; textSize = size; setTextColor(color); includeFontPadding = false; maxLines = 1
-        typeface = if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false) else Typeface.create("sans-serif-medium", Typeface.BOLD)
+        typeface = Soft.face("Light") ?: if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false) else Typeface.create("sans-serif-medium", Typeface.BOLD)
         letterSpacing = -0.03f; fontFeatureSettings = "tnum"
     }
     fun sp(c: Context, h: Int): View = View(c).apply { layoutParams = LinearLayout.LayoutParams(1, dp(c, h)) }
@@ -198,10 +205,10 @@ fun scroll(ctx: Context, v: View): ScrollView = ScrollView(ctx).apply {
 }
 fun edit(ctx: Context, hint: String, text: String = ""): EditText = EditText(ctx).apply {
     this.hint = hint; setText(text); setTextColor(Ui.text); setHintTextColor(Ui.muted); textSize = 15f; setSingleLine(true)
-    background = Ui.roundBg(ctx, if (Ui.dark) 0x22FFFFFF else 0x14000000, 12); val p = Ui.dp(ctx, 12); setPadding(p, p, p, p)
+    background = if (Soft.on) Ui.roundBg(ctx, Ui.track, 99) else Ui.roundBg(ctx, if (Ui.dark) 0x22FFFFFF else 0x14000000, 12); val p = Ui.dp(ctx, 12); val x = if (Soft.on) Ui.dp(ctx, 18) else p; setPadding(x, p, x, p)
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, Ui.dp(ctx, 8)) }
 }
-fun thin(c: Context, s: String, size: Float = 12.5f, col: Int = Ui.text): TextView = Ui.label(c, s, size, col).apply { typeface = Typeface.create("sans-serif-light", Typeface.NORMAL) }
+fun thin(c: Context, s: String, size: Float = 12.5f, col: Int = Ui.text): TextView = Ui.label(c, s, size, col).apply { typeface = Soft.face("Regular") ?: Typeface.create("sans-serif-light", Typeface.NORMAL) }
 fun field(c: Context, hint: String, text: String = "", number: Boolean = false): EditText = EditText(c).apply {
     this.hint = hint; setText(text); setTextColor(Ui.text); setHintTextColor(Ui.muted); textSize = 15f; background = Ui.roundBg(c, Ui.card, 14); val p = Ui.dp(c, 12); setPadding(p, p, p, p)
     if (number) inputType = android.text.InputType.TYPE_CLASS_NUMBER

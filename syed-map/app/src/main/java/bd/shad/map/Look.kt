@@ -1,12 +1,20 @@
 package bd.shad.map
 
+import android.content.Context
+import android.graphics.RectF
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.*
@@ -16,20 +24,39 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bd.shad.map.find.Group
+import bd.shad.steps.Themes
+import com.shad.syed.core.Lens
+import com.shad.syed.core.Soft
+import com.shad.syed.core.Look as SoftLook
 
 val Green = Color(0xFF00754F)
 val GreenDeep = Color(0xFF004D35)
@@ -48,14 +75,45 @@ private val Dark = darkColorScheme(
     surfaceVariant = Color(0xFF232D29), onSurfaceVariant = Color(0xFF9DABA5), outline = Color(0xFF34403B), error = Color(0xFFFF6B77)
 )
 
-val LocalDark = staticCompositionLocalOf { false }
+/** Soft themes: raised and recessed surfaces. The numbers are the same as in the tools (bd.shad.steps.Themes), the drawing is Soft.kt. */
+private val SoftLight = lightColorScheme(
+    primary = Color(0xFFC84810), onPrimary = Color.White, primaryContainer = Color(0xFFDDE2EC), onPrimaryContainer = Color(0xFF24272F),
+    secondary = Color(0xFFB3261E), onSecondary = Color.White, secondaryContainer = Color(0xFFE9EDF3), onSecondaryContainer = Color(0xFFB3261E),
+    background = Color(0xFFE9EDF3), onBackground = Color(0xFF24272F), surface = Color(0xFFE9EDF3), onSurface = Color(0xFF24272F),
+    surfaceVariant = Color(0xFFDDE2EC), onSurfaceVariant = Color(0xFF5F6779), outline = Color(0xFFCBD2DF), error = Color(0xFFB3261E),
+    surfaceContainerHigh = Color(0xFFE9EDF3), surfaceTint = Color(0xFFE9EDF3)
+)
+private val SoftDark = darkColorScheme(
+    primary = Color(0xFFFF8A58), onPrimary = Color.White, primaryContainer = Color(0xFF1B1E24), onPrimaryContainer = Color(0xFFECEFF5),
+    secondary = Color(0xFFFF8585), onSecondary = Color(0xFF3B0008), secondaryContainer = Color(0xFF282C34), onSecondaryContainer = Color(0xFFFF8585),
+    background = Color(0xFF282C34), onBackground = Color(0xFFECEFF5), surface = Color(0xFF282C34), onSurface = Color(0xFFECEFF5),
+    surfaceVariant = Color(0xFF1B1E24), onSurfaceVariant = Color(0xFF969EAF), outline = Color(0xFF3B404B), error = Color(0xFFFF8585),
+    surfaceContainerHigh = Color(0xFF282C34), surfaceTint = Color(0xFF282C34)
+)
 
-@Composable fun wantDark() = when (Store.themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+val LocalDark = staticCompositionLocalOf { false }
+/** the soft theme in use, null for the other themes */
+val LocalSoft = staticCompositionLocalOf<SoftLook?> { null }
+
+@Composable fun wantDark() = when (Store.themeMode) { 1, Store.SOFT_LIGHT, Store.SOFT_LIGHT_GLASS -> false; 0 -> isSystemInDarkTheme(); else -> true }
+
+private fun softLook(): SoftLook? = when (Store.themeMode) { Store.SOFT_DARK -> "softdark"; Store.SOFT_LIGHT -> "softlight"; Store.SOFT_DARK_GLASS -> "softdarkglass"; Store.SOFT_LIGHT_GLASS -> "softlightglass"; else -> null }
+    ?.let { id -> Themes.ALL.first { it.id == id } }
+
+private val plain = Typography()
+/** the same sizes in the font Inter; letters it lacks, such as Bangla, come from the phone */
+private fun inter(c: Context): Typography { val a = c.applicationContext.assets
+    val f = FontFamily(Font("inter/Light.ttf", a, FontWeight.Light), Font("inter/Regular.ttf", a, FontWeight.Normal), Font("inter/Medium.ttf", a, FontWeight.Medium), Font("inter/SemiBold.ttf", a, FontWeight.SemiBold))
+    return plain.copy(headlineSmall = plain.headlineSmall.copy(fontFamily = f), titleLarge = plain.titleLarge.copy(fontFamily = f), titleMedium = plain.titleMedium.copy(fontFamily = f), bodyLarge = plain.bodyLarge.copy(fontFamily = f), bodyMedium = plain.bodyMedium.copy(fontFamily = f), bodySmall = plain.bodySmall.copy(fontFamily = f), labelLarge = plain.labelLarge.copy(fontFamily = f), labelMedium = plain.labelMedium.copy(fontFamily = f)) }
+private var interMade: Typography? = null
 
 @Composable
 fun Look(dark: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(if (dark) Dark else Light) {
+    val soft = softLook()
+    com.shad.syed.core.AppTheme.look = soft   // Soft.kt and Lens.kt read it
+    val type = if (soft == null) plain else interMade ?: inter(LocalContext.current).also { interMade = it }
+    CompositionLocalProvider(LocalDark provides dark, LocalSoft provides soft) {
+        MaterialTheme(if (soft != null) (if (dark) SoftDark else SoftLight) else if (dark) Dark else Light, typography = type) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
         }
     }
@@ -74,13 +132,70 @@ object C {
     val text @Composable get() = MaterialTheme.colorScheme.onSurface
     val dim @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
     val line @Composable get() = MaterialTheme.colorScheme.outline
+    /** the filling of a main button or a chosen choice; the soft themes have a stronger one than their text */
+    val fillMain @Composable get() = LocalSoft.current?.let { Color(it.fill1) } ?: main
+    /** the button that ends something, under white words */
+    val stop @Composable get() = if (LocalSoft.current == null) red else if (LocalDark.current) Color(0xFFB3392F) else Color(0xFFC62828)
+    /** the board with the next turn, under white words */
+    val way @Composable get() = if (LocalSoft.current == null) GreenDeep else Color(0xFF24272F)
+    val wayNext @Composable get() = if (LocalSoft.current == null) Green else Color(0xFF3A3F4A)
 }
 
 // ---------------------------------------------------------------- pieces
+/** Something that lies over the map. In the soft themes it has the raised surface too, but the plain shadow of the phone: a light shadow on a map would look like fog. */
 @Composable
-fun Modifier.floating(shape: Shape, lift: Dp = 10.dp): Modifier =
-    shadow(lift, shape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)).clip(shape).background(C.card)
+fun Modifier.floating(shape: Shape, lift: Dp = 10.dp): Modifier = LocalSoft.current?.let { l ->
+    shadow(lift, shape, ambientColor = Color(0x66000000), spotColor = Color(0x66000000)).clip(shape).drawBehind {
+        drawRect(Brush.linearGradient(listOf(Color(l.card1), Color(l.card2)), Offset.Zero, Offset(size.width, size.height)))
+        val r = (shape as? CornerBasedShape)?.topStart?.toPx(size, this) ?: 0f
+        drawIntoCanvas { Soft.shine(it.nativeCanvas, RectF(0f, 0f, size.width, size.height), r, l) }
+    }
+} ?: shadow(lift, shape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)).clip(shape).background(C.card)
         .let { if (LocalDark.current) it.border(1.dp, C.line.copy(alpha = 0.7f), shape) else it }
+
+/** Soft themes: a surface that can be pressed. [fill] null = the colour of the cards. */
+@Composable
+fun Modifier.raised(r: Dp, deep: Dp = 4.dp, fill: Color? = null): Modifier { val l = LocalSoft.current ?: return this
+    return drawBehind { drawIntoCanvas { Soft.up(it.nativeCanvas, RectF(0f, 0f, size.width, size.height), r.toPx(), deep.toPx(), l, fill?.toArgb() ?: 0) } }.clip(RoundedCornerShape(r)) }
+
+/** A card or a line on a page. */
+@Composable
+fun Modifier.sheet(r: Dp): Modifier = if (LocalSoft.current != null) raised(r) else clip(RoundedCornerShape(r)).background(C.card)
+
+/** A field that holds something: recessed in the soft themes. */
+@Composable
+fun Modifier.hollow(r: Dp, deep: Dp = 3.dp): Modifier = LocalSoft.current?.let { l ->
+    clip(RoundedCornerShape(r)).drawBehind { drawIntoCanvas { Soft.well(it.nativeCanvas, RectF(0f, 0f, size.width, size.height), r.toPx(), deep.toPx(), l) } }
+} ?: clip(RoundedCornerShape(r)).background(C.fill)
+
+/** The chosen one of a few, or the place behind an icon. */
+@Composable
+fun Modifier.tinted(r: Dp, on: Boolean = true): Modifier = if (!on) clip(RoundedCornerShape(r)) else if (LocalSoft.current != null) hollow(r) else clip(RoundedCornerShape(r)).background(C.soft)
+
+/** One of a few, filled when it is chosen. */
+@Composable
+fun Modifier.picked(r: Dp, on: Boolean, off: Color = C.card): Modifier =
+    if (LocalSoft.current != null) glassy().raised(r, 2.5.dp, if (on) C.fillMain else null) else clip(RoundedCornerShape(r)).background(if (on) C.main else off)
+
+/** Soft themes with glass: the control turns to glass while a finger is on it (Lens.kt). At rest it costs nothing. */
+@Composable
+fun Modifier.glassy(): Modifier { if (LocalSoft.current?.lens != true || android.os.Build.VERSION.SDK_INT < 33) return this
+    val v = LocalView.current; val box = remember { RectF() }
+    return onGloballyPositioned { val p = it.positionInRoot(); box.set(p.x, p.y, p.x + it.size.width, p.y + it.size.height) }
+        .pointerInput(v) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); Lens.down(v) { RectF(box) }; Lens.up(v, waitForUpOrCancellation(PointerEventPass.Initial) != null) } } }
+
+/** A part of a whole, as one line. */
+@Composable
+fun Progress(part: () -> Float) { val l = LocalSoft.current
+    if (l == null) LinearProgressIndicator(part, Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = C.main, trackColor = C.fill)
+    else Box(Modifier.fillMaxWidth().height(14.dp).hollow(7.dp, 2.5.dp).drawBehind { val q = 3.5.dp.toPx(); val h = size.height - 2 * q; val w = (size.width - 2 * q) * part().coerceIn(0f, 1f); if (w > 0) drawRoundRect(Color(l.fill1), Offset(q, q), Size(maxOf(w, h), h), CornerRadius(h / 2)) }) }
+
+/** The switch of the soft themes: a groove and a raised knob that takes the accent. */
+@Composable
+private fun SoftSwitch(l: SoftLook, on: Boolean) { val at by animateFloatAsState(if (on) 1f else 0f, tween(180), label = "switch")
+    Box(Modifier.size(56.dp, 32.dp).drawBehind { drawIntoCanvas { val c = it.nativeCanvas; val h = size.height; val q = 4.5.dp.toPx(); val k = h - 2 * q; val x = q + (size.width - h) * at
+        Soft.well(c, RectF(0f, 0f, size.width, h), h / 2, 3.dp.toPx(), l); val b = RectF(x, q, x + k, q + k); Soft.up(c, b, k / 2, 2.2.dp.toPx(), l)
+        if (at > 0f) drawCircle(Color(l.fill1).copy(alpha = at), k / 2, Offset(x + k / 2, h / 2)) } }) }
 
 @Composable
 fun Modifier.tap(what: String = "", onClick: () -> Unit): Modifier =
@@ -89,7 +204,7 @@ fun Modifier.tap(what: String = "", onClick: () -> Unit): Modifier =
 @Composable
 fun RoundButton(icon: ImageVector, what: String, size: Dp = 50.dp, tint: Color = C.text, back: Color? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.size(size).floating(CircleShape).let { if (back != null) it.background(back) else it }.tap(what, onClick),
+        modifier.size(size).glassy().floating(CircleShape).let { if (back != null) it.background(back) else it }.tap(what, onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.48f)) }
 }
@@ -103,9 +218,9 @@ fun InIcon(icon: ImageVector, what: String, tint: Color = C.dim, size: Dp = 44.d
 }
 
 @Composable
-fun MainButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, color: Color = C.main, on: Color = C.onMain, onClick: () -> Unit) {
+fun MainButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, color: Color = C.fillMain, on: Color = C.onMain, flat: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(color).tap(onClick = onClick).padding(horizontal = 16.dp),
+        modifier.height(50.dp).let { if (LocalSoft.current != null) it.glassy().raised(25.dp, 4.dp, if (flat) null else color) else it.clip(RoundedCornerShape(16.dp)).background(color) }.tap(onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -119,12 +234,12 @@ fun MainButton(text: String, icon: ImageVector? = null, modifier: Modifier = Mod
 @Composable
 fun SoftButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) =
     MainButton(text, icon, modifier, if (danger) MaterialTheme.colorScheme.secondaryContainer else C.soft,
-        if (danger) MaterialTheme.colorScheme.onSecondaryContainer else C.onSoft, onClick)
+        if (danger) MaterialTheme.colorScheme.onSecondaryContainer else C.onSoft, true, onClick)
 
 @Composable
 fun Choice(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) C.main else C.fill).tap(onClick = onClick).padding(horizontal = 14.dp),
+        modifier.height(40.dp).picked(if (LocalSoft.current != null) 20.dp else 12.dp, on, C.fill).tap(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) { Text(text, color = if (on) C.onMain else C.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
@@ -132,7 +247,8 @@ fun Choice(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: ()
 @Composable
 fun Card(modifier: Modifier = Modifier, pad: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val s = RoundedCornerShape(22.dp)
-    Column(modifier.fillMaxWidth().clip(s).background(C.card).border(1.dp, C.line.copy(alpha = 0.6f), s).padding(pad), content = content)
+    if (LocalSoft.current != null) Column(modifier.fillMaxWidth().raised(24.dp, 5.dp).padding(pad), content = content)
+    else Column(modifier.fillMaxWidth().clip(s).background(C.card).border(1.dp, C.line.copy(alpha = 0.6f), s).padding(pad), content = content)
 }
 
 @Composable
@@ -180,14 +296,15 @@ fun SwitchLine(title: String, below: String, on: Boolean, change: (Boolean) -> U
             if (below.isNotEmpty()) Dim(below, 13)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(on, change, colors = SwitchDefaults.colors(checkedTrackColor = C.main, checkedThumbColor = C.onMain, uncheckedTrackColor = C.fill, uncheckedBorderColor = C.line))
+        val soft = LocalSoft.current
+        if (soft != null) SoftSwitch(soft, on) else Switch(on, change, colors = SwitchDefaults.colors(checkedTrackColor = C.main, checkedThumbColor = C.onMain, uncheckedTrackColor = C.fill, uncheckedBorderColor = C.line))
     }
 }
 
 /** Dims the map a little under the status bar, so the clock can be read on it. */
 @Composable
 fun TopShade(modifier: Modifier = Modifier) {
-    val c = if (LocalDark.current) Color(0xCC0D1311) else Color(0xCCFFFFFF)
+    val c = if (LocalSoft.current != null) C.page.copy(alpha = 0.8f) else if (LocalDark.current) Color(0xCC0D1311) else Color(0xCCFFFFFF)
     Box(modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Brush.verticalGradient(listOf(c, c.copy(alpha = 0f)))))
 }
 
