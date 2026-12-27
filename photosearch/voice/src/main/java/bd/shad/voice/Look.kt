@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.skin.Skin
+import bd.shad.skin.press
+import bd.shad.skin.raised
+import bd.shad.skin.sunk
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -68,16 +72,18 @@ val V: VoiceColors @Composable get() = LocalVoice.current
 
 @Composable
 fun VoiceTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) DarkVoice else LightVoice
-    val scheme = if (dark) darkColorScheme(primary = c.cyan, secondary = c.sun, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
+    val s = Skin.wear()   // the look of Gallery, when it gives one
+    val c = if (s != null) VoiceColors(s.dark, Color(s.bg1), s.card, s.text, s.muted, s.muted, s.card, s.line, s.track, s.accent, s.c2, s.onFill, s.bad, s.good, s.track) else if (dark) DarkVoice else LightVoice
+    val scheme = if (c.dark) darkColorScheme(primary = c.cyan, secondary = c.sun, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
     else lightColorScheme(primary = c.cyan, secondary = c.sun, background = c.bg, surface = c.bg2, onSurface = c.text, onBackground = c.text)
-    CompositionLocalProvider(LocalVoice provides c) { MaterialTheme(colorScheme = scheme, content = content) }
+    CompositionLocalProvider(LocalVoice provides c) { MaterialTheme(colorScheme = scheme) { if (s != null) ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = s.font), content) else content() } }
 }
 
-fun accentBrush(c: VoiceColors) = Brush.linearGradient(listOf(c.cyan, c.sun))
+fun accentBrush(c: VoiceColors) = Skin.now?.let { androidx.compose.ui.graphics.SolidColor(it.fill) } ?: Brush.linearGradient(listOf(c.cyan, c.sun))
 
 @Composable
 fun Backdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Skin.now?.let { s -> Box(modifier.fillMaxSize().background(s.back), content = content); return }
     val c = V
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.bg2, c.bg, c.bg)))) {
         Canvas(Modifier.fillMaxSize()) {
@@ -95,6 +101,7 @@ fun Backdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
 
 @Composable
 fun Pane(modifier: Modifier = Modifier, pad: Dp = 18.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Skin.now?.let { s -> Column(modifier.fillMaxWidth().raised(s, 24.dp, 5.dp).then(if (onClick != null) Modifier.press(act = onClick) else Modifier).padding(pad), content = content); return }
     val c = V
     val shape = RoundedCornerShape(24.dp)
     Column(
@@ -132,8 +139,10 @@ fun Small(text: String, modifier: Modifier = Modifier, color: Color = V.sub, cen
 @Composable
 fun BigButton(text: String, icon: ImageVector? = null, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = V
+    val s = Skin.now
     Row(
-        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
+        if (s != null) modifier.fillMaxWidth().height(56.dp).then(if (enabled) Modifier.raised(s, 28.dp, 4.dp, s.fill) else Modifier.sunk(s, 28.dp, 3.dp)).press(enabled, onClick)
+        else modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
             .background(if (enabled) accentBrush(c) else Brush.linearGradient(listOf(c.track, c.track)))
             .clickable(enabled = enabled, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -147,10 +156,12 @@ fun BigButton(text: String, icon: ImageVector? = null, enabled: Boolean = true, 
 @Composable
 fun SoftButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val c = V
+    val s = Skin.now
     Row(
-        modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(c.field)
+        (if (s != null) modifier.height(44.dp).raised(s, 22.dp, 3.dp).press(enabled, onClick)
+        else modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(c.field)
             .border(1.dp, c.edge, RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp).alpha(if (enabled) 1f else 0.45f),
+            .clickable(enabled = enabled, onClick = onClick)).padding(horizontal = 14.dp).alpha(if (enabled) 1f else 0.45f),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) { Icon(icon, null, tint = c.cyan, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(6.dp)) }
@@ -162,15 +173,17 @@ fun SoftButton(text: String, icon: ImageVector? = null, modifier: Modifier = Mod
 @Composable
 fun Segments(options: List<String>, picked: Int, onPick: (Int) -> Unit) {
     val c = V
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.field).border(1.dp, c.edge, RoundedCornerShape(16.dp)).padding(4.dp)) {
+    val s = Skin.now
+    Row((if (s != null) Modifier.fillMaxWidth().sunk(s, 24.dp, 3.dp) else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.field).border(1.dp, c.edge, RoundedCornerShape(16.dp))).padding(4.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == picked
             Box(
+                if (s != null) Modifier.weight(1f).height(40.dp).then(if (on) Modifier.raised(s, 20.dp, 2.5.dp) else Modifier).press { onPick(i) } else
                 Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (on) accentBrush(c) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
                     .clickable { onPick(i) },
                 contentAlignment = Alignment.Center
-            ) { Text(o, color = if (on) c.onAccent else c.sub, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+            ) { Text(o, color = if (on && s != null) c.cyan else if (on) c.onAccent else c.sub, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
         }
     }
 }
@@ -178,7 +191,9 @@ fun Segments(options: List<String>, picked: Int, onPick: (Int) -> Unit) {
 @Composable
 fun RoundIcon(icon: ImageVector, desc: String, size: Dp = 44.dp, filled: Boolean = false, onClick: () -> Unit) {
     val c = V
+    val s = Skin.now
     Box(
+        if (s != null) Modifier.size(size).raised(s, size / 2, 2.5.dp, if (filled) s.fill else null).press(act = onClick) else
         Modifier.size(size).clip(CircleShape)
             .background(if (filled) accentBrush(c) else Brush.linearGradient(listOf(c.field, c.field)))
             .clickable(onClick = onClick),

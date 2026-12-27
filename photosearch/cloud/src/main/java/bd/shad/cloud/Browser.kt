@@ -35,6 +35,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import bd.shad.skin.Skin
+import bd.shad.skin.press
+import bd.shad.skin.raised
+import bd.shad.skin.sunk
 import kotlinx.coroutines.launch
 
 private val sorts = listOf("Name", "Newest", "Largest", "Type")
@@ -164,8 +168,9 @@ fun Browser(act: MainActivity, space: Space, brush: Brush, sub: String, onOpen: 
             }
             if (sel.isEmpty() && !searching) {
                 Box(Modifier.align(Alignment.BottomEnd).padding(18.dp)) {
-                    Box(Modifier.size(60.dp).clip(RoundedCornerShape(20.dp)).background(brush).clickable { addMenu = true }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Add, "Add", tint = Color(0xFF0B1030), modifier = Modifier.size(30.dp))
+                    val s = Skin.now
+                    Box((if (s != null) Modifier.size(60.dp).raised(s, 30.dp, 5.dp, s.fill).clip(CircleShape) else Modifier.size(60.dp).clip(RoundedCornerShape(20.dp)).background(brush)).clickable { addMenu = true }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Add, "Add", tint = OnBrush, modifier = Modifier.size(30.dp))
                     }
                     DropdownMenu(addMenu, { addMenu = false }) {
                         DropdownMenuItem({ Text("Upload files") }, { addMenu = false; AutoLock.hold = true; pickFiles.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Filled.UploadFile, null) })
@@ -230,7 +235,8 @@ private fun Crumbs(path: List<Node>, go: (String) -> Unit) {
 }
 
 @Composable
-fun KindTile(k: Kind, size: Int = 44) {
+fun KindTile(k: Kind, size: Int = 44, box: Boolean = false) {
+    Skin.now?.let { s -> Box(Modifier.size(size.dp).then(if (box) Modifier.raised(s, 20.dp, 4.dp) else Modifier.sunk(s, (size * 0.32).dp, 3.dp)), contentAlignment = Alignment.Center) { Icon(kindIcon(k), null, tint = kindColor(k), modifier = Modifier.size((size * 0.5).dp)) }; return }
     val c = kindColor(k)
     Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.32).dp)).background(c.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
         Icon(kindIcon(k), null, tint = c, modifier = Modifier.size((size * 0.52).dp))
@@ -265,6 +271,16 @@ private fun ListRow(idx: CloudIndex, n: Node, selected: Boolean, withPath: Boole
 
 @Composable
 private fun GridCell(idx: CloudIndex, n: Node, selected: Boolean, modifier: Modifier) {
+    // the box style: a raised box, the name under it
+    Skin.now?.let { s ->
+        Column(Modifier.clip(RoundedCornerShape(20.dp)).then(if (selected) Modifier.sunk(s, 20.dp, 4.dp) else Modifier).then(modifier).padding(vertical = 14.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            KindTile(n.kind, 64, true)
+            Spacer(Modifier.height(8.dp))
+            Text(n.name, style = MaterialTheme.typography.bodySmall, color = if (selected) s.accent else s.text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(if (n.folder) subtitle(idx, n) else Fmt.size(n.size), style = MaterialTheme.typography.labelMedium, color = s.muted, maxLines = 1)
+        }
+        return
+    }
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.clip(shape).background(if (selected) cs.primary.copy(alpha = 0.18f) else cs.onBackground.copy(alpha = 0.05f))
@@ -302,6 +318,12 @@ private fun ItemSheet(n: Node, onDismiss: () -> Unit, onOpen: () -> Unit, onSave
             Text(n.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
+        if (Skin.now != null) {
+            val l = listOfNotNull(Act(Icons.Filled.OpenInNew, "Open", cs.primary, onOpen), Act(Icons.Filled.Download, "Save to phone", Skin.now!!.c2, onSave), onShare?.let { Act(Icons.Filled.Share, "Share", Skin.now!!.c2, it) }, Act(Icons.Filled.Edit, "Rename", cs.primary, onRename),
+                Act(Icons.Filled.DriveFileMove, "Move", Skin.now!!.c4, onMove), Act(Icons.Filled.Info, "Details", Skin.now!!.muted, onInfo), Act(Icons.Filled.Delete, "Delete", Danger, onDelete))
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 20.dp)) { l.chunked(3).forEach { r -> Row(Modifier.fillMaxWidth()) { r.forEach { ActBox(it, Modifier.weight(1f)) }; repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } } } }
+            return@ModalBottomSheet
+        }
         SheetRow(Icons.Filled.OpenInNew, "Open", onOpen)
         SheetRow(Icons.Filled.Download, "Save to phone", onSave)
         if (onShare != null) SheetRow(Icons.Filled.Share, "Share", onShare)
@@ -310,6 +332,16 @@ private fun ItemSheet(n: Node, onDismiss: () -> Unit, onOpen: () -> Unit, onSave
         SheetRow(Icons.Filled.Info, "Details", onInfo)
         SheetRow(Icons.Filled.Delete, "Delete", onDelete, Danger)
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+private class Act(val icon: androidx.compose.ui.graphics.vector.ImageVector, val name: String, val col: Color, val go: () -> Unit)
+/** a box of a sheet, the same as everywhere in Gallery */
+@Composable
+private fun ActBox(x: Act, modifier: Modifier) { val s = Skin.now ?: return
+    Column(modifier.press(act = x.go).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(64.dp).raised(s, 20.dp, 4.dp), contentAlignment = Alignment.Center) { Icon(x.icon, null, tint = x.col, modifier = Modifier.size(28.dp)) }
+        Spacer(Modifier.height(7.dp)); Text(x.name, style = MaterialTheme.typography.labelMedium, color = s.text)
     }
 }
 

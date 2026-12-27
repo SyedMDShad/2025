@@ -20,6 +20,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":skin"))
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.13.1")

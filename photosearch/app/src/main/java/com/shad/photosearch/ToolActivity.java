@@ -190,6 +190,15 @@ public class ToolActivity extends Activity {
 
     /** A large rounded button used to start a tool. */
     View bigButton(String symbol, String name, String about, int[] colors, View.OnClickListener click) {
+        if (Boxy.INSTANCE.getOn()) {
+            String icon = "♫".equals(symbol) ? "audio" : "+".equals(symbol) ? "plus" : "↺".equals(symbol) ? "restore" : "⇲".equals(symbol) || "▶".equals(symbol) ? "video" : "⌗".equals(symbol) ? "code" : "image";
+            View[] v = new View[1];
+            v[0] = Boxy.INSTANCE.box(this, icon, name, about, Boxy.INSTANCE.ink(icon), false, () -> { click.onClick(v[0]); return kotlin.Unit.INSTANCE; });
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-1, -2);
+            at.setMargins(0, dp(20), 0, dp(6));
+            v[0].setLayoutParams(at);
+            return v[0];
+        }
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(16), dp(16), dp(16));

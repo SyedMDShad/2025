@@ -27,6 +27,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.skin.Skin
+import bd.shad.skin.press
+import bd.shad.skin.raised
+import bd.shad.skin.sunk
 
 class MainActivity : ComponentActivity() {
     private var app: AppState? = null
@@ -80,7 +84,9 @@ fun TabBar(tab: Int, modifier: Modifier, onTab: (Int) -> Unit) {
     val c = V
     val items = listOf(Triple("Speak", Icons.Rounded.GraphicEq, 0), Triple("History", Icons.Rounded.History, 1), Triple("Settings", Icons.Rounded.Tune, 2))
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 10.dp)) {
+        val s = Skin.now
         Row(
+            if (s != null) Modifier.fillMaxWidth().height(64.dp).raised(s, 32.dp, 6.dp).padding(4.dp).sunk(s, 28.dp, 3.dp).padding(2.dp) else
             Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
                 .background(if (c.dark) c.bg2.copy(alpha = 0.96f) else c.bg.copy(alpha = 0.97f))
                 .border(1.dp, c.edge, RoundedCornerShape(32.dp)).padding(6.dp),
@@ -94,14 +100,17 @@ fun TabBar(tab: Int, modifier: Modifier, onTab: (Int) -> Unit) {
 @Composable
 private fun TabItem(label: String, icon: ImageVector, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = V
+    val s = Skin.now
+    val ink = if (on && s != null) c.cyan else if (on) c.onAccent else c.sub
     Row(
+        if (s != null) modifier.fillMaxHeight().then(if (on) Modifier.raised(s, 28.dp, 2.5.dp) else Modifier).press(act = onClick) else
         modifier.fillMaxHeight().clip(RoundedCornerShape(26.dp))
             .background(if (on) accentBrush(c) else androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent)))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = if (on) c.onAccent else c.sub, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, color = if (on) c.onAccent else c.sub, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+        Text(label, color = ink, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
     }
 }

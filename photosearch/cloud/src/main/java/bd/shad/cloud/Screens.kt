@@ -56,7 +56,7 @@ private fun JobRow(j: TJob) {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), pad = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background((if (j.space.endsWith("gd")) GdBrush else TgBrush)), contentAlignment = Alignment.Center) {
-                Icon(if (j.up) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null, tint = androidx.compose.ui.graphics.Color(0xFF0B1030))
+                Icon(if (j.up) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, null, tint = OnBrush)
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -185,12 +185,12 @@ fun SettingsTab(act: MainActivity, update: UpdateState, onTheme: (Int) -> Unit, 
             SettingRow("Change lock code", "", Icons.Filled.Password, { dialog = "code" })
         }
 
-        Section("Look")
+        if (bd.shad.skin.Skin.now == null) { Section("Look")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {
             FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0 to "Phone setting", 1 to "Dark", 2 to "Light").forEach { (m, t) -> Pill(t, Prefs.theme == m) { onTheme(m) } }
             }
-        }
+        } }
 
         Section("Try it out")
         Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp), pad = 0.dp) {

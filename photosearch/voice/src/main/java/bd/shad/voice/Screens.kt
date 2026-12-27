@@ -224,7 +224,7 @@ fun ClipPlayer(clip: Clip) {
         Slider(
             value = p.toFloat().coerceIn(0f, d.toFloat()), valueRange = 0f..d.toFloat(),
             onValueChange = { if (mine) Player.seek(it.toInt()) },
-            colors = SliderDefaults.colors(thumbColor = c.sun, activeTrackColor = c.cyan, inactiveTrackColor = c.track)
+            colors = SliderDefaults.colors(thumbColor = if (bd.shad.skin.Skin.now != null) c.cyan else c.sun, activeTrackColor = c.cyan, inactiveTrackColor = c.track)
         )
         Row { Small(timeText(p), color = c.faint); Spacer(Modifier.weight(1f)); Small(timeText(d), color = c.faint) }
         Spacer(Modifier.height(10.dp))
@@ -428,17 +428,17 @@ fun SettingsScreen(app: AppState) {
                 }
                 Slider(speed, { speed = (it * 20).toInt() / 20f }, valueRange = 0.7f..1.2f,
                     onValueChangeFinished = { app.prefs.speed = speed },
-                    colors = SliderDefaults.colors(thumbColor = c.sun, activeTrackColor = c.cyan, inactiveTrackColor = c.track))
+                    colors = SliderDefaults.colors(thumbColor = if (bd.shad.skin.Skin.now != null) c.cyan else c.sun, activeTrackColor = c.cyan, inactiveTrackColor = c.track))
             }
         }
 
-        Label("Look")
+        if (bd.shad.skin.Skin.now == null) { Label("Look")
         Pane {
             val themes = listOf("system", "dark", "light")
             Segments(listOf("Phone", "Dark", "Light"), themes.indexOf(app.theme).coerceAtLeast(0)) {
                 app.theme = themes[it]; app.prefs.theme = app.theme
             }
-        }
+        } }
 
         Spacer(Modifier.height(100.dp))
     }

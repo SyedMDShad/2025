@@ -38,6 +38,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.Dispatchers
+import bd.shad.skin.press
+import bd.shad.skin.sunk
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -142,7 +144,7 @@ fun SetupScreen() {
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(22.dp)) {
         Spacer(Modifier.height(36.dp))
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(MainBrush), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.CloudQueue, null, tint = Color(0xFF0B1030), modifier = Modifier.size(34.dp))
+            Icon(Icons.Filled.CloudQueue, null, tint = OnBrush, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(18.dp))
         Text("Cloud", style = MaterialTheme.typography.displaySmall, color = cs.onBackground)
@@ -184,7 +186,7 @@ fun LockScreen(act: MainActivity) {
     LaunchedEffect(Unit) { if (bioOk) act.bio { Vault.unlocked = true } }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(78.dp).clip(CircleShape).background(MainBrush), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Lock, null, tint = Color(0xFF0B1030), modifier = Modifier.size(36.dp))
+            Icon(Icons.Filled.Lock, null, tint = OnBrush, modifier = Modifier.size(36.dp))
         }
         Spacer(Modifier.height(18.dp))
         Text("Cloud is locked", style = MaterialTheme.typography.titleLarge, color = cs.onBackground)
@@ -245,9 +247,10 @@ fun Home(act: MainActivity, onTheme: (Int) -> Unit) {
 
 @Composable
 fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
+    val s = bd.shad.skin.Skin.now
     val d = dark()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp))
+        if (s != null) Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp) else Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp))
             .background(if (d) Color(0xFF141C36).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.96f)).padding(6.dp),
         horizontalArrangement = Arrangement.SpaceAround
     ) {
@@ -255,14 +258,14 @@ fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
             val sel = i == tab
             val n = if (t == HomeTab.TR) Transfers.active else 0
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (sel) cs.primary.copy(alpha = 0.16f) else Color.Transparent)
+                if (s != null) Modifier.weight(1f).press { onTab(i) }.padding(vertical = 4.dp).semantics { contentDescription = t.label } else Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (sel) cs.primary.copy(alpha = 0.16f) else Color.Transparent)
                     .clickable { onTab(i) }.padding(vertical = 8.dp).semantics { contentDescription = t.label },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 BadgedBox(badge = { if (n > 0) Badge(containerColor = Mint, contentColor = Color(0xFF00382F)) { Text("$n") } }) {
-                    Icon(t.icon, null, tint = if (sel) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Box(if (s != null && sel) Modifier.size(54.dp, 32.dp).sunk(s, 16.dp, 3.dp) else if (s != null) Modifier.size(54.dp, 32.dp) else Modifier, contentAlignment = Alignment.Center) { Icon(t.icon, null, tint = if (sel) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(22.dp)) }
                 }
-                Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (sel) cs.primary else cs.onSurfaceVariant)
+                Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (sel && s != null) s.text else if (sel) cs.primary else cs.onSurfaceVariant)
             }
         }
     }
@@ -292,7 +295,8 @@ fun ShareInDialog(act: MainActivity, uris: List<Uri>, done: (Int) -> Unit) {
 @Composable
 fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp).clip(RoundedCornerShape(24.dp)).background(cs.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+        val s = bd.shad.skin.Skin.now
+        Box(if (s != null) Modifier.size(72.dp).sunk(s, 24.dp, 4.dp) else Modifier.size(72.dp).clip(RoundedCornerShape(24.dp)).background(cs.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = cs.primary, modifier = Modifier.size(34.dp))
         }
         Spacer(Modifier.height(14.dp))

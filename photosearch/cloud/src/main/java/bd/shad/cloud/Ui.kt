@@ -28,6 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import bd.shad.skin.Skin
+import bd.shad.skin.press
+import bd.shad.skin.raised
+import bd.shad.skin.sunk
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,6 +42,7 @@ val cs: ColorScheme @Composable get() = MaterialTheme.colorScheme
 /** Night sky with two soft glows. */
 @Composable
 fun NebulaBackground(modifier: Modifier = Modifier) {
+    Skin.now?.let { s -> Box(modifier.fillMaxSize().background(s.back)); return }
     val d = dark()
     val bg = cs.background
     Box(modifier.fillMaxSize().drawBehind {
@@ -53,6 +58,7 @@ fun NebulaBackground(modifier: Modifier = Modifier) {
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, pad: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Skin.now?.let { s -> Column(modifier.raised(s, 24.dp, 5.dp).then(if (onClick != null) Modifier.press(act = onClick) else Modifier).padding(pad), content = content); return }
     val d = dark()
     val shape = RoundedCornerShape(22.dp)
     Column(
@@ -88,12 +94,14 @@ fun Note(text: String, modifier: Modifier = Modifier, color: Color = cs.onSurfac
 fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, brush: Brush = MainBrush, enabled: Boolean = true,
               icon: ImageVector? = null, busy: Boolean = false) {
     val shape = RoundedCornerShape(16.dp)
+    val s = Skin.now
     Row(
-        modifier.heightIn(min = 52.dp).clip(shape).background(if (enabled) brush else Brush.linearGradient(listOf(cs.surfaceVariant, cs.surfaceVariant)))
-            .clickable(enabled = enabled && !busy, onClick = onClick).padding(horizontal = 18.dp),
+        (if (s != null) modifier.heightIn(min = 52.dp).then(if (enabled) Modifier.raised(s, 26.dp, 4.dp, s.fill) else Modifier.sunk(s, 26.dp, 3.dp)).press(enabled && !busy, onClick)
+        else modifier.heightIn(min = 52.dp).clip(shape).background(if (enabled) brush else Brush.linearGradient(listOf(cs.surfaceVariant, cs.surfaceVariant)))
+            .clickable(enabled = enabled && !busy, onClick = onClick)).padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        val fg = if (enabled) Color(0xFF0B1030) else cs.onSurfaceVariant
+        val fg = if (enabled) OnBrush else cs.onSurfaceVariant
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = fg, strokeWidth = 2.dp)
         else if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
         if (busy || icon != null) Spacer(Modifier.width(8.dp))
@@ -104,9 +112,11 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 @Composable
 fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = cs.primary, enabled: Boolean = true) {
     val shape = RoundedCornerShape(14.dp)
+    val s = Skin.now
     Row(
-        modifier.heightIn(min = 44.dp).clip(shape).background(color.copy(alpha = if (enabled) 0.13f else 0.05f))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp),
+        (if (s != null) modifier.heightIn(min = 44.dp).raised(s, 22.dp, 3.dp).press(enabled, onClick)
+        else modifier.heightIn(min = 44.dp).clip(shape).background(color.copy(alpha = if (enabled) 0.13f else 0.05f))
+            .clickable(enabled = enabled, onClick = onClick)).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) { Icon(icon, null, tint = color, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
@@ -116,7 +126,8 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 @Composable
 fun RoundIcon(icon: ImageVector, desc: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = cs.onBackground) {
-    Box(modifier.size(42.dp).clip(CircleShape).background(cs.onBackground.copy(alpha = 0.06f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    val s = Skin.now
+    Box(if (s != null) modifier.size(42.dp).raised(s, 21.dp, 2.5.dp).press(act = onClick) else modifier.size(42.dp).clip(CircleShape).background(cs.onBackground.copy(alpha = 0.06f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, desc, tint = tint, modifier = Modifier.size(21.dp))
     }
 }
@@ -131,7 +142,7 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
         visualTransformation = if (secret && !show) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = when { number -> KeyboardType.Number; secret -> KeyboardType.Password; else -> KeyboardType.Text }),
         trailingIcon = if (secret) ({ IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) "Hide" else "Show") } }) else null,
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(if (Skin.now != null) 24.dp else 14.dp)
     )
 }
 
@@ -142,7 +153,8 @@ fun SettingRow(title: String, sub: String = "", icon: ImageVector? = null, onCli
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(cs.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            val s = Skin.now
+            Box(if (s != null) Modifier.size(36.dp).sunk(s, 12.dp, 3.dp) else Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(cs.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = cs.primary, modifier = Modifier.size(19.dp))
             }
             Spacer(Modifier.width(12.dp))
@@ -158,18 +170,23 @@ fun SettingRow(title: String, sub: String = "", icon: ImageVector? = null, onCli
 @Composable
 fun ToggleRow(title: String, sub: String, checked: Boolean, icon: ImageVector? = null, onChange: (Boolean) -> Unit) =
     SettingRow(title, sub, icon, onClick = { onChange(!checked) }) {
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = cs.primary))
+        Switch(checked, onChange, colors = if (Skin.now != null) SwitchDefaults.colors(checkedTrackColor = Skin.now!!.fill, checkedThumbColor = Skin.now!!.onFill, uncheckedTrackColor = cs.surfaceVariant, uncheckedBorderColor = cs.outlineVariant) else SwitchDefaults.colors(checkedTrackColor = cs.primary))
     }
 
 @Composable
 fun Bar(fraction: Float, modifier: Modifier = Modifier, brush: Brush = MainBrush, height: Dp = 8.dp) {
-    Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.08f))) {
+    val s = Skin.now
+    Box(if (s != null) modifier.fillMaxWidth().height(height).sunk(s, height / 2, 1.5.dp).clip(CircleShape) else modifier.fillMaxWidth().height(height).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.08f))) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(brush))
     }
 }
 
 @Composable
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
+    Skin.now?.let { s ->
+        Box(Modifier.raised(s, 20.dp, 2.5.dp, if (selected) s.fill else null).press(act = onClick).padding(horizontal = 14.dp, vertical = 9.dp)) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) s.onFill else s.text) }
+        return
+    }
     val shape = RoundedCornerShape(50)
     Box(Modifier.clip(shape).background(if (selected) cs.primary.copy(alpha = 0.2f) else cs.onSurface.copy(alpha = 0.06f))
         .border(BorderStroke(1.dp, if (selected) cs.primary.copy(alpha = 0.6f) else Color.Transparent), shape)
@@ -244,7 +261,14 @@ fun kindIcon(k: Kind): ImageVector = when (k) {
     Kind.OTHER -> Icons.Filled.InsertDriveFile
 }
 
-fun kindColor(k: Kind): Color = when (k) {
+fun kindColor(k: Kind): Color = Skin.now?.let { s -> when (k) {
+    Kind.FOLDER, Kind.VIDEO -> s.accent
+    Kind.IMAGE -> s.c2
+    Kind.AUDIO, Kind.APK -> s.c3
+    Kind.PDF -> s.bad
+    Kind.ARCHIVE -> s.c4
+    else -> s.muted
+} } ?: when (k) {
     Kind.FOLDER -> Periwinkle
     Kind.IMAGE -> Color(0xFFFF9BB8)
     Kind.VIDEO -> Color(0xFFB79CFF)

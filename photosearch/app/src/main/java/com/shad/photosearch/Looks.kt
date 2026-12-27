@@ -52,14 +52,14 @@ object Looks {
     const val DARK = 0; const val LIGHT = 1; const val PHONE = 2
     var reopen = false
     fun id() = (Api.sp.getString("look_id", "soft") ?: "soft").takeIf { it in ids } ?: "soft"
-    fun mode() = Api.sp.getInt("look_mode", DARK)
+    fun mode() = Api.sp.getInt("look_mode", LIGHT)
     /**
-     * Soft, dark and without glass, is what the app starts with. With 1.8 everybody comes here once, whatever was chosen before; every choice
+     * Soft, light and without glass, is what the app starts with. With 1.9 everybody comes here once, whatever was chosen before; every choice
      * after that stays. Before that (look_v 2), once, the order and the size of the pictures go back to newest first, by day, four in a row.
      */
-    private fun tidy() { val sp = Api.sp; val gone = sp.getString("look_id", null).let { it == null || it !in ids }; if (sp.getInt("look_v", 0) >= 3 && (!gone || !sp.contains("look_id"))) return; val e = sp.edit().putInt("look_v", 3).remove("look_id").remove("look_mode")
+    private fun tidy() { val sp = Api.sp; val gone = sp.getString("look_id", null).let { it == null || it !in ids }; if (sp.getInt("look_v", 0) >= 4 && (!gone || !sp.contains("look_id"))) return; val e = sp.edit().putInt("look_v", 4).remove("look_id").remove("look_mode")
         if (sp.getInt("look_v", 0) < 2) e.remove("look_style").remove("look_before").remove("newest").remove("group").remove("columns").remove("at_size"); e.apply() }
-    fun wantDark(ctx: Context) = when (mode()) { LIGHT -> false; PHONE -> ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_NO; else -> true }
+    fun wantDark(ctx: Context) = when (mode()) { LIGHT -> false; PHONE -> ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_NO; DARK -> true; else -> false }
     fun onlyDark(id: String) = ALL.first { it.dark.id == id }.light == null
     fun of(ctx: Context, id: String, dark: Boolean): Look { val t = ALL.firstOrNull { it.dark.id == id } ?: ALL[0]; return if (dark) t.dark else t.light ?: t.dark }
     /** true when the style is now another one */
@@ -89,7 +89,7 @@ class SwitchView(c: Context, private var on: Boolean, /** told at once, before t
 }
 
 /** the round-cornered tile behind the icon of a headline */
-fun iconTile(a: Context, kind: String, ink: Int = Ui.accent, size: Int = 34): View = android.widget.FrameLayout(a).apply { val col = if (ink == Ui.accent && AppTheme.look?.id == "bangladesh" && kind.sumOf { it.code } % 2 == 1) Ui.accent2 else ink; val s = Ui.dp(a, size); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(a, 12) }
+fun iconTile(a: Context, kind: String, ink: Int = Ui.accent, size: Int = 34): View = android.widget.FrameLayout(a).apply { val col = if (ink == Ui.accent && Boxy.on) Boxy.ink(kind) else if (ink == Ui.accent && AppTheme.look?.id == "bangladesh" && kind.sumOf { it.code } % 2 == 1) Ui.accent2 else ink; val s = Ui.dp(a, size); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = Ui.dp(a, 12) }
     background = if (Soft.on) Soft.recessed(Ui.dp(a, 11).toFloat(), 3f) else Ui.roundBg(a, Look.alpha(col, if (Ui.dark) 0x2B else 0x1C), minOf(11, AppTheme.look?.radius ?: 11), 0); addView(IconView(a, kind, col, size * 6 / 10), android.widget.FrameLayout.LayoutParams(Ui.dp(a, size * 6 / 10), Ui.dp(a, size * 6 / 10), Gravity.CENTER)) }
 
 /** nothing to show yet: a quiet icon and one sentence */

@@ -34,12 +34,20 @@ val OLD_APPS = listOf(
     bd.shad.movein.Old("wallpaper", "bd.shad.wallpaper", "wallpaper-build-", "Wallpaper", link = { true }))
 class App : Application() {
     companion object { @Volatile var visible = false }
-    override fun onCreate() { super.onCreate(); bd.shad.movein.MoveIn.list = OLD_APPS; AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Recent.init(this); Opt.move(); Notes.init(this); restyle(this); Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
+    override fun onCreate() { super.onCreate(); bd.shad.movein.MoveIn.list = OLD_APPS; AppTheme.cur = AppTheme.T("gallery", "gallery", false, 0xFFFBF7EE.toInt(), 0x2F7D46, 0x1D5FC4, 0xC2491D, 0xFF2F7D46.toInt(), 0xFF1D5FC4.toInt()); AppTheme.roomy = true; Api.init(this); Recent.init(this); Opt.move(); Notes.init(this); restyle(this); bd.shad.skin.Skin.ask = ::skinOf; Lock.watch(this); ThumbLoader.plug(this); startClass = HomeActivity::class.java
         try { Walls.schedule(this); Power.plan(this, false); Lan.app = this } catch (_: Exception) { } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); restyle(this) }
 }
 /** the chosen colours, also for the older tool pages */
 fun restyle(c: Context) { Soft.begin(c); Looks.apply(c); com.shad.photosearch.Ui.look(Ui.dark, Ui.bg1, Ui.text, Ui.muted, AppTheme.look?.solid ?: Ui.bg1, Ui.stroke, Ui.accent, Ui.accent2, Ui.fill1, Ui.fill2, Ui.onFill, Ui.bad) }
+
+/** the look of Gallery for Cloud and Text to voice; without the box style they keep their own colours, as before 1.9 */
+fun skinOf(c: Context): bd.shad.skin.Skin? { if (!Boxy.on) return null; restyle(c); val l = AppTheme.look ?: return null; val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val d = c.resources.displayMetrics.density
+    // the styles without soft surfaces: a plain card with its edge
+    fun flat(cv: android.graphics.Canvas, b: android.graphics.RectF, r: Float, col: Int, edge: Boolean) { val q = minOf(r, l.radius * d, b.height() / 2); p.style = android.graphics.Paint.Style.FILL; p.color = col; cv.drawRoundRect(b, q, q, p); if (edge && l.sw > 0) { p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = l.sw * d; p.color = l.stroke; val h = p.strokeWidth / 2; cv.drawRoundRect(b.left + h, b.top + h, b.right - h, b.bottom - h, q, q, p) } }
+    return bd.shad.skin.Skin(l.dark, l.bg1, l.bg2, l.solid, l.text, l.muted, l.accent, l.fill1, l.onFill, l.track, l.stroke, l.c1, l.c2, l.c3, l.c4, l.good, l.bad, Soft.face("Regular"), Soft.face("SemiBold"),
+        { cv, b, r, deep, fill -> if (l.soft) Soft.up(cv, b, r, deep, l, fill) else flat(cv, b, r, if (fill != 0) fill else l.card1, fill == 0) },
+        { cv, b, r, deep -> if (l.soft) Soft.well(cv, b, r, deep, l) else flat(cv, b, r, l.track, false) }) }
 
 /** The small clocks of the pages: they rest while no page of Gallery is seen. The capture helper keeps the app awake for Android, so nothing would stop them otherwise. */
 object PageClock {
