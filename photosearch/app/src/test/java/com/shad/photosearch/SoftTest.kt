@@ -30,7 +30,7 @@ class SoftTest {
     @Test fun drawn() { org.robolectric.shadows.ShadowEnvironment.addExternalDir("phone"); val app = RuntimeEnvironment.getApplication(); Api.init(app); Notes.init(app); Recent.init(app); shadowOf(app).declareComponentUnbindable(android.content.ComponentName(app, MusicService::class.java)); val out = File("build/pictures").apply { mkdirs() }
         for ((id, mode) in listOf("soft" to Looks.DARK, "softglass" to Looks.LIGHT)) { Api.sp.edit().clear().putInt("look_v", 3).putString("look_id", id).putInt("look_mode", mode).commit(); restyle(app)
             val h = Robolectric.buildActivity(HomeActivity::class.java, Intent(Intent.ACTION_MAIN)).setup(); rest(); val a = h.get(); val v = a.window.decorView
-            fun shot(n: String) { rest(); val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(out, "$id-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            fun shot(n: String) { rest(); val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); b.eraseColor(0); v.draw(Canvas(b)); File(out, "$id-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             fun page(n: String, s: Screen) { a.open(n, s); shot(n.lowercase().replace(" ", "-")); a.pop() }
             shot("photos"); page("Settings", SettingsPage(a)); page("Appearance", LookPage(a)); page("Viewing", OptPage(a, "Viewing")); page("Search", SearchPage(a)); page("Capture", CapturePage(a)); page("Tools", ToolsTab(a)); page("Albums", AlbumsTab(a)); page("Arrange", ArrangePage(a, "tools")); page("Notes", NotesPage(a)); page("App icon", FacePage(a)); h.pause().stop().destroy() } }
 }

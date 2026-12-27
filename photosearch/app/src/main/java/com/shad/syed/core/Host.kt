@@ -94,5 +94,5 @@ class IconBtn(c: Context, kind: String, about: String, tint: Int = Ui.text, onCl
 /** an icon with its name under it, so nobody has to guess what it does */
 class NamedBtn(c: Context, kind: String, name: String, tint: Int = Ui.text, about: String = name, onClick: () -> Unit) : LinearLayout(c) {
     init { orientation = VERTICAL; gravity = Gravity.CENTER; minimumWidth = Ui.dp(c, 46); minimumHeight = Ui.dp(c, 48); val q = Ui.dp(c, 3); setPadding(q, 0, q, 0); addView(IconView(c, kind, tint, 22), LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22)))
-        addView(Ui.label(c, name, 10.5f, tint, true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(c, 5), 0, 0) }); layoutParams = LayoutParams(-2, -2).apply { marginStart = Ui.dp(c, 3) }; contentDescription = about; isFocusable = true; setOnClickListener { onClick() }; Ui.pressable(this) }
+        addView(Ui.label(c, name, 10.5f, tint, true).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, Ui.dp(c, 5), 0, 0) }, LayoutParams(-2, -2)); layoutParams = LayoutParams(-2, -2).apply { marginStart = Ui.dp(c, 3) }; contentDescription = about; isFocusable = true; setOnClickListener { onClick() }; Ui.pressable(this) }
 }
