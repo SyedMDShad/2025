@@ -207,8 +207,9 @@ fun LockScreen(act: MainActivity) {
     }
 }
 
-enum class HomeTab(val label: String, val icon: ImageVector) {
-    TG("Telegram", Ic.Send), GD("Drive", Ic.Cloud), TR("Transfers", Ic.SwapVert), SET("Settings", Ic.Settings)
+enum class HomeTab(val label: String, private val sign: () -> ImageVector) {
+    TG("Telegram", { Ic.Send }), GD("Drive", { Ic.Cloud }), TR("Transfers", { Ic.SwapVert }), SET("Settings", { Ic.Settings });
+    val icon get() = sign()
 }
 
 @Composable
