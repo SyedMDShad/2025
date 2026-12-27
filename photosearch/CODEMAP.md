@@ -11,6 +11,7 @@ Code: `app/src/main/java/com/shad/photosearch/` (one package). Shared small help
 | Reading photos of the phone | Lib.kt |
 | Private, PIN | Lock.kt: Lock, LockActivity; hidden files: Safe.kt; backup: Backup.kt |
 | Settings, app icons, themes | Settings.kt: SettingsPage, OptPage; Looks.kt |
+| Styles: list, who starts with which | Looks.kt: Looks (tidy = the change to Soft once, `look_v`); **Soft styles**: surfaces, shadows, slider, font `core/Soft.kt`; glass under the finger `core/Lens.kt` (one shader); colours in the Look lines of Looks.kt; pictures of both in every gallery-dev build: test SoftTest.kt, branch shots-gallery-dev |
 | Photo editor | Editor.kt, Colour.kt, Heal.kt, Cutout.kt; the save question: Save.kt |
 | Video studio | Studio.kt, Film.kt; Live Photo: Live.kt; collage: Collage.kt |
 | Film player | Video.kt, Subs.kt (subtitles), Links.kt (online links); sound and equalizer: Ear.kt |

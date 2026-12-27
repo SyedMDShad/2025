@@ -94,7 +94,7 @@ class LockActivity : AppCompatActivity() {
         val box = vbox(this).apply { gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL; background = Ui.background() }
         ViewCompat.setOnApplyWindowInsetsListener(box) { v, i -> val s = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsetsCompat.CONSUMED }
         box.addView(iconTile(this, "lock", Ui.accent, 64).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = 0 })
-        box.addView(Ui.label(this, "Gallery", 22f, Ui.text, true).apply { typeface = Ui.head; setPadding(0, Ui.dp(this@LockActivity, 18), 0, Ui.dp(this@LockActivity, 8)) })
+        box.addView(Ui.label(this, "Gallery", 22f, Ui.text, true).apply { typeface = Ui.head; gravity = Gravity.CENTER; setPadding(0, Ui.dp(this@LockActivity, 18), 0, Ui.dp(this@LockActivity, 8)) })
         say = Ui.label(this, "", 14.5f, Ui.muted).apply { gravity = Gravity.CENTER; minLines = 2; setPadding(Ui.dp(this@LockActivity, 30), 0, Ui.dp(this@LockActivity, 30), Ui.dp(this@LockActivity, 8)) }; box.addView(say, LinearLayout.LayoutParams(-1, -2))
         dots = hbox(this).apply { gravity = Gravity.CENTER; minimumHeight = Ui.dp(this@LockActivity, 34) }; box.addView(dots, LinearLayout.LayoutParams(-1, -2))
         val pad = vbox(this); for (r in listOf("123", "456", "789", "f0x")) pad.addView(hbox(this).apply { gravity = Gravity.CENTER; for (k in r) addView(keyView(k)) }); box.addView(pad, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@LockActivity, 14) })
