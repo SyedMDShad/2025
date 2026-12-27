@@ -35,7 +35,7 @@ class SpacePage(private val a: MainActivity) : Screen {
 }
 @SuppressLint("ViewConstructor")
 private class Ring(c: Context, private val l: List<Pair<Long, Int>>, private val big: String, private val low: String) : View(c) { private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val d = resources.displayMetrics.density
-    init { background = Ui.glass(c, 999); contentDescription = "$big, $low" }
+    init { background = if (Soft.on) Soft.raised(999 * d) else Ui.glass(c, 999); contentDescription = "$big, $low" }
     override fun onDraw(cv: Canvas) { val sum = l.sumOf { it.first }.toFloat(); val w = 20 * d; val g = 28 * d; val r = RectF(g, g, width - g, height - g); val gap = if (l.size > 1) Math.toDegrees((w * 1.25f / (r.width() / 2)).toDouble()).toFloat() else 0f; p.style = Paint.Style.STROKE; p.strokeWidth = w; p.strokeCap = Paint.Cap.ROUND
         // every part gets a dot at least, so a small folder is not lost
         val room = 360f - gap * l.size; var at = -90f + gap / 2; for ((v, col) in l) { val t = maxOf(0.5f, room * v / sum); p.color = col; cv.drawArc(r, at, t, false, p); at += t + gap }
