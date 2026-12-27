@@ -459,6 +459,7 @@ def monkey():
 
 def soft():
     # the real 1.7 with an older theme first, then the new one over it
+    sh('settings put global animator_duration_scale 1')
     push(); check('install 1.7', install('apk/v132.apk')); opened(9); home(); go('Settings', 3); go('Appearance', 3); go('Bangladesh', 4, scroll=3); home(); shot('before 1.7 bangladesh')
     check('update to the new one', install('apk/SyedGallery.apk')); opened(9); home(); shot('photos soft dark'); crashes('first start')
     home('Albums'); shot('albums'); home('Tools'); shot('tools'); down(); shot('tools 2'); crashes('tools')
