@@ -78,5 +78,5 @@ class Span(val data: Data, val kind: Int, val from: LocalDate, val to: LocalDate
     /** "3% less than the same days of November", empty when there is nothing to compare with */
     fun compared(): String { if (kind == ALL || kind == DAY && now) return ""; val b = step(-1) ?: return ""; val n = ChronoUnit.DAYS.between(from, end); val e = b.from.plusDays(n).let { if (it.isAfter(b.to)) b.to else it }; val was = data.sum(b.from, e); if (was < 100 || total < 1) return ""
         val part = now && end != to; val name = when (kind) { DAY -> "the day before"; WEEK -> if (part) "the same days last week" else "the week before"; MONTH -> (if (part) "the same days of " else "") + f(b.from, "MMMM"); else -> (if (part) "the same days of " else "") + "${b.from.year}" }
-        val d = (total / was - 1) * 100; return if (kotlin.math.abs(d) < 1.5) "The same as $name" else "%,.0f%% %s than %s".format(kotlin.math.abs(d), if (d > 0) "more" else "less", name) }
+        val d = (total / was - 1) * 100; return if (kotlin.math.abs(d) < 1.5) "As much as $name" else "%,.0f%% %s than %s".format(kotlin.math.abs(d), if (d > 0) "more" else "less", name) }
 }

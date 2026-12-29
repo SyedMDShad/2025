@@ -67,6 +67,13 @@ bar('steps'); d = days(); ok('all days kept', all(d.get(k) == v for k, v in had.
 c = 9000
 for i in range(6): c += 45; counter(c); time.sleep(1.1)
 ok('live number', until(lambda: '297' in dump(), 20)); swipe(); shot('02-steps'); swipe(2); shot('03-steps'); up()
+# 1.5: other times in the first box, report as PDF and picture, wheels, arranging, all by touch
+tap('Before'); ok('yesterday', 'Yesterday, ' in dump()); q = re.search(r'content-desc="(Yesterday[^"]*, change)"', dump()); tap(q.group(1) if q else 'Yesterday'); shot('03a-menu'); tap('Month'); shot('03b-month')
+s('input keyevent 4'); time.sleep(1); ok('back shows today', 'Today, ' in dump()); tap('Settings'); time.sleep(1); shot('03c-settings'); tap('Body and step length'); tap('Height'); shot('03d-wheel'); tap('Done'); time.sleep(1); shot('03e-body'); ok('height is kept', 'st_in' in s(f'cat /data/data/{P}/shared_prefs/mp.xml')); s('input keyevent 4')
+tap('Arrange boxes'); time.sleep(1); m = re.search(r'content-desc="Move Today"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump()); ok('grip', m)
+if m: x, y = (int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2; s(f'input draganddrop {x} {y} {x} {y + 900} 1500'); time.sleep(1.5); shot('03f-moved'); b = s(f'cat /data/data/{P}/shared_prefs/mp.xml'); g = re.findall(r'quot;k&quot;:&quot;(\w+)', b); ok('moved by hand', g and g[0] != 'today' and len(g) == 10, g)
+up(); swipe(4); tap('Back to the first order'); time.sleep(1); s('input keyevent 4'); s('input keyevent 4'); time.sleep(1); up(); swipe(5); tap('Share or save', last=True); time.sleep(3); shot('03g-share'); tap('PDF'); time.sleep(4); tap('Picture'); time.sleep(5)
+f = s('ls -la "/sdcard/Download/BD Map and Steps" "/sdcard/Pictures/BD Map and Steps"'); ok('PDF and picture saved', '.pdf' in f and '.png' in f, f); sh('pull', '/sdcard/Download/BD Map and Steps', OUT); s('input keyevent 4'); time.sleep(1); up()
 # the line in the notifications: swiped away, cleared, service ended
 def line(): return any('channel=count' in q or 'steps ·' in q for q in notes())
 def once(): return sum('steps ·' in q for q in notes()) == 1

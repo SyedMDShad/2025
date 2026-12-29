@@ -22,7 +22,7 @@ class ChartBox(page: StepsPage) : StepBox(page) {
         val most = l.maxOfOrNull { it.v } ?: 0.0; val total = l.sumOf { it.v }; val nav = period < 3; val older = nav && l[0].from.isAfter(data.first)
         if (!half) view.addView(Pick4(a, names, period) { go(it, 0) }.apply { layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(a, 42)).apply { bottomMargin = Ui.dp(a, 10) } })
         val short = when (period) { 0 -> Fmt.mon(l[0].from) + " ${l[0].from.year}"; 1 -> "12 weeks"; else -> title }
-        view.addView(turner(a, if (half) short else title, half, older, nav && offset < 0, { go(period, offset - 1) }, { go(period, offset + 1) }, big = !half) { menu(a, it, names, period) { p -> go(p, 0) } })
+        view.addView(turner(a, if (half) short else title, half, older, nav && offset < 0, { go(period, offset - 1) }, { go(period, offset + 1) }, big = !half, pick = if (half) { v -> menu(a, v, names, period) { p -> go(p, 0) } } else null))
         view.addView(fit(a, "${Fmt.n(total)} steps, ${Body.km(total)}", 12.5f, 20).apply { setTextColor(Ui.muted); gravity = Gravity.CENTER })
         val n = data.some.subMap(l[0].from, true, minOf(l.last().to, day).let { if (it.isBefore(l[0].from)) l[0].from else it }, true).size
         val plain = if (n == 0) "No steps here" else "Average ${Fmt.n(total / n)} a day"

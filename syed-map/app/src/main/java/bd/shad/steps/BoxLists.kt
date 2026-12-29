@@ -14,7 +14,7 @@ abstract class ListBox(page: StepsPage, private var open: Boolean, private val f
         if (rows.size > few) view.addView(Ui.label(a, if (rows.size > many) "Show more" else "Show fewer", 13.5f, Ui.accent, true).apply { gravity = Gravity.CENTER; minHeight = Ui.dp(a, 44); layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2); setOnClickListener { many = if (rows.size > many) many + 31 else few; again() } })
     }
     private fun line(r: Row): View = hbox(a).apply { minimumHeight = Ui.dp(a, if (small) 34 else 41)
-        if (half) { addView(grow(Ui.label(a, r.short, 13f))); addView(vbox(a).apply { gravity = Gravity.END; setPadding(0, Ui.dp(a, 5), 0, Ui.dp(a, 5)); addView(Ui.label(a, Fmt.n(r.n), 13f, Ui.text, true)); addView(Ui.label(a, Body.km(r.n), 12f, Ui.accent, true)) }) }
+        if (half) { addView(grow(Ui.label(a, r.short, 13f))); addView(vbox(a).apply { gravity = Gravity.END; setPadding(0, Ui.dp(a, 5), 0, Ui.dp(a, 5)); for (t in listOf(Ui.label(a, Fmt.n(r.n), 13f, Ui.text, true), Ui.label(a, Body.km(r.n), 12f, Ui.accent, true))) addView(t.apply { gravity = Gravity.END }) }) }
         else { addView(grow(Ui.label(a, r.name, 14f)).apply { (this as android.widget.TextView).maxLines = 1 }); addView(Ui.label(a, Fmt.n(r.n), 14f, Ui.text, true)); addView(Ui.label(a, Body.km(r.n), 14f, Ui.accent, true).apply { gravity = Gravity.END; minWidth = Ui.dp(a, 84); maxLines = 1 }) }
         setOnClickListener { r.go() }; Ui.pressable(this) }
 }

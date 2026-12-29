@@ -13,6 +13,6 @@ class BestBox(page: StepsPage) : StepBox(page) {
     }
     private fun best(t: String, sub: String, n: Double, go: () -> Unit): View = hbox(a).apply { minimumHeight = Ui.dp(a, if (small) 40 else 50); setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6))
         addView(grow(vbox(a).apply { addView(Ui.label(a, t, 14f, Ui.text, true)); if (sub.isNotEmpty()) addView(fit(a, sub, 12f, 19).apply { setTextColor(Ui.muted) }) }))
-        addView(vbox(a).apply { gravity = android.view.Gravity.END; setPadding(Ui.dp(a, 6), 0, 0, 0); addView(Ui.label(a, Fmt.n(n), 15.5f, Ui.text, true)); addView(Ui.label(a, Body.km(n), if (half) 12f else 13f, Ui.accent, true)) })
+        addView(vbox(a).apply { gravity = android.view.Gravity.END; setPadding(Ui.dp(a, 6), 0, 0, 0); for (t in listOf(Ui.label(a, Fmt.n(n), 15.5f, Ui.text, true), Ui.label(a, Body.km(n), if (half) 12f else 13f, Ui.accent, true))) addView(t.apply { gravity = android.view.Gravity.END }) })
         setOnClickListener { go() }; Ui.pressable(this) }
 }

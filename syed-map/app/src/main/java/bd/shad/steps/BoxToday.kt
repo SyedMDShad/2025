@@ -31,7 +31,7 @@ class TodayBox(page: StepsPage) : StepBox(page) {
         if (small) return
         if (kind == Span.DAY && s.kept == 0) { if (s.now || s.total < 1) view.addView(Ui.label(a, if (s.now) "The hours fill in as you walk." else "No steps on this day.", 12.5f, Ui.muted).apply { setPadding(0, Ui.dp(a, 8), 0, 0) }); return }
         val most = s.bits.maxOf { it.v }
-        view.addView(Bars(a, if (half) 58 else 74).apply { few = true; thin = s.bits.size > 7 || half; (layoutParams as LinearLayout.LayoutParams).topMargin = Ui.dp(a, 6)
+        view.addView(Bars(a, if (half) 58 else 74).apply { few = true; thin = true; (layoutParams as LinearLayout.LayoutParams).topMargin = Ui.dp(a, 6)
             set(s.bits.mapIndexed { i, b -> Bars.B(b.v, if (!half) b.label else if (s.bits.size > 12) (if (kind == Span.DAY) (if (i % 6 == 0) b.label else "") else if (i % 8 == 0) b.label else "") else if (s.bits.size > 4) b.label.take(1) else b.label, b.v >= most && b.v > 0, b.now, b.later) })
             onPick = { i -> val b = s.bits[i]; side.setTextColor(Ui.text); side.text = if (kind == Span.DAY) "${range(i)}: ${Fmt.n(b.v)}, ${Body.km(b.v)}" else "${b.label.ifEmpty { b.full }}: ${Fmt.n(b.v)}, ${Body.km(b.v)}" } })
     }
