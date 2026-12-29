@@ -1,5 +1,7 @@
 # BD Map & Steps: code map
 
+Rules, branches and how to release: `/AGENTS.md`.
+
 Read this first, then open only the file and function you need. Paths are under `syed-map/app/src/main/java/` unless they start with `/`.
 Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offline map and places data: `/syed-map/data/`.
 
@@ -14,7 +16,7 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 | Exact spot, pins in five colours, Nearest help, many stops | `SpotPages.kt`: `SpotPanel`, `PINS`, `HelpPanel`, `StopsPanel`; state in `Ui.kt` (`sheet`, `showHelp`, `bestOrder`) |
 | Bridges, ferries, tolls on a way, order and km of stops | `Bridges.kt`, list `assets/bridges.json` from `/syed-map/data/bridges.py` |
 | Fare check | `FarePage.kt`: rates in `Fares` |
-| Search page, saved places (opened from More), save dialog, More tab (settings, app update) | `Pages.kt`: `SearchPage`, `SavedPage`, `SaveDialog`, `MorePage` |
+| Search page, saved places (opened from More), save dialog, More tab (settings, app update) | `Pages.kt`: `SearchPage`, `SavedPage`, `SaveDialog`, `MorePage` (the update card is first) |
 | The small "© OpenStreetMap" on the map and the licence notes behind it (must stay) | `Pages.kt`: `MapCredit`, placed in `MapPage.kt`: `Explore` |
 | Bus, train, metro, services, helplines | `RidesPage.kt`, `Rides.kt`, `transit/Transit.kt`, lists in `assets/transit.json` made by `/syed-map/data/transit/` |
 | Map drawing, camera, my position dot | `Engine.kt`, `Camera.kt`, `Locator.kt` (`onMap` = inside Bangladesh) |
@@ -40,15 +42,25 @@ Package `bd.shad.map`, branch `map` (release) and `map-dev` (build only). Offlin
 | Icons, drawn from numbers | `com/shad/syed/core/Ico.kt` |
 | Start of the process, hourly work, theme of a page, way back to the map | `bd/shad/map/tools/Tools.kt`: `Tools.init`, `ToolHost` |
 | Data from the old SYED Steps and SYED Speedometer | `tools/Tools.kt`: `Move` |
-| Steps: everything on one page (today, walk, bars or calendar, totals, best, walks, marks) | `bd/shad/steps/Pages.kt`: `StepsPage` |
-| Steps: settings, body and step length, counting check, reminder, backup, share picture | `bd/shad/steps/More.kt` |
-| Steps: the counting (no Android in it, tested by `/syed-map/app/src/test/.../EngineTest.kt`) | `bd/shad/steps/Engine.kt` |
-| Steps: sensor, all-day service, notification (`CountService.words`, one line; `CountNote` brings it back after a swipe), distance | `bd/shad/steps/Count.kt`: `Count`, `CountService`, `Notes`, `Clock`, `Body` |
-| The page of themes | `bd/shad/steps/Themes.kt` |
+| **Steps** (all in `bd/shad/steps/`) | |
+| the page, and how the boxes stand in two columns | `StepsPage.kt` |
+| which boxes, their order, half or full, small or normal, on or off (key `st_board`) | `Board.kt`, page `ArrangePage.kt` |
+| box Today, with its arrows and the choice day to all time | `BoxToday.kt` |
+| box Chart (short bars, days to all) | `BoxChart.kt` |
+| boxes This week, This year, All time | `BoxTotals.kt` |
+| boxes Your best; Marks; By day and By month; Share | `BoxBest.kt`; `BoxMarks.kt`; `BoxLists.kt`; `BoxShare.kt` |
+| all sums of days, weeks, months, years, their names and comparisons | `StepsData.kt`: `Data`, `Span`; test `BoardTest.kt` |
+| Share or save: the page, and the drawing of the report | `SharePage.kt`, `Report.kt` |
+| the list in Settings; the update card on top of it | `SettingsList.kt`, `UpdateCard.kt` |
+| height, weight, birth year, step length; km and energy from them | `BodyPage.kt`: `Body`, `BodyPage`; the turning wheels `Wheel.kt` |
+| other pages of Settings | `MeasurePage.kt`, `CheckPage.kt`, `RemindPage.kt`, `BackupPage.kt`, `Themes.kt` |
+| bars; small shared pieces (date changer `turner`, `menu`, `fit`, `count`, `Toggle`, `Fmt`, `Week`); drawing | `Bars.kt`; `Parts.kt`; `Draw.kt` |
+| the counting (no Android in it, tested by `EngineTest.kt`) | `Engine.kt` |
+| sensor, all-day service, notification (`CountService.words`, one line; `CountNote` brings it back after a swipe) | `Count.kt`: `Count`, `CountService`, `Notes`, `Clock` |
+| boxes for the home screen | `Widgets.kt` |
+| Is a newer app out (`files/news.json`, for both processes); the colour that moves in the settings button | `bd/shad/map/Newer.kt`; `com/shad/syed/core/Host.kt`: `IconBtn.news` |
 | Soft theme: shadows, recessed surfaces, slider (also used by the map's `Look.kt`); the glass under the finger | `com/shad/syed/core/Soft.kt`, `Lens.kt` |
 | Pictures of the pages in the themes, made by every build on `map-dev` (`soft-pictures.tar.gz` in release `map-work`) | `/syed-map/app/src/test/.../SoftTest.kt`; sums `TripTest.kt` |
-| Bars, calendar, icons of steps | `bd/shad/steps/Views.kt` |
-| Boxes for the home screen | `bd/shad/steps/Widgets.kt` |
 | Speed meter: GPS sums, service (a forgotten trip ends by itself: `still`), page, saved trips | `bd/shad/speedmeter/SpeedMeter.kt`: `Trip`, `TripService`, `SpeedMeterScreen` |
 | Weather: fetch, alerts, page | `bd/shad/weather/Weather.kt`: `Weather`, `WeatherScreen` |
 | Weather places, the round gauge, icons | `com/shad/syed/core/Shared.kt`: `Places`, `Loc`, `GaugeView`, `IconView` |
@@ -71,6 +83,7 @@ Data of the tools: `files/steps.json`, `hours-YYYY-MM.json`, `walks.json`, `walk
 - Whoever has the whole map must never have to download it again: dividing uses the map that is out now, its version stays.
 - `Soft.kt` draws on the main thread only (shared paints). The first software drawing of a page cuts the shadows, the second doesn't; on a phone it is right at once.
 - No daily goal any more (his word, Dec 26 2026): bars have no line through them, the highest bar is the strong one. The old setting `st_goals` stays unread in `mp`.
+- Walks are not shown since 1.5 (his word), but still found and kept in `walks.json`.
 - Battery is a rule of his: nothing in the background without need. In the background run only the step sensor (collected by the phone, no wake lock) and an hourly job; weather alerts every 3 hours and only after the weather was opened once.
 - No list of credits in the pages (his word); what the licences ask for is behind the small text on the map.
 - Only the `:tools` process may open the settings file `mp` or the files of the tools: two processes writing one settings file lose data. The map must not read steps directly.

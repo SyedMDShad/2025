@@ -34,8 +34,8 @@ class BodyPage(private val a: StepsActivity) : Screen {
     private fun fact(t: String, sub: String, v: String, go: () -> Unit) = line(a, t, sub, hbox(a).apply { addView(Ui.label(a, v, 15f, Ui.accent, true)); addView(IcoView(a, "right", Ui.muted, 16, 4.6f, 1.8f)) }, go)
     fun height() = wheels(a, "Height", (3..7).map { "$it ft" } to (if (Body.inches > 0) Body.inches / 12 - 3 else 2), (0..11).map { "$it in" } to (if (Body.inches > 0) Body.inches % 12 else 6)) { (f, i) -> put("st_in", (f + 3) * 12 + i) }
     fun weight() = wheels(a, "Weight", (25..200).map { "$it kg" } to ((if (Body.weight > 0) Body.weight else 60) - 25)) { (w) -> put("st_weight", w + 25) }
-    fun born() { val y = LocalDate.now().year; wheels(a, "Birth year", (y - 100..y - 5).map { "$it" } to ((if (Body.born > 0) Body.born else y - 30) - (y - 100))) { (i) -> put("st_born", y - 100 + i) } }
-    fun length() { val h = Math.round(Body.step() / 0.0254 * 2).toInt().coerceIn(24, 95); wheels(a, "Step length", (1..3).map { "$it ft" } to (h / 24 - 1), (0..23).map { "${(it / 2.0).toString().removeSuffix(".0")} in" } to h % 24) { (f, i) -> Body.setOwn(Math.round(((f + 1) * 24 + i) * 12.7).toInt()); done() } }
+    fun born(): android.app.Dialog { val y = LocalDate.now().year; return wheels(a, "Birth year", (y - 100..y - 5).map { "$it" } to ((if (Body.born > 0) Body.born else y - 30) - (y - 100))) { (i) -> put("st_born", y - 100 + i) } }
+    fun length(): android.app.Dialog { val h = Math.round(Body.step() / 0.0254 * 2).toInt().coerceIn(24, 95); return wheels(a, "Step length", (1..3).map { "$it ft" } to (h / 24 - 1), (0..23).map { "${(it / 2.0).toString().removeSuffix(".0")} in" } to h % 24) { (f, i) -> Body.setOwn(Math.round(((f + 1) * 24 + i) * 12.7).toInt()); done() } }
     private fun draw() {
         box.removeAllViews()
         box.addView(Ui.card(a).apply { addView(Ui.title(a, "About you"))
