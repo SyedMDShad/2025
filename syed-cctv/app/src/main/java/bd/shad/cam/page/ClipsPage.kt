@@ -28,11 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import bd.shad.look.Tone
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Recordings and alerts kept on this phone. */
 @Composable
@@ -120,7 +121,7 @@ fun ClipsScreen(onPlay: (File) -> Unit) {
         } else {
             item {
                 if (events.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text("Clear all", color = RecRed, style = MaterialTheme.typography.labelLarge,
+                    Text("Clear all", color = Tone.hot, style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { confirmClear = true }.padding(8.dp))
                 }
             }
@@ -177,7 +178,7 @@ fun ClipRow(thumb: Bitmap?, mode: Mode, start: Long, dur: Long, size: Long, lock
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(mode.short, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                    if (locked) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Lock, "Locked", tint = SignalAmber, modifier = Modifier.size(15.dp)) }
+                    if (locked) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Lock, "Locked", tint = Tone.gold, modifier = Modifier.size(15.dp)) }
                 }
                 SmallNote(Fmt.day(start))
                 SmallNote("${Fmt.clockSec(start)} · ${Fmt.size(size)}")

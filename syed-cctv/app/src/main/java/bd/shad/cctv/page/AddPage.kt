@@ -79,7 +79,7 @@ fun AddScreen() {
                 for (f in found) {
                     val added = Store.site(f.serial) != null
                     RowItem(Icons.Rounded.Videocam, f.model, "${f.serial} · ${f.ip}" + if (!f.activated) " · not set up yet" else "",
-                        onClick = { pick = f }) { if (added) Chip("Added", Lime) }
+                        onClick = { pick = f }) { if (added) Chip("Added", Good) }
                 }
                 for (ip in scanned) RowItem(Icons.Rounded.Videocam, "Device at $ip", "Possible Hikvision device", tint = Cyan, onClick = {
                     pick = Found(ip, "Hikvision", "", "")

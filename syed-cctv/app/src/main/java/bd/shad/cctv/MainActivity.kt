@@ -7,9 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.ui.graphics.Color
+import bd.shad.look.Clock
+import bd.shad.look.SoftTheme
+import bd.shad.look.Style
+import bd.shad.look.softBars
 
 class MainActivity : ComponentActivity() {
     val update = UpdateState()
@@ -17,8 +18,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Net.init(this); Store.init(this); Downloads.init(this); Notes.init(this)
-        Look.init(this)
-        bars()
+        Style.load(this); Clock.load(this)
+        softBars()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (Store.shareOn.value) ShareService.start(this)
@@ -26,18 +27,12 @@ class MainActivity : ComponentActivity() {
         if (Store.shareOn.value && KeepAlive.missing(this).isNotEmpty()) Nav.askKeepAlive.value = true
         if (Downloads.jobs.any { it.state == "wait" } || (Downloads.uploadsWaiting() && Drive.connected(this))) DownloadService.start(this)
         handle(intent)
-        setContent { CctvTheme { App(update) } }
+        setContent { SoftTheme { App(update) } }
     }
 
     override fun onStart() { super.onStart(); LinkKeeper.start(this) }
     override fun onResume() { super.onResume(); Nav.visible = true }
 
-    /** Status and navigation bar icons that suit the chosen light or dark look. */
-    fun bars() {
-        val t = android.graphics.Color.TRANSPARENT
-        if (Look.dark) enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(t), androidx.activity.SystemBarStyle.dark(t))
-        else enableEdgeToEdge(androidx.activity.SystemBarStyle.light(t, t), androidx.activity.SystemBarStyle.light(t, t))
-    }
     override fun onPause() { Nav.visible = false; super.onPause() }
 
     /** Auto update installs only after you leave the app (installing closes it) and when no download is running. */

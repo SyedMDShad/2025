@@ -6,15 +6,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.OnVideo
+import bd.shad.look.Tone
+import bd.shad.look.VideoBars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -105,7 +107,8 @@ fun LiveViewScreen(camId: String, onBack: () -> Unit, onClips: () -> Unit, onEve
     val recording = st?.optBoolean("recording") == true
     val mode = Mode.of(st?.optString("mode"))
 
-    Box(Modifier.fillMaxSize().background(Carbon)) {
+    VideoBars()
+    OnVideo { Box(Modifier.fillMaxSize().background(Carbon)) {
         Column(Modifier.fillMaxSize().then(if (landscape) Modifier else Modifier.systemBarsPadding())) {
             if (!landscape) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassCircleButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
@@ -181,8 +184,7 @@ fun LiveViewScreen(camId: String, onBack: () -> Unit, onClips: () -> Unit, onEve
                                 t.stop(); talking = false
                             })
                         }) {
-                        Box(Modifier.size(52.dp).clip(CircleShape).background(if (talking) SolidColor(SignalAmber) else SolidColor(Color.White.copy(alpha = 0.1f)))
-                            .border(1.dp, Glass.edge(), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(if (talking) SolidColor(SignalAmber) else SolidColor(Color.White.copy(alpha = 0.1f))), contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.Mic, null, tint = Platinum, modifier = Modifier.size(24.dp))
                         }
                         Spacer(Modifier.height(5.dp))
@@ -204,7 +206,7 @@ fun LiveViewScreen(camId: String, onBack: () -> Unit, onClips: () -> Unit, onEve
                 Spacer(Modifier.height(14.dp))
             }
         }
-    }
+    } }
 
     if (moreOpen.value) {
         val c = cam ?: c0
@@ -265,9 +267,8 @@ fun CtrlButtonDark(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(66.dp).clip(RoundedCornerShape(16.dp))
         .clickable(onClick = onClick).padding(vertical = 4.dp).semantics { contentDescription = label }) {
         Box(Modifier.size(52.dp).clip(CircleShape)
-            .background(if (red) RecBrush else if (active) AccentBrushH else SolidColor(Color.White.copy(alpha = 0.1f)))
-            .border(1.dp, Glass.edge(), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = if (active) OnAccent else Platinum, modifier = Modifier.size(24.dp))
+            .background(if (red) RecBrush else if (active) SolidColor(Tone.fill) else SolidColor(Color.White.copy(alpha = 0.12f))), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Platinum, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(5.dp))
         Text(label, fontSize = 11.sp, color = Steel, maxLines = 1)

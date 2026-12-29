@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -29,6 +30,8 @@ object Inter {
 @Composable
 fun SoftTheme(content: @Composable () -> Unit) {
     val night = isSystemInDarkTheme(); SideEffect { Style.night = night }
+    val act = LocalContext.current as? androidx.activity.ComponentActivity
+    LaunchedEffect(Style.dark) { act?.softBars() }
     val base = if (Style.now.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(primary = Tone.accent, onPrimary = Tone.onFill, primaryContainer = Tone.track, onPrimaryContainer = Tone.ink, secondary = Tone.blue, onSecondary = Tone.onFill,
         secondaryContainer = Tone.track, onSecondaryContainer = Tone.ink, tertiary = Tone.hot, error = Tone.hot,

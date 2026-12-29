@@ -1,9 +1,8 @@
 package bd.shad.cctv
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -21,6 +20,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import bd.shad.look.Tone
+import bd.shad.look.well
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -30,7 +31,7 @@ internal fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag
     fun frac(t: LocalDateTime) = (java.time.Duration.between(start, t).seconds / 86400f).coerceIn(0f, 1f)
     fun timeAt(x: Float, w: Int) = start.plusSeconds(((x / w).coerceIn(0f, 1f) * 86399).toLong()).withSecond(0)
     var last by remember { mutableStateOf<LocalDateTime?>(null) }
-    Canvas(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(GlassFill2)
+    Canvas(Modifier.fillMaxWidth().height(56.dp).well(16.dp).clip(RoundedCornerShape(16.dp))
         .pointerInput(day) { detectTapGestures { o -> onPick(timeAt(o.x, size.width)) } }
         .pointerInput(day) {
             detectHorizontalDragGestures(
@@ -42,11 +43,11 @@ internal fun Timeline(day: LocalDate, segs: List<Seg>, at: LocalDateTime, onDrag
         }) {
         for (h in 1 until 24) {
             val x = size.width * h / 24f
-            drawLine(GlassLine, Offset(x, if (h % 6 == 0) 0f else size.height * 0.6f), Offset(x, size.height), 1f)
+            drawLine(Tone.stroke, Offset(x, if (h % 6 == 0) 0f else size.height * 0.6f), Offset(x, size.height), 1f)
         }
         for (s in segs) {
             val a = frac(s.start) * size.width; val b = frac(s.end) * size.width
-            drawRoundRect(Lime.copy(alpha = 0.85f), Offset(a, size.height * 0.28f), Size((b - a).coerceAtLeast(2f), size.height * 0.44f), CornerRadius(4f, 4f))
+            drawRoundRect(Tone.fill.copy(alpha = 0.85f), Offset(a, size.height * 0.28f), Size((b - a).coerceAtLeast(2f), size.height * 0.44f), CornerRadius(4f, 4f))
         }
         if (at.toLocalDate() == day) {
             val x = frac(at) * size.width

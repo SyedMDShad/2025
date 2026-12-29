@@ -7,35 +7,29 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Monitor
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import bd.shad.look.TabBar
+import bd.shad.look.TabItem
+import bd.shad.look.Tone
+import bd.shad.look.behindGlass
+import bd.shad.look.glassHere
+import bd.shad.look.rememberBackdrop
 import java.io.File
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    CAMERA("Camera", Icons.Filled.Videocam), WATCH("Watch", Icons.Filled.Visibility),
-    CLIPS("Recordings", Icons.Filled.VideoLibrary), SETTINGS("Settings", Icons.Filled.Settings)
+    CAMERA("Camera", Icons.Outlined.Videocam), WATCH("Watch", Icons.Outlined.Monitor),
+    CLIPS("Recordings", Icons.Outlined.VideoLibrary), SETTINGS("Settings", Icons.Outlined.Settings)
 }
 
 /** A page opened on top of the tabs. */
@@ -50,7 +44,7 @@ sealed class Page {
 }
 
 @Composable
-fun App(act: MainActivity, onTheme: (Int) -> Unit) {
+fun App(act: MainActivity) {
     var tab by remember { mutableIntStateOf(Prefs.tab.coerceIn(0, Tab.entries.size - 1)) }
     var stack by remember { mutableStateOf(listOf<Page>()) }
     val page = stack.lastOrNull()
@@ -70,9 +64,9 @@ fun App(act: MainActivity, onTheme: (Int) -> Unit) {
 
     BackHandler(enabled = page != null || tab != 0) { if (page != null) back() else { tab = 0; Prefs.tab = 0 } }
 
-    Box(Modifier.fillMaxSize()) {
-        MeshBackground()
-        AnimatedContent(targetState = page to tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { (p, t) ->
+    val bar = page == null && !CamUi.dimmed.value; val glass = rememberBackdrop()
+    Box(Modifier.fillMaxSize().background(Tone.bg)) {
+        AnimatedContent(targetState = page to tab, modifier = if (bar) Modifier.fillMaxSize().behindGlass(glass) else Modifier.fillMaxSize(), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { (p, t) ->
             Box(Modifier.fillMaxSize().then(if (p is Page.LiveView || p is Page.PlayFile || p is Page.PlayRemote) Modifier else Modifier.systemBarsPadding())) {
                 when (p) {
                     is Page.LiveView -> LiveViewScreen(p.camId, onBack = ::back,
@@ -87,15 +81,14 @@ fun App(act: MainActivity, onTheme: (Int) -> Unit) {
                         Tab.CAMERA -> CameraScreen(act, onModeSettings = { open(Page.ModeSettings(it)) })
                         Tab.WATCH -> WatchScreen(onOpen = { open(Page.LiveView(it)) }, onAdd = { open(Page.AddCamera) })
                         Tab.CLIPS -> ClipsScreen(onPlay = { open(Page.PlayFile(it.path)) })
-                        Tab.SETTINGS -> SettingsScreen(onTheme = onTheme, onModeSettings = { open(Page.ModeSettings(it)) })
+                        Tab.SETTINGS -> SettingsScreen(onModeSettings = { open(Page.ModeSettings(it)) })
                     }
                 }
             }
         }
-        if (page == null && !CamUi.dimmed.value) {
-            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp)) {
-                TabBar(tab) { tab = it; Prefs.tab = it }
-            }
+        if (bar) {
+            if (!glassHere()) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Tone.bg.copy(alpha = 0f), Tone.bg.copy(alpha = 0.92f), Tone.bg))))
+            TabBar(Tab.entries.map { TabItem(it.label, it.icon) }, tab, glass, Modifier.align(Alignment.BottomCenter)) { tab = it; Prefs.tab = it }
         }
     }
 }
@@ -105,32 +98,6 @@ object CamUi {
     val dimmed = mutableStateOf(false)
 }
 
-@Composable
-fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
-    val shape = RoundedCornerShape(30.dp)
-    Row(
-        Modifier.padding(horizontal = 14.dp).fillMaxWidth()
-            .shadow(if (isDark()) 0.dp else 18.dp, shape, ambientColor = Color(0x44505A68), spotColor = Color(0x44505A68))
-            .clip(shape).background(if (isDark()) Color(0xF0161A1F) else Color(0xF2FBFCFD)).border(1.dp, Glass.edge(), shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Tab.entries.forEachIndexed { i, t ->
-            val sel = i == selected
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
-                    .background(if (sel) SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) else SolidColor(Color.Transparent))
-                    .clickable { onSelect(i) }.padding(vertical = 7.dp).semantics { contentDescription = t.label },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(t.icon, null, tint = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                Text(t.label, fontSize = 10.5.sp, maxLines = 1,
-                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
 /** Space at the bottom of each tab so the last card is not hidden behind the tab bar. */
 @Composable
-fun TabBarSpace() = Spacer(Modifier.height(110.dp))
+fun TabBarSpace() = Spacer(Modifier.height(130.dp))

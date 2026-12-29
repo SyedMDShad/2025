@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import bd.shad.look.softBars
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
@@ -19,15 +19,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        bd.shad.look.Style.load(this); bd.shad.look.Clock.load(this)
+        softBars()
         Prefs.init(this); Data.init(this); Net.init(this)
         Handover.start(this)
         CamService.channels(this)
         openCam.value = intent?.getStringExtra("open_cam")
         ViewerService.sync(this)
         setContent {
-            var theme by remember { mutableIntStateOf(Prefs.theme) }
-            CamTheme(theme) { App(this, onTheme = { theme = it; Prefs.theme = it }) }
+            CamTheme { App(this) }
         }
     }
 

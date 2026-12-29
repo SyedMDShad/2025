@@ -1,25 +1,13 @@
 package bd.shad.cctv
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,67 +20,91 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.inkHere
+import bd.shad.look.raised
+import bd.shad.look.well
 
+/** A card. */
 @Composable
-fun Glass(modifier: Modifier = Modifier, radius: Int = 22, pad: Int = 16, onClick: (() -> Unit)? = null,
+fun Glass(modifier: Modifier = Modifier, radius: Int = 24, pad: Int = 18, onClick: (() -> Unit)? = null,
           content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(radius.dp)
-    var m = modifier.clip(shape).background(GlassFill).border(1.dp, GlassLine, shape)
-    if (onClick != null) m = m.clickable(onClick = onClick)
+    var m = modifier.raised(radius.dp, 5.dp)
+    if (onClick != null) m = m.clip(RoundedCornerShape(radius.dp)).clickable(onClick = onClick)
     Column(m.padding(pad.dp), content = content)
 }
 
 @Composable
 fun TopBar(title: String, sub: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, color = InkSoft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).heightIn(min = 42.dp), verticalArrangement = Arrangement.Center) {
+            Text(title, color = Ink, fontSize = 23.sp, lineHeight = 28.sp, letterSpacing = (-0.3).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = InkSoft, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+        Spacer(Modifier.width(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
+/** A small sign with a coloured dot. */
 @Composable
 fun Chip(text: String, color: Color, modifier: Modifier = Modifier, dot: Boolean = true) {
-    Row(modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (dot) { Box(Modifier.size(7.dp).clip(CircleShape).background(color)); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Row(modifier.raised(15.dp, 2.4.dp).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (dot) { Box(Modifier.size(8.dp).clip(CircleShape).background(color)); Spacer(Modifier.width(7.dp)) }
+        Text(text, color = if (dot) inkHere() else color, fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), color = InkDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
-        modifier = modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
+    Text(text, color = InkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = modifier.padding(start = 6.dp, top = 22.dp, bottom = 10.dp))
 }
 
 @Composable
 fun InfoLine(text: String, color: Color = InkSoft) {
-    Text(text, color = color, fontSize = 14.sp, lineHeight = 19.sp)
+    Text(text, color = color, fontSize = 13.5.sp, lineHeight = 19.sp)
 }
 
+/** An icon in its small round place. */
+@Composable
+fun IconSpot(icon: ImageVector, tint: Color = Lime, size: Int = 38) {
+    Box(Modifier.size(size.dp).well((size / 2).dp, 2.6.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size((size * 0.52f).dp))
+    }
+}
+
+/** One line of a card: icon, name, a few words, and what stands at its end (an arrow when it opens something). */
 @Composable
 fun RowItem(icon: ImageVector, title: String, sub: String? = null, tint: Color = Lime, onClick: (() -> Unit)? = null,
             trailing: @Composable (() -> Unit)? = null) {
-    var m = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+    var m = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
     if (onClick != null) m = m.clickable(onClick = onClick)
-    Row(m.padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+    Row(m.padding(vertical = 10.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconSpot(icon, tint)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Ink, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = InkSoft, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+        if (trailing != null) { Spacer(Modifier.width(10.dp)); trailing() }
+        else if (onClick != null) Icon(Icons.Rounded.ChevronRight, null, tint = InkSoft, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** A name, a few words, and a switch. */
+@Composable
+fun SwitchRow(title: String, sub: String? = null, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Ink, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+            if (sub != null) Text(sub, color = InkSoft, fontSize = 12.5.sp, lineHeight = 17.sp)
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, color = InkSoft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
+        bd.shad.look.SoftSwitch(on, onChange = onChange)
     }
 }
 

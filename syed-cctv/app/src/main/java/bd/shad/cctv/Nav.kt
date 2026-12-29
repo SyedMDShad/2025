@@ -19,6 +19,8 @@ sealed class Page {
     data class Live(val serial: String, val ch: Int) : Page()
     data class Playback(val serial: String, val ch: Int) : Page()
     data class Edit(val serial: String) : Page()
+    /** A new time for the list, or an old one to change. [seed]: what stands in it at the start. */
+    data class TimeEdit(val old: TimeNote?, val seed: TimeNote? = null) : Page()
 }
 
 /** How each recorder can be reached right now. */
@@ -31,9 +33,12 @@ object Nav {
     val askKeepAlive = mutableStateOf(false)
     val stack = mutableStateListOf<Page>(Page.Home)
     val reach = mutableStateMapOf<String, Reach>()
-    fun go(p: Page) { stack += p }
-    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun home() { while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    /** The four pages of the bar at the bottom. */
+    val tabs = listOf(Page.Home, Page.Notes, Page.Downloads, Page.Settings)
+    fun go(p: Page) { if (p in tabs) root(p) else stack += p }
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else if (stack[0] != Page.Home) root(Page.Home) }
+    fun home() = root(Page.Home)
+    private fun root(p: Page) { while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack[0] != p) stack[0] = p }
     val camsChecked: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
 }
 

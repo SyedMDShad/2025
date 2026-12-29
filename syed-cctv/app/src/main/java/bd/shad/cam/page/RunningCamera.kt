@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -39,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.OnVideo
+import bd.shad.look.Tone
+import bd.shad.look.raised
 import kotlinx.coroutines.delay
 
 @Composable
@@ -96,7 +97,7 @@ internal fun RunningCamera(act: MainActivity, onModeSettings: (Mode) -> Unit) {
             // Keep the picture to about half the screen so the controls, address and PIN stay in view.
             val maxH = (LocalConfiguration.current.screenHeightDp * 0.46f).dp
             val picH = with(LocalConfiguration.current) { (screenWidthDp - 36).dp } / ratio.coerceIn(0.5f, 2.2f)
-            Box(Modifier.fillMaxWidth().height(if (picH < maxH) picH else maxH).clip(shape).background(HeroBrush).border(1.dp, Glass.edge(), shape)) {
+            OnVideo { Box(Modifier.fillMaxWidth().height(if (picH < maxH) picH else maxH).clip(shape).background(HeroBrush)) {
                 if (p != null) Image(p.asImageBitmap(), "Camera picture", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text("Starting the camera…", color = Steel, modifier = Modifier.align(Alignment.Center))
                 Row(Modifier.align(Alignment.TopStart).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -107,7 +108,7 @@ internal fun RunningCamera(act: MainActivity, onModeSettings: (Mode) -> Unit) {
                     if (viewers > 0) Pill("$viewers watching", Platinum, dot = false)
                 }
                 if (talking) Pill("Your phone is talking", SignalAmber, Modifier.align(Alignment.BottomCenter).padding(10.dp))
-            }
+            } }
             if (lockedNote.isNotEmpty()) SmallNote(lockedNote, Modifier.padding(top = 8.dp, start = 4.dp), color = LiveMint)
             if (error.isNotBlank()) SmallNote(error, Modifier.padding(top = 8.dp, start = 4.dp), color = RecRed)
             Spacer(Modifier.height(14.dp))
@@ -176,7 +177,7 @@ internal fun RunningCamera(act: MainActivity, onModeSettings: (Mode) -> Unit) {
             Box(Modifier.fillMaxSize().background(Color.Black).clickable { dimmed = false; lastTouch = System.currentTimeMillis() }
                 .semantics { contentDescription = "Tap to wake" }) {
                 Column(Modifier.align(Alignment.Center).alpha(0.45f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (recording) RecPill(now - recSince) else Pill("LIVE", LiveMint)
+                    if (recording) RecPill(now - recSince) else OnVideo { Pill("LIVE", LiveMint) }
                     Spacer(Modifier.height(10.dp))
                     Text("${mode.short} is on. Tap to wake.", color = Color(0xFF8E99A7), fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
@@ -200,10 +201,8 @@ fun RecPill(ms: Long) {
 fun CtrlButton(icon: ImageVector, label: String, red: Boolean = false, active: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clip(RoundedCornerShape(16.dp))
         .clickable(onClick = onClick).padding(vertical = 4.dp).semantics { contentDescription = label }) {
-        Box(Modifier.size(52.dp).clip(CircleShape)
-            .background(if (red) RecBrush else if (active) Glass.accent() else SolidColor(Glass.strongFill()))
-            .border(1.dp, Glass.edge(), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = if (red) Color.White else if (active) Glass.onAccent() else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(52.dp).raised(26.dp, 3.5.dp, if (red) RecRedDeep else if (active) Tone.fill else Color.Unspecified), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (red || active) Color.White else Tone.ink, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(5.dp))
         Text(label, fontSize = 11.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)

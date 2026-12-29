@@ -33,10 +33,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import bd.shad.look.Tone
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A month calendar for one camera. Days with recordings get a green dot; days without are dimmed. The month is
@@ -90,13 +91,13 @@ fun RecCalendar(site: Site, ch: Int, selected: LocalDate, onPick: (LocalDate) ->
                                     val sel = d == selected
                                     val future = d.isAfter(today)
                                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
-                                        .background(if (sel) Lime else if (has) Lime.copy(alpha = 0.14f) else Color.Transparent)
+                                        .background(if (sel) Tone.fill else if (has) Tone.track else Color.Transparent)
                                         .clickable(enabled = !future) { onPick(d) }, contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text("$n", color = when { sel -> Night; future -> InkDim.copy(alpha = 0.4f); has -> Ink; days == null -> InkSoft; else -> InkDim },
                                                 fontSize = 14.sp, fontWeight = if (has || sel) FontWeight.SemiBold else FontWeight.Normal)
                                             Box(Modifier.size(5.dp).clip(RoundedCornerShape(3.dp))
-                                                .background(if (has) (if (sel) Night else Lime) else Color.Transparent))
+                                                .background(if (has) (if (sel) Night else Good) else Color.Transparent))
                                         }
                                     }
                                 }

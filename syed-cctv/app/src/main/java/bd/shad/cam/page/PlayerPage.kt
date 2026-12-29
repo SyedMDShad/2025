@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import bd.shad.look.OnVideo
+import bd.shad.look.VideoBars
 import java.io.File
 
 /** Plays a clip on this phone, or a clip on a camera phone over the Wi-Fi. */
@@ -28,7 +30,8 @@ fun PlayerScreen(file: File?, camId: String?, name: String?, onBack: () -> Unit)
     var err by remember { mutableStateOf("") }
     val title = file?.name ?: name ?: ""
     val parsed = remember(title) { Clips.parse(File(title)) }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    VideoBars()
+    OnVideo { Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { c ->
             VideoView(c).apply {
                 val mc = MediaController(c)
@@ -50,5 +53,5 @@ fun PlayerScreen(file: File?, camId: String?, name: String?, onBack: () -> Unit)
             if (file != null) GlassCircleButton(Icons.Filled.Share, "Share", { shareClip(ctx, file) })
         }
         if (err.isNotEmpty()) Text(err, color = RecRed, modifier = Modifier.align(Alignment.Center))
-    }
+    } }
 }

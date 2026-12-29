@@ -50,8 +50,11 @@ object Notes {
         n.jobs.forEach { id -> Downloads.jobs.firstOrNull { it.id == id }?.let { if (it.state != "done") Downloads.remove(id) } }
         val mins = java.time.Duration.between(n.fromT, n.toT).toMinutes()
         val ids = Downloads.add(ctx, site, n.ch, n.fromT, n.toT, if (mins <= 180) 180 else 60, Drive.defaultDest(ctx))
-        put(n.copy(jobs = ids, done = false))
+        put(n.copy(jobs = ids, done = false, pick = false))
     }
 
-    fun pending(): List<TimeNote> = list.filter { status(it) in setOf("Pending", "Failed") }
+    /** Can be ticked and downloaded: new, failed, or saved before (then it is fetched once more). */
+    fun free(n: TimeNote): Boolean = status(n) in setOf("Pending", "Failed", "Done")
+
+    fun chosen(): List<TimeNote> = list.filter { it.pick && free(it) }
 }

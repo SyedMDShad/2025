@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import bd.shad.look.SoftSwitch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,7 +51,7 @@ fun EditScreen(serial: String) {
                     RowItem(Icons.Rounded.Videocam, site.camName(c.ch), "Channel ${c.ch}" + if (c.noVideo) " · no video" else "",
                         tint = if (shown) Lime else InkDim, onClick = {
                             Store.updateSite(serial) { s -> s.copy(hidden = if (shown) s.hidden + c.ch else s.hidden - c.ch) }
-                        }) { Chip(if (shown) "Shown" else "Hidden", if (shown) Lime else InkDim, dot = false) }
+                        }) { SoftSwitch(shown) { Store.updateSite(serial) { s -> s.copy(hidden = if (shown) s.hidden + c.ch else s.hidden - c.ch) } } }
                 }
             }
             Gap(10)

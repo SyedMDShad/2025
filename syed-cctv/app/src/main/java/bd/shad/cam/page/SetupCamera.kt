@@ -8,8 +8,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.raised
+import bd.shad.look.well
 import kotlinx.coroutines.delay
 
 @Composable
@@ -65,14 +65,12 @@ internal fun SetupCamera(act: MainActivity, error: String, onModeSettings: (Mode
             val sel = m == mode
             val shape = RoundedCornerShape(24.dp)
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(shape)
-                    .background(if (sel) Glass.strongFill() else Glass.fill())
-                    .border(if (sel) 2.dp else 1.dp, if (sel) Glass.accent() else Glass.edge(), shape)
+                Modifier.fillMaxWidth().padding(bottom = 14.dp).then(if (sel) Modifier.raised(24.dp, 5.dp) else Modifier.well(24.dp, 3.dp)).clip(shape)
                     .clickable { mode = m; Prefs.mode = m }.padding(16.dp)
                     .semantics { contentDescription = m.label },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Bubble(modeIcon(m), size = 46.dp, red = sel)
+                Bubble(modeIcon(m), size = 46.dp, red = false)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(m.label, style = MaterialTheme.typography.titleMedium)
@@ -143,7 +141,7 @@ fun PairInfo() {
 
 @Composable
 fun InfoCell(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Glass.strongFill()).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier.well(16.dp, 3.dp).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp), maxLines = 1)
     }

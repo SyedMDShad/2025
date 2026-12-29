@@ -1,7 +1,6 @@
 package bd.shad.cctv
 
 import java.io.Closeable
-import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.LocalDateTime

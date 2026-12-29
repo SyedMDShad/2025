@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,7 +47,7 @@ fun Modifier.tap(role: Role? = null, onClick: () -> Unit): Modifier =
 
 /** A few choices side by side; the chosen one is a raised pill that slides over. */
 @Composable
-fun Seg(items: List<String>, sel: Int, modifier: Modifier = Modifier, height: Dp = 42.dp, size: TextUnit = 13.5.sp, onPick: (Int) -> Unit) {
+fun Segments(items: List<String>, sel: Int, modifier: Modifier = Modifier, height: Dp = 42.dp, size: TextUnit = 13.5.sp, onPick: (Int) -> Unit) {
     BoxWithConstraints(modifier.height(height).well(height / 2, 3.dp)) {
         val u = (maxWidth - 8.dp) / items.size
         val x by animateDpAsState(4.dp + u * sel.coerceAtLeast(0), spring(0.8f, 500f), label = "seg")
@@ -83,10 +84,13 @@ fun Tick(on: Boolean, modifier: Modifier = Modifier) {
 
 /** A choice that stands alone, such as one camera out of many. */
 @Composable
-fun Choice(text: String, on: Boolean, modifier: Modifier = Modifier, height: Dp = 42.dp, dim: Boolean = false, onClick: () -> Unit) {
+fun Choice(text: String, on: Boolean, modifier: Modifier = Modifier, height: Dp = 42.dp, sub: String = "", dim: Boolean = false, onClick: () -> Unit) {
     Box(modifier.height(height).raised(15.dp, 3.dp, if (on) Tone.fill else androidx.compose.ui.graphics.Color.Unspecified).clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick)
-        .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = if (on) Tone.onFill else if (dim) Tone.muted else Tone.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        .padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, color = if (on) Tone.onFill else if (dim) Tone.muted else Tone.ink, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, color = if (on) Tone.onFill else Tone.muted, fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

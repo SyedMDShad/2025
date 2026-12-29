@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -24,8 +23,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,15 +31,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.well
+import kotlinx.coroutines.delay
 
 @SuppressLint("BatteryLife")
 @Composable
@@ -61,15 +58,9 @@ fun ShareScreen() {
         TopBar("Share this place", sub = "This phone stays at the recorder", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Glass(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Sharing", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        InfoLine(if (on) "On. Keep this phone on the recorder's Wi-Fi and charging." else "Off")
-                    }
-                    Switch(on, { v ->
-                        Store.setShare(v)
-                        if (v) { ShareService.start(ctx); if (!Store.keepAlive.value) Store.setKeepAlive(true); shareFlow = true } else ShareService.stop(ctx)
-                    }, colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
+                SwitchRow("Sharing", if (on) "On. Keep this phone on the recorder's Wi-Fi and charging" else "Off", on) { v ->
+                    Store.setShare(v)
+                    if (v) { ShareService.start(ctx); if (!Store.keepAlive.value) Store.setKeepAlive(true); shareFlow = true } else ShareService.stop(ctx)
                 }
             }
             if (on) {
@@ -84,10 +75,10 @@ fun ShareScreen() {
             }
             SectionTitle("Link code")
             Glass(Modifier.fillMaxWidth()) {
-                InfoLine("Type this code on your own phone (Settings, Pair a sharing phone). Anyone with the code can watch, so send it only to yourself.")
+                InfoLine("Type this code on your own phone (Settings, Connection, Pair a sharing phone). Anyone with the code can watch, so send it only to yourself.")
                 Gap(12)
-                Text(code.split("-").chunked(3).joinToString("\n") { it.joinToString("-") }, color = Lime, fontSize = 22.sp, lineHeight = 32.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GlassFill).padding(14.dp))
+                Text(code.split("-").chunked(3).joinToString("\n") { it.joinToString("-") }, color = Lime, fontSize = 20.sp, lineHeight = 30.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().well(18.dp).padding(14.dp))
                 Gap(12)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GhostButton("Copy", Modifier.weight(1f), Icons.Rounded.ContentCopy) { ctx.copyText("CCTV code", code) }
@@ -106,7 +97,7 @@ fun ShareScreen() {
                         InfoLine("Sharing keeps running when you leave the app, comes back if the app is swiped away, and turns on again after the phone restarts. Some phones still stop apps to save battery, so allow these once.")
                     }
                     RowItem(Icons.Rounded.BatteryChargingFull, if (freeToRun) "Battery: no limits (done)" else "Battery: allow running in background",
-                        if (freeToRun) null else "Tap, then choose Allow", tint = if (freeToRun) Lime else Amber, onClick = {
+                        if (freeToRun) null else "Tap, then choose Allow", tint = if (freeToRun) Good else Amber, onClick = {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
                                 .onFailure { KeepAlive.openAppInfo(ctx) }
                         })

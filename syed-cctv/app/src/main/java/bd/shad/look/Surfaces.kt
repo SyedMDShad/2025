@@ -39,3 +39,6 @@ fun Modifier.well(r: Dp = 20.dp, deep: Dp = 3.dp): Modifier = composed {
 
 /** Text on a surface: white over a video, else the ink of the look. */
 @Composable fun inkHere() = if (LocalOnVideo.current) Color.White else Tone.ink
+
+/** Everything inside lies over a video. */
+@Composable fun OnVideo(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(LocalOnVideo provides true, content = content)

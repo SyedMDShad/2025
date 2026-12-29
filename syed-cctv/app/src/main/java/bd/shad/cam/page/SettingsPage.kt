@@ -16,9 +16,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import bd.shad.look.Tone
 
 @Composable
-fun SettingsScreen(onTheme: (Int) -> Unit, onModeSettings: (Mode) -> Unit) {
+fun SettingsScreen(onModeSettings: (Mode) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(Prefs.camName) }
@@ -28,12 +29,11 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onModeSettings: (Mode) -> Unit) {
     var audio by remember { mutableStateOf(Prefs.recordAudio) }
     var limit by remember { mutableIntStateOf(Prefs.limitGb) }
     var dim by remember { mutableStateOf(Prefs.dimAfter) }
-    var theme by remember { mutableIntStateOf(Prefs.theme) }
     var newPinAsk by remember { mutableStateOf(false) }
     val running by Live.running.collectAsState()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        LargeTitle("Settings", "Phone cameras")
+        LargeTitle("Settings", "Phone cameras. The look and the clock are chosen in the main Settings")
 
         SectionLabel("This phone as a camera")
         GlassCard {
@@ -65,16 +65,12 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onModeSettings: (Mode) -> Unit) {
         GlassCard {
             Text("Space for recordings: $limit GB", style = MaterialTheme.typography.bodyLarge)
             Slider(value = limit.toFloat(), onValueChange = { limit = it.toInt(); Prefs.limitGb = limit }, valueRange = 1f..64f, steps = 62,
-                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary))
+                colors = SliderDefaults.colors(thumbColor = Tone.fill, activeTrackColor = Tone.fill, inactiveTrackColor = Tone.track))
             SmallNote("When recordings reach this size, the oldest ones that are not locked are deleted (loop recording). It also keeps 700 MB free on the phone.")
         }
         SectionLabel("Modes")
         GlassCard(padding = 10.dp) {
             Mode.entries.forEach { m -> SettingRow(modeIcon(m), m.label, modeSummary(m), onClick = { onModeSettings(m) }) }
-        }
-        SectionLabel("Look")
-        GlassCard {
-            Segmented(listOf("Phone", "Light", "Dark"), theme, { theme = it; onTheme(it) })
         }
 
         Spacer(Modifier.height(26.dp))
@@ -100,5 +96,5 @@ fun SettingsScreen(onTheme: (Int) -> Unit, onModeSettings: (Mode) -> Unit) {
 internal fun SensSlider(label: String, value: Int, onChange: (Int) -> Unit) {
     Text("$label: $value of 10", style = MaterialTheme.typography.bodyLarge)
     Slider(value = value.toFloat(), onValueChange = { onChange(it.toInt()) }, valueRange = 1f..10f, steps = 8,
-        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary))
+        colors = SliderDefaults.colors(thumbColor = Tone.fill, activeTrackColor = Tone.fill, inactiveTrackColor = Tone.track))
 }

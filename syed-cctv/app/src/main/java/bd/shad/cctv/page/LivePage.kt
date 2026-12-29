@@ -2,7 +2,6 @@ package bd.shad.cctv
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,14 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import bd.shad.look.LocalOnVideo
+import bd.shad.look.Segments
+import bd.shad.look.VideoBars
 
 /** The way to a recorder for a page, always the newest one LinkKeeper has, and whether it is still being looked for. */
 @Composable
@@ -58,18 +58,18 @@ fun KeepScreenOn() {
 @Composable
 fun LiveScreen(serial: String, ch: Int) {
     val site = Store.site(serial) ?: run { Nav.back(); return }
-    KeepScreenOn()
+    KeepScreenOn(); VideoBars()
     val (ep, busy) = rememberEndpoint(serial)
     var hd by remember { mutableStateOf(false) }
     val url = ep?.let { Conn.liveUrl(site, it, ch, hd) }
     val p = rememberRtsp(url, ep)
     val land = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    CompositionLocalProvider(LocalOnVideo provides true) { Box(Modifier.fillMaxSize().background(Color.Black)) {
         VideoView(p, Modifier.fillMaxSize(), zoom = true)
         // If the video stream fails, keep showing fresh pictures so the camera is still visible.
         if (ep != null && p?.error != null) SnapView(rememberSnaps(site, ep, ch, if (ep.remote) 2000 else 800, 1600), Modifier.fillMaxSize(), crop = false)
         when {
-            busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+            busy -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             ep == null -> Text("Can't reach ${site.name} right now", color = Color(0xD9FFFFFF), modifier = Modifier.align(Alignment.Center))
             p?.error != null -> Column(Modifier.align(Alignment.BottomCenter).padding(bottom = if (land) 16.dp else 150.dp).padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -78,7 +78,7 @@ fun LiveScreen(serial: String, ch: Int) {
                 Gap(8)
                 GhostButton("Try video again", icon = Icons.Rounded.Refresh) { p.retry() }
             }
-            p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lime)
+            p?.playing != true -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { Nav.back() })
@@ -87,14 +87,7 @@ fun LiveScreen(serial: String, ch: Int) {
                 Text(site.camName(ch), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(site.name + if (ep?.remote == true) " · remote" else "", color = Color(0xD9FFFFFF), fontSize = 12.sp, maxLines = 1)
             }
-            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x66000000)).padding(3.dp)) {
-                for ((label, v) in listOf("SD" to false, "HD" to true)) {
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (hd == v) Lime else Color.Transparent)
-                        .clickable { hd = v }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(label, color = if (hd == v) Night else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+            Segments(listOf("SD", "HD"), if (hd) 1 else 0, Modifier.width(104.dp), 38.dp, 13.sp) { hd = it == 1 }
         }
         if (!land) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
@@ -103,5 +96,5 @@ fun LiveScreen(serial: String, ch: Int) {
                 SignalButton("Playback and download", Modifier.fillMaxWidth(), icon = Icons.Rounded.History) { Nav.go(Page.Playback(serial, ch)) }
             }
         }
-    }
+    } }
 }

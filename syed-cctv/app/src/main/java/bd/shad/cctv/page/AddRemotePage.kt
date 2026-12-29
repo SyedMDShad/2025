@@ -66,7 +66,7 @@ fun AddRemoteScreen() {
         TopBar("Add from a sharing phone", sub = "Watch from far away", onBack = { Nav.back() })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Glass(Modifier.fillMaxWidth()) {
-                InfoLine("On the phone at the recorder's place, open CCTV, Settings, Share this place. Turn sharing on and send its code to yourself. Type that code here.")
+                InfoLine("On the phone at the recorder's place, open CCTV, Settings, Connection, Share this place. Turn sharing on and send its code to yourself. Type that code here.")
             }
             Gap(12)
             if (link == null) {
@@ -101,7 +101,7 @@ fun AddRemoteScreen() {
                                 ep.onSuccess { t -> addEp = t.endpoint; msg = null; keepTunnel(t) }
                                     .onFailure { msg = it.message; adding = null }
                             }
-                        }) { if (added) Chip("Added", Lime) }
+                        }) { if (added) Chip("Added", Good) }
                     }
                 }
                 Gap(10)

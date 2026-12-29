@@ -1,103 +1,89 @@
 package bd.shad.cctv
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.Clock
+import bd.shad.look.Segments
+import bd.shad.look.TabSpace
+import bd.shad.look.Tick
+import bd.shad.look.Tone
+import bd.shad.look.tap
 
+/** The page "Times": what to fetch, camera by camera, with a tick for each line. One tap downloads all that is ticked. */
 @Composable
-fun NotesScreen() {
+fun TimesScreen() {
     val ctx = LocalContext.current
-    var edit by remember { mutableStateOf<TimeNote?>(null) }
-    var adding by remember { mutableStateOf(false) }
     val all = Notes.list.toList()
-    PageColumn {
-        TopBar("Saved times", sub = if (all.isEmpty()) "Times to download later" else "${Notes.pending().size} waiting to download",
-            onBack = { Nav.back() }) {
-            RoundIcon(Icons.Rounded.Add, "Add a time", { adding = true }, tint = Lime)
+    Column(Modifier.fillMaxSize()) {
+        TopBar("Times") { RoundIcon(Icons.Rounded.Add, "Add a time", { Nav.go(Page.TimeEdit(null)) }, fill = true) }
+        if (all.isEmpty()) { NoTimes(); return@Column }
+        val chosen = Notes.chosen()
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val free = all.filter { Notes.free(it) && Notes.status(it) != "Done" }
+            val on = free.isNotEmpty() && free.all { it.pick }
+            Row(Modifier.weight(1f).heightIn(min = 40.dp).tap { free.forEach { Notes.put(it.copy(pick = !on)) } }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(start = 12.dp)) { Tick(on) }
+                Text("${chosen.size} of ${all.size} chosen", color = InkSoft, fontSize = 13.5.sp, modifier = Modifier.padding(start = 12.dp), maxLines = 1)
+            }
+            ClockSeg()
         }
-        val waiting = Notes.pending()
+        Box(Modifier.weight(1f)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)) { items(groups(all), key = { it.key }) { g -> TimeGroup(g) } }
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp).background(Brush.verticalGradient(listOf(Tone.bg.copy(alpha = 0f), Tone.bg))))
+        }
         var dest by remember { mutableStateOf(Drive.defaultDest(ctx)) }
-        if (waiting.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp)) { DestPick(dest) { dest = it; Drive.setDefaultDest(ctx, it) } }
-            Gap(10)
-            SignalButton("Download all ${waiting.size}", Modifier.fillMaxWidth().padding(horizontal = 16.dp), icon = Icons.Rounded.CloudDownload) {
-                waiting.forEach { Notes.download(ctx, it) }
-            }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            DestRow(dest) { dest = it; Drive.setDefaultDest(ctx, it) }
             Gap(12)
-        }
-        if (all.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    InfoLine("Add the times you want: pick the recorder, camera, day and minutes. They wait here until you tap Download.")
-                    Gap(16)
-                    SignalButton("Add a time", icon = Icons.Rounded.Add) { adding = true }
-                }
+            SignalButton(if (chosen.isEmpty()) "Download" else "Download ${chosen.size} time" + if (chosen.size > 1) "s" else "", Modifier.fillMaxWidth(),
+                enabled = chosen.isNotEmpty(), icon = Icons.Outlined.FileDownload) {
+                chosen.sortedBy { it.from }.forEach { Notes.download(ctx, it) }; Nav.go(Page.Downloads)
             }
-            return@PageColumn
+            Text(if (chosen.isEmpty()) "Tap a circle to choose, tap a time to change it" else lengthLong(chosen.sumOf { minutes(it.fromT, it.toT) }) + " of video in all",
+                color = InkSoft, fontSize = 12.5.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(all, key = { it.id }) { n -> NoteCard(n, { edit = n }) }
-        }
+        Spacer(Modifier.navigationBarsPadding().height(TabSpace - 16.dp))
     }
-    if (adding) NoteEditor(null) { adding = false }
-    edit?.let { n -> NoteEditor(n) { edit = null } }
+}
+
+/** 12 h or 24 h, for the whole app. */
+@Composable
+fun ClockSeg() {
+    val ctx = LocalContext.current
+    Segments(listOf("12 h", "24 h"), if (Clock.h24) 1 else 0, Modifier.width(148.dp), 36.dp, 13.sp) { Clock.set(ctx, it == 1) }
 }
 
 @Composable
-private fun NoteCard(n: TimeNote, onEdit: () -> Unit) {
-    val ctx = LocalContext.current
-    val site = Store.site(n.serial)
-    val st = Notes.status(n)
-    if (st == "Done" && !n.done) SideEffect { Notes.put(n.copy(done = true)) }
-    Glass(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("${site?.name ?: "Recorder"} · ${site?.camName(n.ch) ?: "Camera ${n.ch}"}", color = Ink, fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${DAY.format(n.fromT)} · ${HM.format(n.fromT)} to ${HM.format(n.toT)}", color = InkSoft, fontSize = 13.sp)
-                if (n.word.isNotBlank()) Text(n.word, color = Cyan, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            Chip(st, when (st) { "Done" -> Lime; "Failed" -> LiveRed; "Downloading" -> Cyan; "Pending" -> Amber; else -> InkDim })
-        }
-        Gap(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (st) {
-                "Pending", "Failed" -> GhostButton(if (st == "Failed") "Try again" else "Download", Modifier.weight(1f), Icons.Rounded.CloudDownload, color = Lime) {
-                    Notes.download(ctx, n)
-                }
-                "Done" -> GhostButton("Open downloads", Modifier.weight(1f), Icons.Rounded.CloudDownload) { Nav.go(Page.Downloads) }
-                else -> GhostButton("See progress", Modifier.weight(1f), Icons.Rounded.CloudDownload) { Nav.go(Page.Downloads) }
-            }
-            GhostButton("Edit", Modifier.weight(0.7f), Icons.Rounded.Edit, color = InkSoft) { onEdit() }
-            RoundIcon(Icons.Rounded.Delete, "Delete", { Notes.remove(n.id) }, tint = InkSoft, size = 46)
+private fun NoTimes() {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Glass(Modifier.fillMaxWidth(), pad = 22) {
+            Text("Your list is empty", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Gap(6)
+            InfoLine(if (Store.sites.isEmpty()) "First add your recorder on the page Cameras. Then the times you want can be listed here."
+                else "Note the times you want: camera, date, from and to. They wait here until you download them, one, a few or all at once.")
+            Gap(18)
+            if (Store.sites.isEmpty()) SignalButton("Open Cameras", Modifier.fillMaxWidth()) { Nav.home() }
+            else SignalButton("Add a time", Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) { Nav.go(Page.TimeEdit(null)) }
         }
     }
 }

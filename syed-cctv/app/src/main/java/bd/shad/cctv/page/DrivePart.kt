@@ -1,13 +1,12 @@
 package bd.shad.cctv
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,12 +36,12 @@ internal fun DriveSettings() {
     Glass(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (connected) "Connected" else "Not connected", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (connected) "Connected" else "Not connected", color = Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                 InfoLine("The app can see only the files it puts in your Drive, nothing else.")
             }
-            if (connected) Chip("On", Lime)
+            if (connected) Chip("On", Good)
         }
-        Gap(10)
+        Gap(14)
         if (!connected) SignalButton("Connect Google Drive", Modifier.fillMaxWidth(), busy = busy, icon = Icons.Rounded.CloudUpload) {
             if (act == null) return@SignalButton
             busy = true; msg = ""
@@ -57,15 +56,8 @@ internal fun DriveSettings() {
                 }
             }.start()
         } else GhostButton("Disconnect", Modifier.fillMaxWidth(), Icons.Rounded.LinkOff, color = InkSoft) { Drive.disconnect(ctx); connected = false }
-        Gap(10)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Upload only on Wi-Fi", color = Ink, fontSize = 15.sp)
-                InfoLine("Off: also uses mobile data.")
-            }
-            Switch(wifiOnly, { v -> wifiOnly = v; Drive.setWifiOnly(ctx, v); if (!v) DownloadService.start(ctx) },
-                colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Lime))
-        }
-        if (msg.isNotEmpty()) { Gap(8); InfoLine(msg, if (connected) Lime else Amber) }
+        Gap(18)
+        SwitchRow("Upload only on Wi-Fi", "Off: also uses mobile data", wifiOnly) { v -> wifiOnly = v; Drive.setWifiOnly(ctx, v); if (!v) DownloadService.start(ctx) }
+        if (msg.isNotEmpty()) { Gap(8); InfoLine(msg, if (connected) Good else Amber) }
     }
 }

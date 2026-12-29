@@ -1,118 +1,101 @@
 package bd.shad.cctv
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bd.shad.look.Line
+import bd.shad.look.Tone
+import bd.shad.look.well
+import kotlin.math.ceil
 
-private val JT = java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a", java.util.Locale.US)
-
-private val JE = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)
-
+/** The clip that comes right now: its parts, the way it comes, and how long it still takes. */
 @Composable
-internal fun JobCard(j: Job, ctx: android.content.Context) {
+internal fun RunningCard(j: Job) {
+    val down = j.link == "down"; val saving = j.state == "convert"
     Glass(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${j.siteName} · ${j.camName}", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("${JT.format(j.fromT)} to ${JE.format(j.toT)}", color = InkSoft, fontSize = 13.sp)
+                Text("${j.camName}, ${j.siteName}", color = Ink, fontSize = 16.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${DATE.format(j.fromT)}, ${HM.format(j.fromT)} to ${HM.format(j.toT)}", color = InkSoft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2)
             }
-            when (j.state) {
-                "done" -> Chip("Saved", Lime)
-                "fail" -> Chip("Failed", LiveRed)
-                "run" -> Chip("Downloading", Cyan)
-                "convert" -> Chip("Saving", Cyan)
-                "pause" -> Chip("Paused", Amber)
-                else -> Chip("Waiting", InkDim)
-            }
+            Spacer(Modifier.width(8.dp))
+            if (j.progress > 0f || j.parts.isNotEmpty()) Text("${(j.progress * 100).toInt()}%", color = Lime, fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
         }
-        when (j.state) {
-            "run", "wait" -> {
-                Gap(10)
-                if (j.state == "wait") InfoLine("Waiting for the downloads before it")
-                else if (j.info.isNotEmpty()) {
-                    if (j.progress > 0f) LinearProgressIndicator(progress = { j.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Lime)
-                    else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime)
-                    Gap(6)
-                    InfoLine(j.info + if (j.bytes > 0) " · " + DownloadService.mb(j.bytes) else "")
-                } else {
-                    if (j.total > 0) LinearProgressIndicator(progress = { (j.bytes.toFloat() / j.total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Lime)
-                    else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime)
-                    Gap(6)
-                    InfoLine(DownloadService.mb(j.bytes) + if (j.total > 0) " of " + DownloadService.mb(j.total) else "")
-                }
-                Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Pause", Modifier.weight(1f), Icons.Rounded.Pause) { Downloads.pause(j.id) }
-                    GhostButton("Cancel", Modifier.weight(1f), Icons.Rounded.Close, color = InkSoft) { Downloads.remove(j.id) }
-                }
-            }
-            "pause" -> {
-                Gap(6); InfoLine("Paused. Resume starts this clip again from its beginning.", InkSoft); Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Resume", Modifier.weight(1f), Icons.Rounded.PlayArrow) { Downloads.resume(j.id, ctx) }
-                    GhostButton("Cancel", Modifier.weight(1f), Icons.Rounded.Close, color = InkSoft) { Downloads.remove(j.id) }
-                }
-            }
-            "convert" -> { Gap(10); LinearProgressIndicator(progress = { j.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan) }
-            "done" -> {
-                if (j.err.isNotEmpty()) { Gap(6); InfoLine(j.err, Amber) }
-                if (j.dest == "drive") {
-                    Gap(8)
-                    when (j.up) {
-                        "done" -> InfoLine("On Google Drive (CCTV folder). Removed from the phone.", Lime)
-                        "run" -> { LinearProgressIndicator(progress = { j.upPct.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Cyan); Gap(4)
-                                   InfoLine("Uploading to Drive · ${(j.upPct * 100).toInt()}%") }
-                        "fail" -> { InfoLine(j.upErr.ifEmpty { "Upload failed" }, Amber); Gap(6)
-                                    GhostButton("Upload again", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) { Downloads.retryUpload(j.id, ctx) } }
-                        else -> InfoLine(j.upErr.ifEmpty { if (Drive.connected(ctx)) "Waiting to upload to Drive" else "Connect Google Drive in Settings to upload" }, Amber)
-                    }
-                }
-                if (j.dest == "drive" && j.up == "done") return@Glass
-                Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (j.dest != "drive") GhostButton("Drive", Modifier.weight(1f), Icons.Rounded.CloudUpload) { Drive.shareToDriveApp(ctx, Uri.parse(j.uri), j.file.endsWith(".mp4")) }
-                    GhostButton("Play", Modifier.weight(1f), Icons.Rounded.Movie) {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(j.uri), if (j.file.endsWith(".mp4")) "video/mp4" else "video/*")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }
-                    GhostButton("Share", Modifier.weight(1f), Icons.Rounded.Share) {
-                        runCatching { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/*")
-                            .putExtra(Intent.EXTRA_STREAM, Uri.parse(j.uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share video")
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }
-                }
-            }
-            "fail" -> {
-                Gap(6); InfoLine(j.err, Amber); Gap(10)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Try again", Modifier.weight(1f), Icons.Rounded.Refresh) { Downloads.retry(j.id, ctx) }
-                    GhostButton("Remove", Modifier.weight(1f), Icons.Rounded.Delete, color = InkSoft) { Downloads.remove(j.id) }
-                }
-            }
-            else -> { Gap(8); GhostButton("Remove", Modifier.fillMaxWidth().height(40.dp), Icons.Rounded.Delete, color = InkSoft) { Downloads.remove(j.id) } }
+        Gap(14)
+        if (saving) { Line(j.progress); Gap(12); InfoLine("All parts are here, saving the video"); return@Glass }
+        val here = j.parts.count { it >= 0.999f }
+        if (j.parts.size in 1..36) PartWells(j.parts) else Line(j.progress)
+        Gap(10)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(when {
+                j.parts.isEmpty() -> "Asking the recorder"
+                j.parts.size == 1 -> DownloadService.mb(j.bytes) + " here"
+                down -> "$here of ${j.parts.size} parts here and kept"
+                else -> "$here of ${j.parts.size} parts here" + if (j.active > 1) ", ${j.active} coming at once" else ""
+            }, color = InkSoft, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+            RoundIcon(Icons.Rounded.Close, "Stop and delete", { Downloads.remove(j.id) }, tint = InkSoft, size = 34)
+        }
+        Gap(12)
+        Row(Modifier.fillMaxWidth().heightIn(min = 42.dp).well(21.dp, 3.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(if (down || j.link.isEmpty()) Tone.gold else Tone.ok))
+            Spacer(Modifier.width(9.dp))
+            Text(when { down -> "Link dropped, joining again"; j.link == "wifi" -> "On the recorder's Wi-Fi"; j.link == "far" -> "Linked from afar"; else -> "Joining the recorder" },
+                color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (!down && j.info.isNotEmpty()) Text(j.info, color = InkSoft, fontSize = 13.sp, maxLines = 1)
+        }
+        if (down) { Gap(10); InfoLine("It goes on by itself where it stopped, nothing starts over.") }
+    }
+}
+
+/** One small well for each part, filled from below as it comes. */
+@Composable
+private fun PartWells(parts: List<Float>) {
+    val n = if (parts.size <= 12) parts.size.coerceAtLeast(8) else ceil(parts.size / ceil(parts.size / 12f)).toInt()
+    for (row in parts.chunked(n)) Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (v in row) Box(Modifier.weight(1f).height(26.dp).well(7.dp, 2.2.dp).padding(2.dp), contentAlignment = Alignment.BottomCenter) {
+            if (v > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(v.coerceIn(0.12f, 1f)).clip(RoundedCornerShape(5.dp)).background(if (v >= 0.999f) Tone.fill else Tone.half))
+        }
+        repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** Paused, waiting for the recorder to come back, or failed. */
+@Composable
+internal fun StoppedCard(j: Job) {
+    val ctx = LocalContext.current
+    Glass(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            JobName(j, Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            when (j.state) { "pause" -> Chip("Paused", Amber); "hold" -> Chip("Waiting", Amber); else -> Chip("Failed", LiveRed) }
+        }
+        Gap(10)
+        InfoLine(when (j.state) {
+            "pause" -> "What is here stays. It goes on from there."
+            "hold" -> j.err.ifEmpty { "The recorder can't be reached. What is here stays, and it goes on when you open the app near it or the link is back." }
+            else -> j.err.ifEmpty { "It could not be fetched." }
+        }, if (j.state == "fail") Amber else InkSoft)
+        Gap(14)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (j.state == "fail") GhostButton("Try again", Modifier.weight(1f), Icons.Rounded.Refresh) { Downloads.retry(j.id, ctx) }
+            else GhostButton("Go on", Modifier.weight(1f), Icons.Rounded.PlayArrow, color = Lime) { Downloads.resume(j.id, ctx) }
+            GhostButton("Remove", Modifier.weight(1f), Icons.Rounded.Delete, color = InkSoft) { Downloads.remove(j.id) }
         }
     }
 }
