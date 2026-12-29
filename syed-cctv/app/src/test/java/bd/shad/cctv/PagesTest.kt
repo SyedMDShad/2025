@@ -7,12 +7,18 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import bd.shad.look.Clock
 import bd.shad.look.SoftTheme
 import bd.shad.look.Style
+import bd.shad.look.Tone
 import bd.shad.look.glassHere
 import org.junit.Assert.*
 import org.junit.Test
@@ -38,11 +44,11 @@ class PagesTest {
     private val home = "AB1234567"; private val office = "CD7654321"
 
     private fun rest() { repeat(30) { if (it % 5 == 0) Thread.sleep(20); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) } }
-    private fun save(v: View, n: String) {
+    private fun save(v: View, w: Window, n: String) {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         if (glassHere()) { // blurred glass is drawn only by the graphics chip's way
             System.setProperty("robolectric.pixelCopyRenderMode", "hardware"); var r = -1
-            PixelCopy.request((v.context as Activity).window, b, { r = it }, Handler(Looper.getMainLooper())); rest(); assertEquals("copied", 0, r)
+            PixelCopy.request(w, b, { r = it }, Handler(Looper.getMainLooper())); rest(); assertEquals("copied", 0, r)
         } else v.draw(Canvas(b))
         File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
@@ -51,7 +57,7 @@ class PagesTest {
             ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
             val h = Robolectric.buildActivity(ComponentActivity::class.java).setup()
             h.get().setContent { SoftTheme { p(h.get()) } }; rest()
-            save(if (box) ShadowDialog.getLatestDialog().window!!.decorView else h.get().window.decorView, n)
+            val w = if (box) ShadowDialog.getLatestDialog().window!! else h.get().window; save(w.decorView, w, n)
             h.pause().stop().destroy()
         } catch (e: Throwable) { bad += "$n: $e"; e.printStackTrace() }
     }
@@ -118,16 +124,18 @@ class PagesTest {
         assertEquals(emptyList<String>(), bad)
     }
 
+    private fun cam(n: String, p: @Composable () -> Unit) = page(n) { bd.shad.cam.CamTheme { Box(Modifier.fillMaxSize().background(Tone.bg)) { p() } } }
+
     /** The pages of the phone cameras. */
     @Test fun phoneCams() {
         fill(); bd.shad.cam.Prefs.init(c); bd.shad.cam.Data.init(c)
         for ((k, s, m) in listOf(Triple("soft", 0, 0), Triple("neon", 2, 1))) {
             look(s, m)
-            page("$k-cam-camera") { bd.shad.cam.CamTheme { bd.shad.cam.CameraScreen(bd.shad.cam.MainActivity()) {} } }
-            page("$k-cam-watch") { bd.shad.cam.CamTheme { bd.shad.cam.WatchScreen({}, {}) } }
-            page("$k-cam-settings") { bd.shad.cam.CamTheme { bd.shad.cam.SettingsScreen {} } }
-            page("$k-cam-clips") { bd.shad.cam.CamTheme { bd.shad.cam.ClipsScreen {} } }
-            page("$k-cam-add") { bd.shad.cam.CamTheme { bd.shad.cam.AddCameraScreen({}, {}) } }
+            cam("$k-cam-camera") { bd.shad.cam.CameraScreen(bd.shad.cam.MainActivity()) {} }
+            cam("$k-cam-watch") { bd.shad.cam.WatchScreen({}, {}) }
+            cam("$k-cam-settings") { bd.shad.cam.SettingsScreen {} }
+            cam("$k-cam-clips") { bd.shad.cam.ClipsScreen {} }
+            cam("$k-cam-add") { bd.shad.cam.AddCameraScreen({}, {}) }
         }
         assertEquals(emptyList<String>(), bad)
     }

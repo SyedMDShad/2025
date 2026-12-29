@@ -108,7 +108,7 @@ fun SettingRow(icon: ImageVector, title: String, value: String = "", onClick: ((
             if (value.isNotBlank()) Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
-            trailing != null -> trailing()
+            trailing != null -> { Spacer(Modifier.width(12.dp)); trailing() }
             onClick != null -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

@@ -76,7 +76,7 @@ internal fun SetupCamera(act: MainActivity, error: String, onModeSettings: (Mode
                     Text(m.label, style = MaterialTheme.typography.titleMedium)
                     Text(modeAbout(m), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (sel) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                if (sel) Icon(Icons.Filled.CheckCircle, null, Modifier.padding(start = 10.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
         GlassCard(padding = 14.dp, onClick = { onModeSettings(mode) }) {
@@ -84,6 +84,7 @@ internal fun SetupCamera(act: MainActivity, error: String, onModeSettings: (Mode
                 Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(modeSummary(mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
                 Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
