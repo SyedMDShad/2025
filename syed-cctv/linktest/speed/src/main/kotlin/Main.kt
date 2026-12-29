@@ -4,7 +4,8 @@ import kotlinx.coroutines.*
 /** How fast the free server in the middle passes bytes: two posts on one machine, with and without a straight way. */
 val ALPN = "cctv/speed".toByteArray()
 suspend fun post(): Endpoint { val b = EndpointBuilder(); b.applyMinimal(); b.relayMode(RelayMode.defaultMode()); b.alpns(listOf(ALPN)); val e = b.bind(); withTimeout(15000) { e.online() }; return e }
-fun main(): Unit = runBlocking(Dispatchers.IO) {
+fun main() { Thread { Thread.sleep(180_000); println("time is up"); Runtime.getRuntime().halt(1) }.apply { isDaemon = true }.start(); run() }
+fun run(): Unit = runBlocking(Dispatchers.IO) {
     val a = post(); val b = post()
     println("relay ${a.addr().relayUrl()} / ${b.addr().relayUrl()}")
     launch { while (true) { val i = a.acceptNext() ?: break; launch { val c = i.accept().connect(); while (true) { val s = runCatching { c.acceptBi() }.getOrNull() ?: break; launch {
@@ -23,5 +24,5 @@ fun main(): Unit = runBlocking(Dispatchers.IO) {
         println("   ${c.stats()}".take(600))
     }
     println("again on both: ${a.homeRelayStatus()} ")
-    kotlin.system.exitProcess(0)
+    Runtime.getRuntime().halt(0)
 }
