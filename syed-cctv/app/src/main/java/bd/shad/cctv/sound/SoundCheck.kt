@@ -101,7 +101,7 @@ object SoundCheck {
     private fun beepsIn(f: File): Triple<Int, List<Int>, Double> {
         val x = MediaExtractor(); x.setDataSource(f.absolutePath)
         val n = x.trackCount
-        val a = (0 until n).firstOrNull { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio") } ?: return Triple(n, emptyList(), 0.0).also { x.release() }
+        val a = (0 until n).firstOrNull { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio") } ?: run { x.release(); return Triple(n, emptyList<Int>(), 0.0) }
         x.selectTrack(a)
         val fm = x.getTrackFormat(a); val c = MediaCodec.createDecoderByType(fm.getString(MediaFormat.KEY_MIME)!!)
         c.configure(fm, null, null, 0); c.start()
