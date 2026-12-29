@@ -1,0 +1,125 @@
+commit 5dbe352e732c75d105715b23f69faf80c7a4f442
+branch gallery-dev-split
+result failure
+
+ArriveTest > knowsTheKind FAILED
+    java.lang.AssertionError: a star says nothing, the name does
+BackupTest > wholeWay FAILED
+    org.junit.ComparisonFailure: expected:<[neon]> but was:<[]>
+Exception in thread "Thread-2269" Exception in thread "Thread-2270" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-1" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception Exception ---- read threw an exception
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+...
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+
+> Task :app:testReleaseUnitTest
+
+119 tests completed, 2 failed
+
+> Task :app:testReleaseUnitTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798543289244.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testReleaseUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/2025/2025/photosearch/app/build/reports/tests/testReleaseUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 8m 13s
+125 actionable tasks: 125 executed

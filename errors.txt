@@ -1,0 +1,796 @@
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libbarhopper_v3.so, libface_detector_v2_jni.so, libffmpegJNI.so, libimage_processing_util_jni.so, libjpeg.so, libleptonica.so, libmlkit_google_ocr_pipeline.so, libonnxruntime.so, libonnxruntime4j_jni.so, libpngx.so, libsurface_util_jni.so, libtesseract.so, libxeno_native.so.
+
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:expandReleaseL8ArtProfileWildcards
+--
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processReleaseJavaRes
+> Task :app:bundleReleaseClassesToCompileJar
+--
+ArriveTest > knowsTheKind FAILED
+    java.lang.AssertionError: a star says nothing, the name does
+        at org.junit.Assert.fail(Assert.java:89)
+        at org.junit.Assert.assertTrue(Assert.java:42)
+        at com.shad.photosearch.ArriveTest.knowsTheKind(ArriveTest.kt:37)
+--
+BackupTest > wholeWay FAILED
+    org.junit.ComparisonFailure: expected:<[neon]> but was:<[]>
+        at org.junit.Assert.assertEquals(Assert.java:117)
+        at org.junit.Assert.assertEquals(Assert.java:146)
+        at com.shad.photosearch.BackupTest.wholeWay(BackupTest.kt:24)
+--
+Exception in thread "Thread-2269" Exception in thread "Thread-2270" ---- read threw an exception
+---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+---- read threw an exception
+--
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" in thread "glide-source-thread-1" Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception ---- read threw an exception
+in thread "glide-source-thread-3" --- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception --- Failed to create image decoder with message 'unimplemented'
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "Thread-2307" Exception in thread "Thread-2306" ---- read threw an exception
+---- read threw an exception
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" Exception Exception in thread "glide-source-thread-0" in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+Exception --- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception ---- read threw an exception
+in thread "glide-source-thread-0" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-2" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception in thread "glide-source-thread-2" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "Thread-2340" Exception in thread "Thread-2341" ---- read threw an exception
+---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+Exception in thread "glide-source-thread-1" --- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception ---- read threw an exception
+in thread "glide-source-thread-1" --- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-2" ---- read threw an exception
+Exception in thread "glide-source-thread-0" --- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+Exception --- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-2" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-0" ---- read threw an exception
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-3" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+--- Failed to create image decoder with message 'unimplemented'
+in thread "glide-source-thread-1" ---- read threw an exception
+--
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+Exception in thread "glide-source-thread-1" ---- read threw an exception
+--- Failed to create image decoder with message 'unimplemented'
+
+> Task :app:testReleaseUnitTest
+--
+> Task :app:testReleaseUnitTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798543289244.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testReleaseUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/2025/2025/photosearch/app/build/reports/tests/testReleaseUnitTest/index.html
+
+--
+BUILD FAILED in 8m 13s
+125 actionable tasks: 125 executed
