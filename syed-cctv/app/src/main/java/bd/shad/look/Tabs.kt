@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -98,7 +99,8 @@ fun TabBar(items: List<TabItem>, sel: Int, back: Backdrop, modifier: Modifier = 
                             Text(if (t.count > 9) "9+" else "${t.count}", color = Color.White, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Text(t.name, color = c, fontSize = 11.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    val k = LocalDensity.current.fontScale.let { if (it > 1.1f) 1.1f / it else 1f } // the bar does not grow with very big letters
+                    Text(t.name, color = c, fontSize = 11.5.sp * k, lineHeight = 15.sp * k, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }

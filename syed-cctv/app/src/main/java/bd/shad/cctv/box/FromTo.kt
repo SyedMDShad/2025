@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +36,7 @@ fun FromTo(from: LocalDateTime, to: LocalDateTime, onChange: (LocalDateTime, Loc
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for ((i, l) in listOf("From", "To").withIndex()) {
             val on = step == i
-            BoxWithConstraints(Modifier.weight(1f)) { val tight = maxWidth < 150.dp; Row(Modifier.fillMaxWidth().height(56.dp).raised(20.dp, 3.5.dp, if (on) Tone.fill else Color.Unspecified).clip(RoundedCornerShape(20.dp)).clickable { step = i }
+            BoxWithConstraints(Modifier.weight(1f)) { val tight = maxWidth / LocalDensity.current.fontScale < 150.dp; Row(Modifier.fillMaxWidth().height(56.dp).raised(20.dp, 3.5.dp, if (on) Tone.fill else Color.Unspecified).clip(RoundedCornerShape(20.dp)).clickable { step = i }
                 .padding(horizontal = if (tight) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(l, color = if (on) Night else InkSoft, fontSize = if (tight) 12.sp else 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
                 Text(HM.format(if (i == 0) from else to), color = if (on) Night else Ink, fontSize = if (tight) 15.sp else 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

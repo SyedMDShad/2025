@@ -35,13 +35,13 @@ internal fun LinkStrip(site: Site, r: Reach?) {
 }
 
 @Composable
-private fun RowScope.Bar(c: Color) { Box(Modifier.weight(0.7f).padding(top = 17.dp).height(4.dp).clip(CircleShape).background(c)) }
+private fun RowScope.Bar(c: Color) { Box(Modifier.weight(0.5f).padding(top = 17.dp).height(4.dp).clip(CircleShape).background(c)) }
 
 @Composable
 private fun RowScope.Stop(icon: ImageVector, name: String) {
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.weight(1.15f), horizontalAlignment = Alignment.CenterHorizontally) {
         IconSpot(icon)
         Gap(6)
-        Text(name, color = Ink, fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(name, color = Ink, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

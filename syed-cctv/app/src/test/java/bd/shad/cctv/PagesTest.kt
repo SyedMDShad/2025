@@ -3,7 +3,9 @@ package bd.shad.cctv
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Handler
 import android.os.Looper
+import android.view.PixelCopy
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +13,7 @@ import androidx.compose.runtime.Composable
 import bd.shad.look.Clock
 import bd.shad.look.SoftTheme
 import bd.shad.look.Style
+import bd.shad.look.glassHere
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +39,11 @@ class PagesTest {
 
     private fun rest() { repeat(30) { if (it % 5 == 0) Thread.sleep(20); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) } }
     private fun save(v: View, n: String) {
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        if (glassHere()) { // blurred glass is drawn only by the graphics chip's way
+            System.setProperty("robolectric.pixelCopyRenderMode", "hardware"); var r = -1
+            PixelCopy.request((v.context as Activity).window, b, { r = it }, Handler(Looper.getMainLooper())); rest(); assertEquals("copied", 0, r)
+        } else v.draw(Canvas(b))
         File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
     private fun page(n: String, box: Boolean = false, p: @Composable (Activity) -> Unit) {
@@ -56,7 +63,7 @@ class PagesTest {
         Job(id, home, 2, site, cam, "2026-12-%02dT$a".format(day), "2026-12-%02dT$b".format(day), state)
 
     private fun fill() {
-        Store.init(c); Downloads.init(c); Notes.init(c)
+        Net.init(c); Store.init(c); Downloads.init(c); Notes.init(c)
         Store.sites.clear(); Notes.list.clear(); Downloads.jobs.clear(); Store.links.clear()
         Store.sites += Site(home, home, "DS-7108", "Home", "192.0.2.10", cams = (1..4).map { Cam(it, "Camera 0$it") })
         Store.sites += Site(office, office, "DS-7116", "Office", "192.0.2.20", cams = (1..8).map { Cam(it, "Camera 0$it") }, names = mapOf(3 to "Front gate", 5 to "Stairs"))
@@ -82,9 +89,10 @@ class PagesTest {
         for ((n, p) in main) app("soft-$n", p)
         app("soft-new-time", Page.TimeEdit(null)); app("soft-change-time", Page.TimeEdit(Notes.list[2]))
         Clock.set(c, false); app("soft-times-12h", Page.Notes); app("soft-new-time-12h", Page.TimeEdit(null)); Clock.set(c, true)
-        app("soft-playback", Page.Playback(home, 2)); app("soft-live", Page.Live(home, 2)); app("soft-share", Page.Share); app("soft-pair", Page.AddRemote); app("soft-add", Page.Add); app("soft-recorder", Page.Edit(office))
+        app("soft-playback", Page.Playback(home, 2)); app("soft-pair", Page.AddRemote); app("soft-add", Page.Add); app("soft-recorder", Page.Edit(office))
         page("soft-box-download", true) { DownloadDialog(Store.sites[0], 2, java.time.LocalDate.of(2026, 12, 8), java.time.LocalDateTime.of(2026, 12, 8, 18, 10)) {} }
         page("soft-box-calendar", true) { RecCalendar(Store.sites[0], 2, java.time.LocalDate.of(2026, 12, 8), {}) {} }
+        val r = Nav.reach[home]!!; Nav.reach[home] = Reach(null, false); app("soft-live", Page.Live(home, 2)); Nav.reach[home] = r
         for ((k, s, m) in listOf(Triple("softdark", 0, 1), Triple("glass", 1, 0), Triple("glassdark", 1, 1), Triple("neon", 2, 1), Triple("neonlight", 2, 0))) {
             look(s, m); for ((n, p) in main) app("$k-$n", p); app("$k-new-time", Page.TimeEdit(null))
         }

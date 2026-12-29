@@ -37,9 +37,9 @@ fun CamTile(site: Site, ep: Endpoint, cam: Cam, modifier: Modifier) {
     Box(modifier.aspectRatio(16f / 9f).raised(18.dp, 4.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF1B1F27))
         .combinedClickable(onClick = { Nav.go(Page.Live(site.serial, cam.ch)) }, onLongClick = { menu = true })) {
         SnapView(snaps, Modifier.fillMaxSize())
-        if (!ok && snaps.error != null) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!ok && snaps.error != null) Column(Modifier.align(Alignment.Center).padding(bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Rounded.VideocamOff, null, tint = Color(0xB3FFFFFF), modifier = Modifier.size(22.dp))
-            Text(snaps.error ?: "", color = Color(0xB3FFFFFF), fontSize = 11.sp)
+            Text(snaps.error ?: "", color = Color(0xB3FFFFFF), fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
         }
         else if (!ok) CircularProgressIndicator(Modifier.size(22.dp).align(Alignment.Center), color = Color(0xB3FFFFFF), strokeWidth = 2.dp)
         Box(Modifier.align(Alignment.TopEnd).padding(11.dp).size(8.dp).clip(CircleShape).background(if (ok && snaps.error == null) Color(0xFF5CE696) else Color(0x80FFFFFF)))

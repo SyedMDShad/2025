@@ -84,6 +84,7 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
                     GhostButton("Choose folder", Modifier.weight(1f)) { runCatching { pick.launch(null) } }
                     if (Downloads.folder.isNotEmpty()) GhostButton("Use Download", Modifier.weight(1f)) { Downloads.folder = ""; folder = Downloads.folderName(ctx) }
                 }
+                Gap(12)
             }
         },
         confirmButton = { TextButton(enabled = mins in 1..(24 * 60), onClick = {

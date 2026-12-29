@@ -80,7 +80,7 @@ fun DownloadsScreen() {
 internal fun JobName(j: Job, modifier: Modifier = Modifier, more: String = "") {
     Column(modifier) {
         Text("${j.camName}, ${j.siteName}", color = Ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${DATE_SHORT.format(j.fromT)}, ${HM.format(j.fromT)} to ${HM.format(j.toT)}", color = InkSoft, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${DATE_SHORT.format(j.fromT)}, ${HM.format(j.fromT)} to ${HM.format(j.toT)}", color = InkSoft, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (more.isNotEmpty()) Text(more, color = InkSoft, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

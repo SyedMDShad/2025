@@ -1,4 +1,7 @@
-- SYED CCTV is now just CCTV, and SYED Cam is part of it.
-- New on the home page: Phone cameras. Use a spare phone as a CCTV camera, baby monitor or dashcam, and watch it here.
-- Cameras, settings and recordings from SYED Cam are copied over: open Phone cameras, and if it asks, press Update SYED Cam once.
-- Your recorders, passwords, saved times and downloads stay as they are.
+- New page Times: list what you want by camera, date, from and to. Tick one, a few or all, and download them together. Times you saved before are in it.
+- Every time in 24 hours or in 12 hours with AM and PM, as you like.
+- Faster downloads, near the recorder and from far away: a video now comes in several parts at once. If the connection drops, it goes on where it stopped.
+- The link to the recorders joins again by itself while the app is open, also after a change of network.
+- New look: Soft, Soft glass and Neon, each light or dark. Four pages at the bottom: Cameras, Times, Downloads, Settings.
+- The update now stands first in Settings.
+- Your recorders, passwords, saved times and downloads stay. For the best link, update both phones.

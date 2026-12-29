@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /** Inter, for every look. Letters it lacks (Bengali) come from the phone. */
 object Inter {
@@ -38,7 +39,7 @@ fun SoftTheme(content: @Composable () -> Unit) {
         background = Tone.bg, onBackground = Tone.ink, surface = Tone.card, onSurface = Tone.ink, surfaceVariant = Tone.track, onSurfaceVariant = Tone.muted,
         surfaceContainer = Tone.card, surfaceContainerHigh = Tone.card, surfaceContainerHighest = Tone.track, outline = Tone.stroke, outlineVariant = Tone.stroke)
     val f = Inter.family(LocalContext.current.assets)
-    fun TextStyle.inter() = copy(fontFamily = f)
+    fun TextStyle.inter() = copy(fontFamily = f, letterSpacing = 0.sp)
     val t = Typography().run { Typography(displayLarge.inter(), displayMedium.inter(), displaySmall.inter(), headlineLarge.inter(), headlineMedium.inter(), headlineSmall.inter(),
         titleLarge.inter(), titleMedium.inter(), titleSmall.inter(), bodyLarge.inter(), bodyMedium.inter(), bodySmall.inter(), labelLarge.inter(), labelMedium.inter(), labelSmall.inter()) }
     MaterialTheme(colorScheme = scheme, typography = t) { CompositionLocalProvider(LocalContentColor provides Tone.ink, content = content) }

@@ -17,7 +17,8 @@ object Join {
         var base = 0L
         for ((k, i) in live.withIndex()) {
             val next = live.getOrNull(k + 1)
-            var cut = if (next == null) lens[i] + 27_000 else lens[i]
+            // The last part may have begun a moment early (at the picture before the time), so it may also end 2 seconds later.
+            var cut = if (next == null) lens[i] + 180_000 else lens[i]
             if (next == i + 1) find(files[i], firsts[next]!!, lens[i])?.let { cut = it }
             PartReader(files[i]).use { r ->
                 val w = ps ?: PsWriter(out, r.hevc).also { ps = it }
