@@ -8,6 +8,7 @@ for n in 20 28; do
 done
 adb logcat -c
 adb install -r syed-cctv.apk || exit 1
+sleep 8 # the phone is still closing the old one; a start right now would get lost
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 dump() { for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 && return; sleep 1; done; }
 cat > find.py <<'PY'

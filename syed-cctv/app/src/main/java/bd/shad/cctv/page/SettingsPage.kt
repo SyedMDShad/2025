@@ -37,7 +37,7 @@ fun SettingsScreen(update: UpdateState) {
 
             SectionTitle("Clock")
             Glass(Modifier.fillMaxWidth(), pad = 14) {
-                Segments(listOf("12 hours, 6:10 PM", "24 hours, 18:10"), if (Clock.h24) 1 else 0, Modifier.fillMaxWidth()) { Clock.set(ctx, it == 1) }
+                Segments(listOf("12 h, 6:10 PM", "24 h, 18:10"), if (Clock.h24) 1 else 0, Modifier.fillMaxWidth()) { Clock.set(ctx, it == 1) }
             }
 
             SectionTitle("Connection")
