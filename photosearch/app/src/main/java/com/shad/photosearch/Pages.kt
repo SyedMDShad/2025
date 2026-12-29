@@ -143,7 +143,7 @@ abstract class GridPage(protected val a: MainActivity, override val title: Strin
                 row("people", "Who is this?", "Put them with a person by hand") { whoIs(a, l, end) }
                 val p = l.filter { !it.video }; if (p.size in 2..9 && p.size == l.size) row("apps", "Make a collage") { CollageActivity.open(a, p.map { it.uri }); end() }
                 if (l.all { it.video }) row("cut", "Edit as one video") { StudioActivity.open(a, l.map { it.uri }); end() }
-                if (p.isNotEmpty() && p.size == l.size) row("print", "Make a PDF") { makePdf(a, p.map { it.uri }) { end() } }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, l) }; row("upload", "Upload to Drive", "Into a folder you choose") { Drive.media(a, l) } }.show() })
+                if (p.isNotEmpty() && p.size == l.size) row("print", "Make a PDF") { makePdf(a, p.map { it.uri }) { end() } }; row("cloud", "Send to Google Photos") { Act.toGoogle(a, l) }; row("upload", "Upload to Drive", "Into a folder you choose") { Drive.media(a, l) }; row("secure", "Send to ${SendOut.SECURE}", SendOut.SAMSUNG) { Act.secure(a, l) } }.show() })
     }
 }
 

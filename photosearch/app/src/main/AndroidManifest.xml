@@ -161,6 +161,13 @@
                 <data android:mimeType="text/comma-separated-values" />
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/x-subrip" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="text/tab-separated-values" />
+                <data android:mimeType="text/x-log" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
             </intent-filter>
         </activity>
         <activity android:name=".LockActivity" android:exported="false" android:windowSoftInputMode="stateHidden" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
@@ -171,11 +178,6 @@
         <activity android:name=".VideoActivity" android:exported="false" android:theme="@style/Dark" android:supportsPictureInPicture="true" android:resizeableActivity="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" />
         <!-- a link from a browser or another app, for the video player -->
         <activity android:name=".LinkActivity" android:exported="true" android:label="Play in Gallery" android:theme="@style/Clear" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -208,6 +210,7 @@
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
             </intent-filter>
         </activity>
         <!-- the play button of a headset starts the last song again -->
@@ -220,7 +223,7 @@
         <activity android:name=".NearActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
         <service android:name=".MacService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".TakeService" android:exported="false" android:foregroundServiceType="connectedDevice" />
-        <activity android:name=".ShareInActivity" android:exported="true" android:label="Send nearby" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+        <activity android:name=".ShareInActivity" android:exported="true" android:label="Gallery" android:theme="@style/Clear" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />

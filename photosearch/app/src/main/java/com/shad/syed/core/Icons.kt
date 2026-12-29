@@ -60,6 +60,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "mic" -> { ur(c, -.38f, -1f, .76f, 1.25f, .38f); ua(c, 0f, -.05f, .75f, 20f, 160f); un(c, 0f, .7f, 0f, 1f) }
             "say" -> { un(c, -1f, -.8f, 1f, -.8f, 1f, .45f, -.2f, .45f, -.65f, .95f, -.65f, .45f, -1f, .45f, -1f, -.8f); un(c, -.45f, -.3f, .45f, -.3f); un(c, -.45f, .05f, .15f, .05f) }
             "points" -> { for (y in listOf(-.65f, 0f, .65f)) { c.drawCircle(12f - .85f * Q, 12f + y * Q, .13f * Q, f); un(c, -.4f, y, 1f, y) } }
+            "secure" -> { val pa = Path(); pa.moveTo(3f, 18f); pa.lineTo(3f, 6f); pa.quadTo(3f, 5f, 4f, 5f); pa.lineTo(9f, 5f); pa.lineTo(11f, 7.5f); pa.lineTo(20f, 7.5f); pa.quadTo(21f, 7.5f, 21f, 8.5f); pa.lineTo(21f, 18f); pa.quadTo(21f, 19f, 20f, 19f); pa.lineTo(4f, 19f); pa.quadTo(3f, 19f, 3f, 18f); c.drawPath(pa, p); c.drawCircle(12f, 12f, 1.5f, p); ln(c, 12f, 13.6f, 12f, 16f) }
             "folder" -> { val pa = Path(); pa.moveTo(3f, 18f); pa.lineTo(3f, 6f); pa.quadTo(3f, 5f, 4f, 5f); pa.lineTo(9f, 5f); pa.lineTo(11f, 7.5f); pa.lineTo(20f, 7.5f); pa.quadTo(21f, 7.5f, 21f, 8.5f); pa.lineTo(21f, 18f); pa.quadTo(21f, 19f, 20f, 19f); pa.lineTo(4f, 19f); pa.quadTo(3f, 19f, 3f, 18f); c.drawPath(pa, p) }
             "screen" -> { rr(c, 3f, 4f, 21f, 16f); ln(c, 8f, 20f, 16f, 20f); ln(c, 12f, 16f, 12f, 20f) }
             "apps" -> { rr(c, 4f, 4f, 10.5f, 10.5f, 2f); rr(c, 13.5f, 4f, 20f, 10.5f, 2f); rr(c, 4f, 13.5f, 10.5f, 20f, 2f); rr(c, 13.5f, 13.5f, 20f, 20f, 2f) }

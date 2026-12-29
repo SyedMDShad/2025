@@ -38,7 +38,11 @@ class Sheet(val c: Activity, title: String, sub: String = "") {
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(all) { v, i -> val t = androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.ime(); v.setPadding(p, Ui.dp(c, 12), p, i.getInsets(t).bottom + Ui.dp(c, 16)); i } }
     fun row(icon: String, text: String, sub: String = "", col: Int = Ui.text, act: () -> Unit) { Boxy.into(box, Boxy.box(c, icon, text, sub, if (col == Ui.text) Boxy.ink(icon) else col) { close(); act() }) }
     /** a headline and its boxes, four in a row, all in one colour */
-    fun part(name: String, col: Int, vararg l: Triple<String, String, () -> Unit>) { box.addView(partHead(c, name)); box.addView(Boxy.grid(c, l.map { (icon, text, act) -> Boxy.box(c, icon, text, "", col) { close(); act() } }, 4)) }
+    fun part(name: String, col: Int, vararg l: Triple<String, String, () -> Unit>) = part(name, col, l.map { (icon, text, act) -> Do(icon, text, "", act) })
+    class Do(val icon: String, val text: String, val sub: String = "", val act: () -> Unit)
+    fun part(name: String, col: Int, l: List<Do>) { box.addView(partHead(c, name)); box.addView(Boxy.grid(c, l.map { x -> Boxy.box(c, x.icon, x.text, x.sub, col) { did(); close(); x.act() } }, 4)) }
+    /** told just before a box of a group closes the sheet */
+    var did: () -> Unit = {}
     /** [bad]: something goes away, so the owner is always asked a second time; there the two buttons have changed places */
     fun buttons(yes: String, bad: Boolean = false, no: String = "Cancel", act: () -> Boolean) { if (!bad) { pair(yes, false, no, false, act); return }; pair(yes, true, no, false) { Sheet(c, "Are you sure?", what).apply { pair(yes, true, no, true, act) }.show(); true } }
     private val what = title
@@ -84,12 +88,13 @@ object Act {
     fun put(a: Activity, l: List<Media>, move: Boolean, after: (Safe.Result) -> Unit) = ready(a) { chooseAlbum(a, if (move) "Move ${n(l.size)} to" else "Copy ${n(l.size)} to") { dir -> job(a, if (move) "Moving" else "Copying", l.size, if (move) "moved" else "copied", { if (move) Safe.move(a, l, dir, it) else Safe.copy(a, l, dir, it) }, after) } }
 
     fun shareUri(c: Context, m: Media): Uri = if (m.uri.scheme == "file") FileProvider.getUriForFile(c, c.packageName + ".files", File(m.path)) else m.uri
-    private fun send(c: Context, l: List<Media>): Intent { val u = ArrayList(l.map { shareUri(c, it) }); val t = if (l.all { it.video }) "video/*" else if (l.none { it.video }) "image/*" else "*/*"
-        return (if (u.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, u[0]).setType(l[0].mime) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, u).setType(t)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri("", u[0]).apply { for (x in u.drop(1)) addItem(android.content.ClipData.Item(x)) } } }
     fun share(a: Activity, l: List<Media>) { if (l.isNotEmpty()) Near.choose(a, l.map { File(it.path) }) { shareOther(a, l) } }
-    private fun shareOther(a: Activity, l: List<Media>) { if (l.size > 500) { android.widget.Toast.makeText(a, "Share up to 500 at a time", android.widget.Toast.LENGTH_SHORT).show(); return }; try { a.startActivity(Intent.createChooser(send(a, l), null)) } catch (_: Exception) { android.widget.Toast.makeText(a, "No app can take these", android.widget.Toast.LENGTH_SHORT).show() } }
+    private fun kind(l: List<Media>) = SendOut.kind(l.map { it.mime.ifEmpty { if (it.video) "video/*" else "image/*" } })
+    private fun shareOther(a: Activity, l: List<Media>) = SendOut.go(a, l.map { shareUri(a, it) }, kind(l))
+    /** Samsung's Secure Folder stands in the phone's share list. A copy goes there; the original stays here. */
+    fun secure(a: Activity, l: List<Media>) = shareOther(a, l)
     const val PHOTOS = "com.google.android.apps.photos"
-    fun toGoogle(a: Activity, l: List<Media>) { try { a.startActivity(send(a, l.take(500)).setPackage(PHOTOS)) } catch (_: Exception) { android.widget.Toast.makeText(a, "Google Photos is not on this phone", android.widget.Toast.LENGTH_LONG).show() } }
+    fun toGoogle(a: Activity, l: List<Media>) = SendOut.go(a, l.map { shareUri(a, it) }, kind(l), PHOTOS, "Google Photos is not on this phone")
 
     /** contact photo, WhatsApp profile and whatever else the phone's apps offer for a picture */
     fun setAs(a: Activity, m: Media) { try { a.startActivity(Intent.createChooser(Intent(Intent.ACTION_ATTACH_DATA).addCategory(Intent.CATEGORY_DEFAULT).setDataAndType(shareUri(a, m), m.mime).putExtra("mimeType", m.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Use as")) } catch (_: Exception) { android.widget.Toast.makeText(a, "No app can take it", android.widget.Toast.LENGTH_SHORT).show() } }

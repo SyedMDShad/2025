@@ -21,7 +21,7 @@ object Boxy {
         "doc", "words", "clone", "gear", "dots", "app", "info", "close", "keyboard", "list" -> l.muted
         "image", "wall", "download", "upload", "send", "share", "hotspot", "search", "cloud", "phone", "people", "restore", "screen", "home", "next" -> l.c2
         "audio", "noiseclean", "code", "broom", "check", "select", "mac", "queue", "plus", "unlock", "noise" -> l.c3
-        "idcard", "apps", "bolt", "squeeze", "cut", "lock", "sort", "calendar", "moon", "sliders", "rotate", "wand" -> l.c4
+        "idcard", "secure", "apps", "bolt", "squeeze", "cut", "lock", "sort", "calendar", "moon", "sliders", "rotate", "wand" -> l.c4
         else -> l.accent } }
     /** [chosen]: pressed in, as the open page in a bar. The name may take three lines; nothing of it is cut. */
     fun box(a: Context, icon: String, name: String, sub: String = "", col: Int = ink(icon), chosen: Boolean = false, act: () -> Unit): LinearLayout = vbox(a).apply { gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false; val q = Ui.dp(a, 4); setPadding(q, 0, q, Ui.dp(a, 14))

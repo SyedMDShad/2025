@@ -156,16 +156,3 @@ class AllPage(private val a: MainActivity, private val toMac: Boolean = false) :
         bg { val r = x.filter { (k == 0 || it.kind == k) && (d.isEmpty() || it.dir == d) && (q.isEmpty() || it.name.contains(q, true)) }.let { f -> when (o) { 1 -> f.sortedByDescending { it.size }; 2 -> f.sortedBy { it.name.lowercase() }; 3 -> f.sortedWith(compareBy<F> { it.dir.lowercase() }.thenByDescending { it.time }); else -> f.sortedByDescending { it.time } } }; val s = r.sumOf { it.size }
             ui { if (t == turn) { l = r; ad.notifyDataSetChanged(); list.scrollToPosition(0); none.text = if (r.isEmpty()) "Nothing found" else ""; a.headline(title, "${n(r.size, "file")}, ${fmtBytes(s.toDouble())}") } } } }
 }
-
-/** "Send nearby" in the share list of every other app. */
-class ShareInActivity : Activity() {
-    override fun onCreate(b: Bundle?) { super.onCreate(b); Api.init(this); setContentView(FrameLayout(this).apply { addView(android.widget.ProgressBar(context), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)) }); val i = intent; @Suppress("DEPRECATION") val l: List<Uri> = when (i.action) { Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: emptyList(); else -> emptyList() }
-        val app = applicationContext; if (l.isEmpty()) { bye("This cannot be sent as a file"); return }
-        bg { val into = File(cacheDir, "shared"); if (!Near.busy) into.deleteRecursively(); val f = l.mapIndexedNotNull { k, u -> file(app, u, File(into, "${System.nanoTime()}-$k")) }; ui { if (isDestroyed) return@ui; if (f.isEmpty()) bye("These files cannot be read") else { if (f.size < l.size) toastOf("${l.size - f.size} of ${l.size} cannot be read"); if (Near.busy) { bye("Another transfer is still running"); return@ui }; NearActivity.give = f; startActivity(Intent(this, NearActivity::class.java)); finish() } } } }
-    private fun toastOf(t: String) = android.widget.Toast.makeText(applicationContext, t, android.widget.Toast.LENGTH_LONG).show()
-    private fun bye(t: String) { toastOf(t); finish() }
-    /** the real file where this app may read it, else a copy that is gone again after the next share */
-    private fun file(c: Context, u: Uri, dir: File): File? = try { if (u.scheme != "content") null else { var name = "File"; var path: String? = null
-        c.contentResolver.query(u, null, null, null, null)?.use { q -> if (q.moveToFirst()) { q.getColumnIndex("_display_name").let { if (it >= 0) name = q.getString(it) ?: name }; if (u.authority == "media") q.getColumnIndex("_data").let { if (it >= 0) path = q.getString(it) } } }
-        val real = path?.let { File(it) }?.takeIf { Near.may(it) }; real ?: File(dir.apply { mkdirs() }, Inbox.clean(name)).also { o -> c.contentResolver.openInputStream(u)!!.use { i -> o.outputStream().use { i.copyTo(it) } } } } } catch (_: Exception) { null }
-}
