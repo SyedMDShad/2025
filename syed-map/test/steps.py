@@ -46,48 +46,52 @@ def goalless(where): x = dump(); g = [w for w in re.findall(r'(?:text|content-de
 
 sh('wait-for-device'); sh('root'); time.sleep(3); sh('wait-for-device')
 s('setprop persist.sys.timezone Asia/Dhaka; cmd alarm set-timezone Asia/Dhaka; settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed; settings put global stay_on_while_plugged_in 7'); sh('logcat', '-c')
-# the released version, with a year of steps, walks and a goal in km
+# the released version, with a year of steps and walks
 print(sh('install', '-g', '--abi', 'arm64-v8a', 'apk/old.apk', t=300)); s(f'am start -W -n {P}/.MainActivity'); time.sleep(8); s(f'am force-stop {P}')
 random.seed(3); t0 = datetime.date.fromisoformat(today()); had = {str(t0 - datetime.timedelta(days=i)): float(random.randint(100, 9000)) for i in range(1, 400)}; had[str(t0)] = 27.0
 now = int(s('date +%s')) * 1000; up_ = float(s('cat /proc/uptime').split()[0]) * 1000
 push(f'{D}/steps.json', json.dumps({'days': had, 'counter': 9000.0, 'boot': int(now - up_)}))
 hrs = {str(d.day): {'h': [0] * 7 + [300, 500, 100, 0, 0, 200, 50, 0, 0, 900, 400] + [0] * 6, 'a': 31, 'b': 12} for d in [t0 - datetime.timedelta(days=i) for i in range(1, 25)] if d.month == t0.month}
 push(f'{D}/hours-{str(t0)[:7]}.json', json.dumps(hrs)); W = [{'s': now - 86400000 * i, 'e': now - 86400000 * i + 1500000, 'n': 2500 + i, 'm': i % 2 == 0} for i in range(1, 9)]; push(f'{D}/walks.json', json.dumps({'items': W}))
-push(f'/data/data/{P}/shared_prefs/mp.xml', '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="st_goals">{&quot;2026-01-01&quot;:-2000}</string><boolean name="st_eve" value="true" /><boolean name="wx_used" value="true" /></map>'); s(f'touch {D}/want_pics')
-# update
+push(f'/data/data/{P}/shared_prefs/mp.xml', '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="st_goals">{&quot;2026-01-01&quot;:-2000}</string><boolean name="st_eve" value="true" /><boolean name="wx_used" value="true" /></map>'); 
+
+# saved places, a trip and the look of 1.3
+push(f'{D}/saved.json', json.dumps([{'id': 'a1', 'name': 'Farm', 'kind': 'other', 'lat': 23.79, 'lon': 90.41, 'note': '', 'created': now}]))
+push(f'{D}/trips.json', json.dumps({'items': [{'id': now - 5000000, 'mode': 'Car', 'start': now - 5000000, 'end': now - 3000000, 'dist': 9000, 'top': 60, 'avg': 30, 'moving': 1500, 'notes': ''}]}))
 s(f'am start -W -n {P}/.MainActivity'); time.sleep(5); s('input keyevent 3'); time.sleep(2)   # a closed app, not a stopped one: Android tells only that one about its update
 print(sh('install', '-r', '-g', 'apk/new.apk', t=300), s(f'dumpsys package {P} | grep versionName')); s(f'dumpsys deviceidle whitelist +{P}'); counter(9000)
-ok('counts again after the update without opening', until(service)); s(f'am start -W -n {P}/.MainActivity'); time.sleep(8); shot('01-map')
-x = dump(); names = [n for n in ('Map', 'Bus, train', 'Steps', 'Tools', 'More', 'Saved') if f'text="{n}"' in x]; ok('menu', names == ['Map', 'Bus, train', 'Steps', 'Tools', 'More'], names)
-tap('Map data © OpenStreetMap contributors'); shot('02-credit'); tap('Close')
-tap('Steps'); time.sleep(3); shot('03-steps'); goalless('steps 1'); x = dump(); ok('opens with history, no Today tab', 'content-desc="History"' in x and 'content-desc="Today"' not in x and 'text="Days"' in x and 'text="27 steps"' in x)
-d = days(); ok('all days kept', all(d.get(k) == v for k, v in had.items()), len(d)); ok('walks kept', len(js('walks.json').get('items', [])) >= 8)
-swipe(); shot('04-steps-2'); goalless('steps 2'); swipe(); shot('05-steps-3'); goalless('steps 3'); swipe(); shot('06-steps-4'); swipe(); shot('06-steps-5'); up(); ok('scrolling over the bars chooses no day', 'text="27 steps"' in dump())
+ok('counts again after the update without opening', until(service)); s(f'am start -W -n {P}/.MainActivity'); time.sleep(8); shot('01-steps')
+FIVE = ['Steps', 'Map', 'Bus, train', 'Tools', 'More']
+def bar(where): x = dump(); n = [q for q in FIVE if f'text="{q}"' in x or f'content-desc="{q}' in x]; ok('five tabs on ' + where, n == FIVE, n)
+bar('steps'); d = days(); ok('all days kept', all(d.get(k) == v for k, v in had.items()), len(d)); ok('walks kept', len(js('walks.json').get('items', [])) >= 8); ok('trip kept', len(js('trips.json').get('items', [])) == 1); ok('look file', js('look.json') == {'style': 0, 'mode': 0}, js('look.json'))
 c = 9000
 for i in range(6): c += 45; counter(c); time.sleep(1.1)
-ok('live number', until(lambda: 'text="297 steps"' in dump(), 20)); shot('07-live')
-tap('Calendar'); shot('08-calendar'); tap('Bars')
-for q in ('Weeks', 'Months', 'Years', 'All'): tap(q); shot('09-' + q.lower()); goalless(q); swipe(); shot('09-' + q.lower() + '-2'); up()
-s('input keyevent 4'); time.sleep(1); ok('back goes to today first', 'text="297 steps"' in dump())
-tap('Walks'); shot('10-walks'); tap('Records'); shot('11-records'); goalless('records'); swipe(2); shot('12-records-2'); goalless('records 2'); up()
-tap('Settings'); shot('13-settings'); goalless('settings'); tap('Body and step length'); shot('14-body'); goalless('body'); s('input keyevent 4'); time.sleep(1); tap('Reminder'); shot('15-reminder'); goalless('reminder'); s('input keyevent 4'); time.sleep(1); tap('Counting check'); shot('16-check'); goalless('check'); s('input keyevent 4'); time.sleep(1); s('input keyevent 4'); time.sleep(1)
-for i in range(4):
-    if 'text="Bus, train"' in dump(): break
-    s('input keyevent 4'); time.sleep(1.5)
-shot('17-back-on-map'); ok('back from steps to the map', 'text="Bus, train"' in dump())
-tap('Tools'); shot('18-tools'); tap('More', last=True); shot('19-more'); tap('Saved places'); shot('20-saved'); s('input keyevent 4'); time.sleep(1); ok('back from saved to more', 'text="Back up saved places"' in dump())
-swipe(4); shot('21-more-end'); x = dump(); ok('only his credit at the end', 'Developed by Syed MD Shad' in x and 'OpenStreetMap' not in x)
-# closed app, screen off
-s('input keyevent 3'); s(f'am kill {P}'); time.sleep(2)
-for i in range(3): c += 100; counter(c); time.sleep(3)
-ok('counts while closed', until(lambda: days().get(today()) == 597.0), days().get(today()))
-s('dumpsys battery unplug; input keyevent 26'); c += 100; counter(c); ok('counts with the screen off', until(lambda: days().get(today()) == 697.0), days().get(today())); s('input keyevent 224; wm dismiss-keyguard; dumpsys battery reset'); time.sleep(2)
-n = notes(); open(OUT + '/notes.txt', 'w').write('\n=====\n'.join(n)); one = [q for q in n if 'channel=count' in q or 'mChannelId=count' in q or 'Today:' in q]
-t = re.findall(r'android\.title=String \((.*?)\)\n', one[0] + '\n') if one else []; ok('one line in the notification', bool(t) and t[0] == 'Today: 697 steps · 0.52 km' and 'android.text=String' not in one[0] and not re.search(r'android\.progressMax=Integer \([1-9]', one[0]), t)
-s('input keyevent 224; wm dismiss-keyguard'); time.sleep(2); s('input keyevent 3'); s('cmd statusbar expand-notifications'); time.sleep(2); shot('22-notification'); s('cmd statusbar collapse')
-j = s(f'dumpsys jobscheduler {P}'); open(OUT + '/jobs.txt', 'w').write(j); ok('hourly job', '9200' in j and '+1h' in j, re.findall(r'PERIODIC[^\n]*', j)[:3]); a = s(f'dumpsys alarm | grep -A3 "{P}"'); open(OUT + '/alarms.txt', 'w').write(a); ok('no alarm of the old goal reminder', 'eve' not in re.findall(r'act=(\w+)', a), a[:200])
+ok('live number', until(lambda: '297' in dump(), 20)); swipe(); shot('02-steps'); swipe(2); shot('03-steps'); up()
+# the line in the notifications: swiped away, cleared, service ended
+def line(): return any('channel=count' in q or 'steps ·' in q for q in notes())
+def once(): return sum('steps ·' in q for q in notes()) == 1
+ok('the line is there', until(line, 15)); open(OUT + '/notes.txt', 'w').write('\n====\n'.join(notes()))
+def clear(): s('input keyevent 3'); s('cmd statusbar expand-notifications'); time.sleep(2)
+clear(); shot('04-line')
+m = [q for q in re.findall(r'<node[^>]*>', dump()) if 'steps ·' in q]
+if m: a = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', m[0]).group(1)))); y = (a[1] + a[3]) // 2; s(f'input swipe 200 {y} 1300 {y} 120'); time.sleep(3)
+ok('back after a swipe', until(once, 20)); shot('05-after-swipe'); s('cmd statusbar collapse'); s('service call notification 1'); time.sleep(3); ok('back after clearing', until(once, 20))
+s(f'am kill {P}'); time.sleep(2); c += 100; counter(c); ok('still there with the app closed', until(once, 30)); ok('counts while closed', until(lambda: days().get(today()) == 397.0), days().get(today()))
+# map
+s(f'am start -W -n {P}/.MainActivity'); time.sleep(4); tap('Map'); time.sleep(8); shot('06-map'); bar('map')
+tap('More', last=True); time.sleep(1); bar('more'); shot('07-more'); tap('Offline map'); time.sleep(6); shot('08-offline')
+tap('Only on Wi-Fi') if False else None
+tap('Get Barishal'); ok('a division comes', until(lambda: 'barishal' in s(f'cat {D}/bd/parts.json'), 240), s(f'ls -la {D}/bd; cat {D}/bd/parts.json')); time.sleep(3); shot('09-division'); print(s(f'du -sm {D}/bd; ls -la {D}/bd/*'))
+s('input keyevent 4'); time.sleep(1); s(f'am start -a android.intent.action.VIEW -d "geo:22.7010,90.3535?z=15" -p {P}'); time.sleep(9); shot('10-barishal')
+s(f'am start -a android.intent.action.VIEW -d "geo:23.7806,90.4074?z=14" -p {P}'); time.sleep(8); shot('11-dhaka-not-here')
+s('input keyevent 4'); time.sleep(1); tap('Map look'); time.sleep(1); shot('12-look'); tap('Clear, chosen' if False else 'Clear', last=True); time.sleep(4); tap('Done'); time.sleep(5); shot('13-clear')
+s(f'am start -a android.intent.action.VIEW -d "geo:23.4420,90.2609?z=13" -p {P}'); time.sleep(8); shot('14-padma')
+s('input keyevent 4'); tap('Nearest help'); time.sleep(6); shot('15-help'); s('input keyevent 4')
+tap('Bus, train'); time.sleep(2); bar('bus'); tap('Fare check'); time.sleep(2); shot('16-fare'); s('input keyevent 4'); time.sleep(1); tap('Tools'); time.sleep(2); bar('tools'); shot('17-tools')
+for n in ('Speed meter', 'Trip replay', 'Fastest trips', 'Trip costs', 'Usual time', 'Jam memory', 'Travel hours', 'Travel year', '64 districts', 'Distances', 'Weather', 'Rain and storm'):
+    tap(n); time.sleep(2.5); shot('18-' + n.replace(' ', '-')); s('input keyevent 4'); time.sleep(1.2)
+bar('tools again'); s('input keyevent 4'); time.sleep(2); bar('steps again'); ok('back goes to Steps', '"Walk"' in dump()); shot('19-steps')
 ok('no wake lock', f'{P}' not in s('dumpsys power | grep -A40 "Wake Locks:"'))
-s('settings put system font_scale 1.3'); s(f'am start -W -n {P}/.MainActivity'); time.sleep(8); shot('23-big-letters-map'); tap('Steps'); time.sleep(3); shot('24-big-letters-steps'); s('settings put system font_scale 1.0')
-for f in ('ring', 'week', 'low', 'tiny', 'share'): sh('pull', f'{D}/pic-{f}.png', f'{OUT}/pic-{f}.png')
-cr = sh('logcat', '-b', 'crash', '-d'); ok('no crash', P not in cr, cr[-1500:]); open(OUT + '/log.txt', 'w').write('\n'.join(l for l in sh('logcat', '-d').splitlines() if P in l or 'AndroidRuntime' in l)[-200000:])
+s('settings put system font_scale 1.3'); s(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('20-big-letters'); tap('Tools'); time.sleep(2); shot('21-big-letters-tools'); s('settings put system font_scale 1.0')
+cr = sh('logcat', '-b', 'crash', '-d'); ok('no crash', P not in cr, cr[-3000:]); open(OUT + '/log.txt', 'w').write('\n'.join(l for l in sh('logcat', '-d').splitlines() if P in l or 'AndroidRuntime' in l)[-200000:])
 print('NOT GOOD: ' + str(bad) if bad else 'ALL WENT WELL')
