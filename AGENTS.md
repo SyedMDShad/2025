@@ -1,6 +1,6 @@
 # CCTV: how to carry on (for Claude, Gemini and ChatGPT)
 
-This is the one file of rules. An Android app (package `bd.shad.cctv`): live view, playback and fast downloads from Hikvision recorders, on their Wi-Fi and from far away through a second phone, and phones as cameras. Its code is in `syed-cctv/`.
+This is the one file of rules. An Android app (package `bd.shad.cctv`): live view, playback and fast downloads from Hikvision recorders, on their Wi-Fi and from far away through a second phone. Nothing else: he took phones as cameras and saved passwords out in 1.4. Its code is in `syed-cctv/`.
 The owner writes in Bengali or in Bengali with English letters. Answer him in Bengali script, short, without technical words.
 
 ## Branches
@@ -17,6 +17,7 @@ The owner writes in Bengali or in Bengali with English letters. Answer him in Be
    `result success` = good. Otherwise the errors stand below it: lines with `e:` name file and line, `TEST` names a test with its reason. Fix, push, read again. Never switch a test off to get through.
    Pictures of all pages: `pictures.tar.gz` at the same address. Look at the page you changed: nothing may be cut.
    `[phone]` in the commit message also starts the app on a test phone (`phone.tar.gz`); needed only when something at the start of the app changed.
+   `[link]` tests two phones against each other (`link-result.txt`); always needed when a file in `link/` changed.
 5. Keep `CODEMAP.md` true when a file is new, gone or renamed.
 
 ## Release

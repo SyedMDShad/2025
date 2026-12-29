@@ -123,20 +123,4 @@ class PagesTest {
         RuntimeEnvironment.setFontScale(1f); Clock.set(c, true)
         assertEquals(emptyList<String>(), bad)
     }
-
-    private fun cam(n: String, p: @Composable () -> Unit) = page(n) { bd.shad.cam.CamTheme { Box(Modifier.fillMaxSize().background(Tone.bg)) { p() } } }
-
-    /** The pages of the phone cameras. */
-    @Test fun phoneCams() {
-        fill(); bd.shad.cam.Prefs.init(c); bd.shad.cam.Data.init(c)
-        for ((k, s, m) in listOf(Triple("soft", 0, 0), Triple("neon", 2, 1))) {
-            look(s, m)
-            cam("$k-cam-camera") { bd.shad.cam.CameraScreen(bd.shad.cam.MainActivity()) {} }
-            cam("$k-cam-watch") { bd.shad.cam.WatchScreen({}, {}) }
-            cam("$k-cam-settings") { bd.shad.cam.SettingsScreen {} }
-            cam("$k-cam-clips") { bd.shad.cam.ClipsScreen {} }
-            cam("$k-cam-add") { bd.shad.cam.AddCameraScreen({}, {}) }
-        }
-        assertEquals(emptyList<String>(), bad)
-    }
 }

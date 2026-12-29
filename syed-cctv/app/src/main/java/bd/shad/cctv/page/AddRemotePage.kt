@@ -56,7 +56,7 @@ fun AddRemoteScreen() {
             r.onSuccess { list ->
                 shared = list
                 val nl = l.copy(serials = list.map { it.serial })
-                Store.putLink(nl); link = nl
+                Store.putLink(nl); link = nl; Remote.fresh()
                 msg = if (list.isEmpty()) "The sharing phone answered, but it found no recorder on its Wi-Fi yet." else null
             }.onFailure { msg = it.message ?: "No answer" }
         }

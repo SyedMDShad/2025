@@ -43,7 +43,6 @@ fun HomeScreen() {
                     }
                 }
             }
-            item(key = "phones") { Gap(14); PhoneCams() }
         }
     }
 }
@@ -81,7 +80,7 @@ private fun OfflineCard(site: Site, r: Reach?) {
             InfoLine("The app keeps trying while it is open.")
             Gap(14)
             GhostButton("Try now", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
-                Conn.forget(site.serial)
+                Conn.forget(site.serial); Remote.now(site.serial)
                 Nav.reach[site.serial] = Reach(null, true)
                 LinkKeeper.kick(site.serial)
             }

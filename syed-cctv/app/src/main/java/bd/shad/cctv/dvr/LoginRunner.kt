@@ -18,7 +18,7 @@ object LoginRunner {
     suspend fun run(ep: Endpoint, found: Found?, user: String, candidates: List<String>, keyHint: String,
                     say: (String) -> Unit): TryResult = withContext(Dispatchers.IO) {
         val key = found?.serial?.ifEmpty { null } ?: keyHint
-        if (candidates.isEmpty()) return@withContext TryResult.Stop("Type the recorder's password, or save some passwords in Settings.")
+        if (candidates.isEmpty()) return@withContext TryResult.Stop("Type the recorder's password.")
         var tried = 0
         for (pw in candidates.distinct()) {
             val wait = Store.minutesUntilTryAllowed(key)

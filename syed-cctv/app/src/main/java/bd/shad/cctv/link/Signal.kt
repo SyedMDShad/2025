@@ -18,6 +18,7 @@ object Signal {
         val stop = AtomicBoolean(false)
         val ready = CountDownLatch(1)
         val got = LinkedBlockingQueue<JSONObject>()
+        var no: MailRefused? = null
         val t = Thread {
             while (!stop.get()) {
                 runCatching {
@@ -25,11 +26,12 @@ object Signal {
                         val o = Crypto.open(keys, text) ?: return@listen
                         if (o.optString("from") == "r" && o.optString("t") == want && o.optString("id") == id) got.offer(o)
                     }
-                }.onFailure { ready.countDown(); try { Thread.sleep(1500) } catch (_: InterruptedException) { return@Thread } }
+                }.onFailure { if (it is MailRefused) no = it; ready.countDown(); if (no != null) return@Thread; try { Thread.sleep(1500) } catch (_: InterruptedException) { return@Thread } }
             }
         }.apply { isDaemon = true; start() }
         try {
             ready.await(15, TimeUnit.SECONDS)
+            no?.let { throw it } // asking again and again would only keep the door shut
             Mailbox.post(keys.topic, Crypto.seal(keys, msg.put("from", "v")))
             return got.poll(timeoutMs, TimeUnit.MILLISECONDS)
                 ?: throw IOException("The sharing phone didn't answer. Is it on, with CCTV sharing turned on?")

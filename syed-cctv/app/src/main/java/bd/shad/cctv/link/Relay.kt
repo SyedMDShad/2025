@@ -24,6 +24,9 @@ class Relay(private val ctx: Context, code: String) {
     @Volatile private var lastScan = 0L
     val active = AtomicInteger()
     var onChange: () -> Unit = {}
+    /** What stops this phone from hearing the other one right now, empty when all is well. */
+    @Volatile var trouble = ""; private set
+    private fun trouble(s: String) { if (s != trouble) { trouble = s; onChange() } }
 
     data class Target(val serial: String, val model: String, val name: String, val ip: String, val http: Int, val rtsp: Int)
 
@@ -52,30 +55,26 @@ class Relay(private val ctx: Context, code: String) {
     }
 
     fun run() {
-        // One look at the start; after that only when a phone asks, on another Wi-Fi, or when ShareWatch wakes it.
-        Thread { runCatching { refresh() } }.apply { isDaemon = true }.start()
-        var bad = 0
+        Thread { while (!stop.get()) { runCatching { refresh() }; sleepQuiet(180_000) } }.apply { isDaemon = true }.start()
         var since = System.currentTimeMillis() / 1000
+        var bad = 0
         while (!stop.get()) {
+            val t0 = System.currentTimeMillis()
             try {
-                Mailbox.listen(keys.topic, since, stop, { bad = 0 }) { text -> onNote(); handle(text) }
+                Mailbox.listen(keys.topic, since, stop, { bad = 0; trouble("") }) { text -> handle(text) }
+                if (System.currentTimeMillis() - t0 < 5000) sleepQuiet(4000)
             } catch (t: Throwable) {
                 Log.d(TAG, "mailbox: ${t.message}")
-                // Without internet it asks less and less often; a new network wakes it at once (again).
                 bad++
-                again.poll(minOf(3000L * bad, 60_000L), TimeUnit.MILLISECONDS)
+                if (!stop.get() && (bad > 1 || t is MailRefused)) trouble(if (t is MailRefused) t.message!! else "No internet on this phone right now.")
+                // Asking a service that refuses every few seconds would keep it refusing.
+                sleepQuiet(if (t is MailRefused) minOf(15_000L shl minOf(bad - 1, 3), 120_000L) else if (bad > 8) 15_000 else 4000)
             }
             since = System.currentTimeMillis() / 1000 - 30
         }
     }
 
-    private val again = java.util.concurrent.LinkedBlockingQueue<Unit>(1)
-
-    /** Called for every note, so the phone can stay awake while it answers. */
-    var onNote: () -> Unit = {}
-
-    /** The phone is on another network: listen there at once, and look for the recorders again. */
-    fun rejoin() { Mailbox.cut(keys.topic, stop); again.offer(Unit); Thread { runCatching { refresh() } }.start() }
+    private fun sleepQuiet(ms: Long) { val end = System.currentTimeMillis() + ms; while (!stop.get() && System.currentTimeMillis() < end) Thread.sleep(500) }
 
     private fun handle(text: String) {
         val o = Crypto.open(keys, text, 90_000) ?: return
@@ -99,12 +98,13 @@ class Relay(private val ctx: Context, code: String) {
         }.start()
     }
 
-    private fun reply(o: JSONObject) = Mailbox.post(keys.topic, Crypto.seal(keys, o.put("from", "r")))
+    private fun reply(o: JSONObject) {
+        try { Mailbox.post(keys.topic, Crypto.seal(keys, o.put("from", "r"))); trouble("") }
+        catch (t: MailRefused) { trouble(t.message!!); throw t }
+    }
 
     private fun offer(id: String, serial: String, sdp: String) {
         var t = dvrs.firstOrNull { it.serial == serial }
-        // Gone from its last address (a restarted router gives new ones)? Then look again before answering.
-        if (t != null && fixed == null && !answers(t)) t = null
         if (t == null) { runCatching { refresh() }; t = dvrs.firstOrNull { it.serial == serial } }
         if (t == null) { reply(JSONObject().put("t", "answer").put("id", id).put("err", "That recorder isn't on the sharing phone's Wi-Fi right now.")); return }
         val target = t
@@ -139,12 +139,10 @@ class Relay(private val ctx: Context, code: String) {
         }.start()
     }
 
-    private fun answers(t: Target) = runCatching { Net.wifiFactory().createSocket().use { it.connect(InetSocketAddress(t.ip, t.http), 1500) }; true }.getOrDefault(false)
-
     fun viewers(): Int = peers.size
 
     fun stop() {
-        stop.set(true); Mailbox.cut(keys.topic, stop); again.offer(Unit)
+        stop.set(true); Mailbox.cut(keys.topic, stop)
         for (k in peers.keys.toList()) peers.remove(k)?.let { runCatching { it.close() } }
     }
 }

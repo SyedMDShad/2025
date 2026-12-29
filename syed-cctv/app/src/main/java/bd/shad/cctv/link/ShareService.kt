@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -24,6 +23,7 @@ object ShareState {
     val dvrs = mutableStateOf<List<Relay.Target>>(emptyList())
     val viewers = mutableIntStateOf(0)
     val streams = mutableIntStateOf(0)
+    val trouble = mutableStateOf("")
 }
 
 /**
@@ -46,27 +46,26 @@ class ShareService : Service() {
         if (relay == null) {
             @Suppress("DEPRECATION")
             wifiLock = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager)
-                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "syedcctv:share").apply { setReferenceCounted(false) }
+                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "syedcctv:share").apply { setReferenceCounted(false); acquire() }
             wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "syedcctv:share")
-                .apply { setReferenceCounted(false) }
+                .apply { setReferenceCounted(false); acquire() }
             val r = Relay(this, Store.shareCode())
-            r.onNote = { runCatching { wake?.acquire(60_000) }; main.post { awakeUntil = android.os.SystemClock.elapsedRealtime() + 60_000; awake() } }
             r.onChange = {
                 main.post {
                     ShareState.dvrs.value = r.dvrs
                     ShareState.viewers.intValue = r.viewers()
                     ShareState.streams.intValue = r.active.get()
+                    ShareState.trouble.value = r.trouble
                     val names = r.dvrs.joinToString { it.name.ifBlank { it.model } }
-                    awake()
                     nm().notify(ID, note(when {
                         r.dvrs.isEmpty() -> "Sharing is on. No recorder found on this Wi-Fi yet."
                         r.viewers() > 0 -> "Sharing $names. Your phone is watching."
+                        r.trouble.isNotEmpty() -> r.trouble
                         else -> "Sharing $names"
                     }))
                 }
             }
             relay = r
-            watch()
             ShareState.running.value = true
             Thread { r.run() }.apply { name = "relay" }.start()
         } else if (intent?.action == "recheck") {
@@ -74,43 +73,6 @@ class ShareService : Service() {
             relay?.let { r -> Thread { runCatching { r.refresh() } }.start() }
         }
         return START_STICKY
-    }
-
-    private var awakeUntil = 0L
-    private var plugged = false
-
-    /**
-     * Fully awake only while a phone is linked, a note is being answered, or this phone is on its charger. The rest of the time it
-     * just waits on one quiet line, and the phone may sleep: a note wakes it.
-     */
-    private fun awake() {
-        val r = relay
-        val now = android.os.SystemClock.elapsedRealtime()
-        val on = r != null && (plugged || r.viewers() > 0 || now < awakeUntil)
-        runCatching { if (on) { wake?.acquire(); wifiLock?.acquire() } else { wifiLock?.release(); wake?.release() } }
-        main.removeCallbacks(later); if (now < awakeUntil) main.postDelayed(later, awakeUntil - now + 500)
-    }
-    private val later = Runnable { awake() }
-
-    private val power = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0; awake() }
-    }
-    private var net: android.net.ConnectivityManager.NetworkCallback? = null
-    private fun watch() {
-        runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
-        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
-            private var last = ""
-            private fun look() { val id = "${Net.wifi()} ${Net.online()}"; if (last.isNotEmpty() && id != last) relay?.rejoin(); last = id }
-            override fun onAvailable(n: android.net.Network) = look()
-            override fun onLost(n: android.net.Network) = look()
-        }
-        val rq = android.net.NetworkRequest.Builder().addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
-        if (runCatching { getSystemService(android.net.ConnectivityManager::class.java).registerNetworkCallback(rq, cb) }.isSuccess) net = cb
-    }
-    private fun unwatch() {
-        runCatching { unregisterReceiver(power) }
-        net?.let { n -> runCatching { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(n) } }; net = null
-        main.removeCallbacks(later)
     }
 
     /** Swiped away from recent apps: come back by itself in a moment. */
@@ -121,10 +83,9 @@ class ShareService : Service() {
 
     override fun onDestroy() {
         if (Store.shareOn.value) ShareWatch.kick(this, 5000)
-        unwatch()
         relay?.stop(); relay = null
         ShareState.running.value = false
-        ShareState.viewers.intValue = 0; ShareState.streams.intValue = 0
+        ShareState.viewers.intValue = 0; ShareState.streams.intValue = 0; ShareState.trouble.value = ""
         runCatching { wifiLock?.release() }; runCatching { wake?.release() }
         super.onDestroy()
     }

@@ -13,6 +13,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.SocketFactory
 
+/** The sharing phone answered, but this recorder is not on its Wi-Fi. */
+class NotThere(msg: String) : IOException(msg)
+
 /**
  * The viewing side: an encrypted link to one recorder through the sharing phone at that place.
  * Local apps (the player and the recorder client) talk to two ports on this phone (127.0.0.1), and each of their
@@ -36,19 +39,12 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
         val id = UUID.randomUUID().toString()
         val p = Rtc.factory(ctx).createPeerConnection(Rtc.config(), obs) ?: throw IOException("Can't start the link")
         pc = p
-        obs.onState = { s ->
-            if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) { close(); LinkKeeper.kick(serial) }
-            // A short gap heals by itself; after a few seconds a new link is quicker than waiting.
-            if (s == PeerConnection.PeerConnectionState.DISCONNECTED) Thread {
-                Thread.sleep(4000)
-                if (!dead.get() && obs.state != PeerConnection.PeerConnectionState.CONNECTED) { close(); LinkKeeper.kick(serial) }
-            }.apply { isDaemon = true }.start()
-        }
+        obs.onState = { s -> if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) close() }
         p.createDataChannel("ctl", DataChannel.Init().apply { ordered = true })
         val offer = Rtc.offer(p, obs)
         val answer = Signal.request(keys, JSONObject().put("t", "offer").put("id", id).put("serial", serial).put("sdp", offer),
             "answer", id, 25_000)
-        if (answer.optString("err").isNotEmpty()) throw IOException(answer.optString("err"))
+        if (answer.optString("err").isNotEmpty()) throw NotThere(answer.optString("err"))
         Rtc.setAnswer(p, answer.getString("sdp"))
         if (!obs.connected.await(timeoutMs, TimeUnit.MILLISECONDS))
             throw IOException("The two phones couldn't connect directly on these networks")

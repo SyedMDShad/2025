@@ -1,13 +1,17 @@
 package bd.shad.cctv
 
+import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import org.json.JSONObject
 
 internal const val TAG = "SyedCctv"
+
+/** The message service takes no more notes from this internet connection for now. [day]: its limit for the whole day is used up. */
+class MailRefused(val day: Boolean) : IOException(if (day) "The free message service that brings the two phones together has reached its limit for today on this internet connection."
+    else "The free message service that brings the two phones together is busy with this internet connection.")
 
 /**
  * Mailbox for the short, sealed hello/offer/answer notes between the two phones (ntfy.sh, free, no account).
@@ -23,8 +27,14 @@ object Mailbox {
             c.connectTimeout = 15000; c.readTimeout = 20000
             c.setRequestProperty("Content-Type", "text/plain")
             c.outputStream.use { it.write(text.toByteArray()) }
-            if (c.responseCode !in 200..299) throw IOException("Message server answered ${c.responseCode}")
+            check(c)
         } finally { c.disconnect() }
+    }
+
+    private fun check(c: HttpURLConnection) {
+        val code = c.responseCode
+        if (code == 429 || code == 507) throw MailRefused("daily" in runCatching { c.errorStream.bufferedReader().use { it.readText() } }.getOrDefault(""))
+        if (code !in 200..299) throw IOException("Message server answered $code")
     }
 
     /**
@@ -37,7 +47,7 @@ object Mailbox {
         current[topic + stop.hashCode()] = c
         try {
             c.connectTimeout = 15000; c.readTimeout = 100_000
-            if (c.responseCode !in 200..299) throw IOException("Message server answered ${c.responseCode}")
+            check(c)
             onOpen()
             c.inputStream.bufferedReader().use { r ->
                 while (!stop.get()) {

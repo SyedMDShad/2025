@@ -55,9 +55,6 @@ fun SettingsScreen(update: UpdateState) {
             SectionTitle("Google Drive")
             DriveSettings()
 
-            SectionTitle("Saved recorder passwords")
-            PasswordsCard()
-
             Gap(30)
             for ((i, t) in listOf("Developed by Syed MD Shad", "Shad.Linux@Gmail.Com", "+8801756684429").withIndex())
                 Text(t, color = InkSoft, fontSize = if (i == 0) 13.sp else 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

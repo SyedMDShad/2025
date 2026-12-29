@@ -1,7 +1,4 @@
-- New page Times: list what you want by camera, date, from and to. Tick one, a few or all, and download them together. Times you saved before are in it.
-- Every time in 24 hours or in 12 hours with AM and PM, as you like.
-- Faster downloads, near the recorder and from far away: a video now comes in several parts at once. If the connection drops, it goes on where it stopped.
-- The link to the recorders joins again by itself while the app is open, also after a change of network.
-- New look: Soft, Soft glass and Neon, each light or dark. Four pages at the bottom: Cameras, Times, Downloads, Settings.
-- The update now stands first in Settings.
-- Your recorders, passwords, saved times and downloads stay. For the best link, update both phones.
+- The link between two phones works again. Version 1.3 tried to join so often that the free service that brings the two phones together stopped answering both of them. Now the app tries calmly and says plainly what is missing when it can't join.
+- The sharing phone listens all the time again, as in 1.2.
+- Phone cameras, baby monitor, dashcam and saved passwords are gone. The app is only for your recorders. Recordings made by the phone cameras stay in the gallery.
+- Your recorders, their logins, pairings, saved times and downloads stay. Update both phones.

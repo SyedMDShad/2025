@@ -70,7 +70,12 @@ fun ShareScreen() {
                     if (d.isEmpty()) Box(Modifier.padding(10.dp)) { InfoLine("Looking for the recorder on this Wi-Fi…") }
                     for (t in d) RowItem(Icons.Rounded.Videocam, t.name.ifBlank { t.model }, "${t.model} · ${t.serial} · ${t.ip}")
                     RowItem(Icons.Rounded.Link, if (ShareState.viewers.intValue > 0) "Your phone is connected" else "No phone connected",
-                        if (ShareState.streams.intValue > 0) "${ShareState.streams.intValue} open video or data connections" else null, tint = Cyan)
+                        when {
+                            ShareState.streams.intValue > 0 -> "${ShareState.streams.intValue} open video or data connections"
+                            ShareState.viewers.intValue > 0 -> null
+                            ShareState.trouble.value.isNotEmpty() -> ShareState.trouble.value + " It tries again by itself."
+                            else -> "Ready. It joins when CCTV is open on your phone"
+                        }, tint = Cyan)
                 }
             }
             SectionTitle("Link code")

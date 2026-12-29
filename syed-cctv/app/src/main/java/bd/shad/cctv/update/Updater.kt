@@ -110,8 +110,8 @@ object Updater {
         return out
     }
 
-    /** An update closes the app, so never while something is downloading or this phone is working as a camera or listening to one. */
-    fun busy() = Downloads.busy() || bd.shad.cam.Live.running.value || bd.shad.cam.Watch.listening.value.isNotEmpty()
+    /** An update closes the app, so never while something is downloading. */
+    fun busy() = Downloads.busy()
 
     fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 

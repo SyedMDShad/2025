@@ -18,7 +18,6 @@ object Store {
 
     val sites = mutableStateListOf<Site>()
     val links = mutableStateListOf<Link>()
-    val savedPasswords = mutableStateListOf<String>() // encrypted
     val shareOn = mutableStateOf(false)
 
     fun init(ctx: Context) {
@@ -26,7 +25,6 @@ object Store {
         p = ctx.applicationContext.getSharedPreferences("cctv", Context.MODE_PRIVATE)
         runCatching { JSONArray(p.getString("sites", "[]")).let { a -> for (i in 0 until a.length()) sites += Site.of(a.getJSONObject(i)) } }
         runCatching { JSONArray(p.getString("links", "[]")).let { a -> for (i in 0 until a.length()) links += Link.of(a.getJSONObject(i)) } }
-        runCatching { JSONArray(p.getString("pw", "[]")).let { a -> for (i in 0 until a.length()) savedPasswords += a.getString(i) } }
         shareOn.value = p.getBoolean("share_on", false)
         autoUpdate.value = p.getBoolean("auto_update", true)
         keepAlive.value = p.getBoolean("keep_alive", shareOn.value)
@@ -36,7 +34,6 @@ object Store {
 
     private fun saveSites() = p.edit().putString("sites", JSONArray().apply { sites.forEach { put(it.json()) } }.toString()).apply()
     private fun saveLinks() = p.edit().putString("links", JSONArray().apply { links.forEach { put(it.json()) } }.toString()).apply()
-    private fun savePw() = p.edit().putString("pw", JSONArray().apply { savedPasswords.forEach { put(it) } }.toString()).apply()
 
     fun site(serial: String): Site? = sites.firstOrNull { it.serial == serial }
 
@@ -60,15 +57,6 @@ object Store {
     }
 
     fun removeLink(id: String) = onMain { links.removeAll { it.id == id }; saveLinks() }
-
-    fun addPassword(plain: String) = onMain {
-        if (plain.isEmpty() || savedPasswords.any { Vault.dec(it) == plain }) return@onMain
-        savedPasswords += Vault.enc(plain); savePw()
-    }
-
-    fun removePassword(index: Int) = onMain { if (index in savedPasswords.indices) { savedPasswords.removeAt(index); savePw() } }
-
-    fun passwords(): List<String> = savedPasswords.mapNotNull { Vault.dec(it) }
 
     fun setShare(on: Boolean) { shareOn.value = on; p.edit().putBoolean("share_on", on).apply() }
 

@@ -10,7 +10,5 @@ class BootReceiver : BroadcastReceiver() {
         Store.init(ctx)
         if (Store.shareOn.value) { ShareService.start(ctx) }
         Updater.schedule(ctx)
-        // a quiet update must not end the alerts of phone cameras
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { bd.shad.cam.ViewerService.sync(ctx) }
     }
 }
