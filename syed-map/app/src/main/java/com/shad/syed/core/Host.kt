@@ -67,6 +67,8 @@ abstract class Host : AppCompatActivity() {
         push(appTitle, home())
         handleIntent(intent)
     }
+    /** the settings button shows that something waits behind it */
+    fun rightSignal(on: Boolean) { (gearBtn as? IconBtn)?.news = on }
     /** out of this tool, back to the map */
     open fun leave() = finish()
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); handleIntent(i) }
@@ -114,5 +116,13 @@ class SettingsScreen(private val a: Host) : Screen {
 class IconBtn(c: Context, private val kind: String, onClick: () -> Unit) : View(c) {
     init { val s = Ui.dp(c, 42); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_VERTICAL }; background = Ui.glass(c, 99, Ui.card); setOnClickListener { onClick() }; Ui.pressable(this)
         contentDescription = when (kind) { "gear" -> "Settings"; "back" -> "Back"; else -> kind.replaceFirstChar { it.uppercase() } } }
-    override fun onDraw(c: Canvas) { val d = resources.displayMetrics.density; Ico.draw(c, if (kind == "gear") "sliders" else kind, width / 2f, height / 2f, 8.5f * d, Ui.text, 1.9f * d) }
+    /** a colour goes up and down in the button. Only while it is seen: a page that is away or a dark screen draws nothing */
+    var news = false; set(v) { if (v != field) { field = v; contentDescription = if (v) "Settings, an update is out" else "Settings"; invalidate() } }
+    private val round = android.graphics.Path(); private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private fun icon(c: Canvas, col: Int) { val d = resources.displayMetrics.density; Ico.draw(c, if (kind == "gear") "sliders" else kind, width / 2f, height / 2f, 8.5f * d, col, 1.9f * d) }
+    override fun onDraw(c: Canvas) { icon(c, Ui.text); if (!news) return; val w = width.toFloat(); val h = height.toFloat(); val moves = android.animation.ValueAnimator.areAnimatorsEnabled()
+        val t = android.os.SystemClock.uptimeMillis() % 3600 / 3600.0; val v = if (moves) (0.5 - 0.5 * Math.cos(t * 2 * Math.PI)).toFloat() * 1.12f - 0.04f else 0.55f
+        round.rewind(); round.addCircle(w / 2, h / 2, w / 2, android.graphics.Path.Direction.CW); c.save(); c.clipPath(round); val y = h * (1 - v); val wave = android.graphics.Path(); wave.moveTo(0f, h); var x = 0f
+        while (x <= w) { wave.lineTo(x, y + Math.sin(x / w * 2 * Math.PI + t * 4 * Math.PI).toFloat() * h * 0.03f); x += w / 24 }; wave.lineTo(w, h); wave.close(); paint.color = Ui.fill1; c.drawPath(wave, paint); c.clipPath(wave); icon(c, Ui.onFill); c.restore()
+        if (moves && isShown) postInvalidateDelayed(40) }
 }

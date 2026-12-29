@@ -17,9 +17,7 @@ import bd.shad.map.route.LL
 import bd.shad.map.route.Travel
 import bd.shad.map.tools.*
 import bd.shad.map.transit.Ride
-import bd.shad.steps.StepsActivity
-import bd.shad.steps.ThemePage
-import bd.shad.steps.Themes
+import bd.shad.steps.*
 import com.shad.syed.core.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,10 +68,21 @@ class SoftTest {
             items.put(JSONObject().put("id", s).put("mode", if (i % 5 == 0) "Bike" else "Car").put("start", s).put("end", at).put("dist", far).put("top", 71.0).put("moving", (at - s) / 1000 * 8 / 10).put("notes", "").put("cost", JSONObject().put("fare", 60 + i * 5).put("toll", if (i % 3 == 0) 80 else 0).put("fuel", if (i % 5 == 0) 200 else 0))) }
         com.shad.syed.core.Store.write(c, "trips", JSONObject().put("items", items)) }
 
+    /** Steps: the page as it comes, with other boxes, on other days, and the pages behind it */
+    private fun stepPages(tall: String, open: (String, Class<out Host>, Intent?, (Host) -> Unit) -> Unit) { val k = StepsActivity::class.java; SharePage.sync = true; fun set(vararg v: Pair<String, Int>) { Api.sp.edit().apply { for (n in listOf("st_in", "st_weight", "st_born", "st_len_mm", "st_board")) remove(n); for ((n, x) in v) putInt(n, x) }.commit(); Board.again() }
+        set("st_in" to 64, "st_weight" to 63, "st_born" to 1997); open("steps", k, null) {}; File(c.filesDir, "news.json").writeText("""{"build":999999,"url":"x","size":7000000,"sha256":"","notes":"What is new stands here in a few words.","name":"9.9"}"""); open("steps-update", k, null) {}; open("steps-settings-update", k, null) { it.openSettings() }; File(c.filesDir, "news.json").delete()
+        if (tall.isNotEmpty()) { for (p in Board.all()) { p.wide = !p.wide }; Board.save(); open("steps-turned", k, null) {}; for (p in Board.all()) { p.wide = p.key in listOf("today", "chart"); p.small = true }; Board.save(); open("steps-small", k, null) {}; Board.reset(); open("steps-arrange", k, null) { it.open("Arrange boxes", ArrangePage(it as StepsActivity)) } }
+        else { val t = LocalDate.now(); for ((n, x, d) in listOf(Triple("yesterday", Span.DAY, t.minusDays(1)), Triple("week", Span.WEEK, t), Triple("month", Span.MONTH, t.minusMonths(1)), Triple("year", Span.YEAR, t), Triple("all", Span.ALL, t))) open("steps-$n", k, null) { (it.page as StepsPage).look(x, d) }
+            open("steps-body", k, null) { it.open("Body and step length", BodyPage(it as StepsActivity)) }
+            open("steps-share", k, null) { it.open("Share or save", SharePage(it as StepsActivity)) }
+            for (x in 0..4) { val r = Report(Data().span(x)); r.picture(0.75f).let { b -> File(out, "report-$x-${Style.look().id}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }; assertTrue(java.io.ByteArrayOutputStream().also { r.pdf(it) }.size() > 1000) }
+            val h = Robolectric.buildActivity(k).setup(); for ((n, w) in listOf("height" to { BodyPage(h.get()).height() }, "length" to { BodyPage(h.get()).length() })) { val g = w(); rest(); val v = g.window!!.decorView; val b = Bitmap.createBitmap(maxOf(v.width, 1), maxOf(v.height, 1), Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(out, "${Style.look().id}-steps-wheel-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }; g.dismiss() }; h.pause().stop().destroy() }
+        set("st_in" to 64, "st_weight" to 63, "st_born" to 1997) }
+
     private fun tools(tall: String) { Api.init(c); MiniMap.sync = true; steps(); trips(); for (n in listOf("Dhaka", "Gazipur", "Tangail", "Barishal", "Nilphamari", "Rangpur", "Bogura", "Chattogram")) Visits.hand(c, n, true)
         for (l in looks) { look(l); val id = l.id + tall
             fun open(n: String, k: Class<out Host>, i: Intent? = null, then: (Host) -> Unit = {}) = try { val h = if (i != null) Robolectric.buildActivity(k, i).setup() else Robolectric.buildActivity(k).setup(); then(h.get()); shot(h.get(), "$id-$n"); h.pause().stop().destroy() } catch (e: Throwable) { bad += "$id-$n: $e"; e.printStackTrace(); Unit }
-            open("steps", StepsActivity::class.java); Api.sp.edit().putBoolean("st_cal", true).commit(); open("steps-calendar", StepsActivity::class.java); Api.sp.edit().putBoolean("st_cal", false).commit(); if (tall.isEmpty()) { open("steps-settings", StepsActivity::class.java) { it.openSettings() }; open("steps-theme", StepsActivity::class.java) { it.open("Theme", ThemePage(it)) } }
+            stepPages(tall, ::open); if (tall.isEmpty()) { open("steps-settings", StepsActivity::class.java) { it.openSettings() }; open("steps-theme", StepsActivity::class.java) { it.open("Theme", ThemePage(it)) } }
             open("speed", SpeedActivity::class.java)
             for (t in listOf("replay", "fastest", "costs", "usual", "jam", "hours", "year", "districts", "distances", "alarm")) { if (t == "alarm") { Arrival.reset(Spot("Farmgate", LL(23.7572, 90.3899)), 5.0); Arrival.feed(LL(23.8513, 90.4086), 1); Arrival.state = 1 }; open(t, ToolActivity::class.java, ToolActivity.open(c, t)) }
             Arrival.state = 0

@@ -53,12 +53,11 @@ object Updater {
         app = ctx.applicationContext
         later = prefs.getInt("later", 0)
         runCatching { newer(JSONObject(prefs.getString("app", "")!!)) }
+        Newer.read(ctx)?.let { newRelease = it }
     }
 
     private fun newer(o: JSONObject) {
-        val r = AppRelease(o.getInt("build"), o.getString("url"), o.getLong("size"), o.getString("sha256"), o.optString("notes").trim(),
-            o.optString("name").ifEmpty { "1.0.${o.getInt("build")}" })
-        newRelease = r.takeIf { it.build > BuildConfig.VERSION_CODE }
+        newRelease = Newer.parse(o)
         if (newRelease == null) apks.listFiles().orEmpty().forEach { it.delete() }
     }
 
@@ -83,6 +82,7 @@ object Updater {
                 runCatching {
                     val text = Net.text(BuildConfig.UPDATES + "app.json")
                     val o = JSONObject(text)
+                    Newer.keep(app, text)
                     prefs.edit().putString("app", text).putLong("asked", System.currentTimeMillis()).apply()
                     runCatching { lists(o.getJSONObject("transit")) }
                     o
@@ -223,6 +223,9 @@ object Updater {
             }.onFailure { msg = "The download stopped. Press again, and it goes on from where it was." }
         }
     }
+
+    /** "Update now" was pressed in the settings of Steps */
+    fun fromSteps(ctx: Context) { Newer.read(app)?.let { newRelease = it }; later = 0; install(ctx) }
 
     fun notNow() {
         later = newRelease?.build ?: 0

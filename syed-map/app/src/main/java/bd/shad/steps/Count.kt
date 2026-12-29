@@ -275,15 +275,3 @@ class ClockReceiver : BroadcastReceiver() {
                 if (Clock.inside(LocalTime.now().hour) && last < 250 && Count.walkNow() == null) Notes.move(c) }
         } catch (_: Exception) { } finally { Clock.set(c); r.finish() } }, 1500) }
 }
-
-/** The body and the estimates made from it. (Versions before 1.2 had a daily goal; its old setting "st_goals" stays unread.) */
-object Body {
-    private val sp get() = Api.sp
-    val height get() = sp.getInt("st_height", 0); val weight get() = sp.getInt("st_weight", 0); val length get() = sp.getInt("st_len", 0)
-    /** length of one step in metres: measured, or from the height, or the 75 cm the app always used */
-    fun step(): Double = if (length > 0) length / 100.0 else if (height > 0) height * 0.414 / 100 else 0.75
-    fun kmOf(steps: Double) = steps * step() / 1000
-    fun km(steps: Double): String = kmOf(steps).let { if (it >= 100) "%,.0f km".format(it) else if (it >= 10) "%.1f km".format(it) else "%.2f km".format(it) }
-    fun kcalOf(steps: Double) = if (weight > 0) kmOf(steps) * weight * 0.762 else steps * 0.04
-    fun kcal(steps: Double) = "%,.0f kcal".format(kcalOf(steps))
-}

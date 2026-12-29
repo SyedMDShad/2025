@@ -2,7 +2,7 @@ package bd.shad.steps
 
 import android.Manifest
 import android.app.Activity
-import bd.shad.map.R
+import bd.shad.map.Newer
 import bd.shad.map.tools.ToolHost
 import android.content.Context
 import android.content.Intent
@@ -29,7 +29,9 @@ class StepsActivity : ToolHost() {
         window.decorView.post { bg { Thread.sleep(700); try { contentResolver.acquireContentProviderClient("$packageName.files")?.close() } catch (_: Exception) { } } } }
     /** the map may lie under this page, so leaving only puts the app away */
     override fun leave() { moveTaskToBack(true) }
-    override fun onResume() { App.open = true; CountService.start(this); Count.listen(true); super.onResume() }
+    override fun onResume() { App.open = true; CountService.start(this); Count.listen(true); super.onResume(); signal(); Newer.look(this, false) { signal() } }
+    /** a newer app is out: the colour in the settings button goes up and down, and More gets its dot */
+    fun signal() { val n = Newer.read(this) != null; rightSignal(n); tabs.set(MainBar.STEPS, false, n) }
     override fun onPause() { App.open = false; super.onPause(); Count.save(); Count.quiet() }
     /** from the notification or a box on the home screen: the first page */
     override fun handleIntent(i: Intent?) { if (i?.hasExtra("today") == true) popAll() }

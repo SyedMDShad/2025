@@ -82,6 +82,7 @@ class MapActivity : ComponentActivity() {
     /** a tab touched under Steps, or a place that another app sent */
     private fun came(i: Intent?) {
         if (i?.hasExtra("tab") == true) Ui.tab = tabOf(i.getIntExtra("tab", MainBar.MAP))
+        if (i?.hasExtra("update") == true) { i.removeExtra("update"); Updater.fromSteps(this) }
         shared(i)
     }
 

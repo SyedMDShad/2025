@@ -89,7 +89,7 @@ s('input keyevent 4'); tap('Nearest help'); time.sleep(6); shot('15-help'); s('i
 tap('Bus, train'); time.sleep(2); bar('bus'); tap('Fare check'); time.sleep(2); shot('16-fare'); s('input keyevent 4'); time.sleep(1); tap('Tools'); time.sleep(2); bar('tools'); shot('17-tools')
 for n in ('Speed meter', 'Trip replay', 'Fastest trips', 'Trip costs', 'Usual time', 'Jam memory', 'Travel hours', 'Travel year', '64 districts', 'Distances', 'Weather', 'Rain and storm'):
     tap(n); time.sleep(2.5); shot('18-' + n.replace(' ', '-')); s('input keyevent 4'); time.sleep(1.2)
-bar('tools again'); s('input keyevent 4'); time.sleep(2); bar('steps again'); ok('back goes to Steps', '"Walk"' in dump()); shot('19-steps')
+bar('tools again'); s('input keyevent 4'); time.sleep(2); bar('steps again'); ok('back goes to Steps', 'Today, ' in dump()); shot('19-steps')
 ok('no wake lock', f'{P}' not in s('dumpsys power | grep -A40 "Wake Locks:"'))
 s('settings put system font_scale 1.3'); s(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('20-big-letters'); tap('Tools'); time.sleep(2); shot('21-big-letters-tools'); s('settings put system font_scale 1.0')
 cr = sh('logcat', '-b', 'crash', '-d'); ok('no crash', P not in cr, cr[-3000:]); open(OUT + '/log.txt', 'w').write('\n'.join(l for l in sh('logcat', '-d').splitlines() if P in l or 'AndroidRuntime' in l)[-200000:])
