@@ -52,7 +52,11 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
-    packaging { jniLibs { useLegacyPackaging = false } }
+    packaging {
+        jniLibs { useLegacyPackaging = false }
+        // The iroh library also brings its parts for computers.
+        resources { excludes += listOf("win32-*/**", "linux-*/**", "darwin-*/**") }
+    }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 }
 
