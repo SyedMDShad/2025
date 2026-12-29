@@ -30,6 +30,10 @@ class PartWriter(f: File, private val hevc: Boolean, params: List<ByteArray>) : 
     fun add(f: Frame) {
         val key = Nal.isKey(f.nals, hevc)
         if (base < 0) { if (!key) return; base = f.ts }
+        if (early.isNotEmpty()) { val l = early.toList(); early.clear(); write(f, key); for (s in l) add(s) } else write(f, key)
+    }
+
+    private fun write(f: Frame, key: Boolean) {
         val ts = (f.ts - base).coerceAtLeast(0)
         o.writeByte(1); o.writeLong(ts); o.writeBoolean(key); o.writeInt(if (key) Nal.mark(f.nals, hevc) else 0)
         o.writeInt(f.nals.size); o.writeInt(f.nals.sumOf { it.size + 4 })
@@ -37,9 +41,11 @@ class PartWriter(f: File, private val hevc: Boolean, params: List<ByteArray>) : 
         secs = ts / 90000.0
     }
 
+    private val early = ArrayDeque<Sound>()
     /** Adds a piece of sound. What belongs before the first full picture is left out. */
     fun add(s: Sound) {
-        if (base < 0 || s.ts < base) return
+        if (base < 0) { early += s; if (early.size > 200) early.removeFirst(); return }
+        if (s.ts < base) return
         o.writeByte(2); o.writeLong(s.ts - base); o.writeInt(s.kind); o.writeInt(s.data.size); o.write(s.data); bytes += s.data.size
     }
 

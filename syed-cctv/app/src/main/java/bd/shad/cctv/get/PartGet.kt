@@ -88,7 +88,7 @@ class PartGet(private val site: Site, private val ch: Int, private val live: () 
                 while (true) {
                     live()
                     val fr = f.next() ?: break
-                    val out = w ?: PartWriter(p.tmp, f.hevc == true, emptyList()).also { w = it }
+                    val out = w ?: PartWriter(p.tmp, f.hevc == true, emptyList()).also { n -> w = n; for (s in f.recent) n.add(s) }
                     out.add(fr)
                     p.bytes = out.bytes; p.got = out.secs.coerceAtMost(p.secs)
                     if (out.secs > secs(p.a, to) + 90) throw WholeFile()
@@ -164,7 +164,7 @@ class PartGet(private val site: Site, private val ch: Int, private val live: () 
                         if (p.done) continue
                         val from = secs(seg.start, p.a)
                         if (at < from) break
-                        val w = open[p] ?: if (key) PartWriter(p.tmp, hevc, emptyList()).also { n -> open[p] = n } else continue
+                        val w = open[p] ?: if (key) PartWriter(p.tmp, hevc, emptyList()).also { n -> open[p] = n; for (s in f.recent) n.add(s) } else continue
                         w.add(fr)
                         p.bytes = w.bytes; p.got = w.secs.coerceAtMost(p.secs)
                         if (at >= from + p.secs + (if (isLast(p)) 0.3 else PartPlan.OVER.toDouble())) { w.close(); open.remove(p); p.finish() }

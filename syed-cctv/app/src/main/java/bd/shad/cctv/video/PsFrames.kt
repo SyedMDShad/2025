@@ -28,8 +28,26 @@ class PsFrames(input: InputStream, private val onSound: ((Sound) -> Unit)? = nul
         return b
     }
 
+    /** The sound of the last two seconds, for whoever begins to listen in the middle. */
+    val recent = ArrayDeque<Sound>()
+    private val held = ArrayList<Sound>()
+    /** Sound that came while a picture was being read is given on only after that picture was handed out. */
+    private fun giveSound() {
+        if (held.isEmpty()) return
+        for (x in held) { onSound?.invoke(x); recent += x }
+        held.clear()
+        while (recent.size > 1 && recent.last().ts - recent.first().ts > 180_000) recent.removeFirst()
+    }
+
     /** The next picture with its running time, or null at the end of the stream. */
     fun next(): Frame? {
+        giveSound()
+        val f = read()
+        if (f == null) giveSound()
+        return f
+    }
+
+    private fun read(): Frame? {
         if (ended) return null
         try {
             var a = 1; var b = 1; var c = 1
@@ -82,7 +100,7 @@ class PsFrames(input: InputStream, private val onSound: ((Sound) -> Unit)? = nul
 
     /** One piece of sound. Without a time of its own it follows the one before. */
     private fun sound(sid: Int, p: ByteArray) {
-        val f = onSound ?: return
+        if (onSound == null) return
         if (p.size < 3) return
         val at = 3 + (p[2].toInt() and 0xFF); if (at >= p.size) return
         if ((p[1].toInt() and 0x80) != 0 && p.size >= 8) {
@@ -94,7 +112,7 @@ class PsFrames(input: InputStream, private val onSound: ((Sound) -> Unit)? = nul
         if (soundTs < 0) return
         val d = p.copyOfRange(at, p.size)
         val kind = kinds[sid] ?: (if (d.size > 1 && d[0].toInt() and 0xFF == 0xFF && d[1].toInt() and 0xF6 == 0xF0) SoundKind.AAC else SoundKind.PCMU)
-        f(Sound(soundTs, kind, d))
+        held += Sound(soundTs, kind, d)
     }
 
     private fun video(len: Int): Frame? {
