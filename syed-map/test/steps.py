@@ -79,12 +79,11 @@ ok('back after a swipe', until(once, 20)); shot('05-after-swipe'); s('cmd status
 s(f'am kill {P}'); time.sleep(2); c += 100; counter(c); ok('still there with the app closed', until(once, 30)); ok('counts while closed', until(lambda: days().get(today()) == 397.0), days().get(today()))
 # map
 s(f'am start -W -n {P}/.MainActivity'); time.sleep(4); tap('Map'); time.sleep(8); shot('06-map'); bar('map')
-tap('More', last=True); time.sleep(1); bar('more'); shot('07-more'); tap('Offline map'); time.sleep(6); shot('08-offline')
-tap('Only on Wi-Fi') if False else None
+tap('More', last=True); time.sleep(1); bar('more'); shot('07-more'); tap('Offline map', last=True); time.sleep(6); shot('08-offline'); tap('Only on Wi-Fi'); time.sleep(1)
 tap('Get Barishal'); ok('a division comes', until(lambda: 'barishal' in s(f'cat {D}/bd/parts.json'), 240), s(f'ls -la {D}/bd; cat {D}/bd/parts.json')); time.sleep(3); shot('09-division'); print(s(f'du -sm {D}/bd; ls -la {D}/bd/*'))
 s('input keyevent 4'); time.sleep(1); s(f'am start -a android.intent.action.VIEW -d "geo:22.7010,90.3535?z=15" -p {P}'); time.sleep(9); shot('10-barishal')
 s(f'am start -a android.intent.action.VIEW -d "geo:23.7806,90.4074?z=14" -p {P}'); time.sleep(8); shot('11-dhaka-not-here')
-s('input keyevent 4'); time.sleep(1); tap('Map look'); time.sleep(1); shot('12-look'); tap('Clear, chosen' if False else 'Clear', last=True); time.sleep(4); tap('Done'); time.sleep(5); shot('13-clear')
+s('input keyevent 4'); time.sleep(1); tap('Map look'); time.sleep(1); shot('12-look'); tap('Clear', last=True); time.sleep(4); tap('Done'); time.sleep(5); shot('13-clear')
 s(f'am start -a android.intent.action.VIEW -d "geo:23.4420,90.2609?z=13" -p {P}'); time.sleep(8); shot('14-padma')
 s('input keyevent 4'); tap('Nearest help'); time.sleep(6); shot('15-help'); s('input keyevent 4')
 tap('Bus, train'); time.sleep(2); bar('bus'); tap('Fare check'); time.sleep(2); shot('16-fare'); s('input keyevent 4'); time.sleep(1); tap('Tools'); time.sleep(2); bar('tools'); shot('17-tools')
