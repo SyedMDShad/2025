@@ -1,1 +1,6 @@
-Control opens first, with the sound right under the rings. Move its boxes and make them bigger or smaller. Choose where the sound plays. See which apps heat the Mac. Three styles: Soft, Soft glass and Neon, each dark, light or like the phone. New sliding tabs.
+- New Home: network, today hour by hour, last 30 days, live speed and heat on one screen
+- New Tools page with 35 tools for internet, SIM, towers, apps and safety. Settings can show them merged
+- Any box can stand on several pages, in three heights
+- SIM details small and close together, with band and signal
+- The app tells by itself which VPN is on
+- Three themes: Soft, Soft glass and Neon, each light, dark or like the phone
