@@ -41,7 +41,7 @@ class Report(private val s: Span) {
         if (hoursToo) bars(s.hours.mapIndexed { i, v -> Bit(if (i % 3 == 0) "${(i + 11) % 12 + 1}${if (i < 12) "a" else "p"}" else "", "${Draw.hour(i)} to ${Draw.hour((i + 1) % 24)}", v, s.from, s.from, false) }, "Hours of the day" + if (s.kept < s.days.size) ", ${s.kept} days" else "", 778f, 102f)
         table(M, "Best", best()); table(M + (w - 18f) / 2 + 18f, "Compared", compared())
         if (list.isNotEmpty()) { box(M, top3, W - M, top3 + 84f + rows * 33f + 25f); t(when (s.kind) { Span.DAY -> "All hours"; Span.WEEK, Span.MONTH -> "All days"; else -> "All months" }, M + 28f, top3 + 52f, 29f, ink, true); val cw = (w - 56f + 24f) / 4
-            list.forEachIndexed { i, e -> val x = M + 28f + (i / rows) * cw; val y = top3 + 94f + (i % rows) * 33f; t(e.name, x, y, 21f, soft, max = 76f); t(Fmt.n(e.n), x + 152f, y, 21f, ink, true, Paint.Align.RIGHT, 80f); t(Body.km(e.n), x + cw - 24f, y, 21f, soft, al = Paint.Align.RIGHT, max = 88f) } }
+            list.forEachIndexed { i, e -> val x = M + 28f + (i / rows) * cw; val y = top3 + 94f + (i % rows) * 33f; t(e.name, x, y, 21f, soft, max = 62f); t(Fmt.n(e.n), x + 154f, y, 21f, ink, true, Paint.Align.RIGHT, 78f); t(Body.km(e.n), x + cw - 24f, y, 21f, soft, al = Paint.Align.RIGHT, max = 88f) } }
     }
     private fun day(d: java.time.LocalDate) = Fmt.wd(d) + " " + if (s.kind == Span.WEEK || s.kind == Span.MONTH) "${d.dayOfMonth}" else if (s.kind == Span.YEAR) Fmt.short(d) else Fmt.full(d)
     private fun best(): List<Pair<String, String>> { val b = s.best ?: return listOf("No steps here" to ""); val hour = if (s.kept == 0) "Not kept" else "${Fmt.n(s.mostInHour)} steps"
