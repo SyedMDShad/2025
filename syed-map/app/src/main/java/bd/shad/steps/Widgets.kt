@@ -17,11 +17,11 @@ object Widgets {
     private var last = 0L; private var waits = false
     /** at most once a minute, and only when a box is on the home screen */
     fun soon(c: Context) { val t = android.os.SystemClock.elapsedRealtime(); if (t - last > 60_000) now(c) else if (!waits) { waits = true; Count.h.postDelayed({ waits = false; now(c) }, 61_000 - (t - last)) } }
-    fun now(c: Context) { last = android.os.SystemClock.elapsedRealtime(); try { val m = AppWidgetManager.getInstance(c) ?: return; for (k in listOf(RingWidget::class.java, WeekWidget::class.java)) for (id in m.getAppWidgetIds(ComponentName(c, k))) one(c, m, id, k == WeekWidget::class.java) } catch (_: Exception) { } }
+    fun now(c: Context) { if (!App.open) Themes.load(c); last = android.os.SystemClock.elapsedRealtime(); try { val m = AppWidgetManager.getInstance(c) ?: return; for (k in listOf(RingWidget::class.java, WeekWidget::class.java)) for (id in m.getAppWidgetIds(ComponentName(c, k))) one(c, m, id, k == WeekWidget::class.java) } catch (_: Exception) { } }
     fun one(c: Context, m: AppWidgetManager, id: Int, week: Boolean) {
         val o = m.getAppWidgetOptions(id); val d = c.resources.displayMetrics.density; val w = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: if (week) 250 else 130).coerceIn(60, 420); val h = (o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 130).coerceIn(50, 260); val s = minOf(d, 2.6f)
         val v = RemoteViews(c.packageName, R.layout.widget); v.setImageViewBitmap(R.id.pic, draw(w.toFloat(), h.toFloat(), s, week)); v.setContentDescription(R.id.pic, "${Fmt.n(Count.today())} steps today")
-        v.setOnClickPendingIntent(R.id.pic, PendingIntent.getActivity(c, 20, launchIntent(c).putExtra("tab", "0"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(id, v)
+        v.setOnClickPendingIntent(R.id.pic, PendingIntent.getActivity(c, 20, launchIntent(c).putExtra("today", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)); m.updateAppWidget(id, v)
     }
     fun draw(w: Float, h: Float, s: Float, week: Boolean): Bitmap {
         val b = Bitmap.createBitmap((w * s).toInt(), (h * s).toInt(), Bitmap.Config.ARGB_8888); val c = Canvas(b); c.scale(s, s); val p = Draw.paint(); val k = AppTheme.look!!; val t = Count.today(); val L = Paint.Align.LEFT

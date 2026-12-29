@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import bd.shad.map.route.LL
 import org.oscim.android.MapView
 import org.oscim.android.canvas.AndroidBitmap
-import org.oscim.android.theme.AssetsRenderTheme
 import org.oscim.backend.canvas.Paint.Cap
 import org.oscim.core.BoundingBox
 import org.oscim.core.GeoPoint
@@ -50,7 +49,7 @@ import kotlin.math.min
 import org.oscim.map.Map as VMap
 
 /** Something small drawn on the map: a saved place, a found place, the ends of a trip. */
-class Mark(val at: LL, val color: Int, val letter: String, val pin: Boolean, val open: (() -> Unit)? = null)
+class Mark(val at: LL, val color: Int, val letter: String, val pin: Boolean, val icon: String = "", val open: (() -> Unit)? = null)
 
 /** The map view and everything drawn on it. It lives as long as the app, so it never has to load twice. */
 @SuppressLint("StaticFieldLeak")
@@ -78,6 +77,9 @@ object Engine {
     private var following by mutableStateOf(false)
     var onTap: (LL, Double) -> Unit = { _, _ -> }
     var onLong: (LL) -> Unit = {}
+    /** the map came closer than zoom 10, or went out again */
+    var onNear: () -> Unit = {}
+    var near = false; private set
     fun init(ctx: Context) {
         app = ctx.applicationContext
     }
@@ -114,6 +116,8 @@ object Engine {
             if (e === VMap.ROTATE_EVENT || e === VMap.POSITION_EVENT || e === VMap.ANIM_END) {
                 val b = p.bearing
                 if (kotlin.math.abs(b - bearing) > 0.5f) ui.post { bearing = b }
+                val n = zoomOf(p.scale) >= 10
+                if (n != near) { near = n; ui.post { onNear() } }
             }
             if (e === VMap.MOVE_EVENT && following) ui.post { follow = false }
         })
@@ -151,7 +155,18 @@ object Engine {
         view?.onPause()
     }
 
-    private fun source(english: Boolean): MultiMapFileTileSource {
+    private fun source(english: Boolean): org.oscim.tiling.TileSource {
+        val lang = if (english) "en" else "bn"
+        val some = Pack.squares()
+        if (some != null) {
+            val file = Pack.file("bd.map")
+            val small = MapFiles.overview(app)
+            if (file != null && small != null) {
+                fun one(path: String) = MultiMapFileTileSource().also { m -> MapFileTileSource().let { s -> s.setMapFile(path); s.setPreferredLanguage(lang); m.add(s) } }
+                val (squares, mask) = some
+                return PartSource(one(file.path), one(small.path)) { z, x, y -> squares.has(z, x, y, mask) }
+            }
+        }
         val m = MultiMapFileTileSource()
         fun add(path: String): Boolean {
             val s = MapFileTileSource()
@@ -164,20 +179,21 @@ object Engine {
             add(map.path)
             Pack.file("bd-buildings.map")?.let { add(it.path) }
         } else {
-            Pack.overview()?.let { add(it.path) }
+            MapFiles.overview(app)?.let { add(it.path) }
             Pack.oldMaps().forEach { add(it.path) }
         }
         return m
     }
 
     /** Shows the map in the wanted look and language, from the newest files on the phone. */
-    fun show(dark: Boolean, english: Boolean, version: Int) {
+    fun show(look: Boolean, colors: Int, rivers: Boolean, english: Boolean, version: Int) {
         val v = view ?: return
-        val key = "$dark/$english/$version"
+        val style = "$look $colors $rivers"
+        val key = "$style/$english/$version"
         if (key == built) return
         val m = v.map()
         try {
-            val look = AssetsRenderTheme(app.assets, "", if (dark) "theme/dark.xml" else "theme/light.xml")
+            val theme = MapTheme.make(colors, look, rivers)
             val b = base
             if (b == null) {
                 val layer = object : VectorTileLayer(m, TileManager(m, 250), VectorTileRenderer()) {
@@ -188,7 +204,7 @@ object Engine {
                 layer.setTileSource(source(english))
                 m.setBaseMap(layer)
                 base = layer
-                m.setTheme(look)
+                m.setTheme(theme)
                 // New tiles don't fade in from an empty colour
                 layer.tileRenderer().setOverdrawColor(0)
                 m.layers().add(Touch(m))
@@ -225,8 +241,8 @@ object Engine {
                     m.layers().add(l)
                 }
             } else {
-                if (built.substringBefore('/') != "$dark") {
-                    m.setTheme(look)
+                if (built.substringBefore('/') != style) {
+                    m.setTheme(theme)
                     b.tileRenderer().setOverdrawColor(0)
                 }
                 if (built.substringAfter('/') != "$english/$version") {
@@ -299,8 +315,8 @@ object Engine {
         l.removeAllItems(false)
         l.addItems(list.map { k ->
             MarkerItem(k, k.letter, "", GeoPoint(k.at.lat, k.at.lon)).apply {
-                marker = symbols.getOrPut("${k.color}/${k.letter}/${k.pin}") {
-                    MarkerSymbol(AndroidBitmap(if (k.pin) pin(k.color) else badge(k.color, k.letter)),
+                marker = symbols.getOrPut("${k.color}/${k.letter}/${k.pin}/${k.icon}/${if (k.icon.isEmpty()) "" else com.shad.syed.core.AppTheme.look?.id}") {
+                    MarkerSymbol(AndroidBitmap(if (k.icon.isNotEmpty()) round(k.color, k.icon) else if (k.pin) pin(k.color) else badge(k.color, k.letter)),
                         if (k.pin) MarkerSymbol.HotspotPlace.BOTTOM_CENTER else MarkerSymbol.HotspotPlace.CENTER)
                 }
             }
@@ -428,6 +444,18 @@ object Engine {
         drawCircle(c, 17 * d, 5 * d, p)
     }
 
+    /** a small round card with one of the drawn icons: a bridge, a ferry, a hospital */
+    private fun round(color: Int, icon: String) = picture(34f, 34f) { p, d ->
+        val l = com.shad.syed.core.AppTheme.look!!
+        val c = 17 * d
+        p.color = l.card1
+        p.setShadowLayer(2.5f * d, 0f, 1 * d, 0x66000000)
+        drawCircle(c, c, 14 * d, p)
+        p.clearShadowLayer()
+        com.shad.syed.core.Soft.shine(this, android.graphics.RectF(3 * d, 3 * d, 31 * d, 31 * d), 14 * d, l)
+        com.shad.syed.core.Ico.draw(this, icon, c, c, 7.8f * d, color, 1.8f * d)
+    }
+
     private fun badge(color: Int, letter: String) = picture(30f, 30f) { p, d ->
         val c = 15 * d
         p.color = 0xFFFFFFFF.toInt()
@@ -441,5 +469,23 @@ object Engine {
         p.typeface = Typeface.DEFAULT_BOLD
         p.textSize = 12 * d
         drawText(letter, c, c + 4.3f * d, p)
+    }
+}
+
+/**
+ * The map of some divisions: a square that is not completely on the phone is drawn from the small map of the whole country, so no hole is ever seen.
+ */
+private class PartSource(private val here: MultiMapFileTileSource, private val rest: MultiMapFileTileSource, private val has: (Int, Int, Int) -> Boolean) : org.oscim.tiling.TileSource(0, 20) {
+    override fun open(): OpenResult { rest.open(); return here.open() }
+    override fun close() { here.close(); rest.close() }
+    override fun getDataSource(): org.oscim.tiling.ITileDataSource {
+        val a = here.dataSource
+        val b = rest.dataSource
+        return object : org.oscim.tiling.ITileDataSource {
+            override fun query(tile: org.oscim.layers.tile.MapTile, sink: org.oscim.tiling.ITileDataSink) =
+                (if (has(tile.zoomLevel.toInt(), tile.tileX, tile.tileY)) a else b).query(tile, sink)
+            override fun dispose() { a.dispose(); b.dispose() }
+            override fun cancel() { a.cancel(); b.cancel() }
+        }
     }
 }

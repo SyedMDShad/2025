@@ -17,7 +17,7 @@ import java.time.LocalDate
 object SettingsPages {
     fun into(a: StepsActivity, box: LinearLayout) {
         box.addView(Ui.card(a).apply { addView(Ui.title(a, "Your steps"))
-            addView(line(a, "Theme", (Themes.ALL.firstOrNull { it.id == Themes.id() } ?: Themes.ALL[0]).name, arrow(a)) { a.open("Theme", ThemePage(a)) })
+            addView(line(a, "Theme", Style.look().name, arrow(a)) { a.open("Theme", ThemePage(a)) })
             addView(line(a, "Body and step length", "A step is ${"%.0f".format(Body.step() * 100)} cm", arrow(a)) { a.open("Body and step length", BodyPage(a)) })
             addView(line(a, "Measure my step", "Walk a known distance and get your own step length", arrow(a)) { a.open("Measure my step", MeasurePage(a)) })
             addView(line(a, "Counting check", "See that nothing stops the counting", arrow(a)) { a.open("Counting check", CheckPage(a)) })
@@ -77,7 +77,7 @@ class CheckPage(private val a: StepsActivity) : Screen {
         row(c, Battery.free(a), "Battery saving", if (Battery.free(a)) "Does not touch this app" else "May stop the counting", "Allow") { Battery.ask(a) }
         if (Battery.samsung) c.addView(Ui.label(a, "Samsung: in Settings, Battery, Background usage limits, this app must not be under Sleeping apps.", 12.5f, Ui.muted).apply { setPadding(Ui.dp(a, 34), 0, 0, Ui.dp(a, 8)); setLineSpacing(0f, 1.12f) })
         if (Battery.xiaomi) c.addView(line(a, "Autostart", "Xiaomi, Redmi and POCO also need Autostart on for this app", Ui.button(a, "Open", false) { Battery.autostart(a) }))
-        row(c, Ask.notes(a), "Notifications", if (Ask.notes(a)) "Allowed" else "Not allowed. Counting works, but the line with today's steps is hidden", "Allow") { a.askPermissions() }
+        val see = CountNote.visible(a); row(c, see, "Line in the notifications", if (see) "Comes back by itself when it is cleared" else "Turned off on the phone. Counting works, but the line cannot be shown", "Turn on") { if (!Ask.notes(a) && Api.sp.getInt("st_asked", 0) < 2) a.askPermissions() else CountNote.settings(a) }
         val l = Count.lastReading(); c.addView(Ui.row(a, "Last reading", if (l == 0L) "None yet" else ago(l)))
         val log = Store.list(a, "steps_log"); if (log.length() > 0) box.addView(Ui.card(a).apply { addView(Ui.title(a, "What happened")); for (i in log.length() - 1 downTo maxOf(0, log.length() - 15)) { val x = log.getJSONObject(i); addView(line(a, x.optString("s"), ago(x.optLong("t")), null)) } })
     }
@@ -100,7 +100,7 @@ class RemindPage(private val a: StepsActivity) : Screen {
 object Backup {
     fun make(c: Context): String { Count.save(); val f = JSONObject(); c.filesDir.listFiles()?.map { it.name.removeSuffix(".json") }?.filter { it == "steps" || it == "walks" || it.matches(Regex("hours-\\d{4}-\\d{2}")) }?.forEach { f.put(it, Store.read(c, it)) }
         val p = JSONObject(); for ((k, v) in Api.sp.all) if (k in KEYS && v != null) p.put(k, v); return JSONObject().put("app", "bd.shad.steps").put("v", 2).put("made", System.currentTimeMillis()).put("files", f).put("settings", p).toString() }
-    private val KEYS = setOf("st_goals", "st_theme", "st_height", "st_weight", "st_len", "st_week", "st_cheer", "st_eve", "st_eve_at", "st_move", "st_move_a", "st_move_b")
+    private val KEYS = setOf("st_goals", "st_height", "st_weight", "st_len", "st_week", "st_cheer", "st_eve", "st_eve_at", "st_move", "st_move_a", "st_move_b")
     /** nothing here is ever lowered or removed: a day keeps the higher number, walks are joined */
     fun bring(c: Context, s: String): Int { val o = JSONObject(s); if (o.optString("app") != "bd.shad.steps") error("not a backup"); val f = o.getJSONObject("files"); val had = Count.days().size
         val hrs = HashMap<String, JSONObject>(); for (k in f.keys()) if (k.matches(Regex("hours-\\d{4}-\\d{2}"))) hrs[k.removePrefix("hours-")] = f.getJSONObject(k); Count.restore(f.optJSONObject("steps") ?: JSONObject(), hrs)

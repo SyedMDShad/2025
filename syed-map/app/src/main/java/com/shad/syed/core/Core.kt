@@ -221,7 +221,7 @@ fun fmtBytes(b: Double) = if (b >= 1e9) "%.2f GB".format(b / 1e9) else if (b >= 
 fun enc(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
 /** the page a notification opens, for an app whose icon can be changed: the icon that made the notification may be off later */
 var startClass: Class<*>? = null
-fun launchIntent(ctx: Context): Intent = startClass?.let { Intent(ctx, it).setAction(Intent.ACTION_MAIN) } ?: ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent()
+fun launchIntent(ctx: Context): Intent = startClass?.let { Intent(ctx, it).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) } ?: ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent()
 fun toolNotify(ctx: Context, ch: String, chName: String, id: Int, title: String, text: String, high: Boolean = false, intent: Intent? = null, icon: Int = AppTheme.noteIcon) {
     if (android.os.Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
     val nm = ctx.getSystemService(NotificationManager::class.java)

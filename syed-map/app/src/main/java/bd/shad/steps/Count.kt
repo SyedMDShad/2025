@@ -172,6 +172,35 @@ object Walks {
     fun remove(ctx: Context, s: Long) = Store.update(ctx, "walks") { o -> val a = o.optJSONArray("items") ?: JSONArray(); val keep = JSONArray(); for (i in 0 until a.length()) if (a.getJSONObject(i).optLong("s") != s) keep.put(a.getJSONObject(i)); o.put("items", keep); true }
 }
 
+/**
+ * The one line with today's steps. It belongs to the counting service, and must always be there:
+ * swiped away or cleared (Android 14 and later allow that for every app) it comes back at once, without a sound;
+ * when the phone has stopped the service and does not let it start again, the same line is shown without the service, and the
+ * hourly work keeps it right and tries the service again. It is always number 1, so there can never be two.
+ */
+object CountNote {
+    private const val CH = "count"; const val ID = 1
+    private fun nm(c: Context) = c.getSystemService(NotificationManager::class.java)
+    fun words() = Count.today().let { "Today: ${Fmt.n(it)} steps · ${Body.km(it)}" }
+    fun build(c: Context): android.app.Notification {
+        nm(c).createNotificationChannel(NotificationChannel(CH, "Step counting", NotificationManager.IMPORTANCE_LOW).apply { description = "Shows today's steps and keeps the counting on"; setShowBadge(false) })
+        val open = PendingIntent.getActivity(c, 1, launchIntent(c).putExtra("today", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val gone = PendingIntent.getBroadcast(c, 2, Intent(c, ClockReceiver::class.java).setAction("line"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Builder(c, CH).setSmallIcon(R.drawable.ic_steps_note).setContentTitle(words())
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true).setContentIntent(open).setDeleteIntent(gone)
+            .setCategory(NotificationCompat.CATEGORY_STATUS).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
+    }
+    fun wanted() = CountService.wanted() && Count.has() && Count.allowed()
+    fun there(c: Context) = try { nm(c).activeNotifications.any { it.id == ID } } catch (_: Exception) { true }
+    fun post(c: Context) { if (wanted()) try { nm(c).notify(ID, build(c)) } catch (_: Exception) { } }
+    fun remove(c: Context) { try { nm(c).cancel(ID) } catch (_: Exception) { } }
+    /** starts the counting if it stands still, and sees that the line is there either way */
+    fun ensure(c: Context) { if (!wanted()) return; if (!CountService.running) CountService.start(c); if (CountService.running) CountService.show(true) else post(c) }
+    /** false when the owner or the phone has turned the notifications of this app or this line off: then nothing can show it */
+    fun visible(c: Context) = nm(c).areNotificationsEnabled() && nm(c).getNotificationChannel(CH)?.importance != NotificationManager.IMPORTANCE_NONE
+    fun settings(c: Context) { for (i in listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + c.packageName)))) try { c.startActivity(i); return } catch (_: Exception) { } }
+}
+
 /** Keeps the app awake enough to be told about steps: Android gives them to an app in the background only while it shows a notification. */
 class CountService : Service() {
     companion object {
@@ -179,43 +208,41 @@ class CountService : Service() {
         fun wanted() = Api.sp.getBoolean("st_always", true)
         fun start(ctx: Context): Boolean { Count.init(ctx); if (running) return true; if (!wanted() || !Count.has() || !Count.allowed()) return false
             return try { ctx.startForegroundService(Intent(ctx, CountService::class.java)); true } catch (_: Exception) { false } }
-        fun stop(ctx: Context) { ctx.stopService(Intent(ctx, CountService::class.java)) }
-        fun show(now: Boolean = false) { val s = me ?: return; val t = SystemClock.elapsedRealtime(); if (!now && t - lastShow < 4000) return; val w = s.words(); if (w == s.shown) return; s.shown = w; lastShow = t; try { s.getSystemService(NotificationManager::class.java).notify(1, s.note()) } catch (_: Exception) { } }
+        fun stop(ctx: Context) { ctx.stopService(Intent(ctx, CountService::class.java)); CountNote.remove(ctx) }
+        /** [now]: also looks whether the line is still there */
+        fun show(now: Boolean = false) { val s = me ?: return; val t = SystemClock.elapsedRealtime(); if (!now && t - lastShow < 4000) return; val w = CountNote.words(); if (w == s.shown && (!now || CountNote.there(s))) return; s.shown = w; lastShow = t; CountNote.post(s) }
     }
     private val rec = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
         if (i.action == Intent.ACTION_SHUTDOWN) { Count.flush(); Count.h.postDelayed({ Count.save() }, 250) } else Count.h.post { Count.tick() } } }
-    /** only closes a forgotten walk and saves; the sensor keeps the steps itself, and the screen going on reads it at once */
+    /** only closes a forgotten walk, saves, and looks after the line; the sensor keeps the steps itself, and the screen going on reads it at once */
     private val loop = object : Runnable { override fun run() { Count.tick(); Count.h.postDelayed(this, 15 * 60_000L) } }
-    /** all of the notification: one line */
-    private fun words() = Count.today().let { "Today: ${Fmt.n(it)} steps · ${Body.km(it)}" }
     private var shown = ""
-    private fun note(): android.app.Notification {
-        val pi = PendingIntent.getActivity(this, 1, launchIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return NotificationCompat.Builder(this, "count").setSmallIcon(R.drawable.ic_steps_note).setContentTitle(words())
-            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true).setContentIntent(pi)
-            .setCategory(NotificationCompat.CATEGORY_STATUS).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
-    }
     override fun onBind(i: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate(); Count.init(this)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("count", "Step counting", NotificationManager.IMPORTANCE_LOW).apply { description = "Shows today's steps and keeps the counting on"; setShowBadge(false) })
-        try { if (Build.VERSION.SDK_INT >= 34) startForeground(1, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH) else startForeground(1, note()) } catch (_: Exception) { stopSelf(); return }
-        running = true; me = this; Count.listen(App.open)
+        try { val n = CountNote.build(this); if (Build.VERSION.SDK_INT >= 34) startForeground(CountNote.ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH) else startForeground(CountNote.ID, n) }
+        catch (_: Exception) { CountNote.post(this); stopSelf(); return }   // the phone started this again by itself but does not let it go on: the line stays without it
+        shown = CountNote.words(); running = true; me = this; Count.listen(App.open)
         val f = IntentFilter().apply { for (a in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_SHUTDOWN)) addAction(a) }
         registerReceiver(rec, f); Count.h.postDelayed(loop, 60_000)
         Move.bring(this)
     }
     override fun onStartCommand(i: Intent?, f: Int, id: Int) = START_STICKY
-    override fun onDestroy() { if (running) { running = false; me = null; try { unregisterReceiver(rec) } catch (_: Exception) { }; Count.h.removeCallbacks(loop); if (!App.open) Count.stop() else Count.save() }; super.onDestroy() }
+    /** the app was swiped out of the list of open apps */
+    override fun onTaskRemoved(i: Intent?) { Count.h.postDelayed({ show(true) }, 1500); super.onTaskRemoved(i) }
+    override fun onDestroy() { if (running) { running = false; me = null; try { unregisterReceiver(rec) } catch (_: Exception) { }; Count.h.removeCallbacks(loop); if (!App.open) Count.stop() else Count.save()
+        if (wanted()) mainHandler.post { if (!running) CountNote.post(applicationContext) } }; super.onDestroy() }
 }
 
 /** After a restart of the phone or an update of the app: count on. */
 class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Count.init(c); if (CountService.start(c)) TickJob.schedule(c); Clock.set(c); Widgets.now(c) }
+    override fun onReceive(c: Context, i: Intent) { Count.init(c); if (CountService.start(c)) TickJob.schedule(c) else if (CountNote.wanted()) { CountNote.post(c); TickJob.schedule(c) }; Clock.set(c); Widgets.now(c) }
 }
 
 /** Battery saving on the phone can stop the counting; here is how it stands and where to change it. */
 object Battery {
+    /** the card about it was put away */
+    const val ASKED = "st_bat_no14"
     fun free(c: Context) = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
     @android.annotation.SuppressLint("BatteryLife") fun ask(c: Context) { val p = android.net.Uri.parse("package:" + c.packageName)
         for (i in listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, p), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) try { c.startActivity(i); return } catch (_: Exception) { } }
@@ -240,7 +267,9 @@ object Clock {
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.toInstant().toEpochMilli(), pi(c, "move")) }
 }
 class ClockReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Count.init(c); val r = goAsync(); Count.flush()
+    override fun onReceive(c: Context, i: Intent) { Count.init(c)
+        if (i.action == "line") { CountNote.post(c); CountNote.ensure(c); return }   // the line was swiped away or cleared: put it back
+        val r = goAsync(); Count.flush()
         Count.h.postDelayed({ try {
             if (i.action == "move") { val half = java.time.LocalDateTime.now().minusMinutes(30); val last = Count.day(half.toLocalDate()).hours[half.hour]
                 if (Clock.inside(LocalTime.now().hour) && last < 250 && Count.walkNow() == null) Notes.move(c) }

@@ -88,6 +88,13 @@ fun RidesPage(bar: Int) {
     ) {
         item { Title("Bus and train") }
         item {
+            val ctx = LocalContext.current
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Big("taka", C.gold, "Fare check", "What is the right fare?", Modifier.weight(1f)) { Rides.open(RidePage.Fare) }
+                Big("bell", C.main, "Arrival alarm", "Rings before your stop", Modifier.weight(1f)) { ctx.startActivity(bd.shad.map.tools.ToolActivity.open(ctx, "alarm")) }
+            }
+        }
+        item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (x in Ride.entries) {
                     val on = r == x
@@ -109,6 +116,14 @@ fun RidesPage(bar: Int) {
             Ride.TRAIN -> trainPart(t)
         }
     }
+}
+
+@Composable
+private fun Big(icon: String, col: Color, name: String, below: String, modifier: Modifier, onClick: () -> Unit) = Column(modifier.fillMaxHeight().heightIn(min = 104.dp).glassy().sheet(24.dp).tap(onClick = onClick).padding(16.dp)) {
+    Icn(icon, col, 11.dp, lw = 2.dp)
+    Spacer(Modifier.height(12.dp))
+    Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    Dim(below, 12, modifier = Modifier.padding(top = 3.dp))
 }
 
 @Composable
@@ -441,12 +456,14 @@ fun RidePages() {
             RidePage.Services -> ServicesPage(t)
             is RidePage.Service -> ServicePage(t.services.first { it.id == p.id })
             RidePage.Helplines -> HelplinesPage(t)
+            RidePage.Fare -> FarePage(t)
+            RidePage.Offline -> OfflinePage()
         }
     }
 }
 
 @Composable
-private fun Paper(title: String, below: String = "", content: LazyListScope.() -> Unit) {
+fun Paper(title: String, below: String = "", content: LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(C.page).pointerInput(Unit) { detectTapGestures {} }.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", C.text) { Rides.back() }

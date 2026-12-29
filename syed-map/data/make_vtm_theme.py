@@ -22,6 +22,24 @@ DARK = dict(
     rail="#6C6B7A", railin="#1A1F24", metro="#8A7FB5", ferry="#3E7C96", border="#A8606E", border2="#55474F",
     text="#EDF1F2", halo="#12181B", roadtext="#B9C1C5", area="#9AA5AB", village="#C9D1D4", green="#7FBF88", poi="#C4CCD0", ref="#F0C48A", refbg="#12181B")
 
+# "Clear": white or black ground, strong roads and water, for the sun and for tired eyes
+CLEAR_LIGHT = dict(LIGHT, land="#FFFFFF", water="#7CC4F5", waterline="#4E9FD6", watertext="#0B4F80", wood="#D2EFC6", grass="#E3F6DA", farm="#FFFFFF", built="#F5F3EF",
+    motorway="#E8650A", motorwayc="#9A3F00", trunk="#F28A1C", trunkc="#A65300", primary="#FFB52E", primaryc="#A87400", secondary="#FFDD66", secondaryc="#A89030", minorc="#8E8A80",
+    text="#000000", roadtext="#1E2226", area="#30363C", village="#14181C", poi="#1E2428")
+CLEAR_DARK = dict(DARK, land="#080A0E", water="#0C406E", waterline="#1C6CAC", watertext="#9AD4FF", wood="#0C2412", grass="#0E2212", farm="#0A0D10", built="#101318",
+    motorway="#FFAA3C", motorwayc="#5A3300", trunk="#F0962A", trunkc="#4E2C00", primary="#D9A53A", primaryc="#453000", secondary="#A08C4A", secondaryc="#2E280E", minor="#5C666E", minorc="#08090B",
+    text="#FFFFFF", halo="#080A0E", roadtext="#E6EBEE", area="#C8D0D6", village="#F0F4F6", poi="#E6EBEE", refbg="#080A0E")
+def grey(c, keep=("border", "metro")):
+    """the same map without colours, calm under a coloured route"""
+    def one(v):
+        r, g, b = (int(v[i:i + 2], 16) for i in (1, 3, 5))
+        y = round(.3 * r + .59 * g + .11 * b)
+        return "#%02X%02X%02X" % (y, y, min(255, y + 3))
+    return {k: v if k in keep else one(v) for k, v in c.items()}
+GREY_LIGHT = dict(grey(LIGHT), land="#F1F2F4", water="#CDD2DA", waterline="#B2B8C2", motorway="#9A9FA8", motorwayc="#7C818A", trunk="#ABB0B8", trunkc="#8A8F98", primary="#BEC2C9", primaryc="#9A9FA8", watertext="#5C6470")
+GREY_DARK = dict(grey(DARK), land="#1E2024", water="#30343C", waterline="#434852", motorway="#787C84", motorwayc="#2A2C31", trunk="#6A6E76", trunkc="#2A2C31", primary="#585C64", primaryc="#26282C", secondary="#484C53", secondaryc="#222428",
+    minor="#383B41", minorc="#17191C", halo="#1E2024", refbg="#1E2024", watertext="#A0A8B4", built="#23262A", building="#2A2D32", buildingline="#363A40", farm="#202226", wood="#24282A", grass="#25292B")
+
 ICON = {l.split("\t")[0]: l.split("\t")[1] for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons.tsv"), encoding="utf8") if l.strip()}
 # From which zoom a kind is drawn: icon, and its name
 FROM = dict(airport=(10, 11), train=(12, 13), metro=(14, 15), ghat=(13, 14), university=(14, 14), hospital=(15, 15), mall=(14, 15), bus_station=(14, 15),
@@ -141,5 +159,5 @@ def theme(c, dark):
     w('</rendertheme>')
     return "\n".join(o)
 
-for n, c in (("light", LIGHT), ("dark", DARK)):
-    open(f"{out}/{n}.xml", "w", encoding="utf8").write(theme(c, n == "dark"))
+for n, c in (("light", LIGHT), ("dark", DARK), ("clear-light", CLEAR_LIGHT), ("clear-dark", CLEAR_DARK), ("grey-light", GREY_LIGHT), ("grey-dark", GREY_DARK)):
+    open(f"{out}/{n}.xml", "w", encoding="utf8").write(theme(c, n.endswith("dark")))

@@ -7,12 +7,12 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
-import bd.shad.map.MainActivity
 import bd.shad.map.R
 import bd.shad.speedmeter.SpeedMeterScreen
 import bd.shad.steps.Backup
 import bd.shad.steps.BackupPage
 import bd.shad.steps.Count
+import bd.shad.steps.CountNote
 import bd.shad.steps.CountService
 import bd.shad.steps.StepsActivity
 import bd.shad.steps.ThemePage
@@ -35,9 +35,10 @@ object Tools {
         AppTheme.noteIcon = R.drawable.ic_steps_note
         startClass = StepsActivity::class.java
         Count.init(c)
-        Themes.load()
+        Themes.load(c)
         TickJob.run = {
-            if (Count.allowed()) { CountService.start(it); Count.tick(); Thread.sleep(1500); Count.save() }
+            if (Count.allowed()) { val on = CountService.start(it); if (!on) Count.listen(true) else Count.tick(); Thread.sleep(2000)   // without the service: one look at the sensor
+                if (!on) { Count.tick(); Count.quiet() } else Count.save(); ui { CountNote.ensure(it) } }
             // weather alerts only for someone who has opened the weather; one look covers the next 3 hours
             if (Api.sp.getBoolean("wx_used", false) && Api.sp.getBoolean("w_alert", true) && System.currentTimeMillis() - Api.sp.getLong("wx_tick", 0) > 170 * 60_000L) {
                 try { if (Weather.checkAlerts(it)) Api.sp.edit().putLong("wx_tick", System.currentTimeMillis()).apply() } catch (_: Exception) { }
@@ -49,25 +50,25 @@ object Tools {
 /** What the three pages share: the chosen theme, the settings, the way back to the map. */
 abstract class ToolHost : Host() {
     override fun onCreate(b: Bundle?) {
-        Count.init(this); Themes.load(); drawn = AppTheme.look
+        Count.init(this); Themes.load(this); drawn = AppTheme.look
         val style = if (Ui.dark) R.style.ToolsDark else R.style.Tools
         setTheme(style)
         if (Build.VERSION.SDK_INT >= 33) splashScreen.setSplashScreenTheme(style)
         super.onCreate(b)
         TickJob.schedule(this)
         if (Themes.again) { Themes.again = false; openSettings(); open("Theme", ThemePage(this)) }
-        val was = Themes.id()
-        Move.bring(this) { if (Themes.id() != was) recreate() else page?.start() }
+        Move.bring(this) { page?.start() }
     }
     /** the theme this page was drawn in; another page may have changed it since */
     private var drawn: Look? = null
-    override fun onResume() { Themes.load(); if (drawn !== AppTheme.look) recreate(); super.onResume() }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); Themes.load(this); if (drawn !== AppTheme.look) recreate() }
+    override fun onResume() { Themes.load(this); if (drawn !== AppTheme.look) recreate(); super.onResume() }
     override fun settingsExtra(box: LinearLayout) {
-        box.addView(Ui.card(this).apply { addView(line(this@ToolHost, "Theme", (Themes.ALL.firstOrNull { it.id == Themes.id() } ?: Themes.ALL[0]).name, arrow(this@ToolHost)) { open("Theme", ThemePage(this@ToolHost)) }) })
+        box.addView(Ui.card(this).apply { addView(line(this@ToolHost, "Theme", Style.look().name, arrow(this@ToolHost)) { open("Theme", ThemePage(this@ToolHost)) }) })
     }
     override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(c, p, r); page?.start() }
-    /** opened from a notification or a box on the home screen there is no map below: open it */
-    override fun leave() { if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java)); finish() }
+    /** opened from a notification there is nothing below: go on to the page of tools */
+    override fun leave() { if (isTaskRoot) MainBar.go(this, MainBar.TOOLS); finish() }
 }
 
 class SpeedActivity : ToolHost() {

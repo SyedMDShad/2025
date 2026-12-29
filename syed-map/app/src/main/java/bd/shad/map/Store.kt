@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.shad.syed.core.Style
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -21,15 +22,17 @@ enum class Kind(val key: String, val label: String, val letter: String) {
 
 data class SavedPlace(
     val id: Long, val name: String, val kind: Kind, val lat: Double, val lon: Double,
-    val note: String = "", val created: Long = System.currentTimeMillis()
+    val note: String = "", val created: Long = System.currentTimeMillis(),
+    /** a pin in one of the five colours (PINS), -1 = the colour of its kind */
+    val color: Int = -1
 ) {
     fun json() = JSONObject().put("id", id).put("name", name).put("kind", kind.key).put("lat", lat).put("lon", lon)
-        .put("note", note).put("created", created)
+        .put("note", note).put("created", created).also { if (color >= 0) it.put("color", color) }
 
     companion object {
         fun from(o: JSONObject) = SavedPlace(
             o.optLong("id", System.nanoTime()), o.optString("name"), Kind.of(o.optString("kind")),
-            o.optDouble("lat"), o.optDouble("lon"), o.optString("note"), o.optLong("created", System.currentTimeMillis())
+            o.optDouble("lat"), o.optDouble("lon"), o.optString("note"), o.optLong("created", System.currentTimeMillis()), o.optInt("color", -1)
         )
     }
 }
@@ -39,26 +42,32 @@ data class SavedPlace(
  * is updated, so saved places and maps are never lost. Files are written safely (new copy first).
  */
 object Store {
-    const val SOFT_DARK = 3; const val SOFT_LIGHT = 4; const val SOFT_DARK_GLASS = 5; const val SOFT_LIGHT_GLASS = 6
     private lateinit var prefs: SharedPreferences
     private lateinit var dir: File
 
     var saved by mutableStateOf(listOf<SavedPlace>()); private set
-    var themeMode by mutableIntStateOf(SOFT_DARK); private set      // 0 system, 1 light, 2 dark, 3 to 6 the soft ones
+    /** goes up when the look was changed, here or in the tools (com.shad.syed.core.Style keeps the choice) */
+    var lookNo by mutableIntStateOf(0); private set
     var labels by mutableIntStateOf(0); private set         // 0 English when there is one, 1 local (Bangla)
     var travelMode by mutableIntStateOf(0); private set     // 0 car, 1 motorbike, 2 walk, 3 bicycle, 4 bus and train
     var showSaved by mutableStateOf(true); private set
+    /** the look of the map itself (MapLook.kt): its colours, large names of rivers, bridges and ferries */
+    var mapColors by mutableIntStateOf(0); private set
+    var rivers by mutableStateOf(true); private set
+    var bridges by mutableStateOf(true); private set
 
     fun init(ctx: Context) {
         if (::prefs.isInitialized) return
         prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         dir = ctx.filesDir
-        // with 1.3 everybody comes to Soft Dark once; every choice after that stays
-        if (prefs.getInt("theme_v", 0) < 1) prefs.edit().remove("theme").putInt("theme_v", 1).apply()
-        themeMode = prefs.getInt("theme", SOFT_DARK)
+        app = ctx.applicationContext
+        Style.load(app)
         labels = prefs.getInt("labels", 0)
         travelMode = prefs.getInt("travel", 0)
         showSaved = prefs.getBoolean("showSaved", true)
+        mapColors = prefs.getInt("mapColors", 0).coerceIn(0, 3)
+        rivers = prefs.getBoolean("rivers", true)
+        bridges = prefs.getBoolean("bridges", true)
         saved = load()
         speak = prefs.getBoolean("speak", true)
         speakBangla = prefs.getBoolean("speakBangla", true)
@@ -68,9 +77,15 @@ object Store {
         }
     }
 
-    fun setTheme(v: Int) { themeMode = v; prefs.edit().putInt("theme", v).apply() }
+    private lateinit var app: Context
+    fun chooseLook(style: Int, mode: Int) { Style.set(app, style, mode); lookNo++ }
+    /** the look may have been changed in the settings of the tools */
+    fun lookAgain() { if (Style.load(app)) lookNo++ }
     fun chooseLabels(v: Int) { labels = v; prefs.edit().putInt("labels", v).apply() }
     fun setTravel(v: Int) { travelMode = v; prefs.edit().putInt("travel", v).apply() }
+    fun chooseColors(v: Int) { mapColors = v; prefs.edit().putInt("mapColors", v).apply() }
+    fun chooseRivers(v: Boolean) { rivers = v; prefs.edit().putBoolean("rivers", v).apply() }
+    fun chooseBridges(v: Boolean) { bridges = v; prefs.edit().putBoolean("bridges", v).apply() }
     fun chooseShowSaved(v: Boolean) { showSaved = v; prefs.edit().putBoolean("showSaved", v).apply() }
 
     /** Words of the guide: Bangla or English, and whether it speaks. */

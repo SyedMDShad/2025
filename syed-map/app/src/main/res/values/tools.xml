@@ -6,8 +6,8 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <style name="ToolsDark" parent="Tools"><item name="android:windowBackground">@color/tools_dark</item></style>
-    <color name="tools_bg">#FFE9EDF3</color>
-    <color name="tools_dark">#FF282C34</color>
+    <color name="tools_bg">#FFE0E4ED</color>
+    <color name="tools_dark">#FF21242B</color>
     <string name="widget_ring">Today\'s steps</string>
     <string name="widget_week">Today and the last 7 days</string>
 </resources>

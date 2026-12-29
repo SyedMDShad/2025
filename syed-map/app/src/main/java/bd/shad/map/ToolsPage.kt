@@ -1,58 +1,40 @@
 package bd.shad.map
 
-import android.app.Activity
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import bd.shad.map.tools.SpeedActivity
-import bd.shad.map.tools.WeatherActivity
+import bd.shad.map.tools.ToolActivity
 
-/** The Tools tab: opens speed meter and weather. Their pages are in the packages speedmeter and weather. Steps have their own place in the bottom bar. */
+/** The Tools tab: every tool has an icon of its own (his choice of Dec 29 2026: no joined ones). The list is in tools/TripPages.kt, ToolActivity. */
 @Composable
 fun ToolsPage(bar: Int) {
+    val ctx = LocalContext.current
     LazyColumn(
         Modifier.fillMaxSize().background(C.page).statusBarsPadding(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = with(LocalDensity.current) { bar.toDp() } + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = with(LocalDensity.current) { bar.toDp() } + 10.dp)
     ) {
-        item { Title("Tools") }
-        item { Tool(Icons.Rounded.Speed, "Speed meter", "Speed on the bus, train, bike or walk", SpeedActivity::class.java) }
-        item { Tool(Icons.Rounded.WbSunny, "Weather", "Now, 7 days and storm alerts", WeatherActivity::class.java) }
-    }
-}
-
-@Composable
-private fun Tool(icon: ImageVector, name: String, below: String, page: Class<out Activity>) {
-    val ctx = LocalContext.current
-    Row(
-        Modifier.fillMaxWidth().sheet(24.dp).tap("Open $name") { ctx.startActivity(Intent(ctx, page)) }.padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(54.dp).tinted(27.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = C.main, modifier = Modifier.size(28.dp)) }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Dim(below, 13)
+        item { Box(Modifier.padding(start = 4.dp)) { Title("Tools") } }
+        listOf("Trips", "Time on the road", "Country and weather").forEachIndexed { g, name ->
+            item {
+                val col = when (g) { 0 -> C.main; 1 -> C.gold; else -> C.green }
+                Text(name, Modifier.padding(start = 8.dp, top = 14.dp, bottom = 14.dp), fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth()) {
+                    for ((id, label, icon) in ToolActivity.LIST.filter { it[3] == "$g" }) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(68.dp).glassy().raised(21.dp, 5.dp).tap(label) { ctx.startActivity(ToolActivity.open(ctx, id)) }, contentAlignment = Alignment.Center) { Icn(icon, col, 13.dp, lw = 2.1.dp) }
+                        Text(label, Modifier.padding(top = 10.dp).height(34.dp), fontSize = tight(12), lineHeight = tight(16), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
+                    }
+                }
+            }
         }
-        Icon(Icons.Rounded.ChevronRight, null, tint = C.dim)
     }
 }

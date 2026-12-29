@@ -29,6 +29,8 @@ import bd.shad.map.route.Travel
 import bd.shad.map.route.Turn
 import bd.shad.map.route.distance
 import bd.shad.map.route.say
+import bd.shad.map.tools.MainBar
+import bd.shad.map.tools.PathLog
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -50,6 +52,9 @@ object Guide {
     /** Which announcements were made: step number * 4 + how close. */
     private val said = HashSet<Int>()
     private var lastNew = 0L
+    /** the way he goes, for the trip tools; they take it in from files/guided */
+    private var log: PathLog? = null
+    private var logFile: java.io.File? = null
     private val hear: (Location) -> Unit = { moved(it) }
 
     /** [stops] are the places still to visit, the goal last. */
@@ -61,6 +66,11 @@ object Guide {
         arrived = false
         spot = null
         on = true
+        if (log == null) {
+            val now = System.currentTimeMillis()
+            logFile = java.io.File(java.io.File(app.filesDir, "guided"), "$now.part")
+            log = PathLog(logFile!!, now, when (r.travel) { Travel.CAR -> "Car"; Travel.BIKE -> "Motorbike"; Travel.CYCLE -> "Bike"; Travel.WALK -> "Walk" })
+        }
         Engine.follow = true
         if (voice == null) voice = Voice(app)
         Locator.listen(hear)
@@ -99,6 +109,9 @@ object Guide {
         if (!on) return
         ui.removeCallbacks(rest)
         on = false
+        log?.flush()
+        logFile?.let { it.renameTo(java.io.File(it.path.removeSuffix(".part") + ".txt")) }
+        log = null
         Engine.follow = false
         Locator.quiet(hear)
         Locator.stop(app, "guide")
@@ -125,6 +138,7 @@ object Guide {
         val p = progress ?: return
         if (l.hasAccuracy() && l.accuracy > 120) return
         val here = LL(l.latitude, l.longitude)
+        if (!arrived && (!l.hasAccuracy() || l.accuracy <= 40)) log?.add(System.currentTimeMillis(), l.latitude, l.longitude, if (l.hasSpeed()) l.speed * 3.6 else 0.0)
         val s = p.update(here, l.accuracy.toDouble(), if (l.hasBearing() && l.speed > 1.5f) l.bearing.toDouble() else null, l.speed.toDouble())
         spot = s
         if (arrived) return
@@ -266,7 +280,7 @@ class GuideService : Service() {
 
         private fun note(c: Context): Notification {
             val open = PendingIntent.getActivity(
-                c, 1, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE
+                c, 1, MainBar.open(c, MainBar.MAP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             val end = PendingIntent.getService(c, 2, Intent(c, GuideService::class.java).setAction("end"), PendingIntent.FLAG_IMMUTABLE)
             val s = Guide.spot

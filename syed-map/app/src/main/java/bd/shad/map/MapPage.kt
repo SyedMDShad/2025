@@ -56,6 +56,7 @@ fun MapPage(bar: Int, askPosition: () -> Unit) {
             Ui.trip -> TripPanels(askPosition)
             else -> Explore(bar, askPosition)
         }
+        when (Ui.sheet) { "look" -> LookPanel(); "spot" -> Ui.exact?.let { SpotPanel(it) } }
         if (Ui.waiting != null && !Guide.on) Waiting(askPosition)
         if (Engine.error.isNotEmpty()) Box(Modifier.align(Alignment.Center).padding(24.dp)) { Card { Text(Engine.error) } }
     }
@@ -86,7 +87,7 @@ private fun BoxScope.Waiting(askPosition: () -> Unit) {
 // ---------------------------------------------------------------- looking around
 @Composable
 private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
-    BackHandler(Ui.picking != null || Ui.place != null || Ui.group != null) {
+    BackHandler(Ui.picking != null || Ui.place != null || Ui.group != null || Ui.helping) {
         when {
             Ui.picking != null -> Ui.picking = null
             Ui.place != null -> Ui.close()
@@ -101,16 +102,25 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(Modifier.width(18.dp))
-                Icon(Icons.Rounded.Search, null, tint = C.main, modifier = Modifier.size(24.dp))
+                Icn("find", C.main, 9.dp, lw = 2.2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text(Ui.group?.label ?: "Search all Bangladesh", fontSize = 16.sp, color = if (Ui.group != null) C.text else C.dim, modifier = Modifier.weight(1f))
-                if (Ui.group != null) InIcon(Icons.Rounded.Close, "Clear", size = 52.dp) { Ui.show(null) }
+                Text(if (Ui.helping) "Nearest help" else Ui.group?.label ?: "Search all Bangladesh", fontSize = 16.sp, color = if (Ui.group != null || Ui.helping) C.text else C.dim, modifier = Modifier.weight(1f))
+                if (Ui.group != null || Ui.helping) InIcon(Icons.Rounded.Close, "Clear", size = 52.dp) { Ui.show(null) }
+                else Mic(Modifier.padding(end = 6.dp))
             }
             if (Pack.have > 0) Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                for (g in Group.entries) {
+                Row(
+                    Modifier.height(38.dp).floating(RoundedCornerShape(19.dp), 4.dp).background(if (Ui.helping) C.fillMain else Color.Transparent).tap { Ui.showHelp(!Ui.helping) }.padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icn("cross", if (Ui.helping) C.onMain else C.red, 7.5.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Nearest help", fontSize = 14.sp, color = if (Ui.helping) C.onMain else C.text)
+                }
+                for (g in Group.entries) if (g != Group.HOSPITAL && g != Group.POLICE) {
                     val on = Ui.group == g
                     Row(
                         Modifier.height(38.dp).floating(RoundedCornerShape(19.dp), 4.dp).background(if (on) C.fillMain else Color.Transparent)
@@ -131,7 +141,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
           MapCredit(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 10.dp))
           Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MapButtons(askPosition)
-            if (Ui.place == null && Pack.have > 0) Row(
+            if (Ui.place == null && !Ui.helping && Pack.have > 0) Row(
                 Modifier.height(56.dp).floating(RoundedCornerShape(28.dp)).background(C.fillMain).tap { Ui.go(null) }.padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -145,6 +155,7 @@ private fun BoxScope.Explore(bar: Int, askPosition: () -> Unit) {
         Column(Modifier.onSizeChanged { Ui.bottomPx = it.height + bar }) {
             if (p != null) PlacePanel(p)
             else if (Ui.group != null) NearPanel()
+            else if (Ui.helping) HelpPanel()
             else if (Pack.have == 0 || Pack.busy || Pack.phase == Phase.ERROR || Pack.phase == Phase.NO_WIFI)
                 Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp)) {
                     Column(Modifier.fillMaxWidth().floating(RoundedCornerShape(24.dp)).padding(18.dp)) { PackPanel() }
@@ -161,6 +172,7 @@ private fun MapButtons(askPosition: () -> Unit) {
             Icon(Icons.Rounded.Navigation, null, tint = C.red, modifier = Modifier.size(24.dp).rotate(Engine.bearing))
         }
     }
+    Box(Modifier.size(50.dp).glassy().floating(CircleShape).tap("Map look") { Ui.sheet = "look" }, contentAlignment = Alignment.Center) { Icn("layers", C.main, 10.5.dp, lw = 2.dp) }
     MyPosition(askPosition)
 }
 
@@ -228,6 +240,12 @@ private fun PlacePanel(p: Spotted) {
                 }
                 SoftButton("Share", Icons.Rounded.Share, Modifier.weight(1f)) { share(ctx, p) }
             }
+            p.bridge?.let { b ->
+                if (b.meters > 0) Drawn(b.icon, if (b.kind == 0) C.gold else C.blue, if (b.kind == 0) "${distanceText(b.meters.toDouble())} long" else "Crossing of ${distanceText(b.meters.toDouble())}")
+                if (b.car > 0) Drawn("taka", C.gold, "Toll by car Tk ${b.car}" + when { b.bike > 0 -> ", by motorbike Tk ${b.bike}"; b.bike < 0 -> ", motorbikes not allowed"; else -> "" })
+                else if (b.kind == 0) Drawn("taka", C.dim, "Toll not known here")
+                if (b.kind > 0) Drawn("clock", C.dim, "Ask at the ghat for its times")
+            }
             val x = p.extra
             if (x != null) {
                 Spacer(Modifier.height(8.dp))
@@ -242,12 +260,16 @@ private fun PlacePanel(p: Spotted) {
             }
             RidesFrom(p)
             val at = "%.6f, %.6f".format(java.util.Locale.US, p.at.lat, p.at.lon)
-            Fact(Icons.Rounded.GpsFixed, at) {
-                ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Position", at))
-                Toast.makeText(ctx, "Position copied", Toast.LENGTH_SHORT).show()
-            }
+            Fact(Icons.Rounded.GpsFixed, at, "Exact spot") { Ui.spot(p.copy(name = saved?.name ?: p.name)) }
         }
     }
+}
+
+@Composable
+private fun Drawn(icon: String, col: Color, text: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icn(icon, col, 8.5.dp, box = 22.dp)
+    Spacer(Modifier.width(13.dp))
+    Text(text, fontSize = 15.sp, lineHeight = 20.sp)
 }
 
 private fun hours(s: String) = s.replace("24/7", "Open day and night").replace(";", "\n").replace("Mo-Su", "Every day").replace("  ", " ")
@@ -328,6 +350,7 @@ fun PackPanel() {
             when { i == null && Pack.infoError -> "Try again"; Pack.phase == Phase.ERROR || Pack.phase == Phase.NO_WIFI -> "Go on"; else -> "Download" + (i?.let { " " + sizeText(it.size) } ?: "") },
             Icons.Rounded.Download, Modifier.fillMaxWidth()
         ) { if (i == null) Thread { Pack.refresh() }.start() else Pack.start(ctx) }
+        if (Pack.have == 0) SoftButton("Only some divisions", null, Modifier.fillMaxWidth().padding(top = 10.dp)) { Ui.search = null; Rides.open(RidePage.Offline) }
     }
 }
 
@@ -351,9 +374,11 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).onSizeChanged { Ui.topPx = it.height + 60 }) {
+        val many = Ui.stops.isNotEmpty() && Ui.to != null && !Ui.byBus
         if (Ui.picking != null) PickHint()
         else Column(Modifier.padding(horizontal = 10.dp).fillMaxWidth().floating(RoundedCornerShape(26.dp), 12.dp).padding(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // with stops, the places stand in the sheet below, where their order can be changed
+            if (!many) Row(verticalAlignment = Alignment.CenterVertically) {
                 InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.endTrip() }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     End(Ui.from?.name, "From: choose the start", C.main) { Ui.openSearch("from") }
@@ -370,7 +395,8 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
                     if (Ui.to != null && Ui.stops.size < 5 && !Ui.byBus) InIcon(Icons.Rounded.AddLocationAlt, "Add a stop") { Ui.openSearch("stop") }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = if (many) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (many) InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.endTrip() }
                 for (t in Travel.entries) {
                     val on = Ui.travel == t && !Ui.byBus
                     Column(
@@ -395,6 +421,7 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
         if (Ui.picking != null) Box(Modifier.align(Alignment.End).padding(16.dp)) { MyPosition(askPosition) }
         when {
             Ui.picking != null -> {}
+            Ui.stops.isNotEmpty() && Ui.to != null && !Ui.byBus && !Ui.steps -> StopsPanel(askPosition)
             Ui.looking -> Sheet {
                 Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(24.dp), color = C.main, strokeWidth = 3.dp)
@@ -445,9 +472,12 @@ private fun WaysPanel(askPosition: () -> Unit) {
             "This trip takes a ferry. Ask at the ghat for its times.".takeIf { r.ferry },
             "The last ${distanceText(r.walkEnd)} has no road on the map.".takeIf { r.walkEnd > 150 }
         )
+        val tolls = remember(r) { Bridges.tolls(r.points, r.travel) }
+        if (tolls.isNotEmpty()) Dim("Toll: " + tolls.joinToString(", ") { "${it.en.substringBefore(" (")} Tk ${it.toll(r.travel)}" }, 13, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp))
         for (n in notes) Dim(n, 13, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp))
         Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton("Steps", Icons.AutoMirrored.Rounded.List, Modifier.weight(1f)) { Ui.steps = true }
+            SoftButton("My spot", null, Modifier.weight(1f)) { Ui.mySpot(askPosition) }
             MainButton("Start", Icons.Rounded.Navigation, Modifier.weight(1.4f)) { Ui.begin(); if (Ui.waiting != null) askPosition() }
         }
         if (Ui.fromHere) Ask(
@@ -572,7 +602,7 @@ private fun Big(icon: ImageVector, top: String, below: String) {
     Spacer(Modifier.width(16.dp))
     Column {
         Text(top, color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
-        if (below.isNotEmpty()) Text(below, color = Color(0xFFD5F3E6), fontSize = 17.sp, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (below.isNotEmpty()) Text(below, color = Color(0xFFDDE2EC), fontSize = 17.sp, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -600,4 +630,21 @@ private fun UpdateCard(r: AppRelease) {
             }
         }
     }
+}
+
+/** Search by voice: the phone's own speech service hears it, in Bangla or English. */
+@Composable
+fun Mic(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val hear = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!said.isNullOrBlank()) { if (Ui.search == null) Ui.openSearch(""); Ui.type(said) }
+    }
+    Box(modifier.size(46.dp, 44.dp).glassy().raised(22.dp, 2.5.dp).tap("Search by voice") {
+        val lang = if (Store.speakBangla) "bn-BD" else "en-US"
+        runCatching {
+            hear.launch(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", arrayOf("bn-BD", "en-US")).putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a place"))
+        }.onFailure { Toast.makeText(ctx, "This phone has no voice typing", Toast.LENGTH_SHORT).show() }
+    }, contentAlignment = Alignment.Center) { Icn("mic", C.main, 9.dp, lw = 2.dp) }
 }

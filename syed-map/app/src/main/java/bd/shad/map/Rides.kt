@@ -71,6 +71,8 @@ sealed interface RidePage {
     data object Services : RidePage
     class Service(val id: String) : RidePage
     data object Helplines : RidePage
+    data object Fare : RidePage
+    data object Offline : RidePage
 }
 
 fun rideColor(r: Ride) = Color(when (r) { Ride.BUS -> 0xFF1F6FB2; Ride.METRO -> 0xFFC2283B; Ride.TRAIN -> 0xFF7A4BB5 })

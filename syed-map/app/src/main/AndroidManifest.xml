@@ -28,6 +28,7 @@
         <package android:name="bd.shad.steps" />
         <package android:name="bd.shad.speedmeter" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
 
     <application
@@ -35,21 +36,36 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="BD Map &amp; Speed Meter"
+        android:label="BD Map &amp; Steps"
         android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.SyedMap">
 
-        <activity
+        <!-- Two windows with the same five tabs below: Steps (process :tools) and the map with the other four. Both live once, in one task.
+             The icon on the home screen keeps its old name, so it stays where it is after an update. -->
+        <activity android:name="bd.shad.steps.StepsActivity" android:process=":tools" android:exported="false" android:launchMode="singleTop" android:theme="@style/ToolsDark"
+            android:label="Steps" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
+        <activity-alias
             android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            android:targetActivity="bd.shad.steps.StepsActivity"
+            android:label="BD Map &amp; Steps"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity-alias>
+        <activity
+            android:name=".MapActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+        <!-- a place that another app sends -->
+        <activity
+            android:name=".GeoActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -69,14 +85,15 @@
             android:foregroundServiceType="location" />
 
         <!-- Tools. All in one process of their own: they share the settings file "mp". -->
-        <activity android:name="bd.shad.steps.StepsActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
-            android:label="Steps" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".tools.SpeedActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
+        <activity android:name=".tools.SpeedActivity" android:process=":tools" android:exported="false" android:launchMode="singleTop" android:theme="@style/ToolsDark"
             android:label="Speed meter" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".tools.WeatherActivity" android:process=":tools" android:exported="false" android:launchMode="singleTask" android:theme="@style/ToolsDark"
+        <activity android:name=".tools.WeatherActivity" android:process=":tools" android:exported="false" android:launchMode="singleTop" android:theme="@style/ToolsDark"
             android:label="Weather" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".tools.ToolActivity" android:process=":tools" android:exported="false" android:launchMode="singleTop" android:theme="@style/ToolsDark"
+            android:label="Tools" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="adjustResize" />
         <service android:name="bd.shad.steps.CountService" android:process=":tools" android:exported="false" android:foregroundServiceType="health" />
         <service android:name="bd.shad.speedmeter.TripService" android:process=":tools" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name=".tools.AlarmService" android:process=":tools" android:exported="false" android:foregroundServiceType="location" />
         <service android:name="com.shad.syed.core.TickJob" android:process=":tools" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="bd.shad.steps.WakeReceiver" android:process=":tools" android:exported="false">
             <intent-filter>

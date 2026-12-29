@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.LinearLayout
+import bd.shad.map.tools.MainBar
 import com.shad.syed.core.*
 
 /** true while the steps page is open */
@@ -16,12 +18,21 @@ object App { @Volatile var open = false }
 
 class StepsActivity : ToolHost() {
     override val appTitle = "Steps"
-    private lateinit var root: Root
-    override fun home(): Screen = Root(this).also { root = it }
-    override fun onCreate(b: Bundle?) { super.onCreate(b); Clock.set(this) }
+    override val main = true
+    private lateinit var tabs: MainBar
+    override fun home(): Screen = StepsPage(this)
+    override fun bar(): View = MainBar(this).also { t -> tabs = t; t.set(MainBar.STEPS, false, false); t.pick = { i -> if (i != MainBar.STEPS) MainBar.go(this, i) else if (page is StepsPage) (page!!.view as? android.widget.ScrollView)?.smoothScrollTo(0, 0) else popAll() } }
+    override fun barHeight() = tabs.tall
+    override fun barUnder(px: Int) = tabs.under(px)
+    override fun onCreate(b: Bundle?) { super.onCreate(b); Clock.set(this)
+        // the map has a process of its own: start it quietly once this page is seen, so that the first touch on Map does not wait for it
+        window.decorView.post { bg { Thread.sleep(700); try { contentResolver.acquireContentProviderClient("$packageName.files")?.close() } catch (_: Exception) { } } } }
+    /** the map may lie under this page, so leaving only puts the app away */
+    override fun leave() { moveTaskToBack(true) }
     override fun onResume() { App.open = true; CountService.start(this); Count.listen(true); super.onResume() }
     override fun onPause() { App.open = false; super.onPause(); Count.save(); Count.quiet() }
-    override fun handleIntent(i: Intent?) { i?.getStringExtra("tab")?.let { t -> popAll(); root.go(t.toIntOrNull() ?: 0) } }
+    /** from the notification or a box on the home screen: the first page */
+    override fun handleIntent(i: Intent?) { if (i?.hasExtra("today") == true) popAll() }
     override fun settingsExtra(box: LinearLayout) = SettingsPages.into(this, box)
     override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(c, p, r); if (Count.allowed()) { CountService.start(this); Count.listen(true) }; page?.start() }
     fun askPermissions() {

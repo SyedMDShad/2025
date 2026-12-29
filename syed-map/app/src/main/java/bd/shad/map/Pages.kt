@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bd.shad.map.route.distance
+import com.shad.syed.core.Style
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -56,7 +57,7 @@ fun SearchPage(askPosition: () -> Unit) {
     BackHandler { Ui.search = null }
     LaunchedEffect(what) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize().background(C.page).statusBarsPadding().imePadding()) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).let { if (LocalSoft.current != null) it.raised(28.dp) else it.floating(RoundedCornerShape(28.dp), 6.dp) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp).raised(28.dp), verticalAlignment = Alignment.CenterVertically) {
             InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", size = 54.dp) { Ui.search = null }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (Ui.typed.isEmpty()) Text(
@@ -70,7 +71,7 @@ fun SearchPage(askPosition: () -> Unit) {
                     keyboardActions = KeyboardActions(onSearch = { Ui.found.firstOrNull()?.let { Ui.take(it) } })
                 )
             }
-            if (Ui.typed.isNotEmpty()) InIcon(Icons.Rounded.Close, "Clear", size = 52.dp) { Ui.type("") }
+            if (Ui.typed.isNotEmpty()) InIcon(Icons.Rounded.Close, "Clear", size = 52.dp) { Ui.type("") } else Mic(Modifier.padding(end = 6.dp))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
             if (Ui.typed.isBlank()) {
@@ -133,7 +134,7 @@ fun Row1(icon: ImageVector, text: String, onClick: () -> Unit) {
 @Composable
 fun SavedLine(s: SavedPlace, end: @Composable () -> Unit, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().tap(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(savedColor(s.kind)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(PINS.getOrNull(s.color) ?: savedColor(s.kind)), contentAlignment = Alignment.Center) {
             Icon(savedIcon(s.kind), null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(14.dp))
@@ -201,6 +202,7 @@ fun SaveDialog(p: Spotted) {
     var name by remember(p) { mutableStateOf(p.name) }
     var note by remember(p) { mutableStateOf(old?.note ?: "") }
     var kind by remember(p) { mutableStateOf(old?.kind ?: Ui.saveAs) }
+    var color by remember(p) { mutableIntStateOf(old?.color ?: -1) }
     val close = { Ui.save = null }
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.main, cursorColor = C.main, focusedLabelColor = C.main, unfocusedBorderColor = C.line)
     AlertDialog(
@@ -214,6 +216,7 @@ fun SaveDialog(p: Spotted) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (k in Kind.entries) Choice(if (k == Kind.OTHER) "Other" else k.label, kind == k) { kind = k }
                 }
+                PinColors(color) { color = if (color == it) -1 else it }
                 val there = Store.quick(kind)
                 if (kind == Kind.HOME && there != null && there.id != old?.id) Dim("${kind.label} is now ${there.name}. It will be replaced.", 13)
                 if (old != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).tap { Store.remove(old.id); close(); if (Ui.place != null) Ui.close() else Ui.marks() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +228,7 @@ fun SaveDialog(p: Spotted) {
         },
         confirmButton = {
             TextButton({
-                val s = SavedPlace(old?.id ?: System.currentTimeMillis(), name.trim(), kind, p.at.lat, p.at.lon, note.trim(), old?.created ?: System.currentTimeMillis())
+                val s = SavedPlace(old?.id ?: System.currentTimeMillis(), name.trim(), kind, p.at.lat, p.at.lon, note.trim(), old?.created ?: System.currentTimeMillis(), color)
                 Store.put(s)
                 close()
                 if (Ui.place != null) Ui.open(Spotted.of(s), false) else Ui.marks()
@@ -240,7 +243,6 @@ fun SaveDialog(p: Spotted) {
 fun MorePage(bar: Int) {
     val ctx = LocalContext.current
     var used by remember { mutableLongStateOf(0L) }
-    var remove by remember { mutableStateOf(false) }
     LaunchedEffect(Pack.changed) { used = withContext(Dispatchers.IO) { Pack.used() } }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Pack.refresh() }; Updater.check(false) }
     val out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -268,18 +270,17 @@ fun MorePage(bar: Int) {
         }
         item {
             Head("Offline map")
-            Card {
-                if (Pack.have > 0 && !Pack.hasUpdate() && !Pack.busy) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = C.main, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("All Bangladesh is on the phone", fontWeight = FontWeight.SemiBold)
-                            Dim("${sizeText(used)}, map of ${Pack.haveDate}", 13)
-                        }
-                        InIcon(Icons.Rounded.Delete, "Remove the map") { remove = true }
+            Card(pad = 6.dp) {
+                Row(Modifier.fillMaxWidth().tap("Offline map") { Rides.open(RidePage.Offline) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).tinted(21.dp), contentAlignment = Alignment.Center) { Icn("map", C.main, 9.dp) }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        val n = Pack.parts.orEmpty().count { it != "base" }
+                        Text(if (Pack.have == 0) "Not on the phone yet" else if (Pack.parts == null) "All Bangladesh is on the phone" else if (n == 1) "1 division is on the phone" else "$n divisions are on the phone", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Dim(if (Pack.busy) "Downloading" else if (Pack.hasUpdate()) "A newer map is there" else if (Pack.have == 0) "The whole country, or only your divisions" else "${sizeText(used)}, map of ${Pack.haveDate}", 13)
                     }
-                } else PackPanel()
+                    Icn("right", C.dim, 5.dp)
+                }
             }
         }
         item {
@@ -292,11 +293,12 @@ fun MorePage(bar: Int) {
         item {
             Head("Look")
             Card {
-                Text("Colours", fontWeight = FontWeight.Medium)
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(Modifier.padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for ((i, t) in listOf(Store.SOFT_DARK to "Soft Dark", Store.SOFT_LIGHT to "Soft Light", Store.SOFT_DARK_GLASS to "Soft Dark + Glass", Store.SOFT_LIGHT_GLASS to "Soft Light + Glass", 0 to "Like the phone", 1 to "Light", 2 to "Dark"))
-                        Choice(t, Store.themeMode == i) { Store.setTheme(i) }
+                Store.lookNo
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Style.STYLES.forEachIndexed { i, t -> Choice(t, Style.style == i, Modifier.weight(1f)) { Store.chooseLook(i, Style.mode) } }
+                }
+                Row(Modifier.padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Style.MODES.forEachIndexed { i, t -> Choice(t, Style.mode == i, Modifier.weight(1f)) { Store.chooseLook(Style.style, i) } }
                 }
                 Text("Names on the map", fontWeight = FontWeight.Medium)
                 Row(Modifier.padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,7 +323,7 @@ fun MorePage(bar: Int) {
         item {
             Head("App update")
             Card {
-                Text("BD Map & Speed Meter ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
+                Text("BD Map & Steps ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
                 Dim("Updates keep your saved places, the map, your steps and trips.", 13, modifier = Modifier.padding(bottom = 12.dp))
                 val rel = Updater.newRelease
                 when {
@@ -346,7 +348,6 @@ fun MorePage(bar: Int) {
             }
         }
     }
-    if (remove) Ask("Remove the map?", "Search, directions and small roads go too. Your saved places stay.", "Remove", { remove = false }) { Pack.removeAll() }
 }
 
 /** How far the new app has come. */

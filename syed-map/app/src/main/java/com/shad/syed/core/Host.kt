@@ -3,8 +3,6 @@ package com.shad.syed.core
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -23,6 +21,15 @@ abstract class Host : AppCompatActivity() {
     abstract val appTitle: String
     abstract fun home(): Screen
     open fun settingsExtra(box: LinearLayout) {}
+    /** a bar over the bottom of every page, how high it is, and how much of the phone's own bar lies under it (the main tabs, on Steps) */
+    open fun bar(): View? = null
+    open fun barHeight(): Int = 0
+    open fun barUnder(px: Int) {}
+    /** the first page is a main tab: no arrow back */
+    open val main = false
+    /** the button at the right end of the title: "gear" for settings, another icon, or null */
+    open val right: String? = "gear"
+    open fun rightTap() = openSettings()
 
     private lateinit var frame: FrameLayout
     private lateinit var titleView: android.widget.TextView
@@ -36,17 +43,20 @@ abstract class Host : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !Ui.dark; isAppearanceLightNavigationBars = !Ui.dark }
         val root = vbox(this).apply { background = Ui.background() }
-        val head = hbox(this).apply { val p = Ui.dp(this@Host, 16); setPadding(p, Ui.dp(this@Host, 10), Ui.dp(this@Host, 10), Ui.dp(this@Host, 10)) }
+        val head = hbox(this).apply { val p = Ui.dp(this@Host, 18); setPadding(p, Ui.dp(this@Host, 10), Ui.dp(this@Host, 18), Ui.dp(this@Host, 12)) }
         backBtn = IconBtn(this, "back") { onBackPressedDispatcher.onBackPressed() }.apply { visibility = View.GONE; (layoutParams as LinearLayout.LayoutParams).marginEnd = Ui.dp(this@Host, 12) }
-        titleView = Ui.label(this, appTitle, 22f, Ui.text, true).apply { typeface = Ui.head; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
-        gearBtn = IconBtn(this, "gear") { openSettings() }
+        titleView = Ui.label(this, appTitle, 23f, Ui.text, true).apply { typeface = Ui.head; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        gearBtn = IconBtn(this, right ?: "gear") { rightTap() }
         head.addView(backBtn); head.addView(titleView); head.addView(gearBtn)
         frame = FrameLayout(this)
         root.addView(head); root.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, ins ->
+        val low = bar(); val all = FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(-1, -1)); if (low != null) addView(low, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)) }
+        ViewCompat.setOnApplyWindowInsetsListener(all) { _, ins ->
             val s = ins.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()); val ime = ins.getInsets(WindowInsetsCompat.Type.ime())
-            v.setPadding(s.left, s.top, s.right, maxOf(s.bottom, ime.bottom)); WindowInsetsCompat.CONSUMED }
-        setContentView(root)
+            if (low == null) root.setPadding(s.left, s.top, s.right, maxOf(s.bottom, ime.bottom))
+            else { val typing = ime.bottom > s.bottom; root.setPadding(s.left, s.top, s.right, if (typing) ime.bottom else 0); low.visibility = if (typing) View.GONE else View.VISIBLE; barUnder(s.bottom); room() }
+            WindowInsetsCompat.CONSUMED }
+        setContentView(all)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val top = stack.lastOrNull()?.second
@@ -71,11 +81,13 @@ abstract class Host : AppCompatActivity() {
     /** just before and just after the top page is closed: an app can animate between the two */
     open fun leaving() {}
     open fun left() {}
+    /** the end of a page can be pulled up over the bar */
+    private fun room() { val h = barHeight(); if (h > 0) (stack.lastOrNull()?.second?.view as? android.widget.ScrollView)?.let { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, h + Ui.dp(this, 10)) } }
     private fun show() {
-        val (t, s) = stack.last()
+        room(); val (t, s) = stack.last()
         frame.removeAllViews(); (s.view.parent as? android.view.ViewGroup)?.removeView(s.view); frame.addView(s.view)
-        titleView.text = t; backBtn.visibility = View.VISIBLE
-        gearBtn.visibility = if (stack.size > 1) View.GONE else View.VISIBLE
+        titleView.text = t; backBtn.visibility = if (main && stack.size < 2) View.GONE else View.VISIBLE
+        gearBtn.visibility = if (stack.size > 1 || right == null) View.GONE else View.VISIBLE
         s.start()
     }
     /** the page that is open now */
@@ -98,18 +110,9 @@ class SettingsScreen(private val a: Host) : Screen {
     override fun start() { extra.removeAllViews(); a.settingsExtra(extra) }
 }
 
-/** small round icon button drawn in code (no image files) */
+/** a round button with one of the drawn icons */
 class IconBtn(c: Context, private val kind: String, onClick: () -> Unit) : View(c) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    init { val s = Ui.dp(c, if (AppTheme.look == null) 40 else 44); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_VERTICAL }; background = Ui.glass(c, 99, Ui.card); setOnClickListener { onClick() }; Ui.pressable(this)
-        contentDescription = if (kind == "gear") "Settings" else "Back" }
-    override fun onDraw(c: Canvas) {
-        val s = width / 24f; c.save(); c.scale(s, s); p.color = Ui.text; p.strokeWidth = 1.7f
-        if (kind == "gear" && AppTheme.look != null) { p.style = Paint.Style.STROKE   // three sliders
-            for ((y, x) in listOf(6.5f to 15.5f, 12f to 8.5f, 17.5f to 14f)) { c.drawLine(4f, y, x - 2f, y, p); c.drawLine(x + 2f, y, 20f, y, p); c.drawLine(x, y - 2.3f, x, y + 2.3f, p) } }
-        else if (kind == "gear") { c.drawCircle(12f, 12f, 3f, p); c.drawCircle(12f, 12f, 6.3f, p)
-            for (k in 0 until 8) { val an = Math.toRadians(k * 45.0); c.drawLine((12 + 6.3 * Math.cos(an)).toFloat(), (12 + 6.3 * Math.sin(an)).toFloat(), (12 + 8.3 * Math.cos(an)).toFloat(), (12 + 8.3 * Math.sin(an)).toFloat(), p) } }
-        else { val pa = Path(); pa.moveTo(14f, 6.5f); pa.lineTo(8.5f, 12f); pa.lineTo(14f, 17.5f); c.drawPath(pa, p) }
-        c.restore()
-    }
+    init { val s = Ui.dp(c, 42); layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_VERTICAL }; background = Ui.glass(c, 99, Ui.card); setOnClickListener { onClick() }; Ui.pressable(this)
+        contentDescription = when (kind) { "gear" -> "Settings"; "back" -> "Back"; else -> kind.replaceFirstChar { it.uppercase() } } }
+    override fun onDraw(c: Canvas) { val d = resources.displayMetrics.density; Ico.draw(c, if (kind == "gear") "sliders" else kind, width / 2f, height / 2f, 8.5f * d, Ui.text, 1.9f * d) }
 }

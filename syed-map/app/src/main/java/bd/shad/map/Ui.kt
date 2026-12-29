@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** A place on the screen: found, touched, saved or sent by another app. */
 data class Spotted(
     val name: String, val other: String, val kind: Int, val at: LL, val area: String,
-    val extra: Extra? = null, val saved: SavedPlace? = null, val mine: Boolean = false
+    val extra: Extra? = null, val saved: SavedPlace? = null, val mine: Boolean = false, val bridge: Bridge? = null
 ) {
     companion object {
         fun of(f: Found): Spotted {
@@ -35,6 +35,8 @@ data class Spotted(
 
         fun of(s: SavedPlace) = Spotted(s.name, "", 199, LL(s.lat, s.lon), s.kind.label, saved = s)
         fun of(r: Store.Recent) = Spotted(r.name, r.en, r.kind, LL(r.lat, r.lon), r.area)
+        fun of(b: Bridge) = if (Store.labels == 0) Spotted(b.en, b.bn.takeIf { it != b.en } ?: "", if (b.kind == 0) 152 else 104, b.at, "", bridge = b)
+            else Spotted(b.bn, b.en.takeIf { it != b.bn } ?: "", if (b.kind == 0) 152 else 104, b.at, "", bridge = b)
         fun me() = Spotted("My location", "", 199, Locator.here ?: LL(0.0, 0.0), "", mine = true)
     }
 }
@@ -54,6 +56,14 @@ object Ui {
     var group by mutableStateOf<Group?>(null); private set
     var near by mutableStateOf(listOf<Spotted>()); private set
     var save by mutableStateOf<Spotted?>(null)
+    /** A sheet over the map: "look" for its colours, "spot" for the exact place [exact], "" for none. */
+    var sheet by mutableStateOf("")
+    var exact by mutableStateOf<Spotted?>(null); private set
+    /** Nearest help is open, with what was found; [helpKind] 0 all, 1 hospital, 2 police, 3 fire. */
+    var helping by mutableStateOf(false); private set
+    var help by mutableStateOf(listOf<Help.At>()); private set
+    var helpBusy by mutableStateOf(false); private set
+    var helpKind by mutableIntStateOf(0); private set
     /** Set while he points at the map to choose the start, the goal or a stop. */
     var picking by mutableStateOf<String?>(null)
     /** Set while the phone still looks for the position: "map" to show it, or "from", "to", "stop" for a trip, "start" to set off. */
@@ -93,6 +103,7 @@ object Ui {
         byBus = Store.travelMode == 4
         travel = when (Store.travelMode) { 1 -> Travel.BIKE; 2 -> Travel.WALK; 3 -> Travel.CYCLE; else -> Travel.CAR }
         work.execute { runCatching { Atlas.transit() } }
+        Engine.onNear = { if (Store.bridges) marks() }
         Engine.onTap = { p, wide -> touched(p, wide) }
         Engine.onLong = { p -> if (!Guide.on) if (picking != null) pick(p) else drop(p) }
     }
@@ -102,6 +113,9 @@ object Ui {
         if (Guide.on) return
         if (picking != null) return pick(p)
         if (trip) return
+        // his own dot: the exact spot
+        val me = Locator.here
+        if (me != null && place == null && distance(me, p) < wide * 0.9) return spot(Spotted.me())
         work.execute {
             val f = if (Engine.zoom() >= 11) runCatching { Atlas.places()?.at(p, wide) }.getOrNull() else null
             main.post {
@@ -114,6 +128,48 @@ object Ui {
         val r = Atlas.road(p)
         val a = Atlas.area(p)
         return Spotted(r.ifEmpty { "Point on the map" }, "", 199, p, a.ifEmpty { "%.5f, %.5f".format(java.util.Locale.US, p.lat, p.lon) })
+    }
+
+    fun spot(s: Spotted) {
+        exact = s
+        sheet = "spot"
+    }
+
+    /** The exact place where he stands; waits for the position when it is not there yet. */
+    fun mySpot(askPosition: () -> Unit) {
+        if (Locator.here != null && !Locator.away) return spot(Spotted.me())
+        waiting = "spot"
+        askPosition()
+    }
+
+    // ---------------------------------------------------------------- help
+    fun helpOnly(k: Int) { helpKind = k; marks(); helpFit() }
+    private fun helpFit() { val l = help.filter { helpKind == 0 || it.kind == helpKind }.take(5).map { it.spot.at }; if (l.isNotEmpty()) Engine.fit(l + listOfNotNull(Locator.here), topPx, bottomPx) }
+
+    fun showHelp(on: Boolean) {
+        if (on) show(null)
+        helping = on
+        help = emptyList()
+        helpKind = 0
+        marks()
+        if (!on) return
+        val at = Locator.here ?: Engine.center() ?: return
+        helpBusy = true
+        work.execute {
+            val l = Help.KINDS.flatMapIndexed { i, k ->
+                val db = Atlas.places()
+                var f = runCatching { db?.nearby(k, at, 8000.0, 6) }.getOrNull() ?: emptyList()
+                if (f.size < 3) f = runCatching { db?.nearby(k, at, 50_000.0, 6) }.getOrNull() ?: emptyList()
+                f.map { Help.At(Spotted.of(it), i + 1, distance(at, it.at), 0) }
+            }.sortedBy { it.meters }
+            main.post { if (helping) { help = l; helpBusy = false; marks(); helpFit() } }
+            // then the real way by car, one after the other
+            road.execute {
+                val r = Atlas.router() ?: return@execute
+                val out = l.map { h -> if (!helping) return@execute; runCatching { r.routes(listOf(at, h.spot.at), Travel.CAR, null, 0).firstOrNull() }.getOrNull()?.let { Help.At(h.spot, h.kind, it.meters, maxOf(1, Math.round(it.seconds / 60).toInt())) } ?: h }
+                main.post { if (helping) help = out.sortedBy { if (it.minutes > 0) it.minutes * 60.0 else it.meters / 6 } }
+            }
+        }
     }
 
     fun drop(p: LL) {
@@ -141,6 +197,8 @@ object Ui {
     fun open(s: Spotted, move: Boolean = true) {
         tab = Tab.MAP
         search = null
+        sheet = ""
+        if (trip) endTrip()
         place = s
         Engine.follow = false
         if (move) Engine.goTo(s.at, if (Kinds.isArea(s.kind)) 13.5 else 16.5)
@@ -169,6 +227,7 @@ object Ui {
         waiting = null
         when (what) {
             "map" -> Engine.follow = true
+            "spot" -> spot(Spotted.me())
             "start" -> if (trip) begin()
             else -> use(what, Spotted.me())
         }
@@ -182,6 +241,8 @@ object Ui {
 
     fun show(g: Group?) {
         group = g
+        helping = false
+        help = emptyList()
         near = emptyList()
         place = null
         if (g == null) return marks()
@@ -207,7 +268,10 @@ object Ui {
     fun marks() {
         val list = ArrayList<Mark>()
         if (Store.showSaved && !Guide.on) for (s in Store.saved)
-            list += Mark(LL(s.lat, s.lon), savedColor(s.kind).argb(), s.kind.letter, false) { if (!trip && !Guide.on) open(Spotted.of(s), false) }
+            list += Mark(LL(s.lat, s.lon), (PINS.getOrNull(s.color) ?: savedColor(s.kind)).argb(), if (s.color >= 0) "" else s.kind.letter, s.color >= 0) { if (!trip && !Guide.on) open(Spotted.of(s), false) }
+        if (Store.bridges && !trip && !Guide.on && group == null && !helping) for (b in Bridges.all()) if (b.great || Engine.near)
+            list += Mark(b.at, look().let { if (b.kind == 0) it.gold else it.blue }, "", false, b.icon) { open(Spotted.of(b), false) }
+        if (helping) for (h in help) if (helpKind == 0 || h.kind == helpKind) list += Mark(h.spot.at, look().let { when (h.kind) { 1 -> it.hot; 2 -> it.blue; else -> it.gold } }, "", false, Help.icon(h.kind)) { open(h.spot, false) }
         if (!trip && !Guide.on) for (s in near) list += Mark(s.at, kindColor(s.kind).argb(), "", true) { open(s, false) }
         if (trip || Guide.on) {
             from?.let { if (!it.mine) list += Mark(it.at, 0xFF00754F.toInt(), "A", false) }
@@ -219,6 +283,8 @@ object Ui {
         } else place?.let { list += Mark(it.at, 0xFFE02B3C.toInt(), "", true) }
         Engine.setMarks(list)
     }
+
+    private fun look() = com.shad.syed.core.AppTheme.look ?: com.shad.syed.core.Style.look()
 
     private fun androidx.compose.ui.graphics.Color.argb() =
         (0xFF shl 24) or ((red * 255).toInt() shl 16) or ((green * 255).toInt() shl 8) or (blue * 255).toInt()
@@ -279,6 +345,7 @@ object Ui {
 
     // ---------------------------------------------------------------- trips
     fun go(s: Spotted?) {
+        helping = false
         to = s
         if (from == null || from!!.mine) from = if (Locator.here != null) Spotted.me() else null
         stops = emptyList()
@@ -292,6 +359,7 @@ object Ui {
 
     /** The trip begins at [s]; the goal is chosen next. */
     fun startAt(s: Spotted) {
+        helping = false
         from = s
         to = null
         stops = emptyList()
@@ -323,6 +391,19 @@ object Ui {
         travel = t
         Store.setTravel(when (t) { Travel.BIKE -> 1; Travel.WALK -> 2; Travel.CYCLE -> 3; else -> 0 })
         plan()
+    }
+
+    fun moveStop(from: Int, to: Int) {
+        stops = stops.toMutableList().apply { add(to, removeAt(from)) }
+        plan()
+    }
+
+    /** The stops in the order that makes the shortest way. */
+    fun bestOrder() {
+        val a = from?.let { if (it.mine) Locator.here else it.at } ?: return
+        val b = to?.let { if (it.mine) Locator.here else it.at } ?: return
+        val o = StopMath.order(a, stops.map { it.at }, b)
+        if (o != stops.indices.toList()) { stops = o.map { stops[it] }; plan() }
     }
 
     fun dropStop(i: Int) {
@@ -430,7 +511,7 @@ object Ui {
         steps = false
         setOff = false
         fromHere = false
-        if (waiting != "map") waiting = null
+        if (waiting != "map" && waiting != "spot") waiting = null
         draw()
         marks()
     }

@@ -25,7 +25,7 @@ class PackService : Service() {
 
     private fun note(text: String, percent: Int): Notification {
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE
+            this, 0, bd.shad.map.tools.MainBar.open(this, bd.shad.map.tools.MainBar.MORE), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_note).setContentTitle("Offline map of Bangladesh").setContentText(text)
             .setProgress(100, percent.coerceIn(0, 100), percent < 0).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open).build()

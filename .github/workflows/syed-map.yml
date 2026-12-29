@@ -114,7 +114,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: map-build-${{ github.run_number }}
-          name: BD Map & Speed Meter ${{ steps.v.outputs.name }}
+          name: BD Map & Steps ${{ steps.v.outputs.name }}
           body_path: notes.md
           target_commitish: ${{ github.sha }}
           files: syed-map.apk

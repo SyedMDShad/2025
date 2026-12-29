@@ -42,7 +42,7 @@ object Soft {
     val d: Float = Resources.getSystem().displayMetrics.density.let { if (it > 0f) it else 1f }
 
     // ── the two shadows, as small pictures ──
-    private data class Key(val well: Boolean, val dark: Boolean, val w: Int, val h: Int, val r: Int, val deep: Int)
+    private data class Key(val well: Boolean, val dark: Boolean, val w: Int, val h: Int, val r: Int, val deep: Int, /** neon: the colour of the light */ val col: Int = 0)
     /** [cx] and [cy]: how much of the picture is a corner, 0 = the picture is not stretched in this direction. [k]: one point of it is so many on the screen */
     private class Mask(val b: Bitmap, val cx: Int, val cy: Int, val k: Float)
     private val kept = object : LruCache<Key, Mask>(12 shl 20) { override fun sizeOf(k: Key, m: Mask) = m.b.byteCount }
@@ -50,11 +50,12 @@ object Soft {
     private fun lo(l: Look, more: Float = 1f) = if (l.dark) Look.alpha(0x08090C, min(255, (217 * more).toInt())) else Look.alpha(0xA0ACC2, (158 * more).toInt())
     private fun blur(sigma: Float) = BlurMaskFilter(max(0.1f, (sigma - 0.5f) / 0.57735f), BlurMaskFilter.Blur.NORMAL)
 
-    private fun around(l: Look, w: Float, h: Float, r: Float, deep: Float): Mask {
+    private fun around(l: Look, w: Float, h: Float, r: Float, deep: Float, light: Int = 0): Mask {
         val pad = 4.75f * deep; val k = max(1f, deep / 3f); val c = ceil((r + 2 * pad) / k).toInt(); val tw = w + 2 * pad; val th = h + 2 * pad; val sx = tw > (2 * c + 3) * k; val sy = th > (2 * c + 3) * k
-        val key = Key(false, l.dark, if (sx) 0 else w.roundToInt(), if (sy) 0 else h.roundToInt(), r.roundToInt(), (deep * 4).roundToInt()); kept.get(key)?.let { return it }
+        val key = Key(false, l.dark, if (sx) 0 else w.roundToInt(), if (sy) 0 else h.roundToInt(), r.roundToInt(), (deep * 4).roundToInt(), light); kept.get(key)?.let { return it }
         val lw = if (sx) 2 * c + 1 else ceil(tw / k).toInt(); val lh = if (sy) 2 * c + 1 else ceil(th / k).toInt(); val kx = if (sx) 1 / k else lw / tw; val ky = if (sy) 1 / k else lh / th
         val b = Bitmap.createBitmap(lw, lh, Bitmap.Config.ARGB_8888); val cv = Canvas(b); cv.scale(kx, ky); val p = Paint(Paint.ANTI_ALIAS_FLAG); val vw = lw / kx - 2 * pad; val vh = lh / ky - 2 * pad
+        if (light != 0) { p.color = Look.alpha(light, if (l.dark) 120 else 80); p.maskFilter = blur(1.35f * deep); cv.drawRoundRect(RectF(pad, pad, pad + vw, pad + vh), r, r, p); return Mask(b, if (sx) c else 0, if (sy) c else 0, k).also { kept.put(key, it) } }
         p.color = hi(l); p.maskFilter = blur(deep); cv.drawRoundRect(RectF(pad - deep, pad - deep, pad - deep + vw, pad - deep + vh), r, r, p)
         p.color = lo(l); p.maskFilter = blur(1.25f * deep); cv.drawRoundRect(RectF(pad + deep, pad + deep, pad + deep + vw, pad + deep + vh), r, r, p)
         return Mask(b, if (sx) c else 0, if (sy) c else 0, k).also { kept.put(key, it) }
@@ -80,13 +81,15 @@ object Soft {
     private fun round(b: RectF, r: Float) = min(r, min(b.width(), b.height()) / 2)
     /** a small control has small shadows */
     private fun calm(b: RectF, deep: Float, part: Float) = min(deep, min(b.width(), b.height()) * part).coerceAtLeast(0.8f * d)
-    fun shadow(c: Canvas, b: RectF, r: Float, deep: Float, l: Look, alpha: Int = 255) { if (b.width() < 2 || b.height() < 2) return; val q = calm(b, deep, 0.11f); val m = around(l, b.width(), b.height(), round(b, r), q); val pad = 4.75f * q; stretch(c, m, b.left - pad, b.top - pad, b.width() + 2 * pad, b.height() + 2 * pad, alpha) }
-    fun hollow(c: Canvas, b: RectF, r: Float, deep: Float, l: Look) { if (b.width() < 2 || b.height() < 2) return; stretch(c, inside(l, b.width(), b.height(), round(b, r), calm(b, deep, 0.085f)), b.left, b.top, b.width(), b.height(), 255) }
+    fun shadow(c: Canvas, b: RectF, r: Float, deep: Float, l: Look, alpha: Int = 255, light: Int = l.edge) { if (b.width() < 2 || b.height() < 2) return; val q = calm(b, deep, 0.11f); val m = around(l, b.width(), b.height(), round(b, r), q, if (l.neon) light else 0); val pad = 4.75f * q; stretch(c, m, b.left - pad, b.top - pad, b.width() + 2 * pad, b.height() + 2 * pad, alpha) }
+    fun hollow(c: Canvas, b: RectF, r: Float, deep: Float, l: Look) { if (l.neon || b.width() < 2 || b.height() < 2) return; stretch(c, inside(l, b.width(), b.height(), round(b, r), calm(b, deep, 0.085f)), b.left, b.top, b.width(), b.height(), 255) }
     /** the fine light line at the top left edge; it is gone by the middle */
-    fun shine(c: Canvas, b: RectF, r: Float, l: Look, alpha: Int = 255) { val w = b.width(); val h = b.height(); val n = w * w + h * h; if (n < 4) return; val o = d * 0.4f; p.style = Paint.Style.STROKE; p.strokeWidth = d * 0.8f; p.color = 0xFF000000.toInt()
+    fun shine(c: Canvas, b: RectF, r: Float, l: Look, alpha: Int = 255) { val w = b.width(); val h = b.height(); val n = w * w + h * h; if (n < 4) return
+        if (l.neon) { val o = d * 0.7f; p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = d * 1.4f; p.color = Look.alpha(l.edge, (if (l.dark) 205 else 235) * alpha / 255); e.set(b.left + o, b.top + o, b.right - o, b.bottom - o); val q = round(e, r); c.drawRoundRect(e, q, q, p); p.style = Paint.Style.FILL; return }
+        val o = d * 0.4f; p.style = Paint.Style.STROKE; p.strokeWidth = d * 0.8f; p.color = 0xFF000000.toInt()
         p.shader = LinearGradient(b.left, b.top, b.left + w * h * h / n, b.top + h * w * w / n, Look.alpha(0xFFFFFF, (if (l.dark) 60 else 150) * alpha / 255), 0x00FFFFFF, Shader.TileMode.CLAMP); e.set(b.left + o, b.top + o, b.right - o, b.bottom - o); val q = round(e, r); c.drawRoundRect(e, q, q, p); p.shader = null; p.style = Paint.Style.FILL }
     /** a raised surface; [fill] 0 = the colour of the cards */
-    fun up(c: Canvas, b: RectF, r: Float, deep: Float, l: Look, fill: Int = 0, alpha: Int = 255) { if (alpha <= 0) return; shadow(c, b, r, deep, l, alpha); val q = round(b, r); p.style = Paint.Style.FILL
+    fun up(c: Canvas, b: RectF, r: Float, deep: Float, l: Look, fill: Int = 0, alpha: Int = 255) { if (alpha <= 0) return; shadow(c, b, r, deep, l, alpha, if (fill != 0) fill else l.edge); val q = round(b, r); p.style = Paint.Style.FILL
         if (fill != 0) p.color = fill else { p.color = 0xFF000000.toInt(); p.shader = LinearGradient(b.left, b.top, b.right, b.bottom, l.card1, l.card2, Shader.TileMode.CLAMP) }; p.alpha = alpha; c.drawRoundRect(b, q, q, p); p.shader = null; if (fill == 0) shine(c, b, r, l, alpha) }
     fun well(c: Canvas, b: RectF, r: Float, deep: Float, l: Look) { val q = round(b, r); p.style = Paint.Style.FILL; p.color = l.track; c.drawRoundRect(b, q, q, p); hollow(c, b, r, deep, l) }
 
@@ -133,7 +136,7 @@ class SoftBg(private val l: Look, private val kind: Int, r: Float, private val d
     val corner get() = min(rad, min(bounds.width(), bounds.height()) / 2f)
     override fun setCornerRadius(v: Float) { super.setCornerRadius(v); rad = v }
     override fun setAlpha(a: Int) { super.setAlpha(a); al = a }
-    override fun draw(c: Canvas) { b.set(bounds); if (kind != WELL) { val v = callback as? View; if (v == null || Soft.air(v)) Soft.shadow(c, b, rad, deep, l, al) }
+    override fun draw(c: Canvas) { b.set(bounds); if (kind != WELL) { val v = callback as? View; if (v == null || Soft.air(v)) Soft.shadow(c, b, rad, deep, l, al, if (kind == FILL) fill else l.edge) }
         super.draw(c); if (kind == WELL) Soft.hollow(c, b, rad, deep, l) else if (kind == UP) Soft.shine(c, b, rad, l, al) }
     /** the phone's own shadow stays away */
     override fun getOutline(o: Outline) { super.getOutline(o); o.alpha = 0f }

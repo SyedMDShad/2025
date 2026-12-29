@@ -13,6 +13,6 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <color name="bg_dark">#282C34</color>
-    <color name="bg_light">#E9EDF3</color>
+    <color name="bg_dark">#21242B</color>
+    <color name="bg_light">#E0E4ED</color>
 </resources>

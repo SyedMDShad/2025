@@ -20,7 +20,12 @@ import android.widget.LinearLayout
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 import bd.shad.map.tools.Move
+import bd.shad.map.tools.CostFields
+import bd.shad.map.tools.PathLog
 import bd.shad.map.tools.SpeedActivity
+import bd.shad.map.tools.Trips
+import bd.shad.map.tools.front
+import bd.shad.steps.dialogs
 import com.shad.syed.core.*
 
 
@@ -31,6 +36,9 @@ object Trip {
     var last: Location? = null
     val MODES = listOf("Bus", "Train", "Bike", "Walk", "Car", "Other")
     fun reset(m: String) { mode = m; start = System.currentTimeMillis(); dist = 0.0; top = 0.0; now = 0.0; movingS = 0.0; last = null; fix = false }
+    /** the way of this trip, for the replay and the other tools of trips */
+    var log: PathLog? = null
+    fun begin(c: Context) { log = PathLog(Trips.pathFile(c, start), start, mode) }
     /** the trip as it is saved */
     fun json(end: Long): JSONObject = JSONObject().put("id", start).put("mode", mode).put("start", start).put("end", end)
         .put("dist", dist).put("top", top).put("avg", avg()).put("moving", moving).put("notes", "")
@@ -56,6 +64,7 @@ object Trip {
         // a record needs two readings in a row, so one GPS glitch cannot set a fake top speed
         val sure = minOf(now, prev); if (sure > top && sure < 400) top = sure
         last = l
+        log?.add(l.time.let { if (kotlin.math.abs(it - System.currentTimeMillis()) < 60_000) it else System.currentTimeMillis() }, l.latitude, l.longitude, now)
     }
 }
 
@@ -65,7 +74,7 @@ class TripService : Service(), LocationListener {
     private fun notif(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("trip", "Speed meter", NotificationManager.IMPORTANCE_LOW))
-        val pi = PendingIntent.getActivity(this, 31, Intent(this, SpeedActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val pi = PendingIntent.getActivity(this, 31, front(this, SpeedActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, "trip").setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(pi)
             .setContentTitle("${Trip.mode}: %.0f km/h".format(Trip.now)).setContentText("%.2f km · top %.0f km/h · %s".format(Trip.dist / 1000, Trip.top, dur((System.currentTimeMillis() - Trip.start) / 1000))).build()
     }
@@ -91,9 +100,9 @@ class TripService : Service(), LocationListener {
         val now = SystemClock.elapsedRealtime()
         if (Trip.dist - stillAt > 300) { stillAt = Trip.dist; stillSince = now }
         if (now - stillSince < 2 * 60 * 60_000L) { mainHandler.postDelayed(this, 5 * 60_000L); return }
-        Trip.running = false
+        Trip.running = false; Trip.log?.flush(); Trip.log = null
         if (Trip.dist >= 20) Store.add(this@TripService, "trips", Trip.json(System.currentTimeMillis() - (now - stillSince)))
-        toolNotify(this@TripService, "trip_end", "Trip ended", 32, "Trip ended", (if (Trip.dist >= 20) "%.2f km saved. ".format(Trip.dist / 1000) else "") + "You were in one place for 2 hours, so GPS is off now.", intent = Intent(this@TripService, SpeedActivity::class.java))
+        toolNotify(this@TripService, "trip_end", "Trip ended", 32, "Trip ended", (if (Trip.dist >= 20) "%.2f km saved. ".format(Trip.dist / 1000) else "") + "You were in one place for 2 hours, so GPS is off now.", intent = front(this@TripService, SpeedActivity::class.java))
         stopSelf()
     } }
     private var lastNotif = 0L
@@ -104,7 +113,7 @@ class TripService : Service(), LocationListener {
     @Deprecated("x") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
     override fun onProviderEnabled(p: String) {}
     override fun onProviderDisabled(p: String) {}
-    override fun onDestroy() { mainHandler.removeCallbacks(still); try { lm?.removeUpdates(this) } catch (_: Exception) { }; Trip.running = false; super.onDestroy() }
+    override fun onDestroy() { mainHandler.removeCallbacks(still); try { lm?.removeUpdates(this) } catch (_: Exception) { }; Trip.running = false; Trip.log?.flush(); super.onDestroy() }
 }
 
 class SpeedMeterScreen(private val a: Host) : Screen {
@@ -151,32 +160,32 @@ class SpeedMeterScreen(private val a: Host) : Screen {
         val lm = a.getSystemService(LocationManager::class.java)
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) { a.toast("Turn on Location"); try { a.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) { }; return }
         if (android.os.Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 42)
-        Trip.reset(mode)
+        Trip.reset(mode); Trip.begin(a)
         androidx.core.content.ContextCompat.startForegroundService(a, Intent(a, TripService::class.java))
         drawModes(); drawLive()
     }
     private fun stopTrip() {
         a.startService(Intent(a, TripService::class.java).setAction("stop"))
-        val t = Trip; t.running = false
+        val t = Trip; t.running = false; t.log?.flush(); t.log = null
         val o = t.json(System.currentTimeMillis())
-        if (t.dist < 20) { android.app.AlertDialog.Builder(a).setTitle("Very short trip").setMessage("Only %.0f m were recorded. Save it anyway?".format(t.dist))
-            .setPositiveButton("Save") { _, _ -> askNotes(o) }.setNegativeButton("Discard", null).show() } else askNotes(o)
+        if (t.dist < 20) { android.app.AlertDialog.Builder(a, dialogs()).setTitle("Very short trip").setMessage("Only %.0f m were recorded. Save it anyway?".format(t.dist))
+            .setPositiveButton("Save") { _, _ -> askNotes(o) }.setNegativeButton("Discard") { _, _ -> Trips.pathFile(a, o.optLong("id")).delete() }.show() } else askNotes(o)
         drawModes(); drawLive()
     }
     private fun askNotes(o: JSONObject, existing: Boolean = false) {
-        val e = edit(a, "Notes (optional): route, fare, seat…", o.optString("notes")).apply { setSingleLine(false); minLines = 2 }
-        val wrap = vbox(a).apply { setPadding(Ui.dp(a, 20), Ui.dp(a, 6), Ui.dp(a, 20), 0); addView(e) }
-        android.app.AlertDialog.Builder(a).setTitle(if (existing) "Edit notes" else "Trip saved").setView(wrap)
-            .setPositiveButton("Save") { _, _ -> o.put("notes", e.text.toString().trim()); if (existing) updateTrip(o) else Store.add(a, "trips", o); drawHistory() }
-            .setNegativeButton(if (existing) "Cancel" else "No notes") { _, _ -> if (!existing) { Store.add(a, "trips", o); drawHistory() } }.setCancelable(false).show()
+        val e = edit(a, "Notes (optional): route, seat…", o.optString("notes")).apply { setSingleLine(false); minLines = 2 }
+        val cost = CostFields(a, o.optJSONObject("cost"))
+        val wrap = vbox(a).apply { setPadding(Ui.dp(a, 20), Ui.dp(a, 6), Ui.dp(a, 20), 0); addView(e); addView(cost.view) }
+        fun keep() { o.put("notes", e.text.toString().trim()).put("cost", cost.json()); if (existing) updateTrip(o) else Store.add(a, "trips", o); drawHistory() }
+        android.app.AlertDialog.Builder(a, dialogs()).setTitle(if (existing) "Edit trip" else "Trip saved").setView(android.widget.ScrollView(a).apply { addView(wrap) })
+            .setPositiveButton("Save") { _, _ -> keep() }
+            .setNegativeButton(if (existing) "Cancel" else "Nothing to add") { _, _ -> if (!existing) { Store.add(a, "trips", o); drawHistory() } }.setCancelable(false).show()
     }
     private fun updateTrip(o: JSONObject) {
-        val d = Store.read(a, "trips"); val arr = d.optJSONArray("items") ?: return
-        for (i in 0 until arr.length()) if (arr.getJSONObject(i).optLong("id") == o.optLong("id")) arr.put(i, o)
-        Store.write(a, "trips", d)
+        Trips.change(a, o.optLong("id")) { x -> x.put("notes", o.optString("notes")).put("cost", o.optJSONObject("cost")) }
     }
     private fun drawHistory() {
-        val arr = Store.list(a, "trips")
+        val arr = org.json.JSONArray().also { n -> val all = Store.list(a, "trips"); for (i in 0 until all.length()) if (!all.getJSONObject(i).optBoolean("guided")) n.put(all.getJSONObject(i)) }   // trips with directions are in the other tools
         totals.removeAllViews(); totals.addView(Ui.title(a, "Lifetime"))
         var km = 0.0; var top = 0.0; var secs = 0L; val per = LinkedHashMap<String, Double>()
         for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); km += o.optDouble("dist") / 1000; top = maxOf(top, o.optDouble("top")); secs += o.optLong("moving"); per[o.optString("mode")] = (per[o.optString("mode")] ?: 0.0) + o.optDouble("dist") / 1000 }
@@ -190,11 +199,12 @@ class SpeedMeterScreen(private val a: Host) : Screen {
                 background = Ui.glass(a, 16); val p = Ui.dp(a, 12); setPadding(p, p, p, p); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(a, 8) }
                 addView(hbox(a).apply { addView(Ui.label(a, o.optString("mode"), 15f, Ui.accent, true).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }); addView(Ui.label(a, ago(o.optLong("start")), 12f, Ui.muted)) })
                 addView(Ui.label(a, "%.2f km  ·  top %.0f km/h  ·  avg %.0f km/h  ·  %s".format(o.optDouble("dist") / 1000, o.optDouble("top"), o.optDouble("avg"), dur((o.optLong("end") - o.optLong("start")) / 1000)), 13f, Ui.text).apply { setPadding(0, Ui.dp(a, 6), 0, 0) })
+                val tk = o.optJSONObject("cost")?.let { x -> x.keys().asSequence().sumOf { x.optInt(it) } } ?: 0; if (tk > 0) addView(Ui.label(a, "Tk $tk", 13f, Ui.accent, true).apply { setPadding(0, Ui.dp(a, 4), 0, 0) })
                 if (o.optString("notes").isNotEmpty()) addView(Ui.label(a, o.optString("notes"), 13f, Ui.muted).apply { setPadding(0, Ui.dp(a, 4), 0, 0) })
                 setOnClickListener { askNotes(o, true) }
             })
         }
-        if (arr.length() > 0) list.addView(Ui.label(a, "Tap a trip to add or change its notes.", 11f, Ui.muted))
+        if (arr.length() > 0) list.addView(Ui.label(a, "Touch a trip to change its notes and costs. Its way is in Trip replay.", 11f, Ui.muted))
     }
     private fun cards() { top.removeAllViews(); Move.card(a, Move.SPEED) { cards() }?.let { top.addView(it) } }
     override fun start() {

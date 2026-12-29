@@ -17,36 +17,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material.icons.rounded.DirectionsBus
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import bd.shad.map.route.LL
+import bd.shad.map.tools.MainBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
+/** The window of four tabs: Map, Bus and train, Tools, More. Steps are a window of the other process with the same bar below (tools/MainBar.kt). */
+class MapActivity : ComponentActivity() {
     private val place = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) positionOn()
         else if (Ui.waiting != null) {
@@ -73,25 +57,32 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.shad.syed.core.Soft.begin(this)
+        Store.lookAgain()
         super.onCreate(savedInstanceState)
         val clear = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
-        if (savedInstanceState == null) shared(intent)
+        if (savedInstanceState == null) came(intent)
         setContent {
-            val dark = wantDark()
+            val look = wantLook(); val dark = look.dark
             LaunchedEffect(dark) {
                 val b = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(b, b)
                 if (Build.VERSION.SDK_INT >= 31) splashScreen.setSplashScreenTheme(if (dark) R.style.Theme_SyedMap else R.style.Theme_SyedMap_Light)
             }
-            Look(dark) { Root(dark) }
+            Look(look) { Root(look) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        shared(intent)
+        came(intent)
+    }
+
+    /** a tab touched under Steps, or a place that another app sent */
+    private fun came(i: Intent?) {
+        if (i?.hasExtra("tab") == true) Ui.tab = tabOf(i.getIntExtra("tab", MainBar.MAP))
+        shared(i)
     }
 
     /** "geo:" links that other apps send, such as a place shared in a chat. */
@@ -115,6 +106,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Store.lookAgain()
         Engine.resume()
         if (mayLocate()) {
             Locator.start(this, "map")
@@ -134,6 +126,7 @@ class MainActivity : ComponentActivity() {
     /** Hands a position to the map; on a trip it is put on the road of the trip. */
     private fun fix(l: android.location.Location) {
         val p = LL(l.latitude, l.longitude)
+        bd.shad.map.tools.Visits.seen(applicationContext, p)
         val spot = if (Guide.on) Guide.spot else null
         val on = if (spot != null && !spot.offRoute && spot.off < 40) spot.at else p
         val speed = if (l.hasSpeed()) l.speed else 0f
@@ -159,13 +152,14 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Root(dark: Boolean) {
+    private fun Root(look: com.shad.syed.core.Look) {
+        val dark = look.dark
         var bar by remember { mutableIntStateOf(0) }
         val english = Store.labels == 0
         val version = Pack.changed
-        LaunchedEffect(dark, english, version) {
-            Ui.dark = dark
-            Engine.show(dark, english, version)
+        LaunchedEffect(look, english, version, Store.mapColors, Store.rivers) {
+            Ui.dark = MapTheme.dark(Store.mapColors, dark)
+            Engine.show(dark, Store.mapColors, Store.rivers, english, version)
             Ui.draw()
             Ui.marks()
             Locator.last?.let { fix(it) }
@@ -183,12 +177,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Ui.tab, Guide.on) {
             if (mayLocate() && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Locator.compass(applicationContext, Ui.tab == Tab.MAP || Guide.on)
         }
-        BackHandler(Ui.tab != Tab.MAP) { Ui.tab = if (Ui.tab == Tab.SAVED) Tab.MORE else Tab.MAP }
+        // Steps are the first page: every other tab goes back to them
+        BackHandler { if (Ui.tab == Tab.SAVED) Ui.tab = Tab.MORE else MainBar.go(this, MainBar.STEPS) }
 
         Box(Modifier.fillMaxSize().background(C.page)) {
             // The map stays alive under the other pages, so it never has to load again
             AndroidView({ Engine.view(it) }, Modifier.fillMaxSize())
-            if (Ui.tab == Tab.MAP) MapPage(bar) { askPosition() }
+            if (Ui.tab == Tab.MAP) MapPage((bar - (14 * resources.displayMetrics.density).toInt()).coerceAtLeast(0)) { askPosition() }
             when (Ui.tab) {
                 Tab.RIDES -> RidesPage(bar)
                 Tab.TOOLS -> ToolsPage(bar)
@@ -196,45 +191,32 @@ class MainActivity : ComponentActivity() {
                 Tab.MORE -> MorePage(bar)
                 else -> {}
             }
-            if (Ui.tab != Tab.MAP || !Ui.trip && !Guide.on && Ui.picking == null) Tabs(Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height })
+            if (Ui.tab != Tab.MAP || !Ui.trip && !Guide.on && Ui.picking == null && Ui.sheet.isEmpty()) Tabs(look, Modifier.align(Alignment.BottomCenter).onSizeChanged { bar = it.height })
             AnimatedVisibility(Ui.search != null, enter = fadeIn(), exit = fadeOut()) { SearchPage { askPosition() } }
             RidePages()
             Ui.save?.let { SaveDialog(it) }
         }
     }
 
-    /** Steps run in a process of their own, so this is a window over the map; its arrow comes back here. */
-    private fun openSteps() = startActivity(
-        Intent(this, bd.shad.steps.StepsActivity::class.java),
-        android.app.ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
-    )
-
+    /** the five tabs, the same view that lies under Steps */
     @Composable
-    private fun Tabs(modifier: Modifier) {
-        Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 10.dp, top = 6.dp)) {
-            Row(Modifier.fillMaxWidth().let { if (LocalSoft.current != null && Ui.tab != Tab.MAP) it.raised(28.dp, 5.dp) else it.floating(RoundedCornerShape(26.dp), 12.dp) }.padding(6.dp)) {
-                One(Icons.Rounded.Map, "Map", Tab.MAP)
-                One(Icons.Rounded.DirectionsBus, "Bus, train", Tab.RIDES)
-                One(Icons.AutoMirrored.Rounded.DirectionsWalk, "Steps", null) { openSteps() }
-                One(Icons.Rounded.Speed, "Tools", Tab.TOOLS)
-                One(Icons.Rounded.MoreHoriz, "More", Tab.MORE)
-            }
+    private fun Tabs(look: com.shad.syed.core.Look, modifier: Modifier) {
+        val under = WindowInsets.navigationBars.getBottom(LocalDensity.current)
+        val at = when (Ui.tab) { Tab.MAP -> MainBar.MAP; Tab.RIDES -> MainBar.RIDES; Tab.TOOLS -> MainBar.TOOLS; else -> MainBar.MORE }
+        AndroidView({ MainBar(it).apply { pick = { i -> if (i == MainBar.STEPS) MainBar.go(this@MapActivity, i) else Ui.tab = tabOf(i) } } }, modifier.fillMaxWidth()) {
+            it.under(under); it.set(at, at == MainBar.MAP, Updater.newRelease != null); look.id
         }
     }
 
-    @Composable
-    private fun RowScope.One(icon: ImageVector, label: String, t: Tab?, open: () -> Unit = { Ui.tab = t!! }) {
-        val on = Ui.tab == t || t == Tab.MORE && Ui.tab == Tab.SAVED
-        Column(
-            Modifier.weight(1f).height(54.dp).glassy().tinted(20.dp, on)
-                .tap { open() }.semantics { role = Role.Tab; selected = on },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-        ) {
-            Box {
-                Icon(icon, null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
-                if (t == Tab.MORE && Updater.newRelease != null) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-1).dp).size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.red))
-            }
-            Text(label, fontSize = tight(12), lineHeight = tight(16), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) C.onSoft else C.dim, maxLines = 1)
-        }
+    private fun tabOf(i: Int) = when (i) { MainBar.RIDES -> Tab.RIDES; MainBar.TOOLS -> Tab.TOOLS; MainBar.MORE -> Tab.MORE; else -> Tab.MAP }
+}
+
+/** Takes a "geo:" link from another app to the one window of the map. Started in the other app's place, the map would be there twice. */
+class GeoActivity : android.app.Activity() {
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        startActivity(Intent(this, MapActivity::class.java).setData(intent?.data).putExtra("tab", MainBar.MAP)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        finish()
     }
 }

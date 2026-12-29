@@ -9,7 +9,8 @@ import bd.shad.map.route.Router
 import bd.shad.map.transit.Transit
 import java.io.File
 
-private class Db(f: File) : Sql {
+/** The places of the map, opened only for reading. */
+class PlaceDb(f: File) : Sql {
     private val db = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
 
     override fun <T> rows(sql: String, args: Array<String>, read: (Sql.Row) -> T): List<T> = db.rawQuery(sql, args).use { c ->
@@ -42,7 +43,7 @@ object Atlas {
 
     @Synchronized fun places(): PlacesDb? {
         fresh()
-        return db ?: Pack.file("bd.places")?.let { f -> runCatching { PlacesDb(Db(f)) }.getOrNull() }?.also { db = it }
+        return db ?: Pack.file("bd.places")?.let { f -> runCatching { PlacesDb(PlaceDb(f)) }.getOrNull() }?.also { db = it }
     }
 
     @Synchronized fun router(): Router? {
