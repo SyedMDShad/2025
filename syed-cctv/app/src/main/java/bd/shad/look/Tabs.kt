@@ -90,7 +90,7 @@ fun TabBar(items: List<TabItem>, sel: Int, back: Backdrop, modifier: Modifier = 
         else Box(pill.raised(25.dp, 2.5.dp, if (neon) Tone.fill else Color.Unspecified))
         Row(Modifier.fillMaxSize().padding(horizontal = 5.dp)) {
             items.forEachIndexed { i, t ->
-                val on = i == sel; val c = if (on) (if (neon) Color.White else Tone.accent) else Tone.muted
+                val on = i == sel; val c = if (on) (if (neon) Color.White else Tone.accent) else if (glass) Tone.ink.copy(alpha = 0.8f) else Tone.muted
                 Column(Modifier.weight(1f).fillMaxHeight().tap(Role.Tab) { onPick(i) }.semantics { contentDescription = t.name },
                     Arrangement.Center, Alignment.CenterHorizontally) {
                     Box {
@@ -122,7 +122,7 @@ private fun Modifier.frost(back: Backdrop): Modifier {
         blur.record(size = IntSize(size.width.toInt(), size.height.toInt())) { drawRect(Tone.bg); translate(-at.x, -at.y) { drawLayer(back.layer) } }
         clipPath(shape) {
             drawLayer(blur)
-            drawRect(if (dark) Color(0x6B222630) else Color(0x59FFFFFF))
+            drawRect(if (dark) Color(0xB8222630) else Color(0xC7FFFFFF)) // enough to read the names over a bright or a dark picture
             drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.35f), Color.Transparent), endY = size.height * 0.55f))
         }
         val w = 1.dp.toPx()
