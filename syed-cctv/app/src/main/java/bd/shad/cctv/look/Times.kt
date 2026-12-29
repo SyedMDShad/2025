@@ -25,4 +25,7 @@ internal fun lengthShort(min: Long) = when { min < 60 -> "$min min"; min % 60 ==
 /** "55 min", "3 h 25 min" */
 internal fun lengthLong(min: Long) = when { min < 60 -> "$min min"; min % 60 == 0L -> "${min / 60} h"; else -> "${min / 60} h ${min % 60} min" }
 
+/** To stands before From and the clip would run more than half a day into the next one: most likely a slip. */
+internal fun overDay(a: java.time.LocalDateTime, b: java.time.LocalDateTime) = a.toLocalDate() != b.toLocalDate() && minutes(a, b) > 12 * 60
+
 internal fun minutes(a: java.time.LocalDateTime, b: java.time.LocalDateTime) = java.time.Duration.between(a, b).toMinutes()

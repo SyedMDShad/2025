@@ -57,6 +57,7 @@ class PartRunner(private val serial: String, private val ch: Int, private val pl
                 check()
                 fatal?.let { throw it }
                 if (plan.parts.all { it.done }) { report(); return }
+                voice()
                 launch()
                 tune()
                 report()
@@ -68,6 +69,24 @@ class PartRunner(private val serial: String, private val ch: Int, private val pl
 
     private fun first(): Int = Store.getLong(key(), 0).toInt().let { if (it > 0) (it - 1).coerceAtLeast(2) else if (remote) 2 else 3 }
     private fun key() = "par_${serial}_${if (remote) "far" else "near"}"
+
+    private var asked = false
+    /**
+     * Some recorders leave the sound out of the video stream though their file has it. Then the parts are taken out of the file.
+     * Looked at once in a download, and remembered when the stream does carry the sound.
+     */
+    private fun voice() {
+        if (asked || mode() != "rtsp" || downSince > 0) return
+        val p = plan.parts.firstOrNull { !it.done } ?: return
+        val k = "voice_${serial}_$ch"
+        if (Store.getString(k) == "stream") { asked = true; return }
+        val ep = reach() ?: return
+        asked = true
+        val g = getter(team)
+        if (g.streamHasSound(ep, p)) { Store.putString(k, "stream"); return }
+        val seg = segs.firstOrNull { it.size > 0 && !it.start.isAfter(p.a) && it.end.isAfter(p.a) } ?: return
+        if (g.fileHasSound(Conn.dvr(site(), ep), seg)) { wantWhole = true; whole() }
+    }
 
     private fun launch() {
         if (System.currentTimeMillis() < notBefore) return

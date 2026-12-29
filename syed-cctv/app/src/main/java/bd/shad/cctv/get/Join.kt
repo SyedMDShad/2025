@@ -20,13 +20,15 @@ object Join {
             // The last part may have begun a moment early (at the picture before the time), so it may also end 2 seconds later.
             var cut = if (next == null) lens[i] + 180_000 else lens[i]
             if (next == i + 1) find(files[i], firsts[next]!!, lens[i])?.let { cut = it }
-            PartReader(files[i]).use { r ->
+            val at = base
+            PartReader(files[i], { s -> if (s.ts < cut) ps?.sound(s, at + s.ts) }).use { r ->
                 val w = ps ?: PsWriter(out, r.hevc).also { ps = it }
                 for (p in r.params) w.param(p)
                 while (true) {
                     val h = r.head() ?: break
-                    if (h.ts >= cut) break
-                    w.au(r.nals(h), base + h.ts)
+                    // Sound can come a little later than the pictures it belongs to.
+                    if (h.ts >= cut + 180_000) break
+                    if (h.ts >= cut) r.skip(h) else w.au(r.nals(h), base + h.ts)
                 }
             }
             base += cut

@@ -38,8 +38,7 @@ class PsWriter(private val out: OutputStream, private val hevc: Boolean) {
         b.write(byteArrayOf(0, 0, 1, 0xBA.toByte(), 0x44, 0, 4, 0, 4, 1, 1, 0x89.toByte(), 0xC3.toByte(), 0xF8.toByte()))
         if (key) {
             // program stream map: one video stream
-            val st = if (hevc) 0x24 else 0x1B
-            b.write(byteArrayOf(0, 0, 1, 0xBC.toByte(), 0, 14, 0xE0.toByte(), 0xFF.toByte(), 0, 0, 0, 4, st.toByte(), 0xE0.toByte(), 0, 0, 0, 0, 0, 0))
+            b.write(map())
         }
         val p = pts and ((1L shl 33) - 1)
         var off = 0
@@ -63,6 +62,23 @@ class PsWriter(private val out: OutputStream, private val hevc: Boolean) {
             off += n; first = false
         }
         b.writeTo(out); written += b.size()
+    }
+
+    private var sound = -1
+    private fun map(): ByteArray {
+        val st = (if (hevc) 0x24 else 0x1B).toByte(); val e = 0xE0.toByte()
+        return if (sound < 0) byteArrayOf(0, 0, 1, 0xBC.toByte(), 0, 14, e, 0xFF.toByte(), 0, 0, 0, 4, st, e, 0, 0, 0, 0, 0, 0)
+        else byteArrayOf(0, 0, 1, 0xBC.toByte(), 0, 18, e, 0xFF.toByte(), 0, 0, 0, 8, st, e, 0, 0, sound.toByte(), 0xC0.toByte(), 0, 0, 0, 0, 0, 0)
+    }
+
+    /** Writes a piece of sound at [pts]. */
+    fun sound(s: Sound, pts: Long) {
+        if (s.data.isEmpty() || s.data.size > 60_000) return
+        if (sound != s.kind) { sound = s.kind; val m = map(); out.write(m); written += m.size }
+        val p = pts and ((1L shl 33) - 1); val len = s.data.size + 8
+        out.write(byteArrayOf(0, 0, 1, 0xC0.toByte(), (len ushr 8).toByte(), len.toByte(), 0x80.toByte(), 0x80.toByte(), 5,
+            (0x21 or ((p ushr 29) and 0x0E).toInt()).toByte(), (p ushr 22).toByte(), (((p ushr 14) and 0xFE) or 1).toByte(), (p ushr 7).toByte(), (((p shl 1) and 0xFE) or 1).toByte()))
+        out.write(s.data); written += s.data.size + 14
     }
 
     fun flush() = out.flush()

@@ -26,13 +26,13 @@ class RemuxService : Service() {
         val d = m.data
         val reply = m.replyTo
         var lastSent = -1
-        val ok = runCatching {
-            Remux.psToMp4(File(d.getString("src")!!), File(d.getString("dst")!!), d.getInt("w"), d.getInt("h")) { p ->
+        val r = runCatching {
+            Remux.psToMp4(File(d.getString("src")!!), File(d.getString("dst")!!), d.getInt("w"), d.getInt("h"), d.getInt("level")) { p ->
                 val k = (p * 1000).toInt()
                 if (k - lastSent >= 10) { lastSent = k; runCatching { reply.send(Message.obtain(null, 1, k, 0)) } }
             }
-        }.getOrDefault(false)
-        runCatching { reply.send(Message.obtain(null, 2, if (ok) 1 else 0, 0)) }
+        }.getOrDefault(Remux.Done(false, Remux.NONE))
+        runCatching { reply.send(Message.obtain(null, 2, if (r.ok) 1 else 0, r.sound)) }
         true
     }
     private val messenger = Messenger(handler)
@@ -41,22 +41,22 @@ class RemuxService : Service() {
     override fun onDestroy() { thread.quitSafely(); super.onDestroy() }
 
     companion object {
-        /** True or false from the helper, or null if the helper process stopped before it finished. */
-        fun run(ctx: Context, src: File, dst: File, w: Int, h: Int, progress: (Float) -> Unit): Boolean? {
+        /** What the helper says, or null if the helper process stopped before it finished. */
+        fun run(ctx: Context, src: File, dst: File, w: Int, h: Int, level: Int, progress: (Float) -> Unit): Remux.Done? {
             val latch = CountDownLatch(1)
-            var result: Boolean? = null
+            var result: Remux.Done? = null
             val ht = HandlerThread("remux-client").apply { start() }
             val replies = Handler(ht.looper) { m ->
                 when (m.what) {
                     1 -> runCatching { progress(m.arg1 / 1000f) }
-                    2 -> { result = m.arg1 == 1; latch.countDown() }
+                    2 -> { result = Remux.Done(m.arg1 == 1, m.arg2); latch.countDown() }
                 }
                 true
             }
             val conn = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName?, b: IBinder?) {
                     val msg = Message.obtain(null, 1)
-                    msg.data = Bundle().apply { putString("src", src.absolutePath); putString("dst", dst.absolutePath); putInt("w", w); putInt("h", h) }
+                    msg.data = Bundle().apply { putString("src", src.absolutePath); putString("dst", dst.absolutePath); putInt("w", w); putInt("h", h); putInt("level", level) }
                     msg.replyTo = Messenger(replies)
                     runCatching { Messenger(b).send(msg) }.onFailure { latch.countDown() }
                 }
@@ -66,7 +66,7 @@ class RemuxService : Service() {
             }
             val bound = runCatching { ctx.bindService(Intent(ctx, RemuxService::class.java), conn, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
             try {
-                if (!bound) return runCatching { Remux.psToMp4(src, dst, w, h, progress) }.getOrDefault(false)
+                if (!bound) return runCatching { Remux.psToMp4(src, dst, w, h, level, progress) }.getOrNull()
                 latch.await(3, TimeUnit.HOURS)
             } finally {
                 if (bound) runCatching { ctx.unbindService(conn) }

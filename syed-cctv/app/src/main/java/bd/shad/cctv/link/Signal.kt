@@ -10,7 +10,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** A recorder offered by a sharing phone. */
-data class SharedDvr(val serial: String, val model: String, val name: String, val user: String, val pass: String)
+data class SharedDvr(val serial: String, val model: String, val name: String, val user: String, val pass: String,
+                     val cams: List<Cam> = emptyList(), /** known to that phone, but not at its place now */ val away: Boolean = false)
 
 /** Sends a sealed note and waits for the matching reply in the same mailbox. */
 object Signal {
@@ -47,7 +48,8 @@ object Signal {
         val o = request(keys, JSONObject().put("t", "hello").put("id", id), "here", id, 20_000)
         val a = o.optJSONArray("dvrs") ?: JSONArray()
         return (0 until a.length()).map { a.getJSONObject(it) }.map {
-            SharedDvr(it.optString("serial"), it.optString("model"), it.optString("name"), it.optString("user"), it.optString("pass"))
+            SharedDvr(it.optString("serial"), it.optString("model"), it.optString("name"), it.optString("user"), it.optString("pass"),
+                it.optJSONArray("cams")?.let { c -> (0 until c.length()).map { i -> Cam.of(c.getJSONObject(i)) } } ?: emptyList(), it.optBoolean("away"))
         }
     }
 }

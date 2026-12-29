@@ -79,6 +79,7 @@ fun PlaybackScreen(serial: String, ch: Int) {
 
     // Over the far-away link the smaller recording plays much faster; it falls back to full quality if not recorded.
     var hd by remember(ep?.remote) { mutableStateOf(ep?.remote != true) }
+    var sound by remember { mutableStateOf(false) }
     var triedSd by remember { mutableStateOf(false) }
     val url = if (ep != null && playFrom != null) Conn.playbackUrl(site, ep, ch, playFrom!!, playFrom!!.toLocalDate().atTime(23, 59, 59), hd) else null
     val p = rememberRtsp(url, ep, live = false)
@@ -110,8 +111,12 @@ fun PlaybackScreen(serial: String, ch: Int) {
                         modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50))
                             .background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
                 }
-                CompositionLocalProvider(LocalOnVideo provides true) { Segments(listOf("SD", "HD"), if (hd) 1 else 0, Modifier.align(Alignment.TopStart).padding(8.dp).width(88.dp), 32.dp, 11.5.sp) { hd = it == 1 } }
+                CompositionLocalProvider(LocalOnVideo provides true) {
+                    Segments(listOf("SD", "HD"), if (hd) 1 else 0, Modifier.align(Alignment.TopStart).padding(8.dp).width(88.dp), 32.dp, 11.5.sp) { hd = it == 1 }
+                    Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) { SoundButton(p, sound, 34) { sound = it } }
+                }
             }
+            if (sound && p?.playing == true) p.soundNote?.let { Gap(6); InfoLine(it, InkDim) }
             if (triedSd && hd && ep?.remote == true) { Gap(6); InfoLine("This camera records only in full quality, so playback from far away may be slower.", InkDim) }
             Gap(14)
             Glass(Modifier.fillMaxWidth()) {

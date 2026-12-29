@@ -47,6 +47,12 @@ object Net {
         cm()?.getLinkProperties(n)?.interfaceName?.let { NetworkInterface.getByName(it) }
     }.getOrNull()
 
+    /** Something that stands for the network in use now, VPN or not. Stays inside the app. */
+    fun name(): String = runCatching {
+        val cm = cm() ?: return ""
+        cm.allNetworks.map { it.networkHandle }.sorted().joinToString("-")
+    }.getOrDefault("")
+
     fun online(): Boolean = runCatching {
         val cm = cm() ?: return false
         cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Short start check on the emulator: 1.2, 1.3 over it, then this one over both; it must open and stay open, and the link must work through the real service.
+# Short start check on the emulator: 1.3, 1.4 over it, then this one over both; it must open and stay open, and the link must work through the real service.
 mkdir -p shots
 PKG=bd.shad.cctv
-for n in 20 28; do
+for n in 28 33; do
   curl -fsSL -o old.apk "https://github.com/SyedMDShad/2025/releases/download/cctv-build-$n/syed-cctv.apk" && adb install -r old.apk && \
     { adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6; adb shell am force-stop $PKG; }
 done
@@ -31,5 +31,17 @@ adb shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null
 for i in $(seq 30); do sleep 3; adb logcat -d | grep -q "SELFTEST DONE" && break; done
 adb logcat -d | grep -o "SELFTEST.*" | tee shots/selftest.txt
 if grep -q "SELFTEST FAIL" shots/selftest.txt && ! grep -q "message service" shots/selftest.txt; then echo "FAILED: the link"; exit 1; fi
+# Clips with a beep every second: is the sound in them, and at the right place?
+adb logcat -c; adb shell am start -n $PKG/.MainActivity --ez soundtest true >/dev/null
+for i in $(seq 100); do sleep 3; adb logcat -d | grep -q "SOUNDTEST DONE" && break; done
+adb logcat -d | grep -o "SOUNDTEST.*" | tee shots/soundtest.txt
+grep -q "SOUNDTEST DONE" shots/soundtest.txt && ! grep -q "SOUNDTEST FAIL" shots/soundtest.txt || { echo "FAILED: the sound"; SOUND=bad; }
+# The second way of the link, with the direct way shut: no UDP at all, and nothing from this phone to its own address.
+adb root >/dev/null; sleep 4; adb wait-for-device
+adb shell "iptables -I OUTPUT -p udp ! --dport 53 -j DROP; iptables -I OUTPUT -o lo ! -d 127.0.0.1 -p tcp --dport 10000:65535 -j DROP; ip6tables -I OUTPUT -p udp ! --dport 53 -j DROP; ip6tables -I OUTPUT -o lo -p tcp -j DROP"
+adb logcat -c; adb shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null
+for i in $(seq 40); do sleep 3; adb logcat -d | grep -q "SELFTEST DONE" && break; done
+{ echo "== direct way shut"; adb logcat -d | grep -oE "SELFTEST.*|middle: .*|link over.*"; } | tee shots/selftest-blocked.txt
+[ -z "$SOUND" ] || exit 1
 check 1 4-end
 echo "start check passed"

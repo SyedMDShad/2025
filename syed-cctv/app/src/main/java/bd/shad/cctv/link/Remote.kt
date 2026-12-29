@@ -3,6 +3,7 @@ package bd.shad.cctv
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.mutableStateMapOf
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -39,7 +40,7 @@ object Remote {
                 val t = Tunnel(ctx, l, serial)
                 try {
                     tries++
-                    t.open()
+                    t.open { step[serial] = it }
                     tunnels[serial] = t
                     lastError.remove(serial)
                     r.misses = 0; r.until = 0; r.opened = now(); shuts = 0
@@ -47,12 +48,18 @@ object Remote {
                 } catch (e: Throwable) {
                     last = e; t.close()
                     if (e is MailRefused) break
-                }
+                } finally { step.remove(serial) }
             }
-            last?.let { missed(r, it); lastError[serial] = it.message ?: "Couldn't connect" }
+            last?.let { missed(r, it); lastError[serial] = if (it is NotThere) "The sharing phone answers, but it is not at this place now. A phone on this recorder's own Wi-Fi must share it." else it.message ?: "Couldn't connect" }
             return null
         }
     }
+
+    /** What a try is doing right now, for the screen. */
+    val step = mutableStateMapOf<String, String>()
+
+    /** The video goes over the free server at the moment. */
+    fun overServer(serial: String): Boolean = tunnels[serial]?.overServer() == true
 
     private fun open(serial: String, r: Rest): Endpoint? {
         val t = tunnels[serial] ?: return null
@@ -84,10 +91,10 @@ object Remote {
     fun hurry(serial: String) { rest(serial).let { it.until = minOf(it.until, it.last + 10_000) } }
 
     /** He asked for a try himself. */
-    fun now(serial: String) { rest(serial).let { it.until = 0; it.misses = 0 }; shutUntil = minOf(shutUntil, shutAt + 20_000) }
+    fun now(serial: String) { rest(serial).let { it.until = 0; it.misses = 0 }; Tunnel.fresh(); shutUntil = minOf(shutUntil, shutAt + 20_000) }
 
     /** Another internet connection, or a new pairing: what was learned before no longer counts. */
-    fun fresh() { rests.values.forEach { it.until = 0; it.misses = 0 }; shutUntil = 0; shuts = 0 }
+    fun fresh() { rests.values.forEach { it.until = 0; it.misses = 0 }; Tunnel.fresh(); shutUntil = 0; shuts = 0 }
 
     val lastError = ConcurrentHashMap<String, String>()
 
@@ -98,6 +105,5 @@ object Remote {
     fun later(f: () -> Unit) { Handler(Looper.getMainLooper()).postDelayed(f, 5 * 60_000L) }
 
     fun drop(serial: String) { tunnels.remove(serial)?.close() }
-    fun adopt(t: Tunnel) { rest(t.serial).let { it.until = 0; it.misses = 0; it.opened = now() }; tunnels.put(t.serial, t)?.let { if (it !== t) it.close() } }
     fun dropAll() { tunnels.values.forEach { it.close() }; tunnels.clear() }
 }

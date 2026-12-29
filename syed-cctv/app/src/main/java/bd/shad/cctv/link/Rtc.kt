@@ -28,12 +28,17 @@ object Rtc {
 
     fun config(): PeerConnection.RTCConfiguration {
         val servers = listOf(
-            PeerConnection.IceServer.builder(listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")).createIceServer(),
+            PeerConnection.IceServer.builder(listOf("stun:stun.l.google.com:19302", "stun:stun2.l.google.com:19302")).createIceServer(),
             PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
+            // On a port that strict networks often leave open.
+            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:53").createIceServer(),
         )
         return PeerConnection.RTCConfiguration(servers).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_ONCE
+            // Every network of the phone counts: Wi-Fi, 4G beside a VPN, IPv6.
+            candidateNetworkPolicy = PeerConnection.CandidateNetworkPolicy.ALL
+            tcpCandidatePolicy = PeerConnection.TcpCandidatePolicy.ENABLED
         }
     }
 
@@ -49,14 +54,19 @@ object Rtc {
         override fun onConnectionChange(s: PeerConnection.PeerConnectionState?) {
             if (s == null) return
             state = s
-            if (s == PeerConnection.PeerConnectionState.CONNECTED) connected.countDown()
+            // A failure is known at once, there is nothing more to wait for.
+            if (s == PeerConnection.PeerConnectionState.CONNECTED || s == PeerConnection.PeerConnectionState.FAILED) connected.countDown()
             onState?.invoke(s)
         }
         override fun onIceConnectionReceivingChange(b: Boolean) {}
         override fun onIceGatheringChange(s: PeerConnection.IceGatheringState?) {
             if (s == PeerConnection.IceGatheringState.COMPLETE) gathered.countDown()
         }
-        override fun onIceCandidate(c: IceCandidate?) {}
+        private var outside = 0L
+        override fun onIceCandidate(c: IceCandidate?) { if (outside == 0L && c?.sdp?.contains("typ srflx") == true) outside = System.currentTimeMillis() }
+        /** Waits for this phone's addresses: until all are known, 2 s after the first one seen from outside, or 8 s when none is. */
+        fun gather() { val t0 = System.currentTimeMillis()
+            while (!gathered.await(100, TimeUnit.MILLISECONDS)) { val t = System.currentTimeMillis(); if (t - t0 > 8000 || (outside > 0 && t - outside > 2000)) break } }
         override fun onIceCandidatesRemoved(c: Array<out IceCandidate>?) {}
         override fun onSelectedCandidatePairChanged(e: CandidatePairChangeEvent?) {}
         override fun onAddStream(s: MediaStream?) {}
@@ -85,7 +95,7 @@ object Rtc {
     fun offer(pc: PeerConnection, obs: Obs): String {
         val d = await { pc.createOffer(it, MediaConstraints()) } ?: throw IOException("No offer")
         await { pc.setLocalDescription(it, d) }
-        obs.gathered.await(6, TimeUnit.SECONDS)
+        obs.gather()
         return pc.localDescription?.description ?: d.description
     }
 
@@ -93,9 +103,12 @@ object Rtc {
         await { pc.setRemoteDescription(it, SessionDescription(SessionDescription.Type.OFFER, offer)) }
         val d = await { pc.createAnswer(it, MediaConstraints()) } ?: throw IOException("No answer")
         await { pc.setLocalDescription(it, d) }
-        obs.gathered.await(6, TimeUnit.SECONDS)
+        obs.gather()
         return pc.localDescription?.description ?: d.description
     }
+
+    /** A STUN server saw this phone, so its network lets such connections out. */
+    fun seenOutside(sdp: String) = "typ srflx" in sdp
 
     fun setAnswer(pc: PeerConnection, sdp: String) {
         await { pc.setRemoteDescription(it, SessionDescription(SessionDescription.Type.ANSWER, sdp)) }

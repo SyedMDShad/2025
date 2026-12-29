@@ -8,3 +8,9 @@
 -keep class bd.shad.cctv.UpdateResult { *; }
 -keep class bd.shad.cctv.CctvApp { *; }
 -keep class bd.shad.cctv.RemuxService { *; }
+# iroh reaches its native part through JNA, by the names of classes and fields
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * extends com.sun.jna.** { *; }
+-keep class computer.iroh.** { *; }
+-dontwarn java.awt.**
+-dontwarn com.sun.jna.**

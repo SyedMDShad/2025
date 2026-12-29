@@ -128,13 +128,18 @@ class DownloadService : Service() {
             checkCtl(j)
             val cam = site.cam(j.ch)
             mp4.delete()
-            val res = RemuxService.run(this, raw, mp4, cam?.w ?: 0, cam?.h ?: 0) { p -> saving(j, 0.5f + p / 2) }
-            val ok = res == true && mp4.length() > 1024
+            val res = RemuxService.run(this, raw, mp4, cam?.w ?: 0, cam?.h ?: 0, Store.quietLevel()) { p -> saving(j, 0.5f + p / 2) }
+            val ok = res?.ok == true && mp4.length() > 1024
             val name = fileName(j)
             val uri = if (ok) { raw.delete(); publish(mp4, "$name.mp4", "video/mp4") } else publish(raw, "$name.ps", "video/mp2p")
             dir.deleteRecursively()
             Downloads.update(j.id) { it.copy(state = "done", uri = uri.toString(), file = if (ok) "$name.mp4" else "$name.ps", info = "", parts = emptyList(),
-                err = if (ok) "" else "Saved in the recorder's own format (.ps). Open it with VLC.") }
+                err = when {
+                    !ok -> "Saved in the recorder's own format (.ps). Open it with VLC."
+                    res!!.sound == Remux.NONE -> "Saved without sound: the recorder sent none for this camera and time."
+                    res.sound != Remux.KEPT -> "Saved without sound: this recorder sends it as ${SoundKind.name(res.sound)}, and this phone can't read that yet."
+                    else -> ""
+                }) }
         } catch (t: Stop) {
             if (t.why == "cancel") dir.deleteRecursively() else Downloads.update(j.id) { it.copy(state = "pause", info = "", active = 0) }
             Downloads.ctl.remove(j.id)

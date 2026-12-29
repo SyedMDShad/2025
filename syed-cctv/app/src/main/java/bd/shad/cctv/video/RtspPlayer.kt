@@ -23,6 +23,14 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
     /** For recorded video: milliseconds shown since the start. */
     var positionMs by mutableLongStateOf(0L)
 
+    /** The sound is off until he turns it on. */
+    var sound by mutableStateOf(false)
+        private set
+    /** Why nothing is heard though the sound is on. */
+    var soundNote by mutableStateOf<String?>(null)
+    @Volatile private var speaker: Speaker? = null
+    fun hear(on: Boolean) { sound = on; if (!on) { speaker?.close(); speaker = null } }
+
     @Volatile private var surface: Surface? = null
     @Volatile private var running = false
     @Volatile private var session: RtspSession? = null
@@ -81,6 +89,9 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
         fun dropCodec() { val c = codec; codec = null; codecSurface = null; runCatching { c?.stop() }; runCatching { c?.release() } }
         try {
             s.open()
+            val kind = s.soundKind
+            soundNote = when { kind < 0 -> "This camera sends no sound"; !SoundKind.known(kind) -> "Its sound comes as ${SoundKind.name(kind)}, which can't be played yet"; else -> null }
+            if (soundNote == null) s.onSound = { x -> if (sound && running) (speaker ?: Speaker(kind, s.soundRate).also { speaker = it }).add(x) }
             if (!running) return
             val params = LinkedHashMap<Int, ByteArray>()
             fun type(n: ByteArray) = if (s.hevc) (n[0].toInt() shr 1) and 0x3F else n[0].toInt() and 0x1F
@@ -89,8 +100,6 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
             for (p in s.sdpParams) if (p.isNotEmpty()) params[type(p)] = p
             var firstTs = -1L
             var wallStart = 0L
-            var lastTs = -1L
-            var wrap = 0L
             val info = MediaCodec.BufferInfo()
             var waitKey = true
             var sized = false
@@ -99,10 +108,7 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
                 val au = s.next()
                 for (n in au.nals) if (n.isNotEmpty() && isParam(type(n))) params[type(n)] = n
                 val key = au.nals.any { it.isNotEmpty() && isKey(type(it)) }
-                // 32-bit RTP clock to a running time.
-                if (lastTs >= 0 && au.ts < lastTs && lastTs - au.ts > 0x7FFFFFFFL) wrap += 0x100000000L
-                lastTs = au.ts
-                val t = au.ts + wrap
+                val t = au.ts
                 if (firstTs < 0) { firstTs = t; wallStart = System.nanoTime() }
                 if (sessionFirst < 0) sessionFirst = t
                 if (!live) positionMs = (t - sessionFirst) / 90
@@ -177,6 +183,7 @@ class RtspPlayer(private val url: String, private val factory: SocketFactory, pr
         } finally {
             dropCodec()
             s.close()
+            speaker?.close(); speaker = null
             if (session === s) session = null
             running = false
         }

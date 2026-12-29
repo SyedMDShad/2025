@@ -43,6 +43,9 @@ fun SettingsScreen(update: UpdateState) {
             SectionTitle("Connection")
             ConnectionCard()
 
+            SectionTitle("Sound")
+            SoundCard()
+
             SectionTitle("Background")
             BackgroundCard()
 

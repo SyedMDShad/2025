@@ -37,6 +37,10 @@ fun TimeEditScreen(old: TimeNote?, seed0: TimeNote?) {
     var word by remember { mutableStateOf(old?.word ?: "") }
     var saved by remember { mutableIntStateOf(0) }
     val mins = minutes(from, to)
+    // To before From means the next day. A whole night is fine, nearly a whole day is a slip.
+    val odd = overDay(from, to)
+
+    val good = site != null && cams.isNotEmpty() && mins > 0 && !odd
 
     fun save() {
         val same = old != null && old.from == from.toString() && old.to == to.toString() && old.ch == ch && old.serial == serial
@@ -59,12 +63,16 @@ fun TimeEditScreen(old: TimeNote?, seed0: TimeNote?) {
             DateRow(site, ch, from.toLocalDate()) { d -> val len = minutes(from, to); from = d.atTime(from.toLocalTime()); to = from.plusMinutes(len) }
             Gap(18)
             FromTo(from, to) { a, b -> from = a; to = b }
-            Text(if (mins <= 0) "From and To are the same" else "${lengthLong(mins)} on ${site?.camName(ch) ?: "Camera $ch"}, ${site?.name ?: ""}",
-                color = if (mins <= 0) Amber else InkSoft, fontSize = 13.5.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
-            SignalButton("Save", Modifier.fillMaxWidth(), enabled = site != null && mins > 0) { save(); Nav.back() }
+            Text(when {
+                mins <= 0 -> "From and To are the same"
+                odd -> "To is earlier than From, so this would run ${lengthLong(mins)}, into the next day. Change one of them."
+                cams.isEmpty() -> "The cameras of ${site?.name ?: "this place"} are not known yet. Open Cameras once while it is linked."
+                else -> "${lengthLong(mins)} on ${site?.camName(ch) ?: "Camera $ch"}, ${site?.name ?: ""}" + if (from.toLocalDate() != to.toLocalDate()) ". Ends the next day" else ""
+            }, color = if (mins <= 0 || odd || cams.isEmpty()) Amber else InkSoft, fontSize = 13.5.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            SignalButton("Save", Modifier.fillMaxWidth(), enabled = good) { save(); Nav.back() }
             Gap(16)
             if (old == null) GhostButton("Save, then the next time", Modifier.fillMaxWidth(), Icons.Rounded.Add) {
-                if (site != null && mins > 0) { save(); saved++; word = ""; from = to; to = from.plusMinutes(mins) }
+                if (good) { save(); saved++; word = ""; from = to; to = from.plusMinutes(mins) }
             }
             else GhostButton("Delete this time", Modifier.fillMaxWidth(), Icons.Rounded.Delete, color = LiveRed) { Notes.remove(old.id); Nav.back() }
             if (saved > 0) Text(if (saved == 1) "1 time saved to the list" else "$saved times saved to the list", color = Good, fontSize = 13.5.sp, textAlign = TextAlign.Center,

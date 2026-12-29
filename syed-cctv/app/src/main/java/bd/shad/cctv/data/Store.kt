@@ -26,6 +26,7 @@ object Store {
         runCatching { JSONArray(p.getString("sites", "[]")).let { a -> for (i in 0 until a.length()) sites += Site.of(a.getJSONObject(i)) } }
         runCatching { JSONArray(p.getString("links", "[]")).let { a -> for (i in 0 until a.length()) links += Link.of(a.getJSONObject(i)) } }
         shareOn.value = p.getBoolean("share_on", false)
+        linkAuto.value = p.getString("link_way", "auto") != "direct"
         autoUpdate.value = p.getBoolean("auto_update", true)
         keepAlive.value = p.getBoolean("keep_alive", shareOn.value)
     }
@@ -59,6 +60,10 @@ object Store {
     fun removeLink(id: String) = onMain { links.removeAll { it.id == id }; saveLinks() }
 
     fun setShare(on: Boolean) { shareOn.value = on; p.edit().putBoolean("share_on", on).apply() }
+
+    /** How the phones may meet: true = straight first, else over the free server; false = only straight. */
+    val linkAuto = mutableStateOf(true)
+    fun setLinkAuto(on: Boolean) { linkAuto.value = on; p.edit().putString("link_way", if (on) "auto" else "direct").apply() }
 
     /** Install new builds by themselves (on by default). */
     val autoUpdate = mutableStateOf(true)
@@ -112,6 +117,10 @@ object Store {
         val oldest = l.minOrNull() ?: return 0
         return (((oldest + WINDOW_MS) - System.currentTimeMillis()) / 60_000L).toInt() + 1
     }
+
+    /** How much of the background noise is taken out of saved clips, 0 to 10. */
+    fun quietLevel(): Int = p.getInt("quiet", 5)
+    fun setQuietLevel(n: Int) = p.edit().putInt("quiet", n.coerceIn(0, 10)).apply()
 
     // Small settings
     fun getString(k: String, d: String = ""): String = p.getString(k, d) ?: d

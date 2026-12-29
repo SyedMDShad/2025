@@ -61,6 +61,7 @@ fun LiveScreen(serial: String, ch: Int) {
     KeepScreenOn(); VideoBars()
     val (ep, busy) = rememberEndpoint(serial)
     var hd by remember { mutableStateOf(false) }
+    var sound by remember { mutableStateOf(false) }
     val url = ep?.let { Conn.liveUrl(site, it, ch, hd) }
     val p = rememberRtsp(url, ep)
     val land = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -87,11 +88,13 @@ fun LiveScreen(serial: String, ch: Int) {
                 Text(site.camName(ch), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(site.name + if (ep?.remote == true) " · remote" else "", color = Color(0xD9FFFFFF), fontSize = 12.sp, maxLines = 1)
             }
+            SoundButton(p, sound) { sound = it }
+            Spacer(Modifier.width(10.dp))
             Segments(listOf("SD", "HD"), if (hd) 1 else 0, Modifier.width(104.dp), 38.dp, 13.sp) { hd = it == 1 }
         }
         if (!land) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                InfoLine("Pinch to zoom, double-tap to reset.", Color(0x99FFFFFF))
+                InfoLine(p?.soundNote?.takeIf { sound && p.playing } ?: "Pinch to zoom, double-tap to reset.", Color(0x99FFFFFF))
                 Gap(10)
                 SignalButton("Playback and download", Modifier.fillMaxWidth(), icon = Icons.Rounded.History) { Nav.go(Page.Playback(serial, ch)) }
             }

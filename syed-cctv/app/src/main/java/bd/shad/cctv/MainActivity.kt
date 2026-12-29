@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(i: Intent?) {
         if (i?.getBooleanExtra("selftest", false) == true) Thread { SelfTest.run(applicationContext) }.start()
+        if (i?.getBooleanExtra("soundtest", false) == true) Thread { SoundCheck.run(applicationContext) }.start()
         when (i?.getStringExtra("open")) {
             "downloads" -> { Nav.home(); Nav.go(Page.Downloads) }
             "share" -> { Nav.home(); Nav.go(Page.Settings); Nav.go(Page.Share) }

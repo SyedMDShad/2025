@@ -6,7 +6,7 @@ import java.io.IOException
 import java.io.InputStream
 
 /** Reads pictures one by one out of a recorder's download (MPEG program stream) while it is still coming. */
-class PsFrames(input: InputStream) {
+class PsFrames(input: InputStream, private val onSound: ((Sound) -> Unit)? = null) {
     private class End : IOException("end")
     private val s = BufferedInputStream(input, 256 * 1024)
     /** H.265 (true) or H.264 (false), known once the first pictures came. */
@@ -41,6 +41,7 @@ class PsFrames(input: InputStream) {
                         0xBA -> { val p = bytes(10); bytes(p[9].toInt() and 0x07); null }
                         0xBC -> { map(bytes(u16())); null }
                         in 0xE0..0xEF -> video(u16())
+                        in 0xC0..0xDF -> { sound(x, bytes(u16())); null }
                         in 0xBB..0xFF -> { bytes(u16()); null }
                         else -> null
                     }
@@ -64,15 +65,36 @@ class PsFrames(input: InputStream) {
 
     /** The stream map says which kind of video it is. */
     private fun map(m: ByteArray) {
-        if (hevc != null || m.size <= 6) return
+        if (m.size <= 6) return
         val infoLen = ((m[2].toInt() and 0xFF) shl 8) or (m[3].toInt() and 0xFF)
         var i = 4 + infoLen + 2
         while (i + 4 <= m.size - 4) {
             val st = m[i].toInt() and 0xFF; val sid = m[i + 1].toInt() and 0xFF
             val el = ((m[i + 2].toInt() and 0xFF) shl 8) or (m[i + 3].toInt() and 0xFF)
-            if (sid in 0xE0..0xEF) { if (st == 0x24) hevc = true else if (st == 0x1B) hevc = false }
+            if (sid in 0xC0..0xDF) kinds[sid] = SoundKind.norm(st)
+            if (sid in 0xE0..0xEF && hevc == null) { if (st == 0x24) hevc = true else if (st == 0x1B) hevc = false }
             i += 4 + el
         }
+    }
+
+    private val kinds = HashMap<Int, Int>()
+    private var soundTs = -1L
+
+    /** One piece of sound. Without a time of its own it follows the one before. */
+    private fun sound(sid: Int, p: ByteArray) {
+        val f = onSound ?: return
+        if (p.size < 3) return
+        val at = 3 + (p[2].toInt() and 0xFF); if (at >= p.size) return
+        if ((p[1].toInt() and 0x80) != 0 && p.size >= 8) {
+            var t = pts(p, 3) + wrap
+            // The clock of sound and pictures starts anew together, but not in the very same moment.
+            if (prev >= 0) { if (t < prev - (1L shl 32)) t += 1L shl 33 else if (t > prev + (1L shl 32)) t -= 1L shl 33 }
+            soundTs = t
+        }
+        if (soundTs < 0) return
+        val d = p.copyOfRange(at, p.size)
+        val kind = kinds[sid] ?: (if (d.size > 1 && d[0].toInt() and 0xFF == 0xFF && d[1].toInt() and 0xF6 == 0xF0) SoundKind.AAC else SoundKind.PCMU)
+        f(Sound(soundTs, kind, d))
     }
 
     private fun video(len: Int): Frame? {

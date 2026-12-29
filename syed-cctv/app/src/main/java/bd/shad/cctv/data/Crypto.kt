@@ -35,6 +35,23 @@ object Crypto {
 
     fun valid(code: String) = normalize(code).length == 24
 
+    private val GROUPS = Regex("(?<![A-Z0-9])[$ABC]{4}(?:[\\s\\-–—]+[$ABC]{4}){5}(?![A-Z0-9])")
+    private val PLAIN = Regex("(?<![A-Z0-9])[$ABC]{24}(?![A-Z0-9])")
+    /** Takes a link code out of any text, like a whole message. Null when there is none. */
+    fun find(text: String): String? {
+        val t = text.uppercase()
+        val m = Regex("(?<![A-Z0-9])[$ABC]{4}(?:[-–—][$ABC]{4}){5}(?![A-Z0-9])").find(t) ?: PLAIN.find(t) ?: GROUPS.find(t)
+        return (m?.value ?: text.takeIf { valid(it) && t.none { c -> c.isLetterOrDigit() && c !in ABC } })?.let { normalize(it).chunked(4).joinToString("-") }
+    }
+
+    /** What is wrong with a typed code, in words. Null when it can be used, or when nothing is typed yet. */
+    fun wrong(text: String): String? {
+        if (text.isBlank() || valid(text) || find(text) != null) return null
+        val odd = text.uppercase().filter { it.isLetterOrDigit() && it !in ABC }
+        val n = text.count { it.isLetterOrDigit() }
+        return (if (n == 24) "" else if (n < 24) "$n of 24 letters so far. " else "$n letters, but a code has 24. ") + if (odd.isEmpty()) "" else "A code never has ${odd.toSet().joinToString()} in it."
+    }
+
     class Keys(code: String) {
         private val secret = normalize(code).toByteArray()
         val key: ByteArray = hmac(secret, "syed-cctv key v1")

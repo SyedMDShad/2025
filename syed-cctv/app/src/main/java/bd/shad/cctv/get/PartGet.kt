@@ -26,21 +26,37 @@ class PartGet(private val site: Site, private val ch: Int, private val live: () 
         try {
             var w: PartWriter? = null
             try {
-                w = PartWriter(p.tmp, rs.hevc, rs.sdpParams)
-                var prev = -1L; var wrap = 0L
+                val o = PartWriter(p.tmp, rs.hevc, rs.sdpParams); w = o
+                rs.onSound = { s -> o.add(s) }
                 while (true) {
                     live()
                     val au = try { rs.next() } catch (e: IOException) { live(); if (p.got >= p.secs - 6) break else throw e }
-                    var ts = au.ts + wrap
-                    if (prev >= 0 && ts < prev - (1L shl 31)) { wrap += 1L shl 32; ts += 1L shl 32 }
-                    prev = ts
-                    w.add(Frame(ts, au.nals))
-                    p.bytes = w.bytes; p.got = w.secs.coerceAtMost(p.secs)
-                    if (w.secs >= p.secs + over) break
+                    o.add(Frame(au.ts, au.nals))
+                    p.bytes = o.bytes; p.got = o.secs.coerceAtMost(p.secs)
+                    if (o.secs >= p.secs + over) break
                 }
             } finally { w?.close() }
         } finally { rs.close() }
     }
+
+    fun streamHasSound(ep: Endpoint, p: Part): Boolean {
+        val r = RtspSession(Conn.playbackUrl(site, ep, ch, p.a, p.b, hd = true), ep.factory, ep.remote)
+        hold(Closeable { r.close() })
+        // When this cannot be found out, the stream is taken as it is.
+        return try { r.open(0); r.soundKind >= 0 } catch (_: Throwable) { true } finally { r.close() }
+    }
+
+    /** Looks for sound in the first 3 MB of the recorder's file. */
+    fun fileHasSound(dvr: Dvr, seg: Seg): Boolean = runCatching {
+        val o = dvr.openDownload(ch, seg.start, seg.start.plusSeconds(60), seg.uri.ifEmpty { null })
+        o.resp.use { r ->
+            hold(r)
+            var yes = false
+            val f = PsFrames(r.body) { yes = true }
+            while (!yes && f.read < 3 shl 20) f.next() ?: break
+            yes
+        }
+    }.getOrDefault(false)
 
     private fun open(url: String, ep: Endpoint): RtspSession {
         var err: Throwable? = null
@@ -66,8 +82,8 @@ class PartGet(private val site: Site, private val ch: Int, private val live: () 
             // About 8 Mbit/s, more than these recorders record.
             val most = ((secs(p.a, to) / 60 + 0.5) * 60).toLong() shl 20
             if (!sure && ((size > 0 && r.length >= size * 9 / 10) || r.length > most)) throw WholeFile()
-            val f = PsFrames(r.body)
             var w: PartWriter? = null
+            val f = PsFrames(r.body) { s -> w?.add(s) }
             try {
                 while (true) {
                     live()
@@ -134,7 +150,7 @@ class PartGet(private val site: Site, private val ch: Int, private val live: () 
             r.use {
                 hold(it)
                 var base = if (off > 0 && it.code == 206) base0 else null
-                val f = PsFrames(it.body)
+                val f = PsFrames(it.body) { s -> for (w in open.values) w.add(s) }
                 var seen = false
                 while (todo.any { p -> !p.done }) {
                     live()

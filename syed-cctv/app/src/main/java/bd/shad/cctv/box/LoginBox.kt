@@ -68,7 +68,7 @@ fun LoginDialog(title: String, sub: String, ep: Endpoint, found: Found?, preset:
                     busy = false
                     when (r) {
                         is TryResult.Ok -> {
-                            Store.putSite(r.site)
+                            Store.putSite(r.site); Nav.camsErr.remove(r.site.serial)
                             Nav.reach[r.site.serial] = Reach(if (ep.remote) ep else Conn.local(r.site), false)
                             onClose(); Nav.home()
                         }

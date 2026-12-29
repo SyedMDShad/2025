@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.PeerConnection
 import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -16,9 +17,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * with this phone's code, and only passes traffic to the Hikvision recorders on this Wi-Fi (web and video ports).
  */
 class Relay(private val ctx: Context, code: String) {
+    private val AWAY = "That recorder isn't on the sharing phone's Wi-Fi right now."
     private val keys = Crypto.Keys(code)
     private val stop = AtomicBoolean(false)
-    private val peers = ConcurrentHashMap<String, PeerConnection>()
+    private class Peer(private val pc: PeerConnection, val obs: Rtc.Obs) { fun close() { runCatching { pc.close() } } }
+    private val peers = ConcurrentHashMap<String, Peer>()
     private val seen = ConcurrentHashMap<String, Long>()
     @Volatile var dvrs: List<Target> = emptyList(); private set
     @Volatile private var lastScan = 0L
@@ -89,10 +92,14 @@ class Relay(private val ctx: Context, code: String) {
                         for (d in dvrs) {
                             val s = Store.site(d.serial)
                             put(JSONObject().put("serial", d.serial).put("model", d.model).put("name", d.name)
-                                .put("user", s?.user ?: "").put("pass", s?.pass ?: ""))
+                                .put("user", s?.user ?: "").put("pass", s?.pass ?: "").put("cams", JSONArray().apply { s?.cams?.forEach { put(it.json()) } }))
                         }
+                        // Recorders this phone knows but doesn't see right now (another place): named, without their login.
+                        for (s in Store.sites.toList()) if (fixed == null && dvrs.none { it.serial == s.serial })
+                            put(JSONObject().put("serial", s.serial).put("model", s.model).put("name", s.name).put("away", true))
                     }))
                     "offer" -> offer(id, o.optString("serial"), o.optString("sdp"))
+                    "mid" -> middle(id, o.optString("serial"), o.optString("me"))
                 }
             }.onFailure { Log.d(TAG, "handle: ${it.message}") }
         }.start()
@@ -103,23 +110,38 @@ class Relay(private val ctx: Context, code: String) {
         catch (t: MailRefused) { trouble(t.message!!); throw t }
     }
 
+    private fun target(serial: String): Target? = dvrs.firstOrNull { it.serial == serial } ?: run { runCatching { refresh() }; dvrs.firstOrNull { it.serial == serial } }
+
+    private fun reach(t: Target, port: Int): Socket = Net.wifiFactory().createSocket().also { it.connect(InetSocketAddress(t.ip, port), 6000) }
+
+    private val guests = AtomicInteger()
+    /** The straight way did not come about, so the other phone asks to meet over the free server ([Middle]). */
+    private fun middle(id: String, serial: String, who: String) {
+        val r = JSONObject().put("t", "midok").put("id", id)
+        if (!Store.linkAuto.value) { reply(r.put("no", "only phone to phone is allowed (Settings, Connection)")); return }
+        if (target(serial) == null) { reply(r.put("err", AWAY)); return }
+        val a = try { Middle.address(ctx) } catch (e: NoMiddle) { reply(r.put("no", e.message)); return }
+        Middle.expect(who, { s, kind ->
+            val t = dvrs.firstOrNull { it.serial == s }
+            if (stop.get() || t == null || kind !in "hr") null
+            else reach(t, if (kind == 'h') t.http else t.rtsp)
+        }, { active.addAndGet(it); onChange() }) { guests.addAndGet(it); onChange() }
+        reply(r.put("key", a.id).put("relay", a.relay).put("at", JSONArray(a.direct.take(12))))
+    }
+
     private fun offer(id: String, serial: String, sdp: String) {
-        var t = dvrs.firstOrNull { it.serial == serial }
-        if (t == null) { runCatching { refresh() }; t = dvrs.firstOrNull { it.serial == serial } }
-        if (t == null) { reply(JSONObject().put("t", "answer").put("id", id).put("err", "That recorder isn't on the sharing phone's Wi-Fi right now.")); return }
+        val t = target(serial)
+        if (t == null) { reply(JSONObject().put("t", "answer").put("id", id).put("err", AWAY)); return }
         val target = t
         val obs = Rtc.Obs()
         val pc = Rtc.factory(ctx).createPeerConnection(Rtc.config(), obs) ?: return
-        peers[id] = pc
+        peers[id] = Peer(pc, obs)
         obs.onChannel = { dc ->
             val label = dc.label()
             val port = when (label.firstOrNull()) { 'h' -> target.http; 'r' -> target.rtsp; else -> -1 }
             if (port > 0) {
                 active.incrementAndGet(); onChange()
-                Pipe.join(dc, {
-                    val s = Net.wifiFactory().createSocket()
-                    s.connect(InetSocketAddress(target.ip, port), 6000); s
-                }) { active.decrementAndGet(); onChange() }
+                Pipe.join(dc, { reach(target, port) }) { active.decrementAndGet(); onChange() }
             }
         }
         obs.onState = { s ->
@@ -127,22 +149,24 @@ class Relay(private val ctx: Context, code: String) {
                 s == PeerConnection.PeerConnectionState.DISCONNECTED) {
                 Thread {
                     if (s == PeerConnection.PeerConnectionState.DISCONNECTED) Thread.sleep(20_000)
-                    if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.let { runCatching { it.close() } }
+                    if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.close()
                     onChange()
                 }.start()
             } else onChange()
         }
         val ans = Rtc.answer(pc, obs, sdp)
-        reply(JSONObject().put("t", "answer").put("id", id).put("sdp", ans))
+        reply(JSONObject().put("t", "answer").put("id", id).put("sdp", ans).put("mid", if (Store.linkAuto.value) 1 else 0))
         Thread {
-            if (!obs.connected.await(40, TimeUnit.SECONDS)) peers.remove(id)?.let { runCatching { it.close() } }
+            obs.connected.await(40, TimeUnit.SECONDS)
+            if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.close()
         }.start()
     }
 
-    fun viewers(): Int = peers.size
+    /** Phones whose link is really up. */
+    fun viewers(): Int = peers.values.count { it.obs.state == PeerConnection.PeerConnectionState.CONNECTED } + guests.get()
 
     fun stop() {
-        stop.set(true); Mailbox.cut(keys.topic, stop)
-        for (k in peers.keys.toList()) peers.remove(k)?.let { runCatching { it.close() } }
+        stop.set(true); Mailbox.cut(keys.topic, stop); Middle.dismiss()
+        for (k in peers.keys.toList()) peers.remove(k)?.close()
     }
 }

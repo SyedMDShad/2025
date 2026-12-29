@@ -8,6 +8,9 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -78,4 +81,11 @@ fun VideoView(player: RtspPlayer?, modifier: Modifier = Modifier, zoom: Boolean 
             ) }
         }
     }
+}
+
+/** Turns the sound of the running video on and off. */
+@Composable
+fun SoundButton(p: RtspPlayer?, on: Boolean, size: Int = 38, onChange: (Boolean) -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(p, on) { p?.hear(on) }
+    RoundIcon(if (on) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff, if (on) "Turn the sound off" else "Turn the sound on", { onChange(!on) }, size = size)
 }

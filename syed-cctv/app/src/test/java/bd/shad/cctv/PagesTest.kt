@@ -102,6 +102,17 @@ class PagesTest {
         for ((k, s, m) in listOf(Triple("softdark", 0, 1), Triple("glass", 1, 0), Triple("glassdark", 1, 1), Triple("neon", 2, 1), Triple("neonlight", 2, 0))) {
             look(s, m); for ((n, p) in main) app("$k-$n", p); app("$k-new-time", Page.TimeEdit(null))
         }
+        // a slip in the times, and what the pairing page says about a code
+        app("soft-new-time-slip", Page.TimeEdit(null, TimeNote("", home, 2, "2026-12-08T18:20", "2026-12-09T18:11"))); page("soft-pair") { AddRemoteScreen("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ2", "Home phone") }
+        Nav.reach[office] = Reach(Nav.reach[office]!!.ep, false, server = true); app("soft-cameras-server", Page.Home)
+        // right after pairing: one place reached with its cameras still unknown, the other not reached
+        val two = Store.sites.toList(); val was = Nav.reach.toMap()
+        Store.sites[0] = two[0].copy(cams = emptyList(), passEnc = "x"); Store.sites[1] = two[1].copy(cams = emptyList()); Store.links[0] = Link("l", "Phone at Home", "", listOf(home))
+        Nav.reach[home] = Reach(Nav.reach[home]!!.ep, false); Nav.reach[office] = Reach(null, false)
+        Remote.lastError[office] = "The sharing phone answers, but it is not at this place now. A phone on this recorder's own Wi-Fi must share it."
+        app("soft-cameras-paired", Page.Home); Remote.lastError.remove(office)
+        Store.sites.removeAt(1); app("soft-cameras-one", Page.Home)
+        Store.sites.clear(); Store.sites += two; Nav.reach.putAll(was); Store.links[0] = Link("l", "Phone at Office", "", listOf(office))
         // the link drops in the middle of a download
         look(0, 0); val i = Downloads.jobs.indexOfFirst { it.id == "r" }; Downloads.jobs[i] = Downloads.jobs[i].copy(link = "down", active = 0)
         Nav.reach[office] = Reach(null, true); app("soft-drop-downloads", Page.Downloads); app("soft-drop-cameras", Page.Home)
@@ -119,7 +130,7 @@ class PagesTest {
     /** Big letters on a narrow phone: nothing may be cut. */
     @Config(qualifiers = "w360dp-h800dp-xhdpi") @Test fun bigLetters() {
         fill(); look(0, 0); RuntimeEnvironment.setFontScale(1.3f); Clock.set(c, false)
-        app("big-times", Page.Notes); app("big-new-time", Page.TimeEdit(null)); app("big-downloads", Page.Downloads); app("big-settings", Page.Settings); app("big-cameras", Page.Home)
+        app("big-times", Page.Notes); app("big-new-time", Page.TimeEdit(null)); app("big-downloads", Page.Downloads); app("big-settings", Page.Settings); app("big-cameras", Page.Home); page("big-pair") { AddRemoteScreen("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ2", "Home phone") }
         RuntimeEnvironment.setFontScale(1f); Clock.set(c, true)
         assertEquals(emptyList<String>(), bad)
     }

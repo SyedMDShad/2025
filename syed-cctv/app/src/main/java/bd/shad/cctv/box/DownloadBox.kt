@@ -70,7 +70,8 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
                 FromTo(from, to) { a, b -> day = a.toLocalDate(); fromT = a.toLocalTime(); toT = b.toLocalTime() }
                 Gap(12)
                 val n = if (mins <= 180) 1L else (mins + 59) / 60
-                InfoLine("${HM.format(from)} to ${HM.format(to)} (${if (mins >= 60) "${mins / 60} h " else ""}${mins % 60} min). " +
+                if (overDay(from, to)) InfoLine("To is earlier than From, so this would run ${lengthLong(mins)}, into the next day. Change one of them.", Amber)
+                else InfoLine("${HM.format(from)} to ${HM.format(to)} (${if (mins >= 60) "${mins / 60} h " else ""}${mins % 60} min). " +
                     (if (n == 1L) "Saved as one MP4, same quality as the recorder." else "Longer than 3 hours, so it is saved as $n one-hour MP4 files, same quality as the recorder."))
                 Gap(6)
                 Text(est, color = Lime, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -87,7 +88,7 @@ fun DownloadDialog(site: Site, ch: Int, day0: LocalDate, at: LocalDateTime, onCl
                 Gap(12)
             }
         },
-        confirmButton = { TextButton(enabled = mins in 1..(24 * 60), onClick = {
+        confirmButton = { TextButton(enabled = mins in 1..(24 * 60) && !overDay(from, to), onClick = {
             Downloads.add(ctx, site, ch, from, to, if (mins <= 180) 180 else 60, dest); onClose(); Nav.go(Page.Downloads)
         }) { Text("Download", color = Lime) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = InkSoft) } })

@@ -34,6 +34,7 @@ object LinkKeeper {
         listen()
         sync()
         Downloads.wakeUp(app)
+        scope?.launch { withContext(Dispatchers.IO) { Pairing.fill(app) }; sync() }
     }
 
     fun stop() {
@@ -62,7 +63,7 @@ object LinkKeeper {
     }
 
     private suspend fun keep(serial: String, w: Channel<Unit>) {
-        var gone = 0
+        var gone = 0; var camsAt = System.currentTimeMillis()
         while (true) {
             val e = Nav.reach[serial]?.ep
             val ok = e != null && withContext(Dispatchers.IO) { good(serial, e) }
@@ -74,8 +75,17 @@ object LinkKeeper {
                 if (Remote.restLeft(serial) == 0L || Nav.reach[serial] == null) Nav.reach[serial] = Reach(null, true, tried)
                 else if (e != null) Nav.reach[serial] = Reach(null, false)
                 val ep = withContext(Dispatchers.IO) { runCatching { Conn.suspect(serial); Conn.resolve(app, serial) }.getOrNull() }
-                Nav.reach[serial] = Reach(ep, false)
+                Nav.reach[serial] = Reach(ep, false, server = ep?.remote == true && Remote.overServer(serial))
                 if (ep != null && Nav.camsChecked.add(serial)) scope?.launch(Dispatchers.IO) { refreshCams(serial, ep) }
+            }
+            else if (e?.remote == true) {
+                val sv = withContext(Dispatchers.IO) { Remote.overServer(serial) }
+                Nav.reach[serial]?.let { if (it.ep != null && it.server != sv) Nav.reach[serial] = it.copy(server = sv) }
+            }
+            // The cameras of a new recorder could not be read the first time: once more, after a pause.
+            if (ok && e != null && Store.site(serial)?.cams?.isEmpty() == true && serial !in Nav.camsChecked && System.currentTimeMillis() - camsAt > 15_000) {
+                camsAt = System.currentTimeMillis(); Nav.camsChecked.add(serial)
+                scope?.launch(Dispatchers.IO) { refreshCams(serial, e) }
             }
             val now = Nav.reach[serial]?.ep
             val wait = when { now == null -> Remote.restLeft(serial).coerceIn(5000L, 30_000L); now.remote -> 3000L; else -> 60_000L }

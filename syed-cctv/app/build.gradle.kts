@@ -17,7 +17,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = verCode
-        versionName = "1.4" // short name; verCode (the workflow run number) is what must go up
+        versionName = "1.5" // short name; verCode (the workflow run number) is what must go up
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
@@ -48,7 +48,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -56,6 +55,8 @@ android {
     packaging { jniLibs { useLegacyPackaging = false } }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
@@ -71,7 +72,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.lifecycle:lifecycle-service:2.8.7")
     implementation("io.getstream:stream-webrtc-android:1.3.10")
+    implementation("computer.iroh:iroh-android:2.0.0") // the way over a free server (link/Middle.kt)
     implementation("com.google.android.gms:play-services-auth:21.3.0")
+    implementation("javazoom:jlayer:1.0.1") // MP2 sound, which phones need not know
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.13")
     testImplementation("org.json:json:20240303")

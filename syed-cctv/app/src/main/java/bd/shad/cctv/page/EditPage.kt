@@ -85,6 +85,6 @@ fun EditScreen(serial: String) {
     if (del) AlertDialog(onDismissRequest = { del = false }, containerColor = NightHi,
         title = { Text("Remove ${site.name}?", color = Ink) },
         text = { InfoLine("Its login and camera names are removed from this phone. Downloaded videos stay.") },
-        confirmButton = { TextButton(onClick = { Store.removeSite(serial); Conn.forget(serial); Nav.reach.remove(serial); del = false; Nav.home() }) { Text("Remove", color = LiveRed) } },
+        confirmButton = { TextButton(onClick = { Store.removeSite(serial); Pairing.forget(serial); Conn.forget(serial); Nav.reach.remove(serial); del = false; Nav.home() }) { Text("Remove", color = LiveRed) } },
         dismissButton = { TextButton(onClick = { del = false }) { Text("Cancel", color = InkSoft) } })
 }

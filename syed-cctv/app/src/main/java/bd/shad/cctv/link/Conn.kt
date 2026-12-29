@@ -30,7 +30,7 @@ object Conn {
         val site = Store.site(serial) ?: return null
         if (Net.onWifi()) {
             val fresh = (okLocal[serial] ?: 0) > System.currentTimeMillis() - 20_000
-            if (fresh || reach(site.ip, site.http)) { okLocal[serial] = System.currentTimeMillis(); return local(site) }
+            if (site.ip.isNotEmpty() && (fresh || reach(site.ip, site.http))) { okLocal[serial] = System.currentTimeMillis(); return local(site) }
             // The recorder may have a new address on this Wi-Fi.
             val f = sadp(ctx).firstOrNull { it.serial == serial }
             if (f != null) {

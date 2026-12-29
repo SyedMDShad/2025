@@ -25,11 +25,17 @@ class PartsTest {
         PartRunner(serial, 1, plan, listOf(r.seg), { r.ep }, {}) {}.run()
         th.join(); val took = (System.nanoTime() - s) / 1e9
         val all = File(dir, "all.ps"); assertTrue(all.outputStream().buffered().use { o -> Join.run(plan.parts.map { it.file }, LongArray(plan.parts.size) { (plan.parts[it].secs * 90000).toLong() }, o) })
-        val got = PsFrames(all.inputStream()).let { f -> generateSequence { f.next() }.toList() }
+        val heard = ArrayList<Sound>()
+        val got = PsFrames(all.inputStream()) { heard += it }.let { f -> generateSequence { f.next() }.toList() }
         val want = r.frames.filter { it.ts in a * 60 * 90000..(b * 60 + 4) * 90000 }
         println("$id: ${"%.1f".format((b - a) * 60 / took)}x, parts ${plan.parts.size}, at once ${r.peak}, refused ${r.refused}, whole ${r.wholeReads}")
         assertEquals("first picture", Nal.mark(want.first().nals, false), Nal.mark(got.first().nals, false))
         for (i in got.indices) { assertEquals("picture $i", Nal.mark(want[i].nals, false), Nal.mark(got[i].nals, false)); assertEquals("time $i", want[i].ts - want[0].ts, got[i].ts - got[0].ts) }
+        // every piece of sound once, in order, and at its own time beside the pictures
+        val s0 = want.first().ts
+        val sound = r.sounds.filter { it.ts >= s0 }
+        assertTrue("sound pieces ${heard.size}", heard.size >= ((b - a) * 60 - 1) * 25)
+        for (i in heard.indices) { assertEquals("sound $i", sound[i].data.toList(), heard[i].data.toList()); assertTrue("sound time $i", kotlin.math.abs((sound[i].ts - s0) - (heard[i].ts - got[0].ts)) <= 3600) }
         val need = want.count { it.ts < b * 60 * 90000 }; assertTrue("${got.size} of $need", got.size >= need)
         return took
     }
@@ -40,6 +46,8 @@ class PartsTest {
             r.drop(5000); kept = old.size; Thread.sleep(500); for ((n, m) in old) assertEquals(m, File(d, n).lastModified()) }; assertTrue(kept >= 2) } finally { r.close() } }
     @Test fun aSlowRecorderIsReadAsAWholeFile() { val r = FakeRecorder(t0, 3600, 4.0, 2, httpBps = 700_000.0); try { get(r, "c", 10, 50); assertTrue(r.wholeReads.get() >= 2) } finally { r.close() } }
     @Test fun aRecorderThatCutsClips() { val r = FakeRecorder(t0, 1800, 1.0, 1, clips = true); try { get(r, "d", 3, 28); assertEquals("clip", Store.dlMode("Td")); assertEquals(0, r.peak.get()) } finally { r.close() } }
+
+    @Test fun soundOnlyInTheFile() { val r = FakeRecorder(t0, 1800, 30.0, 5, voice = false); try { Store.init(RuntimeEnvironment.getApplication()); Store.setDlMode("Te", "rtsp"); get(r, "e", 5, 15); assertTrue(r.wholeReads.get() >= 1) } finally { r.close() } }
 
     @Test fun plan() {
         fun s(a: Int, b: Int) = Seg(t0.plusSeconds(a.toLong()), t0.plusSeconds(b.toLong()), "")

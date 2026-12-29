@@ -24,7 +24,7 @@ sealed class Page {
 }
 
 /** How each recorder can be reached right now. */
-data class Reach(val ep: Endpoint?, val busy: Boolean, val tried: Boolean = true)
+data class Reach(val ep: Endpoint?, val busy: Boolean, val tried: Boolean = true, /** over the free server, not straight */ val server: Boolean = false)
 
 object Nav {
     /** True while the app is on screen. */
@@ -40,12 +40,18 @@ object Nav {
     fun home() = root(Page.Home)
     private fun root(p: Page) { while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack[0] != p) stack[0] = p }
     val camsChecked: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+    /** Why the cameras of a recorder could not be read, as long as none are known. */
+    val camsErr = mutableStateMapOf<String, String>()
 }
 
 /** Reads the camera list again once per app start, so cameras added or removed on the recorder show up. */
 fun refreshCams(serial: String, ep: Endpoint) {
     val site = Store.site(serial) ?: return
-    val cams = runCatching { Conn.dvr(site, ep).channels() }.getOrNull() ?: return
+    if (site.cams.isEmpty() && site.passEnc.isEmpty()) return
+    val cams = runCatching { Conn.dvr(site, ep).channels() }.onFailure {
+        if (site.cams.isEmpty()) { if (it is Dvr.LoginError) Nav.camsErr[serial] = "The recorder refused the login it got from the sharing phone." else Nav.camsChecked.remove(serial) }
+    }.getOrNull() ?: return
+    Nav.camsErr.remove(serial)
     if (cams == site.cams) return
     val known = site.cams.map { it.ch }.toSet()
     val newEmpty = cams.filter { it.ch !in known && it.noVideo }.map { it.ch }

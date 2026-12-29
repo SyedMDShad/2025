@@ -14,7 +14,7 @@ import javax.net.SocketFactory
 /** The recorder said no to a video request, often because it is already sending as many videos as it can. */
 class RtspRefused(val code: Int, msg: String) : IOException(msg)
 
-/** One picture's worth of video data: NAL units without start codes, and the RTP time (90 kHz). */
+/** One picture's worth of video data: NAL units without start codes, and its running time (90 kHz, it never jumps back when the clock starts anew). */
 class AccessUnit(val nals: List<ByteArray>, val ts: Long)
 
 /**
@@ -43,6 +43,12 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
     var hevc = false; private set
     var videoPt = -1; private set
     val sdpParams = ArrayList<ByteArray>()
+    /** Called with every piece of sound, on the same clock as the pictures. */
+    @Volatile var onSound: ((Sound) -> Unit)? = null
+    /** The kind of sound this stream has (see [SoundKind]), -1 when it has none. */
+    val soundKind: Int get() = voice?.kind ?: -1
+    val soundRate: Int get() = voice?.rate ?: 0
+    private var voice: Voice? = null
 
     class Resp(val code: Int, val headers: Map<String, String>, val body: String)
 
@@ -126,13 +132,16 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
         val d = request("DESCRIBE", reqUrl, "Accept: application/sdp\r\n$req")
         baseUrl = (d.headers["content-base"] ?: d.headers["content-location"] ?: reqUrl)
         val control = parseSdp(d.body)
-        val trackUrl = when {
-            control == null || control == "*" -> baseUrl
-            control.startsWith("rtsp://", true) -> control
-            else -> baseUrl.trimEnd('/') + "/" + control.trimStart('/')
+        fun track(c: String?) = when {
+            c == null || c == "*" -> baseUrl
+            c.startsWith("rtsp://", true) -> c
+            else -> baseUrl.trimEnd('/') + "/" + c.trimStart('/')
         }
-        val st = request("SETUP", trackUrl, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n$req")
+        val st = request("SETUP", track(control), "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n$req")
         session = st.headers["session"]?.substringBefore(';')?.trim() ?: throw IOException("No video session")
+        // A recorder that refuses the sound still gives the pictures.
+        val v = Voice.of(d.body)
+        if (v != null) try { request("SETUP", track(v.control), "Transport: RTP/AVP/TCP;unicast;interleaved=2-3\r\n$req"); voice = v } catch (_: RtspRefused) {} catch (_: NoRecording) {}
         request("PLAY", baseUrl, "Range: npt=0.000-\r\n$req" + if (fast > 0) "Rate-Control: no\r\n" else "")
         lastKeep = System.currentTimeMillis()
     }
@@ -175,6 +184,8 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
     // ---- RTP to access units ----
     private val nals = ArrayList<ByteArray>()
     private var curTs = -1L
+    /** The pictures' running time so far, -1 before the first. */
+    private var clock = -1L
     private val fu = ByteArrayOutputStream()
     private var fuOk = false
     private var lastSeq = -1
@@ -193,8 +204,9 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
             val ch = inp.readUnsignedByte()
             val len = inp.readUnsignedShort()
             val pkt = ByteArray(len); inp.readFully(pkt)
-            if (ch != 0 || len < 12) continue
-            onRtp(pkt)
+            if (len < 12) continue
+            if (ch == 2) { val f = onSound; if (f != null && clock >= 0) voice?.rtp(pkt, clock, f) }
+            else if (ch == 0) onRtp(pkt)
         }
         throw IOException("Closed")
     }
@@ -205,7 +217,9 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
         val marker = (p[1].toInt() and 0x80) != 0
         if (videoPt >= 0 && pt != videoPt) return
         val seq = ((p[2].toInt() and 0xFF) shl 8) or (p[3].toInt() and 0xFF)
-        val ts = ((p[4].toLong() and 0xFF) shl 24) or ((p[5].toLong() and 0xFF) shl 16) or ((p[6].toLong() and 0xFF) shl 8) or (p[7].toLong() and 0xFF)
+        val raw = ((p[4].toLong() and 0xFF) shl 24) or ((p[5].toLong() and 0xFF) shl 16) or ((p[6].toLong() and 0xFF) shl 8) or (p[7].toLong() and 0xFF)
+        val ts = if (clock < 0) raw else clock + (raw - (clock and 0xFFFFFFFFL)).toInt()
+        clock = ts
         var off = 12 + 4 * (v0 and 0x0F)
         if ((v0 and 0x10) != 0 && p.size >= off + 4) off += 4 + 4 * (((p[off + 2].toInt() and 0xFF) shl 8) or (p[off + 3].toInt() and 0xFF))
         var end = p.size
