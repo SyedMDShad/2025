@@ -96,7 +96,7 @@ class ShareService : Service() {
         nm().createNotificationChannel(NotificationChannel("share", "Sharing", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java).putExtra("open", "share"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return Notification.Builder(this, "share").setSmallIcon(android.R.drawable.ic_menu_view)
+        return Notification.Builder(this, "share").setSmallIcon(android.R.drawable.ic_menu_share)
             .setContentTitle("CCTV").setContentText(text).setOngoing(true).setContentIntent(pi).build()
     }
 
