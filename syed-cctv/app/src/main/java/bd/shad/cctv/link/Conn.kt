@@ -44,6 +44,9 @@ object Conn {
         return Remote.endpoint(ctx, serial)
     }
 
+    /** Something went wrong on the way: check the Wi-Fi way again before it is used next. */
+    fun suspect(serial: String) { okLocal.remove(serial) }
+
     fun forget(serial: String) { okLocal.remove(serial); Remote.drop(serial) }
 
     // One login helper per recorder: the recorder's login challenge is learned once and reused, so each request

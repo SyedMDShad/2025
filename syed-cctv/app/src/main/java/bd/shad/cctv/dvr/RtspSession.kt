@@ -11,6 +11,9 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import javax.net.SocketFactory
 
+/** The recorder said no to a video request, often because it is already sending as many videos as it can. */
+class RtspRefused(val code: Int, msg: String) : IOException(msg)
+
 /** One picture's worth of video data: NAL units without start codes, and the RTP time (90 kHz). */
 class AccessUnit(val nals: List<ByteArray>, val ts: Long)
 
@@ -97,8 +100,8 @@ class RtspSession(private val url: String, private val factory: SocketFactory, p
                 continue
             }
             if (r.code == 401) throw IOException("The recorder refused the video login (401)")
-            if (r.code == 404 || r.code == 454) throw IOException("No video at this time ($method ${r.code})")
-            if (r.code !in 200..299) throw IOException("Video request $method failed (${r.code})")
+            if (r.code == 404 || r.code == 454) throw NoRecording()
+            if (r.code !in 200..299) throw RtspRefused(r.code, "Video request $method failed (${r.code})")
             return r
         }
         throw IOException("Video login failed")

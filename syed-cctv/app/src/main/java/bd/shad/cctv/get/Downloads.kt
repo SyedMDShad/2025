@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONArray
+import java.io.File
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -23,7 +24,7 @@ object Downloads {
             val a = JSONArray(p.getString("jobs", "[]"))
             for (i in 0 until a.length()) {
                 var j = Job.of(a.getJSONObject(i))
-                if (j.state == "run" || j.state == "convert") j = j.copy(state = "wait", bytes = 0, info = "")
+                if (j.state == "run" || j.state == "convert" || j.state == "hold") j = j.copy(state = "wait", info = "", err = "")
                 if (j.up == "run") j = j.copy(up = "wait")
                 jobs += j
             }
@@ -59,10 +60,26 @@ object Downloads {
     /** Requests to the running download: "pause" or "cancel". */
     val ctl = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** Where the parts of a clip are kept until it is saved. App storage, not the cache, so Android can't clear it. */
+    fun dir(ctx: Context, id: String) = File(File(ctx.filesDir, "dl"), id)
+
+    /** Deletes what belongs to no clip in the list any more. */
+    fun sweep(ctx: Context) {
+        val ids = jobs.toList().filter { it.state != "done" }.map { it.id }.toSet()
+        runCatching { File(ctx.filesDir, "dl").listFiles()?.forEach { if (it.name !in ids) it.deleteRecursively() } }
+    }
+
     fun remove(id: String) { ctl[id] = "cancel"; main.post { jobs.removeAll { it.id == id }; save() } }
-    fun retry(id: String, ctx: Context) { ctl.remove(id); update(id) { it.copy(state = "wait", err = "", bytes = 0, info = "") }; main.post { DownloadService.start(ctx) } }
+    fun retry(id: String, ctx: Context) { ctl.remove(id); update(id) { it.copy(state = "wait", err = "", info = "") }; main.post { DownloadService.start(ctx) } }
     fun pause(id: String) { ctl[id] = "pause"; update(id) { it.copy(state = "pause", info = "") } }
     fun resume(id: String, ctx: Context) = retry(id, ctx)
+
+    /** The app came to the front or the link is back: clips that lost their recorder go on. */
+    fun wakeUp(ctx: Context) {
+        val held = jobs.filter { it.state == "hold" }
+        held.forEach { j -> update(j.id) { it.copy(state = "wait", err = "") } }
+        if (held.isNotEmpty()) main.post { DownloadService.start(ctx) }
+    }
 
     /** Where finished clips go: a folder the owner picked, or (when empty) Download/CCTV. */
     var folder: String
