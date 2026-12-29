@@ -231,7 +231,7 @@ class Dvr(val ep: Endpoint, val auth: Auth) {
             return u
         }
 
-        /** "DS-7108HGHI-K10820191020CCRRAW5786180WCVU" -> "AW5786180" (the serial printed on the label). */
+        /** "DS-7108HGHI-K10820200101CCRRAB1234567WCVU" -> "AB1234567" (the serial printed on the label). */
         fun shortSerial(full: String): String {
             Regex("([A-Z]{1,2}\\d{7,9})[A-Z]{3,5}$").find(full.trim())?.let { return it.groupValues[1] }
             Regex("([A-Z]{1,2}\\d{7,9})").findAll(full).lastOrNull()?.let { return it.groupValues[1] }

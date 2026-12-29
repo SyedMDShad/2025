@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         setContent { CctvTheme { App(update) } }
     }
 
+    override fun onStart() { super.onStart(); LinkKeeper.start(this) }
     override fun onResume() { super.onResume(); Nav.visible = true }
 
     /** Status and navigation bar icons that suit the chosen light or dark look. */
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
     /** Auto update installs only after you leave the app (installing closes it) and when no download is running. */
     override fun onStop() {
         super.onStop()
+        LinkKeeper.stop()
         val rel = update.newRelease
         if (rel != null && Store.autoUpdate.value && Updater.canInstall(this) && !Updater.busy()) {
             val app = applicationContext

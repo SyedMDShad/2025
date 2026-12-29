@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(update: UpdateState) {
-    ReachWatcher()
+    LaunchedEffect(Store.sites.map { it.serial }) { LinkKeeper.sync() }
     val running = Downloads.jobs.count { it.state == "wait" || it.state == "run" || it.state == "convert" }
     Column(Modifier.fillMaxSize()) {
         TopBar("CCTV", sub = if (Store.sites.isEmpty()) "Your recorders, live" else "${Store.sites.size} recorder${if (Store.sites.size > 1) "s" else ""}" +
@@ -126,10 +126,7 @@ private fun OfflineCard(site: Site, r: Reach?) {
             GhostButton("Try again", Modifier.fillMaxWidth(), Icons.Rounded.Refresh) {
                 Conn.forget(site.serial)
                 Nav.reach[site.serial] = Reach(null, true)
-                scope.launch {
-                    val ep = withContext(Dispatchers.IO) { runCatching { Conn.resolve(ctx, site.serial) }.getOrNull() }
-                    Nav.reach[site.serial] = Reach(ep, false)
-                }
+                LinkKeeper.kick(site.serial)
             }
         }
     }

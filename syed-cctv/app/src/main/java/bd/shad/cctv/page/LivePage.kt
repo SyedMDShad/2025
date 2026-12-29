@@ -41,21 +41,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Gets the way to a recorder for a page, waiting if needed. */
+/** The way to a recorder for a page, always the newest one LinkKeeper has, and whether it is still being looked for. */
 @Composable
 fun rememberEndpoint(serial: String): Pair<Endpoint?, Boolean> {
-    val ctx = LocalContext.current
-    var ep by remember { mutableStateOf(Nav.reach[serial]?.ep) }
-    var busy by remember { mutableStateOf(ep == null) }
-    LaunchedEffect(serial) {
-        if (ep == null) {
-            busy = true
-            ep = withContext(Dispatchers.IO) { runCatching { Conn.resolve(ctx, serial) }.getOrNull() }
-            busy = false
-            Nav.reach[serial] = Reach(ep, false)
-        }
-    }
-    return ep to busy
+    LaunchedEffect(serial) { LinkKeeper.kick(serial) }
+    val r = Nav.reach[serial]
+    return r?.ep to (r == null || (r.ep == null && r.busy))
 }
 
 @Composable

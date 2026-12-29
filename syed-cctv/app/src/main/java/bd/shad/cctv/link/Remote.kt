@@ -34,6 +34,12 @@ object Remote {
 
     val lastError = ConcurrentHashMap<String, String>()
 
+    /** The link this way belongs to is still up. */
+    fun alive(serial: String, e: Endpoint): Boolean = tunnels[serial]?.let { it.alive() && it.endpoint.http == e.http } == true
+
+    /** Runs [f] two minutes from now, so a short look at another app does not cost a new link. */
+    fun later(f: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(f, 120_000) }
+
     fun drop(serial: String) { tunnels.remove(serial)?.close() }
     fun adopt(t: Tunnel) { tunnels.put(t.serial, t)?.let { if (it !== t) it.close() } }
     fun dropAll() { tunnels.values.forEach { it.close() }; tunnels.clear() }

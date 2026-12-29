@@ -71,6 +71,7 @@ class DownloadService : Service() {
             }
         } finally {
             running = false
+            if (!Nav.visible) Remote.dropAll()
             runCatching { wake?.release() }; runCatching { wifi?.release() }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -199,7 +200,7 @@ class DownloadService : Service() {
         else -> "${s / 3600} h ${(s % 3600) / 60} min"
     }
 
-    /** Named by the recording's own date and time, e.g. Madrasa_Camera-06_2026-12-21_Sunday_04-00AM_to_04-01AM. */
+    /** Named by the recording's own date and time, e.g. Office_Camera-06_2026-12-21_Monday_04-00AM_to_04-01AM. */
     private fun fileName(j: Job): String {
         val d = DateTimeFormatter.ofPattern("yyyy-MM-dd_EEEE", java.util.Locale.US)
         val t = DateTimeFormatter.ofPattern("hh-mma", java.util.Locale.US)

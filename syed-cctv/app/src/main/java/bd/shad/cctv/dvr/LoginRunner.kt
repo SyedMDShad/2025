@@ -5,9 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Names for the owner's two recorders, used the first time each is added. */
-private val KNOWN = mapOf("AW5786180" to "Home", "FC0048217" to "Madrasa")
-
 sealed class TryResult {
     data class Ok(val site: Site) : TryResult()
     data class Stop(val msg: String) : TryResult()
@@ -54,7 +51,7 @@ object LoginRunner {
         val old = Store.site(serial)
         val cams = d.channels()
         val rtsp = if (ep.remote) old?.rtsp ?: 554 else d.rtspPort()
-        val name = old?.name ?: KNOWN[serial] ?: info.name.ifBlank { info.model }
+        val name = old?.name ?: info.name.ifBlank { info.model }
         val hidden = old?.hidden ?: cams.filter { it.noVideo }.map { it.ch }.toSet()
         val ip = if (ep.remote) old?.ip ?: "" else ep.host
         return Site(serial, info.fullSerial, info.model.ifEmpty { found?.model ?: "Hikvision" }, name, ip,

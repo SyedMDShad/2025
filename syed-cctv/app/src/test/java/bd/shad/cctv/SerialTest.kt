@@ -5,8 +5,8 @@ import org.junit.Test
 
 class SerialTest {
     @Test fun shortSerial() {
-        assertEquals("AW5786180", Dvr.shortSerial("DS-7108HGHI-K10820191020CCRRAW5786180WCVU"))
-        assertEquals("FC0048217", Dvr.shortSerial("DS-7116HGHI-M11620210101CCRRFC0048217WCVU"))
+        assertEquals("AB1234567", Dvr.shortSerial("DS-7108HGHI-K10820200101CCRRAB1234567WCVU"))
+        assertEquals("CD7654321", Dvr.shortSerial("DS-7116HGHI-M11620200202CCRRCD7654321WCVU"))
     }
 
     @Test fun times() {

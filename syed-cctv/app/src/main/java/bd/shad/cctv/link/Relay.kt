@@ -52,20 +52,30 @@ class Relay(private val ctx: Context, code: String) {
     }
 
     fun run() {
-        Thread { while (!stop.get()) { runCatching { refresh() }; sleepQuiet(180_000) } }.apply { isDaemon = true }.start()
+        // One look at the start; after that only when a phone asks, on another Wi-Fi, or when ShareWatch wakes it.
+        Thread { runCatching { refresh() } }.apply { isDaemon = true }.start()
+        var bad = 0
         var since = System.currentTimeMillis() / 1000
         while (!stop.get()) {
             try {
-                Mailbox.listen(keys.topic, since, stop, {}) { text -> handle(text) }
+                Mailbox.listen(keys.topic, since, stop, { bad = 0 }) { text -> onNote(); handle(text) }
             } catch (t: Throwable) {
                 Log.d(TAG, "mailbox: ${t.message}")
-                sleepQuiet(4000)
+                // Without internet it asks less and less often; a new network wakes it at once (again).
+                bad++
+                again.poll(minOf(3000L * bad, 60_000L), TimeUnit.MILLISECONDS)
             }
             since = System.currentTimeMillis() / 1000 - 30
         }
     }
 
-    private fun sleepQuiet(ms: Long) { val end = System.currentTimeMillis() + ms; while (!stop.get() && System.currentTimeMillis() < end) Thread.sleep(500) }
+    private val again = java.util.concurrent.LinkedBlockingQueue<Unit>(1)
+
+    /** Called for every note, so the phone can stay awake while it answers. */
+    var onNote: () -> Unit = {}
+
+    /** The phone is on another network: listen there at once, and look for the recorders again. */
+    fun rejoin() { Mailbox.cut(keys.topic, stop); again.offer(Unit); Thread { runCatching { refresh() } }.start() }
 
     private fun handle(text: String) {
         val o = Crypto.open(keys, text, 90_000) ?: return
@@ -93,6 +103,8 @@ class Relay(private val ctx: Context, code: String) {
 
     private fun offer(id: String, serial: String, sdp: String) {
         var t = dvrs.firstOrNull { it.serial == serial }
+        // Gone from its last address (a restarted router gives new ones)? Then look again before answering.
+        if (t != null && fixed == null && !answers(t)) t = null
         if (t == null) { runCatching { refresh() }; t = dvrs.firstOrNull { it.serial == serial } }
         if (t == null) { reply(JSONObject().put("t", "answer").put("id", id).put("err", "That recorder isn't on the sharing phone's Wi-Fi right now.")); return }
         val target = t
@@ -127,10 +139,12 @@ class Relay(private val ctx: Context, code: String) {
         }.start()
     }
 
+    private fun answers(t: Target) = runCatching { Net.wifiFactory().createSocket().use { it.connect(InetSocketAddress(t.ip, t.http), 1500) }; true }.getOrDefault(false)
+
     fun viewers(): Int = peers.size
 
     fun stop() {
-        stop.set(true); Mailbox.cut(keys.topic, stop)
+        stop.set(true); Mailbox.cut(keys.topic, stop); again.offer(Unit)
         for (k in peers.keys.toList()) peers.remove(k)?.let { runCatching { it.close() } }
     }
 }

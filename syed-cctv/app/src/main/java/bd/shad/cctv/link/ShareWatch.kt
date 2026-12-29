@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Watchdog for sharing: every 15 minutes, and a moment after the app is swiped away, it starts sharing again if it
+ * Watchdog for sharing: every 15 minutes (or what Settings says), and a moment after the app is swiped away, it starts sharing again if it
  * was turned on and Android stopped it. (Android allows this when the app may run in the background.)
  */
 class ShareWatch : BroadcastReceiver() {
@@ -22,7 +22,7 @@ class ShareWatch : BroadcastReceiver() {
 
         fun schedule(ctx: Context) = runCatching {
             am(ctx).setInexactRepeating(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                android.os.SystemClock.elapsedRealtime() + 15 * 60_000L, 15 * 60_000L, pi(ctx, 41))
+                android.os.SystemClock.elapsedRealtime() + Store.wakeMinutes() * 60_000L, Store.wakeMinutes() * 60_000L, pi(ctx, 41))
         }
 
         fun kick(ctx: Context, delayMs: Long) = runCatching {

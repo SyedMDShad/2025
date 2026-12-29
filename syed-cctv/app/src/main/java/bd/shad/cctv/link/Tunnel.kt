@@ -36,7 +36,14 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
         val id = UUID.randomUUID().toString()
         val p = Rtc.factory(ctx).createPeerConnection(Rtc.config(), obs) ?: throw IOException("Can't start the link")
         pc = p
-        obs.onState = { s -> if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) close() }
+        obs.onState = { s ->
+            if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) { close(); LinkKeeper.kick(serial) }
+            // A short gap heals by itself; after a few seconds a new link is quicker than waiting.
+            if (s == PeerConnection.PeerConnectionState.DISCONNECTED) Thread {
+                Thread.sleep(4000)
+                if (!dead.get() && obs.state != PeerConnection.PeerConnectionState.CONNECTED) { close(); LinkKeeper.kick(serial) }
+            }.apply { isDaemon = true }.start()
+        }
         p.createDataChannel("ctl", DataChannel.Init().apply { ordered = true })
         val offer = Rtc.offer(p, obs)
         val answer = Signal.request(keys, JSONObject().put("t", "offer").put("id", id).put("serial", serial).put("sdp", offer),

@@ -102,7 +102,7 @@ jobs:
         if: always() && github.ref == 'refs/heads/cctv-dev'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          { echo "commit ${{ github.sha }}"; echo "branch ${{ github.ref_name }}"; echo "result ${{ job.status }}"; echo; [ "${{ job.status }}" = success ] || { grep -E "^e: |FAILED|Error|Exception|expected|^    [A-Z]" build.log | head -120; echo ...; tail -40 build.log; }; } > build-result.txt 2>/dev/null || true
+          { echo "commit ${{ github.sha }}"; echo "branch ${{ github.ref_name }}"; echo "result ${{ job.status }}"; echo; [ "${{ job.status }}" = success ] || { grep -E "^e: |FAILED|Error|Exception|expected|^    [A-Z]" build.log | head -120; echo ...; tail -40 build.log; python3 fails.py; }; } > build-result.txt 2>/dev/null || true
           gh release upload cctv-work build-result.txt --clobber --repo ${{ github.repository }} || true
 
       - name: Rename APK
