@@ -46,10 +46,12 @@ jobs:
         run: |
           set -e
           cd /tmp/b/out
+          cp packs.json .. && python3 "$GITHUB_WORKSPACE/syed-map/data/divide.py" .. "$GITHUB_WORKSPACE/syed-map/app/src/main/assets/districts.json" /tmp/o
           gh release view map-data-2 --repo "$REPO" >/dev/null 2>&1 || gh release create map-data-2 --repo "$REPO" --prerelease --target "$GITHUB_SHA" --title "BD Map data" \
             --notes "Offline map data for BD Map; the app gets these files itself. © OpenStreetMap contributors (ODbL). Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0). GeoNames (CC BY 4.0). geoBoundaries, BBS and OCHA (CC BY 3.0 IGO)."
           gh release upload map-data-2 --repo "$REPO" --clobber *.gz
           gh release upload map-data-2 --repo "$REPO" --clobber packs.json
+          (cd /tmp/o && ls d*.gz | xargs -n 20 gh release upload map-data-2 --repo "$REPO" --clobber && gh release upload map-data-2 --repo "$REPO" --clobber divisions.json)
           # Pieces of old versions are not needed any more
           V=$(python3 -c "import json;print(json.load(open('packs.json'))['version'])")
-          for a in $(gh release view map-data-2 --repo "$REPO" --json assets --jq '.assets[].name' | grep '\.gz$' | grep -v "^v$V-" || true); do gh release delete-asset map-data-2 "$a" --repo "$REPO" --yes; done
+          for a in $(gh release view map-data-2 --repo "$REPO" --json assets --jq '.assets[].name' | grep '\.gz$' | grep -v "^[vd]$V-" || true); do gh release delete-asset map-data-2 "$a" --repo "$REPO" --yes; done

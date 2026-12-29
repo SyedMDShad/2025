@@ -1,0 +1,45 @@
+name: BD Map by division
+
+# Cuts the map that is out now into divisions (syed-map/data/divide.py) and puts the pieces beside it. The whole map and its
+# version stay as they are, so nobody has to download it again. Runs when data/DIVIDE changes; a new map (bd-map-data.yml) does it itself.
+on:
+  push:
+    branches: [map, map-dev]
+    paths: ['syed-map/data/DIVIDE']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: bd-map-data
+
+jobs:
+  divide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy shapely
+      - name: The map that is out now
+        run: |
+          mkdir -p /tmp/b && cd /tmp/b
+          gh release download map-data-2 --repo "$REPO" --pattern packs.json --pattern 'v*.gz'
+          python3 - <<'P'
+          import gzip, hashlib, json
+          for p in json.load(open('packs.json'))['parts']:
+              with open(p['file'], 'wb') as w:
+                  for c in p['chunks']:
+                      b = open(c['name'], 'rb').read(); assert hashlib.sha256(b).hexdigest() == c['sha256']; w.write(gzip.decompress(b))
+          P
+      - name: Cut and check
+        run: python3 syed-map/data/divide.py /tmp/b syed-map/app/src/main/assets/districts.json /tmp/o
+      - name: Publish
+        run: |
+          cd /tmp/o
+          ls d*.gz | xargs -n 20 gh release upload map-data-2 --repo "$REPO" --clobber
+          gh release upload map-data-2 --repo "$REPO" --clobber divisions.json
