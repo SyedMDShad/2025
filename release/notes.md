@@ -1,5 +1,1 @@
-- Phone heat on Home, right under Live speed: how warm the phone is, which app is most likely the reason and how often it was hot today
-- Touch it for the last 3 hours, every app that worked, what else makes heat, and Stop
-- Hot times: from when to when, how many degrees, how long and which app, for today, yesterday, 7 days and a month
-- A Phone heat widget with the same
-- Glass boxes is the main icon now, so the notification shows it too
+Control opens first, with the sound right under the rings. Move its boxes and make them bigger or smaller. Choose where the sound plays. See which apps heat the Mac. Three styles: Soft, Soft glass and Neon, each dark, light or like the phone. New sliding tabs.
