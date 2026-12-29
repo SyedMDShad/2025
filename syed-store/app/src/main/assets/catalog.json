@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "rev": 29973183,
+  "rev": 29975243,
   "ignore": [
     "apps-v",
     "tools-v",
@@ -124,13 +124,13 @@
     },
     {
       "id": "map",
-      "name": "BD Map & Speed Meter",
+      "name": "BD Map & Steps",
       "pkg": "bd.shad.map",
       "tag": "map-build-",
-      "about": "All Bangladesh offline: map, directions, Dhaka buses, metro and trains. Also counts your steps, a speed meter with saved trips, and the weather.",
+      "about": "Your steps on one page, and all Bangladesh offline: map, directions, Dhaka buses, metro and trains, fare check. Also a speed meter, trip tools, 64 districts and the weather.",
       "no": 13,
       "cat": "Travel",
-      "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র steps walk speed meter weather rain bus metro হাঁটা কদম গতি আবহাওয়া বৃষ্টি বাস মেট্রো"
+      "words": "map offline road gps ম্যাপ রাস্তা মানচিত্র steps walk speed meter weather rain bus metro হাঁটা কদম গতি আবহাওয়া বৃষ্টি বাস মেট্রো fare toll alarm trip ভাড়া টোল"
     },
     {
       "id": "live",
@@ -251,7 +251,7 @@
       "pkg": "removed.seba",
       "tag": "removed-seba-",
       "group": "older",
-      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
+      "about": "Taken off the store. It is part of BD Map & Steps now."
     },
     {
       "id": "sleep",
@@ -376,7 +376,7 @@
       "pkg": "removed.steps",
       "tag": "removed-steps-",
       "group": "older",
-      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
+      "about": "Taken off the store. It is part of BD Map & Steps now."
     },
     {
       "id": "weather",
@@ -384,7 +384,7 @@
       "pkg": "removed.weather",
       "tag": "removed-weather-",
       "group": "older",
-      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
+      "about": "Taken off the store. It is part of BD Map & Steps now."
     },
     {
       "id": "compass",
@@ -424,7 +424,7 @@
       "pkg": "removed.speedmeter",
       "tag": "removed-speedmeter-",
       "group": "older",
-      "about": "Taken off the store. It is part of BD Map & Speed Meter now."
+      "about": "Taken off the store. It is part of BD Map & Steps now."
     },
     {
       "id": "downloader",
