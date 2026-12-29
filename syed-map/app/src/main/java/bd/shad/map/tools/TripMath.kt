@@ -73,7 +73,11 @@ object TripMath {
     }
 
     /** A piece of the way where time is lost: between two places, how many minutes more than on a good day, and in which hours. */
-    class Slow(val a: LL, val b: LL, val more: Int, val from: Int, val to: Int)
+    class Slow(val a: LL, val b: LL, val more: Int, val hours: List<Int>) {
+        val from get() = hours.first(); val to get() = hours.last() + 1
+        /** the hours in one piece each: from, to */
+        fun spans(): List<Pair<Int, Int>> { val o = ArrayList<Pair<Int, Int>>(); for (h in hours) { val l = o.lastOrNull(); if (l != null && h <= l.second + 1) o[o.size - 1] = l.first to h + 1 else o += h to h + 1 }; return o }
+    }
 
     /**
      * Cuts the way into pieces of about a kilometre and compares how long each trip needed for them.
@@ -102,7 +106,7 @@ object TripMath {
             var e = i
             while (e < n && pieces[e].more >= 1) e++
             val h = (i until e).flatMap { pieces[it].hours }.toSortedSet()
-            out += Slow(marks[i], marks[e], Math.round((i until e).sumOf { pieces[it].more }).toInt(), h.first(), h.last() + 1)
+            out += Slow(marks[i], marks[e], Math.round((i until e).sumOf { pieces[it].more }).toInt(), h.toList())
             i = e
         }
         return out.filter { it.more >= 2 }.sortedByDescending { it.more }.take(most)

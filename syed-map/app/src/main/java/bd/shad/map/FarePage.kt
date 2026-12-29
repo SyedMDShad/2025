@@ -55,7 +55,14 @@ fun FarePage(t: Transit) {
             item { Two(if (a >= 0) t.stops[a].name(en) else null, if (b >= 0) t.stops[b].name(en) else null, "From which stop?", "To which stop?", { Rides.open(RidePage.Pick(Ride.BUS, true)) }, { Rides.open(RidePage.Pick(Ride.BUS, false)) }) { Rides.swap(Ride.BUS) } }
             if (a >= 0 && b >= 0 && a != b) {
                 val f = t.busFare(a, b)
-                item { if (f != null) Asked(f.tk, f.exact, "City bus: Tk 2.70 a km, never less than Tk 10") else Card { Text("Not on the BRTA chart", fontWeight = FontWeight.SemiBold); Dim(t.busText["fareRule"] ?: "", 13) } }
+                // not on the chart: the way by road on the map of the phone, times the rate
+                item {
+                    val km by produceState<Double?>(null, a, b) { if (f == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Atlas.router()?.routes(listOf(t.stops[a].at!!, t.stops[b].at!!), bd.shad.map.route.Travel.CAR, null, 0)?.firstOrNull()?.let { it.meters / 1000 } }.getOrNull() } }
+                    val k = km
+                    if (f != null) Asked(f.tk, f.exact, "City bus: Tk 2.70 a km, never less than Tk 10")
+                    else if (k != null) Asked(maxOf(10, (k * 2.7).roundToInt()), false, "Not on the BRTA chart. %.1f km by road, Tk 2.70 a km".format(java.util.Locale.US, k))
+                    else Card { Text("Not on the BRTA chart", fontWeight = FontWeight.SemiBold); Dim(t.busText["fareRule"] ?: "", 13) }
+                }
                 val m = metro(t, a, b)
                 if (m != null) { item { Head("Other ways") }; item { Card { Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(38.dp).hollow(19.dp), contentAlignment = Alignment.Center) { Icn("train", C.ok, 8.5.dp) }; Spacer(Modifier.width(12.dp))

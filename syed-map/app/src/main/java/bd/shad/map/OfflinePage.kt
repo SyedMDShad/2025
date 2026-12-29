@@ -45,7 +45,7 @@ fun OfflinePage() {
             }
         }
         if (Pack.hasUpdate() && !Pack.busy) item {
-            PlainButton("Get the newer map" + (if (whole) Pack.info?.let { ", ${sizeText(it.size)}" } else Pack.split?.let { s -> ", ${sizeText(s.list.filter { it.id in on }.sumOf { it.size })}" }).orEmpty(), "down", Modifier.fillMaxWidth(), true) { if (whole) Pack.start(ctx) else Pack.renew(ctx) }
+            PlainButton("Get the newer map" + (if (whole) Pack.info?.let { ", ${sizeText(it.size)}" } else Pack.split?.let { s -> ", ${sizeText(s.list.filter { it.id in on }.sumOf { it.size })}" }).orEmpty(), "get", Modifier.fillMaxWidth(), true) { if (whole) Pack.start(ctx) else Pack.renew(ctx) }
         }
         item {
             Card {
@@ -54,7 +54,7 @@ fun OfflinePage() {
                     val here = whole || id in on
                     if (i > 0) Thin(34.dp)
                     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icn(if (here) "check" else "down", if (here) C.ok else C.dim, 7.5.dp, lw = 2.2.dp, box = 22.dp)
+                        Icn(if (here) "check" else "get", if (here) C.ok else C.dim, 7.5.dp, lw = 2.2.dp, box = 22.dp)
                         Spacer(Modifier.width(13.dp))
                         Text(name, Modifier.weight(1f), fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                         if (here) Dim("On the phone", 12)
@@ -68,7 +68,7 @@ fun OfflinePage() {
         }
         if (!whole && !Pack.busy) item {
             val size = Pack.split?.takeIf { on.isNotEmpty() && it.version == Pack.have }?.let { s -> s.list.filter { it.id !in on }.sumOf { it.size } } ?: Pack.info?.size
-            PlainButton("All Bangladesh" + (size?.let { ", ${sizeText(it)}" } ?: ""), "down", Modifier.fillMaxWidth()) { Pack.start(ctx) }
+            PlainButton("All Bangladesh" + (size?.let { ", ${sizeText(it)}" } ?: ""), "get", Modifier.fillMaxWidth()) { Pack.start(ctx) }
         }
         if (Pack.have > 0 && !Pack.busy) item { SoftButton("Remove the map", null, Modifier.fillMaxWidth(), true) { remove = true } }
         item { Foot(if (whole) "Map, search and directions work in the whole country without internet." else "Main roads and towns of the whole country are always there. Search finds places everywhere; small roads and directions on them need the division.") }

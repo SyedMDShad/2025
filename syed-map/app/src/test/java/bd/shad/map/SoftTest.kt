@@ -45,7 +45,7 @@ class SoftTest {
     private fun rest(n: Int = 10) { repeat(n) { Thread.sleep(30); shadowOf(Looper.getMainLooper()).idle() } }
     private fun until(what: String, seconds: Int = 60, ok: () -> Boolean) { val e = System.currentTimeMillis() + seconds * 1000; while (!ok()) { if (System.currentTimeMillis() > e) fail("waited for $what"); rest(2) } }
     private fun shot(a: Activity, n: String) { rest(); val v = a.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); b.eraseColor(0); v.draw(Canvas(b)); File(out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
-    private fun look(l: com.shad.syed.core.Look) { val i = Style.ALL.indexOf(l); Style.set(c, i / 2, i % 2); Themes.load(c); Store.lookAgain() }
+    private fun look(l: com.shad.syed.core.Look) { Store::class.java.getDeclaredField("prefs").apply { isAccessible = true }.set(Store, null); Store.init(c); val i = Style.ALL.indexOf(l); Style.set(c, i / 2, i % 2); Themes.load(c); Store.lookAgain() }
     private val looks get() = listOf(Style.ALL[0], Style.ALL[3], Style.ALL[4])
     private val bad = ArrayList<String>()
     private fun page(n: String, back: Color? = null, p: @Composable () -> Unit) { try { val h = Robolectric.buildActivity(ComponentActivity::class.java).setup(); h.get().setContent { Look(wantLook()) { Box(Modifier.fillMaxSize().background(back ?: C.page)) { p() } } }; shot(h.get(), n); h.pause().stop().destroy() } catch (e: Throwable) { bad += "$n: $e"; e.printStackTrace() } }
@@ -59,7 +59,7 @@ class SoftTest {
     }
 
     private fun steps() { val t = LocalDate.now(); val d = JSONObject(); for (i in 0L..200L) d.put(t.minusDays(i).toString(), if (i % 7 == 3L) 24868 - i * 11 else 1500 + (i * 2711) % 9000); com.shad.syed.core.Store.write(c, "steps", JSONObject().put("days", d))
-        val h = JSONObject(); for (i in 0L..30L) { val a = JSONArray(); for (k in 0..23) a.put(if (k in 6..22) (i.toInt() * 37 + k * 131) % 900 else 0); h.put(t.minusDays(i).toString(), a) }; com.shad.syed.core.Store.write(c, "hours-" + t.toString().take(7), h)
+        val h = JSONObject(); for (i in 0L..30L) { val a = JSONArray(); for (k in 0..23) a.put(if (k in 6..22) (i.toInt() * 37 + k * 131) % 900 else 0); if (t.minusDays(i).month == t.month) h.put("${t.minusDays(i).dayOfMonth}", JSONObject().put("h", a).put("a", 48).put("b", 21)) }; com.shad.syed.core.Store.write(c, "hours-" + t.toString().take(7), h)
         val w = JSONArray(); val now = System.currentTimeMillis(); for (i in 0..4) w.put(JSONObject().put("s", now - i * 86400000L * 2 - 5400000).put("e", now - i * 86400000L * 2 - 3600000).put("n", 3100 + i * 400)); com.shad.syed.core.Store.write(c, "walks", JSONObject().put("items", w)) }
     private fun trips() {
         val way = listOf(LL(23.8513, 90.4086), LL(23.8288, 90.4200), LL(23.8205, 90.4208), LL(23.7937, 90.4043), LL(23.7778, 90.4003), LL(23.7600, 90.3925), LL(23.7572, 90.3899), LL(23.7381, 90.3958), LL(23.7237, 90.4116)); val items = JSONArray()
@@ -73,7 +73,7 @@ class SoftTest {
     private fun tools(tall: String) { Api.init(c); MiniMap.sync = true; steps(); trips(); for (n in listOf("Dhaka", "Gazipur", "Tangail", "Barishal", "Nilphamari", "Rangpur", "Bogura", "Chattogram")) Visits.hand(c, n, true)
         for (l in looks) { look(l); val id = l.id + tall
             fun open(n: String, k: Class<out Host>, i: Intent? = null, then: (Host) -> Unit = {}) = try { val h = if (i != null) Robolectric.buildActivity(k, i).setup() else Robolectric.buildActivity(k).setup(); then(h.get()); shot(h.get(), "$id-$n"); h.pause().stop().destroy() } catch (e: Throwable) { bad += "$id-$n: $e"; e.printStackTrace(); Unit }
-            open("steps", StepsActivity::class.java); if (tall.isEmpty()) { open("steps-settings", StepsActivity::class.java) { it.openSettings() }; open("steps-theme", StepsActivity::class.java) { it.open("Theme", ThemePage(it)) } }
+            open("steps", StepsActivity::class.java); Api.sp.edit().putBoolean("st_cal", true).commit(); open("steps-calendar", StepsActivity::class.java); Api.sp.edit().putBoolean("st_cal", false).commit(); if (tall.isEmpty()) { open("steps-settings", StepsActivity::class.java) { it.openSettings() }; open("steps-theme", StepsActivity::class.java) { it.open("Theme", ThemePage(it)) } }
             open("speed", SpeedActivity::class.java)
             for (t in listOf("replay", "fastest", "costs", "usual", "jam", "hours", "year", "districts", "distances", "alarm")) { if (t == "alarm") { Arrival.reset(Spot("Farmgate", LL(23.7572, 90.3899)), 5.0); Arrival.feed(LL(23.8513, 90.4086), 1); Arrival.state = 1 }; open(t, ToolActivity::class.java, ToolActivity.open(c, t)) }
             Arrival.state = 0
@@ -115,7 +115,8 @@ class SoftTest {
         Ui.showHelp(true); until("help") { !Ui.helpBusy }; assertTrue(Ui.help.isNotEmpty()); until("minutes") { Ui.help.any { it.minutes > 0 } }; page("real-help", ground) { MapPage(90) {} }; Ui.showHelp(false)
         fun at(n: String, a: Double, b: Double) = Spotted(n, "", 1, LL(a, b), "Dhaka")
         Ui.go(at("Shahbag", 23.7381, 90.3958)); until("a way") { Ui.routes.isNotEmpty() }; page("real-trip", ground) { MapPage(90) {} }
-        put(Ui, "stops", listOf(at("Gulistan", 23.7237, 90.4116), at("Farmgate", 23.7572, 90.3899))); Ui.plan(); until("a way with stops") { Ui.routes.isNotEmpty() && !Ui.looking }; page("real-stops", ground) { MapPage(90) {} }
+        put(Ui, "stops", listOf(at("Gulistan", 23.7237, 90.4116), at("Farmgate", 23.7572, 90.3899))); Ui.plan(); until("a way with stops") { Ui.routes.isNotEmpty() && !Ui.looking }; page("real-stops", ground) { MapPage(90) {} }; for (l in looks.drop(1)) { look(l); page("real-stops-${l.id}", Color(0xFFE8E8E8)) { MapPage(90) {} } }; look(Style.ALL[0])
+        Rides.choose(Ride.BUS, true, Atlas.transit().stops.indexOfFirst { it.name(true).startsWith("Farmgate") }); Rides.choose(Ride.BUS, false, Atlas.transit().stops.indexOfFirst { it.name(true).startsWith("Mirpur 10") }); FareState.long = false; FareState.asked = 45; page("real-fare") { FarePage(Atlas.transit()); }
         Ui.bestOrder(); assertEquals("Farmgate", Ui.stops[0].name); until("the better way") { Ui.routes.isNotEmpty() && !Ui.looking }; Ui.endTrip()
         // the rest: checked against the sum of the whole map
         Pack.start(c); Pack.work {}; assertEquals(Pack.error, Phase.IDLE, Pack.phase); assertNull(Pack.parts); assertEquals(s.version, Pack.have); assertNotNull(MapFiles.whole(c)); assertFalse(File(MapFiles.root(c), "parts.json").exists())

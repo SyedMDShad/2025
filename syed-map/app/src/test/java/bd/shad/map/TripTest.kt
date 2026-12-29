@@ -42,7 +42,7 @@ class TripTest {
     private fun path(slow: Boolean): List<Pt> { val out = ArrayList<Pt>(); var t = 0; for (i in 0..200) { out += Pt(t, LL(23.70 + i * 0.00045, 90.40), 36f); t += if (slow && i in 90..130) 25 else 5 }; return out }
     @Test fun slowPieces() {
         val p = listOf(trip(1, 9, 30) to path(true), trip(2, 9, 30) to path(true), trip(3, 14, 17) to path(false), trip(4, 22, 17) to path(false))
-        val s = TripMath.slow(p, z); assertEquals(1, s.size); assertEquals(9, s[0].from); assertEquals(10, s[0].to); assertTrue("${s[0].more}", s[0].more in 10..16)
+        val s = TripMath.slow(p, z); assertEquals(1, s.size); assertEquals(listOf(9 to 10), s[0].spans()); assertEquals(listOf(8 to 11, 18 to 19), TripMath.Slow(airport, farmgate, 5, listOf(8, 10, 18)).spans()); assertTrue("${s[0].more}", s[0].more in 10..16)
         assertTrue(distance(s[0].a, LL(23.7405, 90.40)) < 1100); assertTrue(TripMath.slow(p.take(2), z).isEmpty())
         val m = TripMath.marks(p[0].second, 5); assertEquals(6, m.size); assertEquals(distance(m[0], m[1]), distance(m[3], m[4]), 5.0)
         assertNull("another road", TripMath.cross(p[0].second, m.map { LL(it.lat, it.lon + 0.05) }))

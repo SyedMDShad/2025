@@ -160,6 +160,8 @@ object Ui {
                 val db = Atlas.places()
                 var f = runCatching { db?.nearby(k, at, 8000.0, 6) }.getOrNull() ?: emptyList()
                 if (f.size < 3) f = runCatching { db?.nearby(k, at, 50_000.0, 6) }.getOrNull() ?: emptyList()
+                // real hospitals first; clinics only where there are few
+                if (i == 0) f = f.filter { it.kind == 40 }.takeIf { it.size >= 3 } ?: runCatching { db?.nearby(listOf(40), at, 20_000.0, 4) }.getOrNull().orEmpty().let { h -> (h + f).distinctBy { it.at } }.take(6)
                 f.map { Help.At(Spotted.of(it), i + 1, distance(at, it.at), 0) }
             }.sortedBy { it.meters }
             main.post { if (helping) { help = l; helpBusy = false; marks(); helpFit() } }
@@ -167,7 +169,7 @@ object Ui {
             road.execute {
                 val r = Atlas.router() ?: return@execute
                 val out = l.map { h -> if (!helping) return@execute; runCatching { r.routes(listOf(at, h.spot.at), Travel.CAR, null, 0).firstOrNull() }.getOrNull()?.let { Help.At(h.spot, h.kind, it.meters, maxOf(1, Math.round(it.seconds / 60).toInt())) } ?: h }
-                main.post { if (helping) help = out.sortedBy { if (it.minutes > 0) it.minutes * 60.0 else it.meters / 6 } }
+                main.post { if (helping) help = out.sortedWith(compareBy({ if (it.minutes > 0) it.minutes else (it.meters / 360).toInt() + 1 }, { it.meters })) }
             }
         }
     }

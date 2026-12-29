@@ -395,8 +395,8 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
                     if (Ui.to != null && Ui.stops.size < 5 && !Ui.byBus) InIcon(Icons.Rounded.AddLocationAlt, "Add a stop") { Ui.openSearch("stop") }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = if (many) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (many) InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") { Ui.endTrip() }
+            Row(Modifier.fillMaxWidth().padding(top = if (many) 0.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(if (many) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (many) InIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", size = 40.dp) { Ui.endTrip() }
                 for (t in Travel.entries) {
                     val on = Ui.travel == t && !Ui.byBus
                     Column(
@@ -404,14 +404,14 @@ private fun BoxScope.TripPanels(askPosition: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(icon(t), null, tint = if (on) C.main else C.dim, modifier = Modifier.size(23.dp))
-                        Text(word(t), fontSize = tight(12), color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        Text(word(t), fontSize = tight(if (many) 11 else 12), color = if (on) C.onSoft else C.dim, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                     if (t == Travel.CAR) Column(
                         Modifier.weight(1f).tinted(16.dp, Ui.byBus).tap("Bus and train") { Ui.byBus() }.padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(Icons.Rounded.DirectionsBus, null, tint = if (Ui.byBus) C.main else C.dim, modifier = Modifier.size(23.dp))
-                        Text("Bus, train", fontSize = tight(12), color = if (Ui.byBus) C.onSoft else C.dim, fontWeight = if (Ui.byBus) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        Text("Bus, train", fontSize = tight(if (many) 11 else 12), color = if (Ui.byBus) C.onSoft else C.dim, fontWeight = if (Ui.byBus) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                 }
             }
@@ -476,7 +476,7 @@ private fun WaysPanel(askPosition: () -> Unit) {
         if (tolls.isNotEmpty()) Dim("Toll: " + tolls.joinToString(", ") { "${it.en.substringBefore(" (")} Tk ${it.toll(r.travel)}" }, 13, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp))
         for (n in notes) Dim(n, 13, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp))
         Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SoftButton("Steps", Icons.AutoMirrored.Rounded.List, Modifier.weight(1f)) { Ui.steps = true }
+            SoftButton("Steps", null, Modifier.weight(1f)) { Ui.steps = true }
             SoftButton("My spot", null, Modifier.weight(1f)) { Ui.mySpot(askPosition) }
             MainButton("Start", Icons.Rounded.Navigation, Modifier.weight(1.4f)) { Ui.begin(); if (Ui.waiting != null) askPosition() }
         }

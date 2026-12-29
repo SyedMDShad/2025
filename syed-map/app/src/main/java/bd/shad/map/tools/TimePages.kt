@@ -38,7 +38,7 @@ class UsualPage(a: ToolHost) : WayPage(a, 1) {
 class JamPage(a: ToolHost) : WayPage(a, 3) {
     private var slow: List<Triple<String, TripMath.Slow, String>> = emptyList()
     override fun work(w: TripMath.Way) { val s = TripMath.slow(w.trips.filter { it.path }.takeLast(40).map { it to Trips.path(a, it.id) }, zone)
-        slow = s.map { x -> val p = Spots.name(a, x.a); val q = Spots.name(a, x.b); Triple(if (p == q) p else "$p to $q", x, if (x.to - x.from >= 12) "At many hours" else "${Say.hour(x.from)} to ${Say.hour(x.to)}") } }
+        slow = s.map { x -> val p = Spots.name(a, x.a); val q = Spots.name(a, x.b); Triple(if (p == q) p else "$p to $q", x, if (x.spans().size > 2) "At many hours" else x.spans().joinToString(" and ") { "${Say.hour(it.first)} to ${Say.hour(it.second)}" }) } }
     override fun draw() { clear(); val w = way; val l = AppTheme.look!!
         if (w == null) { box.addView(empty(a, "jam", "Not enough trips yet", "Make the same way three times with the Speed meter or with directions, at different hours. Then you see here when to leave, and where the road gets slow.")); return }
         choose(); val h = w.hours(zone); val r = TripMath.rush(h)
