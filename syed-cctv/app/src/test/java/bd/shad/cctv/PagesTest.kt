@@ -124,6 +124,7 @@ class PagesTest {
     /** The long pages from top to end. */
     @Config(qualifiers = "w384dp-h2700dp-xhdpi") @Test fun longPages() {
         fill(); look(0, 0); app("long-settings", Page.Settings); app("long-cameras", Page.Home); app("long-playback", Page.Playback(home, 2))
+        RuntimeEnvironment.setFontScale(1.3f); app("long-big-settings", Page.Settings); RuntimeEnvironment.setFontScale(1f)
         assertEquals(emptyList<String>(), bad)
     }
 

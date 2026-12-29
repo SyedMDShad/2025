@@ -54,8 +54,8 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
         var why = ""
         if (!skip) {
             say("Linking the two phones…")
-            try { direct(if (auto) 12_000 else 30_000); blocked.remove(at); serve(); return }
-            catch (e: NotThrough) { why = e.message!!; if (!auto || !e.server) throw e }
+            try { direct(if (auto) 12_000 else 30_000); blocked.remove(at); serve(); Log.d(TAG, "link: straight"); return }
+            catch (e: NotThrough) { why = e.message!!; Log.d(TAG, "link: $why"); if (!auto || !e.server) throw e }
         }
         val rest = restUntil - System.currentTimeMillis()
         if (rest > 0) throw IOException(why.ifEmpty { "The two phones couldn't connect directly" } + ". " + restWhy)
@@ -109,7 +109,7 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
         if (a.optString("no").isNotEmpty()) throw NoMiddle("on the sharing phone " + a.optString("no"))
         val l = a.optJSONArray("at") ?: JSONArray()
         mid = Middle.join(ctx, Middle.Address(a.getString("key"), a.optString("relay"), (0 until l.length()).map { l.getString(it) }), serial) { close() }
-        Log.d(TAG, "link over the server")
+        Log.d(TAG, "link: over the server")
     }
 
     private fun serve() {

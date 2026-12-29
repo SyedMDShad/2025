@@ -78,7 +78,7 @@ fun AddRemoteScreen(code0: String = "", name0: String = "") {
                 Field(name, { n -> val c = Crypto.find(n); if (c == null) name = n else { name = if (Crypto.valid(code)) name else code.trim(); code = c } }, "Name for that phone, like Home phone")
                 Gap(12)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("Paste the code", Modifier.weight(1f).height(52.dp), Icons.Rounded.ContentPaste) {
+                    GhostButton("Paste", Modifier.weight(1f).height(52.dp), Icons.Rounded.ContentPaste) {
                         val t = runCatching { ctx.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull().orEmpty()
                         val c = Crypto.find(t)
                         if (c == null) msg = "There is no link code in what you copied last." else { code = c; msg = null }

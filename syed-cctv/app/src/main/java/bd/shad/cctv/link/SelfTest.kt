@@ -22,7 +22,7 @@ object SelfTest {
         val big = ByteArray(6 shl 20) { (it * 31).toByte() }
         val stop = AtomicBoolean(false)
         val srv = ServerSocket()
-        srv.bind(InetSocketAddress("0.0.0.0", 0))
+        srv.reuseAddress = true; srv.bind(InetSocketAddress("0.0.0.0", 18097))
         Thread {
             while (!stop.get()) {
                 val s = runCatching { srv.accept() }.getOrNull() ?: break
@@ -55,7 +55,7 @@ object SelfTest {
             val t1 = System.currentTimeMillis()
             val t = Tunnel(ctx, link, "SELFTEST1"); tunnel = t
             t.open()
-            Log.i(TAG, "SELFTEST link open in ${System.currentTimeMillis() - t1} ms")
+            Log.i(TAG, "SELFTEST link open in ${System.currentTimeMillis() - t1} ms, ${if (t.overServer()) "over the server" else "straight"}")
             val ep = t.endpoint
             val txt = Http.raw(ep, "GET", "/hello", null, null, "", 15000).text()
             Log.i(TAG, if (txt == "hello from recorder") "SELFTEST PASS small" else "SELFTEST FAIL small got '$txt'")

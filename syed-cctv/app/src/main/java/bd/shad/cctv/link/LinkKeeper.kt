@@ -3,6 +3,7 @@ package bd.shad.cctv
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.util.Log
 import java.net.InetSocketAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +81,7 @@ object LinkKeeper {
             }
             else if (e?.remote == true) {
                 val sv = withContext(Dispatchers.IO) { Remote.overServer(serial) }
-                Nav.reach[serial]?.let { if (it.ep != null && it.server != sv) Nav.reach[serial] = it.copy(server = sv) }
+                Nav.reach[serial]?.let { if (it.ep != null && it.server != sv) { Nav.reach[serial] = it.copy(server = sv); Log.d(TAG, if (sv) "link: now over the server" else "link: now straight") } }
             }
             // The cameras of a new recorder could not be read the first time: once more, after a pause.
             if (ok && e != null && Store.site(serial)?.cams?.isEmpty() == true && serial !in Nav.camsChecked && System.currentTimeMillis() - camsAt > 15_000) {

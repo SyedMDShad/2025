@@ -37,11 +37,12 @@ for i in $(seq 100); do sleep 3; adb logcat -d | grep -q "SOUNDTEST DONE" && bre
 adb logcat -d | grep -o "SOUNDTEST.*" | tee shots/soundtest.txt
 grep -q "SOUNDTEST DONE" shots/soundtest.txt && ! grep -q "SOUNDTEST FAIL" shots/soundtest.txt || { echo "FAILED: the sound"; SOUND=bad; }
 # The second way of the link, with the direct way shut: no UDP at all, and nothing from this phone to its own address.
-adb root >/dev/null; sleep 4; adb wait-for-device
-adb shell "iptables -I OUTPUT -p udp ! --dport 53 -j DROP; iptables -I OUTPUT -o lo ! -d 127.0.0.1 -p tcp --dport 10000:65535 -j DROP; ip6tables -I OUTPUT -p udp ! --dport 53 -j DROP; ip6tables -I OUTPUT -o lo -p tcp -j DROP"
+bash "$(dirname "$0")/linktest/way.sh" shut
 adb logcat -c; adb shell am start -n $PKG/.MainActivity --ez selftest true >/dev/null
 for i in $(seq 40); do sleep 3; adb logcat -d | grep -q "SELFTEST DONE" && break; done
-{ echo "== direct way shut"; adb logcat -d | grep -oE "SELFTEST.*|middle: .*|link over.*"; } | tee shots/selftest-blocked.txt
+{ echo "== direct way shut"; adb logcat -d | grep -oE "SELFTEST.*|middle: .*|link: .*"; } | tee shots/selftest-blocked.txt
+grep -q "over the server" shots/selftest-blocked.txt && grep -q "PASS big" shots/selftest-blocked.txt || echo "note: the second way did not work here"
+bash "$(dirname "$0")/linktest/way.sh" open
 [ -z "$SOUND" ] || exit 1
 check 1 4-end
 echo "start check passed"
