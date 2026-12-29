@@ -214,7 +214,7 @@ object Middle {
         val p = open(ctx)
         val c = try {
             withTimeoutOrNull(20_000) { p.connect(EndpointAddr(EndpointId.fromString(a.id), a.relay.ifEmpty { null }, a.direct), ALPN) }
-        } catch (t: Throwable) { Log.w(TAG, "middle: ${t.message}"); null }
+        } catch (t: Throwable) { Log.w(TAG, "middle: $t"); null }
         Way(c ?: throw NoMiddle("the free server didn't bring the two phones together"), serial, gone)
     }
 }

@@ -15,7 +15,8 @@ class SoundOut(kind: Int, private val level: Int, private val write: (ByteBuffer
     private var line: SoundLine? = null
     private var quiet: Quiet? = null
     private var res: Resample? = null
-    private val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+    // Android's own maker first: how far it lags is known (LAG).
+    private val enc = runCatching { MediaCodec.createByCodecName("c2.android.aac.encoder") }.getOrElse { MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC) }
     private var fed = 0L
     private var lastUs = -1L
     private val info = MediaCodec.BufferInfo()
@@ -62,8 +63,8 @@ class SoundOut(kind: Int, private val level: Int, private val write: (ByteBuffer
             if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
             if (o < 0) return
             if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
-                val us = info.presentationTimeUs
-                if (us > lastUs) {
+                val us = info.presentationTimeUs - LAG * 1_000_000L / RATE
+                if (us >= 0 && us > lastUs) {
                     lastUs = us; secs = us / 1e6
                     val b = enc.getOutputBuffer(o)!!; b.position(info.offset); b.limit(info.offset + info.size)
                     val i2 = MediaCodec.BufferInfo().apply { set(0, info.size, us, MediaCodec.BUFFER_FLAG_KEY_FRAME) }
@@ -87,6 +88,8 @@ class SoundOut(kind: Int, private val level: Int, private val write: (ByteBuffer
 
     companion object {
         const val RATE = 16000
+        /** The AAC maker puts this many empty samples in front (measured on a test phone, see SoundCheck). */
+        private const val LAG = 2048
         /** The two bytes that describe plain AAC to a player. */
         fun config(rateIndex: Int, channels: Int) = byteArrayOf(((2 shl 3) or (rateIndex shr 1)).toByte(), (((rateIndex and 1) shl 7) or (channels shl 3)).toByte())
         fun format(): MediaFormat = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 1).apply {

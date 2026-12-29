@@ -32,7 +32,7 @@ The owner writes in Bengali or in Bengali with English letters. Answer him in Be
 - In Settings the update stands first and his name last. No name of another app on a page, no symbol of one eye.
 - Nobody may ever lose recorders, logins, times, downloads or settings with an update. Never rename or remove a key or a data file; read the old one and write the new one.
 - Save battery: nothing runs in the background without need. "Run 24 hours" is only for the phone that stays at a recorder.
-- It must work with a VPN on, without Shizuku and without port forwarding. No account or server of someone else may be added without his yes.
+- It must work with a VPN on, without Shizuku and without port forwarding, and nothing in it may ever cost money. The free servers of iroh are the one exception he said yes to, only as the second way of the link. No account or server of someone else may be added without his yes.
 - Add nothing he did not ask for; tell him first.
 
 ## Never

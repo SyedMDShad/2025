@@ -94,7 +94,7 @@ class Tunnel(private val ctx: Context, val link: Link, val serial: String) {
                     else -> "The two networks don't let the phones connect directly"
                 } + when { !Store.linkAuto.value -> ". Settings, Connection, Automatic can go over the free server"
                     m < 0 -> ". Update CCTV on the sharing phone too, then it can go over the free server"
-                    m == 0 -> ". The sharing phone is set to phone to phone only"
+                    m == 0 -> ". The sharing phone is set to Direct only"
                     else -> "" }, m == 1)
             }
             o.onState = { s -> if (s == PeerConnection.PeerConnectionState.FAILED || s == PeerConnection.PeerConnectionState.CLOSED) close() }

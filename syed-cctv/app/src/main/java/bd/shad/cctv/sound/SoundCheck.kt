@@ -86,7 +86,7 @@ object SoundCheck {
         val rnd = java.util.Random(1)
         fun pcm(from: Int, n: Int) = ShortArray(n) { k -> val i = from + k; ((if (i % 8000 < 800) 12000 * sin(2 * PI * 1000 * i / 8000) else 0.0) + rnd.nextGaussian() * 60).toInt().toShort() }
         if (kind == SoundKind.AAC) {
-            // Through the phone's own AAC maker, fed with plain samples. Its times are those of the clip check below, so only drift is measured there.
+            // Through the phone's own AAC maker, fed with plain samples.
             val l = ArrayList<Sound>()
             val o = SoundOut(SoundKind.PLAIN, 0) { b, i -> val a = ByteArray(i.size); b.get(a); l += Sound(i.presentationTimeUs * 9 / 100, kind, Frames.adts(a, Frames.RATES.indexOf(SoundOut.RATE), 1)) }
             for (i in 0 until secs * 25) o.add(Sound(i * 3600L, SoundKind.PLAIN, java.nio.ByteBuffer.allocate(640).order(ByteOrder.BIG_ENDIAN).also { b -> b.asShortBuffer().put(pcm(i * 320, 320)) }.array()))
@@ -114,7 +114,7 @@ object SoundCheck {
             if (o < 0) continue
             val b = c.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer(); val m = info.size / 2 / ch
             for (k in 0 until m) { val v = abs(b.get(k * ch).toInt()); if (v > 3000) { if (quiet > rate / 2) { val t = info.presentationTimeUs / 1e6 + k.toDouble() / rate; off += ((t - Math.round(t)) * 1000).toInt() }; quiet = 0 } else quiet++ }
-            last = info.presentationTimeUs / 1e6 + m.toDouble() / rate
+            if (m > 0) last = info.presentationTimeUs / 1e6 + m.toDouble() / rate
             c.releaseOutputBuffer(o, false)
             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
         }

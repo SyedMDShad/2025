@@ -1,4 +1,7 @@
-- The link between two phones works again. Version 1.3 tried to join so often that the free service that brings the two phones together stopped answering both of them. Now the app tries calmly and says plainly what is missing when it can't join.
-- The sharing phone listens all the time again, as in 1.2.
-- Phone cameras, baby monitor, dashcam and saved passwords are gone. The app is only for your recorders. Recordings made by the phone cameras stay in the gallery.
-- Your recorders, their logins, pairings, saved times and downloads stay. Update both phones.
+- Downloaded clips now have their sound, with less background noise. Settings, Sound sets how much goes, from 0 to 10. If a recorder sends a kind of sound the app can't read, it names it under the clip.
+- Live and Playback have a sound button.
+- The two phones now also connect on mobile networks and VPNs that block a direct link. Phone to phone always comes first. Only when that is blocked the video goes over a free server, sealed so that nobody else can watch it. Settings, Connection can turn that off.
+- Every place stands on the first page as soon as the phones are paired, with its state or the reason why it can't be reached.
+- The sharing phone says connected only when the link is really up.
+- A To that is earlier than From is no longer saved by mistake. The link code can be pasted, and the page says what is wrong with it.
+- Your recorders, logins, pairings, times and downloads stay. Update both phones.

@@ -34,7 +34,7 @@ internal fun ConnectionCard() {
         }
         RowItem(Icons.Rounded.Link, "Pair a sharing phone", "Watch, play back and download from far away", onClick = { Nav.go(Page.AddRemote) })
         Box(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-            Segments(listOf("Automatic", "Phone to phone only"), if (Store.linkAuto.value) 0 else 1, Modifier.fillMaxWidth()) { Store.setLinkAuto(it == 0); Remote.fresh(); LinkKeeper.kick() }
+            Segments(listOf("Automatic", "Direct only"), if (Store.linkAuto.value) 0 else 1, Modifier.fillMaxWidth()) { Store.setLinkAuto(it == 0); Remote.fresh(); LinkKeeper.kick() }
         }
         Box(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 6.dp)) {
             InfoLine(if (Store.linkAuto.value) "Phone to phone always comes first. Only when a network blocks that, the video goes over a free server, sealed so that nobody else can watch it." else "The video never goes over a server. On some mobile networks and VPNs the phones may not connect this way.")

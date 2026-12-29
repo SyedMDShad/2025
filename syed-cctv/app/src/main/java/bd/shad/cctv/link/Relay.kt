@@ -118,7 +118,7 @@ class Relay(private val ctx: Context, code: String) {
     /** The straight way did not come about, so the other phone asks to meet over the free server ([Middle]). */
     private fun middle(id: String, serial: String, who: String) {
         val r = JSONObject().put("t", "midok").put("id", id)
-        if (!Store.linkAuto.value) { reply(r.put("no", "only phone to phone is allowed (Settings, Connection)")); return }
+        if (!Store.linkAuto.value) { reply(r.put("no", "only the direct way is allowed (Settings, Connection)")); return }
         if (target(serial) == null) { reply(r.put("err", AWAY)); return }
         val a = try { Middle.address(ctx) } catch (e: NoMiddle) { reply(r.put("no", e.message)); return }
         Middle.expect(who, { s, kind ->
