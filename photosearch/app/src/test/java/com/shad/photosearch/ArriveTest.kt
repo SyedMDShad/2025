@@ -46,4 +46,6 @@ class ArriveTest {
     /** any number goes: 1,200 files in three parts, none twice and none lost */
     @Test fun noLimit() { val a = Robolectric.buildActivity(Activity::class.java).setup().get(); a.setTheme(R.style.Main); val l = (1..1200).map { Uri.parse("content://x/$it") }; SendOut.go(a, l, "image/*"); val got = ArrayList<Uri>()
         while (true) { val s = shadowOf(a).nextStartedActivity ?: break; @Suppress("DEPRECATION") got += s.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)!!; if (got.size < 1200) { rest(2); touch("Next") } }; assertEquals(l, got); assertFalse(SendOut.more) }
+    /** the owner's own meters must not get lost when a file is replaced */
+    @Test fun ownMetersAreThere() = assertEquals(2, Power.meters.size)
 }
