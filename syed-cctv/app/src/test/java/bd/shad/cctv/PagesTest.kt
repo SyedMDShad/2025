@@ -104,7 +104,6 @@ class PagesTest {
         }
         // a slip in the times, and what the pairing page says about a code
         app("soft-new-time-slip", Page.TimeEdit(null, TimeNote("", home, 2, "2026-12-08T18:20", "2026-12-09T18:11"))); page("soft-pair") { AddRemoteScreen("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ2", "Home phone") }
-        Nav.reach[office] = Reach(Nav.reach[office]!!.ep, false, server = true); app("soft-cameras-server", Page.Home)
         // right after pairing: one place reached with its cameras still unknown, the other not reached
         val two = Store.sites.toList(); val was = Nav.reach.toMap()
         Store.sites[0] = two[0].copy(cams = emptyList(), passEnc = "x"); Store.sites[1] = two[1].copy(cams = emptyList()); Store.links[0] = Link("l", "Phone at Home", "", listOf(home))

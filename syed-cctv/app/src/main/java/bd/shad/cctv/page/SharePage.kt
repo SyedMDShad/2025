@@ -114,7 +114,7 @@ fun ShareScreen() {
                 }
             }
             Gap(12)
-            InfoLine("How it works: this phone only makes outgoing, encrypted connections. Your paired phone and this one meet through a free message service (ntfy.sh) using sealed notes, then the video goes straight between the two phones. When a network blocks that, it goes over the free servers of iroh, sealed from phone to phone (Settings, Connection turns that off). No port forwarding and no account.", InkDim)
+            InfoLine("How it works: this phone only makes outgoing, encrypted connections. Your paired phone and this one meet through a free message service (ntfy.sh) using sealed notes, then the video goes straight between the two phones. No port forwarding and no account.", InkDim)
             Gap(30)
         }
     }

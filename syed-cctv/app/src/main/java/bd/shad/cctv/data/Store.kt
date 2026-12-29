@@ -26,7 +26,6 @@ object Store {
         runCatching { JSONArray(p.getString("sites", "[]")).let { a -> for (i in 0 until a.length()) sites += Site.of(a.getJSONObject(i)) } }
         runCatching { JSONArray(p.getString("links", "[]")).let { a -> for (i in 0 until a.length()) links += Link.of(a.getJSONObject(i)) } }
         shareOn.value = p.getBoolean("share_on", false)
-        linkAuto.value = p.getString("link_way", "auto") != "direct"
         autoUpdate.value = p.getBoolean("auto_update", true)
         keepAlive.value = p.getBoolean("keep_alive", shareOn.value)
     }
@@ -60,10 +59,6 @@ object Store {
     fun removeLink(id: String) = onMain { links.removeAll { it.id == id }; saveLinks() }
 
     fun setShare(on: Boolean) { shareOn.value = on; p.edit().putBoolean("share_on", on).apply() }
-
-    /** How the phones may meet: true = straight first, else over the free server; false = only straight. */
-    val linkAuto = mutableStateOf(true)
-    fun setLinkAuto(on: Boolean) { linkAuto.value = on; p.edit().putString("link_way", if (on) "auto" else "direct").apply() }
 
     /** Install new builds by themselves (on by default). */
     val autoUpdate = mutableStateOf(true)

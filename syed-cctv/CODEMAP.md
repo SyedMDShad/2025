@@ -34,7 +34,7 @@ Paths start at `syed-cctv/app/src/main/java/bd/shad/`. Two parts: `look/` = colo
 | Talking to the recorder | dvr/Dvr.kt (cameras, recordings), dvr/Http.kt, dvr/Auth.kt, dvr/RtspSession.kt (video), dvr/Voice.kt (its sound), dvr/Sadp.kt (finding it), dvr/LoginRunner.kt (tries passwords slowly) |
 | Video | video/RtspPlayer.kt, video/VideoView.kt, video/Snap.kt + video/SnapView.kt (pictures), video/PsFrames.kt, video/Nal.kt, video/Remux.kt + video/RemuxService.kt (to MP4, in a process of its own) |
 | Sound | sound/Sound.kt (kinds and their names), sound/SoundIn.kt (any kind to plain samples; sound/G711.kt, sound/G726.kt, sound/Frames.kt for AAC and MP2), sound/SoundLine.kt (keeps it beside the picture), sound/Quiet.kt (background noise), sound/Resample.kt, sound/SoundOut.kt (into the MP4), sound/Speaker.kt (heard while watching) |
-| Connection | link/LinkKeeper.kt (watches the ways while the app is open), link/Conn.kt (Wi-Fi or from afar), link/Remote.kt (the one place that decides when a try goes out), link/Tunnel.kt (straight first, then over the server), link/Rtc.kt (the straight way), link/Middle.kt (the free servers of iroh), link/Pairing.kt (puts the recorders of a sharing phone on the first page), link/Signal.kt, link/Mailbox.kt (how two phones find each other) |
+| Connection | link/LinkKeeper.kt (watches the ways while the app is open), link/Conn.kt (Wi-Fi or from afar), link/Remote.kt (the one place that decides when a try goes out), link/Tunnel.kt, link/Rtc.kt, link/Pairing.kt (puts the recorders of a sharing phone on the first page), link/Signal.kt, link/Mailbox.kt (how two phones find each other) |
 | The phone that shares its place | link/Relay.kt, link/ShareService.kt, link/ShareWatch.kt, link/BootReceiver.kt, link/KeepAlive.kt |
 | Update from inside the app | update/Updater.kt, update/UpdateState.kt, update/UpdateReceivers.kt |
 
@@ -48,9 +48,8 @@ Paths start at `syed-cctv/app/src/main/java/bd/shad/`. Two parts: `look/` = colo
 | Sharing phone and watching phone against each other on a test phone, also with 1.2 and 1.4, with the straight way shut, and after an update | `syed-cctv/linktest/`; runs when the commit message holds `[link]` (about 40 minutes), result in `link-result.txt` beside build-result.txt. Needed when anything in link/ changed |
 
 ## Traps
-- The free servers of iroh are for small use, with a limit that is not told. They come second, never first, and a refusal rests 5, 10, 30 minutes (link/Tunnel.kt). Never use anything there that costs money or needs an account.
+- A second way of the link over the free servers of iroh was written for 1.5 and left out: it joined where the direct way was shut, but 6 MB did not get through in 150 s, cause unknown. The code is in commit a4b46f5 (link/Middle.kt, link/Tunnel.kt, linktest/speed). He said yes to it, free only.
 - G.722.1 sound can't be read by any free code we may use; the app names it instead. G.726 exists here only with 2 to 4 bits.
-- iroh and JNA are reached by names, so their lines in app/proguard-rules.pro must stay.
 - The inner version number is the run number of the workflow; never start a new workflow file for it.
 - The two phones meet through ntfy.sh, which takes about 250 notes a day and 60 requests in a row from one internet connection. Version 1.3 tried again every few seconds, used that up on both phones and then nothing could join. So no code but link/Remote.kt may decide to try again.
 - Never change what is in a note, the topic or the labels of the channels (link/Signal.kt, Tunnel.kt, Relay.kt, data/Crypto.kt): the two phones may have different versions.

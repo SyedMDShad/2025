@@ -58,9 +58,6 @@ object Remote {
     /** What a try is doing right now, for the screen. */
     val step = mutableStateMapOf<String, String>()
 
-    /** The video goes over the free server at the moment. */
-    fun overServer(serial: String): Boolean = tunnels[serial]?.overServer() == true
-
     private fun open(serial: String, r: Rest): Endpoint? {
         val t = tunnels[serial] ?: return null
         if (t.alive()) { t.lastUse = now(); return t.endpoint }
@@ -91,10 +88,10 @@ object Remote {
     fun hurry(serial: String) { rest(serial).let { it.until = minOf(it.until, it.last + 10_000) } }
 
     /** He asked for a try himself. */
-    fun now(serial: String) { rest(serial).let { it.until = 0; it.misses = 0 }; Tunnel.fresh(); shutUntil = minOf(shutUntil, shutAt + 20_000) }
+    fun now(serial: String) { rest(serial).let { it.until = 0; it.misses = 0 }; shutUntil = minOf(shutUntil, shutAt + 20_000) }
 
     /** Another internet connection, or a new pairing: what was learned before no longer counts. */
-    fun fresh() { rests.values.forEach { it.until = 0; it.misses = 0 }; Tunnel.fresh(); shutUntil = 0; shuts = 0 }
+    fun fresh() { rests.values.forEach { it.until = 0; it.misses = 0 }; shutUntil = 0; shuts = 0 }
 
     val lastError = ConcurrentHashMap<String, String>()
 

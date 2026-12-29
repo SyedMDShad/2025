@@ -24,7 +24,7 @@ sealed class Page {
 }
 
 /** How each recorder can be reached right now. */
-data class Reach(val ep: Endpoint?, val busy: Boolean, val tried: Boolean = true, /** over the free server, not straight */ val server: Boolean = false)
+data class Reach(val ep: Endpoint?, val busy: Boolean, val tried: Boolean = true)
 
 object Nav {
     /** True while the app is on screen. */

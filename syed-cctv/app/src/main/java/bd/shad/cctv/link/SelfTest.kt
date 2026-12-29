@@ -55,7 +55,7 @@ object SelfTest {
             val t1 = System.currentTimeMillis()
             val t = Tunnel(ctx, link, "SELFTEST1"); tunnel = t
             t.open()
-            Log.i(TAG, "SELFTEST link open in ${System.currentTimeMillis() - t1} ms, ${if (t.overServer()) "over the server" else "straight"}")
+            Log.i(TAG, "SELFTEST link open in ${System.currentTimeMillis() - t1} ms")
             val ep = t.endpoint
             val txt = Http.raw(ep, "GET", "/hello", null, null, "", 15000).text()
             Log.i(TAG, if (txt == "hello from recorder") "SELFTEST PASS small" else "SELFTEST FAIL small got '$txt'")

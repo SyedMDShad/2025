@@ -27,10 +27,6 @@ for x in "12 15" "15 12" "14 15" "15 14"; do pair $x 60; done
 say "== 1.5: the watching phone loses its network for 25 s"
 pair 15 15 40; adb logcat -c; adb shell svc wifi disable; adb shell svc data disable; sleep 25; adb shell svc wifi enable; adb shell svc data enable; sleep 80; log; stats
 
-say "== 1.5, the straight way shut: over the free server"
-way shut; pair 15 15 150
-say "   network gone for 25 s"; adb logcat -c; adb shell svc wifi disable; adb shell svc data disable; sleep 25; adb shell svc wifi enable; adb shell svc data enable; sleep 90; log; stats
-say "   the straight way open again"; adb logcat -c; way open; sleep 90; log
 say "== the straight way shut, 1.4 shares and 1.5 watches"
 way shut; pair 14 15 70; way open
 

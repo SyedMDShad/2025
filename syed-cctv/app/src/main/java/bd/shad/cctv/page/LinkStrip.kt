@@ -31,8 +31,6 @@ internal fun LinkStrip(site: Site, r: Reach?) {
             Stop(Icons.Outlined.PhoneAndroid, phone); Bar(c)
             Stop(Icons.Outlined.Dns, "Recorder")
         }
-        if (r?.ep != null) Text(if (r.server) "Linked over the free server, sealed" else "Linked phone to phone", color = InkSoft, fontSize = 12.sp, lineHeight = 16.sp,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     }
 }
 

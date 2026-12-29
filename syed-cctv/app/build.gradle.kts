@@ -52,11 +52,7 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
-    packaging {
-        jniLibs { useLegacyPackaging = false }
-        // The iroh library also brings its parts for computers.
-        resources { excludes += listOf("win32-*/**", "linux-*/**", "darwin-*/**") }
-    }
+    packaging { jniLibs { useLegacyPackaging = false } }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 }
 
@@ -76,7 +72,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.lifecycle:lifecycle-service:2.8.7")
     implementation("io.getstream:stream-webrtc-android:1.3.10")
-    implementation("computer.iroh:iroh-android:2.0.0") // the way over a free server (link/Middle.kt)
     implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("javazoom:jlayer:1.0.1") // MP2 sound, which phones need not know
     testImplementation("junit:junit:4.13.2")

@@ -1,6 +1,6 @@
 - Downloaded clips now have their sound, with less background noise. Settings, Sound sets how much goes, from 0 to 10. If a recorder sends a kind of sound the app can't read, it names it under the clip.
 - Live and Playback have a sound button.
-- The two phones now also connect on mobile networks and VPNs that block a direct link. Phone to phone always comes first. Only when that is blocked the video goes over a free server, sealed so that nobody else can watch it. Settings, Connection can turn that off.
+- The two phones look longer and in more ways for a direct link, and the app says which side blocks it when it does not work.
 - Every place stands on the first page as soon as the phones are paired, with its state or the reason why it can't be reached.
 - The sharing phone says connected only when the link is really up.
 - A To that is earlier than From is no longer saved by mistake. The link code can be pasted, and the page says what is wrong with it.

@@ -99,7 +99,6 @@ class Relay(private val ctx: Context, code: String) {
                             put(JSONObject().put("serial", s.serial).put("model", s.model).put("name", s.name).put("away", true))
                     }))
                     "offer" -> offer(id, o.optString("serial"), o.optString("sdp"))
-                    "mid" -> middle(id, o.optString("serial"), o.optString("me"))
                 }
             }.onFailure { Log.d(TAG, "handle: ${it.message}") }
         }.start()
@@ -113,21 +112,6 @@ class Relay(private val ctx: Context, code: String) {
     private fun target(serial: String): Target? = dvrs.firstOrNull { it.serial == serial } ?: run { runCatching { refresh() }; dvrs.firstOrNull { it.serial == serial } }
 
     private fun reach(t: Target, port: Int): Socket = Net.wifiFactory().createSocket().also { it.connect(InetSocketAddress(t.ip, port), 6000) }
-
-    private val guests = AtomicInteger()
-    /** The straight way did not come about, so the other phone asks to meet over the free server ([Middle]). */
-    private fun middle(id: String, serial: String, who: String) {
-        val r = JSONObject().put("t", "midok").put("id", id)
-        if (!Store.linkAuto.value) { reply(r.put("no", "only the direct way is allowed (Settings, Connection)")); return }
-        if (target(serial) == null) { reply(r.put("err", AWAY)); return }
-        val a = try { Middle.address(ctx) } catch (e: NoMiddle) { reply(r.put("no", e.message)); return }
-        Middle.expect(who, { s, kind ->
-            val t = dvrs.firstOrNull { it.serial == s }
-            if (stop.get() || t == null || kind !in "hr") null
-            else reach(t, if (kind == 'h') t.http else t.rtsp)
-        }, { active.addAndGet(it); onChange() }) { guests.addAndGet(it); onChange() }
-        reply(r.put("key", a.id).put("relay", a.relay).put("at", JSONArray(a.direct.take(12))))
-    }
 
     private fun offer(id: String, serial: String, sdp: String) {
         val t = target(serial)
@@ -155,7 +139,7 @@ class Relay(private val ctx: Context, code: String) {
             } else onChange()
         }
         val ans = Rtc.answer(pc, obs, sdp)
-        reply(JSONObject().put("t", "answer").put("id", id).put("sdp", ans).put("mid", if (Store.linkAuto.value) 1 else 0))
+        reply(JSONObject().put("t", "answer").put("id", id).put("sdp", ans))
         Thread {
             obs.connected.await(40, TimeUnit.SECONDS)
             if (obs.state != PeerConnection.PeerConnectionState.CONNECTED) peers.remove(id)?.close()
@@ -163,10 +147,10 @@ class Relay(private val ctx: Context, code: String) {
     }
 
     /** Phones whose link is really up. */
-    fun viewers(): Int = peers.values.count { it.obs.state == PeerConnection.PeerConnectionState.CONNECTED } + guests.get()
+    fun viewers(): Int = peers.values.count { it.obs.state == PeerConnection.PeerConnectionState.CONNECTED }
 
     fun stop() {
-        stop.set(true); Mailbox.cut(keys.topic, stop); Middle.dismiss()
+        stop.set(true); Mailbox.cut(keys.topic, stop)
         for (k in peers.keys.toList()) peers.remove(k)?.close()
     }
 }
