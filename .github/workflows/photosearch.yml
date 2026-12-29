@@ -16,6 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # A release needs a new version name, or phones and both stores would show the old one.
+      - name: The version name is new
+        if: github.ref_name == 'photosearch' && github.run_attempt == 1
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(tr -d '[:space:]' < photosearch/VERSION)
+          if gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft | not) | .name' | grep -qE "^Gallery ${V//./\\.}( |$)"; then echo "e: version $V is already released: raise photosearch/VERSION by one step and write photosearch/NOTES.md" | tee build.log; exit 1; fi
+          [ "$(grep -c . photosearch/NOTES.md)" = 1 ] || { echo "e: photosearch/NOTES.md must be one paragraph on one line" | tee build.log; exit 1; }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -70,6 +78,8 @@ jobs:
           mkdir -p /tmp/pics && cp photosearch/app/build/pictures/* /tmp/pics/
           # what takes how much room in the app
           python3 -c "import zipfile,collections;c=collections.Counter();[c.update({(n if n.startswith('lib/') else 'code' if n.endswith('.dex') else '/'.join(n.split('/')[:2])):i.compress_size}) for i in zipfile.ZipFile('SyedGallery.apk').infolist() for n in [i.filename]];print('all',round(sum(c.values())/1e6,1));[print(k,round(v/1e6,2)) for k,v in c.most_common(30)]" > /tmp/pics/sizes.txt
+          # for whoever builds without the tools of GitHub (AGENTS.md tells how to read it)
+          printf 'commit %s\nbranch %s\nresult success\n' "${{ github.sha }}" "${{ github.ref_name }}" > /tmp/pics/build-result.txt
           cd /tmp/pics && git init -q && git config user.name ci && git config user.email ci@users.noreply.github.com
           git checkout -q -b pics && git add -A && git commit -qm "pictures of the tests ${{ github.run_number }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pics:$SHOTS"
       - name: Save build log on failure
@@ -78,6 +88,7 @@ jobs:
           mkdir -p /tmp/out && cp build.log /tmp/out/ 2>/dev/null || true
           grep -E "error:|e: |FAILURE|What went wrong|wrong:|Exception|FAILED|AssertionError" -A3 build.log > /tmp/out/errors.txt 2>/dev/null || true
           echo "build failed run ${{ github.run_number }}" > /tmp/out/status.txt
+          { echo "commit ${{ github.sha }}"; echo "branch ${{ github.ref_name }}"; echo "result failure"; echo; grep -E "^e: |FAILED|AssertionError|Exception|expected" build.log | head -80; echo ...; tail -40 build.log; } > /tmp/out/build-result.txt 2>/dev/null || true
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan "$SHOTS"; git rm -rf . -q; rm -rf photosearch build.log
           cp /tmp/out/* .; git add -A; git commit -qm "build log ${{ github.run_number }}"; git push -f origin "$SHOTS"
@@ -104,7 +115,7 @@ jobs:
           gh release create "photosearch-v1.0.${{ github.run_number }}" art/SyedGallery.apk
           --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false
           --title "Gallery $(tr -d '[:space:]' < code/photosearch/VERSION)"
-          --notes "The camera is new: 72 filters from Korea, USA, Japan, Europe and more, Beauty for skin, face, eyes, nose and mouth, Makeup and Stickers. A part comes with the app, the rest is one small download that then works without internet. Studio opens with Start new, your drafts and finished videos. Erase fills a place with the colours around it. Pictures that lay on their side in the grid stand upright. A picture with three people shows in the album of each. Search shows pictures first, then videos, then documents. Holding a picture while choosing shows it large. In Collage a held picture moves in its own frame, Swap has its own button. Photos starts with three in a row. Fix date is in the three dots of a picture. Passport size and Guest mode are gone."
+          --notes-file code/photosearch/NOTES.md
       # The Store reads a list that is rebuilt every hour; this rebuilds it at once.
       - name: Tell the Store
         continue-on-error: true
