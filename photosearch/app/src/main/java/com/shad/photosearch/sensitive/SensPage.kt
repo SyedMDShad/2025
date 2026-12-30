@@ -81,7 +81,7 @@ class ProgressBarView2(c: android.content.Context) : View(c) { private val p = P
 /** What can be done with chosen files of this place. All of it is what the app does elsewhere too. */
 object SensAct {
     fun toPc(a: MainActivity, l: List<Media>) = Act.ready(a) { Near.open(a, l.map { File(it.path) }, Mac.on) }
-    fun hide(a: MainActivity, l: List<Media>, end: () -> Unit) = Act.ready(a) { Lock.guard(a) { fun go() = Act.job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, Sens.NAME, it) }) { end() }; if (Opt.bool("told_hide", false)) go() else about(a) { go() } } }
+    fun hide(a: MainActivity, l: List<Media>, end: () -> Unit) = Act.ready(a) { Lock.guard(a) { fun go() { Act.job(a, "Hiding", l.size, "hidden", { Safe.hide(a, l, Sens.NAME, it) }) { end() } }; if (Opt.bool("told_hide", false)) go() else about(a) { go() } } }
     /** what the scan had taken out of its folder goes back there */
     fun notSensitive(a: MainActivity, l: List<Media>, end: () -> Unit) { val back = Sens.away(l); Sens.say(a, l, Sens.NOT) { if (back.isEmpty()) { a.toast("${n(l.size)} will not be picked again"); end() } else Act.ready(a) { Act.job(a, "Putting back", back.values.sumOf { it.size }, "back in the old folder", { step -> var k = 0; var bad = emptyList<Media>(); var why = ""; for ((d, x) in back) { val r = Safe.move(a, x, d) { step(k + it) }; k += x.size; bad = bad + r.failed; why = why.ifEmpty { r.why } }; Safe.Result(k - bad.size, bad, why) }) { Sens.load(a) { end() } } } } }
     fun group(a: MainActivity, l: List<Media>, now: Int, end: () -> Unit) = Sheet(a, "Put ${n(l.size)} in").apply { for (k in Sens.KINDS) if (k.id != now && Sens.looksFor(k)) row(k.icon, k.name) { Sens.say(a, l, k.id) { a.toast("${n(l.size)} in ${k.name}"); end() } } }.show().let { }

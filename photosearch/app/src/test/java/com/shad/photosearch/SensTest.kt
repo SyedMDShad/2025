@@ -47,7 +47,7 @@ class SensTest {
         val g = SensFinder.second(b); val n = 256 * 256; assertEquals("grey above", 0.004f, g.get(128), 0.01f); val mid = 128 * 256 + 128; assertEquals(1f, g.get(mid), 0.001f); assertEquals(-1f, g.get(n + mid), 0.001f); assertEquals(-0.6f, g.get(2 * n + mid), 0.001f) }
 
     /** the models themselves on a picture of plain shapes; the numbers were taken from the makers' way of using them (Python, the same engine) */
-    @Test fun theModelsRun() { val b = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888); val v = Canvas(b); fun box(x: Int, y: Int, w: Int, h: Int, r: Int, g: Int, u: Int) = v.drawRect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), Paint().apply { color = Color.rgb(r, g, u) }); box(0, 0, 512, 512, 120, 170, 210); box(0, 300, 512, 212, 60, 110, 50); box(330, 80, 100, 100, 250, 240, 200); box(100, 220, 140, 200, 150, 90, 40)
+    @Test fun theModelsRun() { val b = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888); val v = Canvas(b); fun box(x: Int, y: Int, w: Int, h: Int, r: Int, g: Int, u: Int) { v.drawRect(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), Paint().apply { color = Color.rgb(r, g, u) }) }; box(0, 0, 512, 512, 120, 170, 210); box(0, 300, 512, 212, 60, 110, 50); box(330, 80, 100, 100, 250, 240, 200); box(100, 220, 140, 200, 150, 90, 40)
         val s = SensFinder(c).use { it.look(b) }; assertEquals(SensRules.LEN, s.size); val want = floatArrayOf(0.0355f, 0.0389f, 0.9256f, 0.0163f, 0.0002f, 0.0132f, 0.0063f); for (i in want.indices) assertEquals("number $i of ${s.toList()}", want[i], s[i], 0.02f); assertEquals(0, of(s, SensRules.HIGH)) }
 
     /** the owner's word and what was seen go with a file that was moved or came back from Private; nothing is looked at twice */
