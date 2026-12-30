@@ -56,6 +56,10 @@ class MediaTools {
         int w, h;
         boolean video, sound;
         Bitmap thumb;
+        /** the marked part is taken out instead of kept; soft beginning and end in ms */
+        boolean out;
+        long soft0, soft1;
+        Runnable told;
     }
 
     private final ToolActivity a;
@@ -71,6 +75,10 @@ class MediaTools {
     // Settings
     private int crop = 0, quality = 1, brightness = 0, contrast = 0, glow = 0, volume = 100, compressLevel = 1;
     private boolean mute;
+    /** step of CutCard.RATES; -1 until the first file is known */
+    private int rate = -1;
+    private Clip playing;
+    private boolean raw;
     private int queue;
     private long savedBefore, savedAfter;
 
@@ -90,7 +98,7 @@ class MediaTools {
         a.body.removeAllViews();
         a.setPrimary(null, null);
         if (audio) {
-            a.body.addView(a.note("Join, cut, change the volume, or take the sound out of a video."));
+            a.body.addView(a.note("Cut to the tenth of a second, join, fade, change the volume, or take the sound out of a video."));
             a.body.addView(a.bigButton("♫", "Add audio or video files", "Pick one or many", Tools.COLORS[Tools.AUDIO], v -> a.pickAudio()));
         } else if (compress) {
             a.body.addView(a.note("The smaller video is saved as a copy. The original stays."));
@@ -174,7 +182,7 @@ class MediaTools {
                 a.body.addView(frame, lp);
                 frame.setOnClickListener(v -> { if (player != null) { if (player.isPlaying()) player.pause(); else player.play(); } });
             }
-            a.body.addView(a.note(audio ? "Tap a file's play button to listen. Files are joined in this order."
+            a.body.addView(a.note(audio ? "Move the two handles, or tap a time and write it. Files are joined in this order."
                     : "Tap a clip to preview it. Tap the video to pause. Clips are joined in this order."));
         }
         list = new LinearLayout(a);
@@ -205,6 +213,15 @@ class MediaTools {
             a.body.addView(a.chips(new String[]{"Keep sound", "Mute"}, mute ? 1 : 0, v -> mute = v == 1));
         }
         a.body.addView(a.slider("Volume %", 0, 200, volume, v -> { volume = v; if (player != null) player.setVolume(Math.min(1f, v / 100f)); }));
+        if (audio) {
+            a.body.addView(a.heading("Quality"));
+            String[] names = new String[CutCard.RATES.length];
+            for (int i = 0; i < names.length; i++) names[i] = CutCard.RATES[i] + " kbps";
+            a.body.addView(a.chips(names, rate(), v -> { rate = v; for (Clip c : clips) if (c.told != null) c.told.run(); updateEstimate(); }));
+            estimate = a.note("");
+            a.body.addView(estimate);
+            updateEstimate();
+        }
         a.setPrimary(audio ? "Save audio" : "Save video", this::export);
         if (!audio && !clips.isEmpty()) play(clips.get(0));
     }
@@ -249,18 +266,22 @@ class MediaTools {
         box.addView(top);
         Runnable describe = () -> info.setText(compress
                 ? Tools.size(c.bytes) + "  ·  " + c.w + "×" + c.h + "  ·  " + Media.clock(c.dur)
+                : audio ? Media.clock(c.dur) + (c.bytes > 0 ? "  ·  " + Tools.size(c.bytes) : "") + (c.video ? "  ·  video" : "")
                 : Media.clock(c.start) + " to " + Media.clock(c.end) + "  ·  " + Media.clock(c.end - c.start)
                 + (c.video ? "" : "  ·  sound only"));
         describe.run();
         if (!compress) {
-            box.addView(trim("Start", c, true, describe));
-            box.addView(trim("End", c, false, describe));
-            box.setOnClickListener(v -> play(c));
+            if (audio) box.addView(CutCard.view(a, this, c, this::updateEstimate));
+            else {
+                box.addView(trim("Start", c, true, describe));
+                box.addView(trim("End", c, false, describe));
+                box.setOnClickListener(v -> play(c));
+            }
             if (audio) {
                 LinearLayout row = new LinearLayout(a);
-                row.addView(a.smallButton("▶ Play", v -> play(c)));
+                row.addView(a.smallButton("▶ Play the cut version", v -> play(c)));
                 row.addView(new View(a), new LinearLayout.LayoutParams(a.dp(8), 1));
-                row.addView(a.smallButton("Pause", v -> { if (player != null) player.pause(); }));
+                row.addView(a.smallButton("Pause", v -> { if (player != null) { if (player.isPlaying()) player.pause(); else if (playing == c) player.play(); if (c.told != null) c.told.run(); } }));
                 row.setPadding(0, a.dp(4), 0, a.dp(4));
                 box.addView(row);
             }
@@ -319,9 +340,55 @@ class MediaTools {
         player.setVolume(Math.min(1f, volume / 100f));
         player.stop();
         if (!audio) player.setVideoEffects(effects(0, 0));
-        player.setMediaItem(item(c));
+        playing = c;
+        raw = false;
+        if (audio && c.out) {
+            player.clearMediaItems();
+            for (long[] p : parts(c)) player.addMediaItem(item(c, p[0], p[1]));
+        } else player.setMediaItem(item(c));
         player.prepare();
         player.play();
+        if (c.told != null) c.told.run();
+    }
+
+    /** the whole file from one place on, to find the right moment for a cut */
+    void from(Clip c, long at) {
+        play(c);
+        raw = true;
+        player.setMediaItem(MediaItem.fromUri(c.uri), at);
+        player.prepare();
+        player.play();
+    }
+
+    /** the place of the file that is heard now; -1 when this file is not the one playing */
+    long at(Clip c) {
+        if (player == null || playing != c || player.getPlaybackState() != androidx.media3.common.Player.STATE_READY) return -1;
+        long p = player.getCurrentPosition();
+        if (raw) return p;
+        if (!c.out) return c.start + p;
+        List<long[]> l = parts(c);
+        int i = player.getCurrentMediaItemIndex();
+        return i < l.size() ? l.get(i)[0] + p : -1;
+    }
+
+    boolean live(Clip c) {
+        return player != null && playing == c && player.getPlayWhenReady() && player.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED && player.getPlaybackState() != androidx.media3.common.Player.STATE_IDLE;
+    }
+
+    int rate() {
+        if (rate < 0 && !clips.isEmpty()) rate = CutCard.fits(clips.get(0).bytes, clips.get(0).dur, clips.get(0).video);
+        return Math.max(0, rate);
+    }
+
+    /** what stays of a file: one piece, or the two around the part that is taken out */
+    static List<long[]> parts(Clip c) {
+        List<long[]> l = new ArrayList<>();
+        if (!c.out) l.add(new long[]{c.start, c.end});
+        else {
+            if (c.start >= 50) l.add(new long[]{0, c.start});
+            if (c.dur - c.end >= 50) l.add(new long[]{c.end, c.dur});
+        }
+        return l;
     }
 
     private void previewEffects() {
@@ -335,10 +402,12 @@ class MediaTools {
         if (playing) player.play();
     }
 
-    private MediaItem item(Clip c) {
+    private MediaItem item(Clip c) { return item(c, c.start, c.end); }
+
+    private MediaItem item(Clip c, long from, long to) {
         return new MediaItem.Builder().setUri(c.uri)
                 .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(c.start).setEndPositionMs(c.end).build())
+                        .setStartPositionMs(from).setEndPositionMs(to).build())
                 .build();
     }
 
@@ -392,11 +461,24 @@ class MediaTools {
         List<EditedMediaItem> items = new ArrayList<>();
         int[] wh = audio ? new int[]{0, 0} : size(clips.get(0), crop, SHORT_SIDE[quality]);
         long total = 0;
-        for (Clip c : clips) {
+        if (audio) for (Clip c : clips) {
+            List<long[]> parts = parts(c);
+            for (int i = 0; i < parts.size(); i++) {
+                long[] p = parts.get(i);
+                long ms = p[1] - p[0];
+                total += ms;
+                List<AudioProcessor> fx = new ArrayList<>();
+                if (volume != 100 || c.soft0 > 0 || c.soft1 > 0)
+                    fx.add(new Fades(volume / 100f, i == 0 ? Math.min(c.soft0, ms) : 0, i == parts.size() - 1 ? Math.min(c.soft1, ms) : 0, ms));
+                items.add(new EditedMediaItem.Builder(item(c, p[0], p[1])).setRemoveVideo(true)
+                        .setEffects(new Effects(fx, new ArrayList<Effect>())).build());
+            }
+        }
+        if (items.isEmpty() && audio) { a.toast("Nothing is left to save. Change the part that is taken out."); return; }
+        if (!audio) for (Clip c : clips) {
             EditedMediaItem.Builder b = new EditedMediaItem.Builder(item(c))
-                    .setEffects(new Effects(mute ? new ArrayList<AudioProcessor>() : volumeFx(), audio ? new ArrayList<Effect>() : effects(wh[0], wh[1])));
-            if (audio) b.setRemoveVideo(true);
-            else if (mute) b.setRemoveAudio(true);
+                    .setEffects(new Effects(mute ? new ArrayList<AudioProcessor>() : volumeFx(), effects(wh[0], wh[1])));
+            if (mute) b.setRemoveAudio(true);
             items.add(b.build());
             total += c.end - c.start;
         }
@@ -416,6 +498,13 @@ class MediaTools {
     }
 
     private void updateEstimate() {
+        if (estimate == null) return;
+        if (audio) {
+            long all = 0, had = 0;
+            for (Clip c : clips) { all += CutCard.long_(c); had += c.bytes; }
+            estimate.setText("Now " + Tools.size(had) + ". Saved about " + Tools.size(CutCard.about(all, rate())) + ", " + CutCard.time(all) + " long, as a new file. The original stays.");
+            return;
+        }
         long ms = 0, before = 0;
         for (Clip c : clips) { ms += c.dur; before += c.bytes; }
         long bits = compressBitrate() + 128_000L;
@@ -473,6 +562,7 @@ class MediaTools {
     private void run(Composition comp, File out, int bitrate, String label, Done done) {
         out.getParentFile().mkdirs();
         Transformer.Builder tb = new Transformer.Builder(a).setAudioMimeType(MimeTypes.AUDIO_AAC);
+        if (audio) tb.setEncoderFactory(new CutCard.Rate(a, CutCard.RATES[rate()]));
         if (bitrate > 0) {
             tb.setVideoMimeType(MimeTypes.VIDEO_H264);
             tb.setEncoderFactory(new DefaultEncoderFactory.Builder(a)
