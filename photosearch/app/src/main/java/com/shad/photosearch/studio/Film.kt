@@ -26,14 +26,19 @@ private fun JSONArray.into(t: FloatArray) { for (i in 0 until min(length(), t.si
 fun editOf(o: JSONObject?): Edit = Edit().apply { if (o == null) return@apply; o.optJSONArray("v")?.into(v); filter = o.optInt("f").coerceIn(0, FILTERS.size - 1); strength = o.optDouble("s", 1.0).toFloat(); o.optJSONArray("h")?.into(hsl); o.optJSONArray("g")?.into(grade); o.optJSONArray("c")?.let { a -> for (i in 0 until min(4, a.length())) { val q = a.getJSONArray(i); if (q.length() >= 4) curve[i] = FloatArray(q.length()).also { q.into(it) } } } }
 
 /** One piece of the film: a part of a video, or a photo. Times in thousandths of a second. */
-class Cut(val uri: String, val photo: Boolean, /** length of the whole video */ val dur: Long, val w: Int, val h: Int, val sound: Boolean) {
+class Cut(var uri: String, val photo: Boolean, /** length of the whole video */ val dur: Long, val w: Int, val h: Int, val sound: Boolean) {
     var start = 0L; var end = dur; var speed = 1f; var vol = 1f; var turn = 0; var flip = false; var zoom = 1f; var dx = 0f; var dy = 0f
     /** how it comes in, and how it moves while it shows */
     var enter = 0; var move = 0; var look = Edit()
+    val blank get() = uri.startsWith(BLANK)
     val len get() = max(1L, ((end - start) / speed).toLong())
     fun copy(): Cut = Cut(uri, photo, dur, w, h, sound).also { it.start = start; it.end = end; it.speed = speed; it.vol = vol; it.turn = turn; it.flip = flip; it.zoom = zoom; it.dx = dx; it.dy = dy; it.enter = enter; it.move = move; it.look = look.copy() }
     fun json(): JSONObject = JSONObject().put("u", uri).put("p", photo).put("d", dur).put("w", w).put("h", h).put("a", sound).put("s", start).put("e", end).put("sp", speed.toDouble()).put("v", vol.toDouble()).put("t", turn).put("f", flip).put("z", zoom.toDouble()).put("x", dx.toDouble()).put("y", dy.toDouble()).put("in", enter).put("m", move).put("l", look.json())
-    companion object { const val PHOTO = 600_000L
+    companion object { const val PHOTO = 600_000L; /** a clip of one colour; the colour stands behind it */ const val BLANK = "blank:"
+        fun blank(col: Int, aspect: Float) = Cut(BLANK + "%08X".format(col), true, PHOTO, max(1, (1000 * aspect).toInt()), 1000, false).apply { end = 4000 }
+        fun colour(uri: String) = try { uri.substringAfter(BLANK).toLong(16).toInt() } catch (_: Exception) { Color.BLACK }
+        /** a photo or a clip of one colour as a picture */
+        fun still(c: Context, uri: String, most: Int): Bitmap = if (uri.startsWith(BLANK)) Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(colour(uri)) } else Tools.load(c, Uri.parse(uri), most)
         val ENTERS = listOf("None", "Fade", "White flash", "Zoom", "Slide", "Turn"); val MOVES = listOf("Still", "Come closer", "Go away", "To the side", "Upwards")
         fun of(o: JSONObject) = Cut(o.getString("u"), o.getBoolean("p"), o.getLong("d"), o.getInt("w"), o.getInt("h"), o.getBoolean("a")).apply { start = o.getLong("s"); end = o.getLong("e"); speed = o.getDouble("sp").toFloat(); vol = o.getDouble("v").toFloat(); turn = o.getInt("t"); flip = o.getBoolean("f"); zoom = o.getDouble("z").toFloat(); dx = o.getDouble("x").toFloat(); dy = o.getDouble("y").toFloat(); enter = o.optInt("in"); move = o.optInt("m"); look = editOf(o.optJSONObject("l")) }
         /** reads what a video or a photo is; null when it cannot be used */
@@ -45,17 +50,20 @@ class Cut(val uri: String, val photo: Boolean, /** length of the whole video */ 
 
 /** Words on the film. [x], [y] and [size] are parts of the frame. */
 class Words(var text: String, var from: Long, var to: Long) { var x = 0.5f; var y = 0.8f; var size = 0.07f; var col = Color.WHITE; var style = 0; var font = 0
-    fun copy() = Words(text, from, to).also { it.x = x; it.y = y; it.size = size; it.col = col; it.style = style; it.font = font }
-    fun json(): JSONObject = JSONObject().put("t", text).put("a", from).put("b", to).put("x", x.toDouble()).put("y", y.toDouble()).put("s", size.toDouble()).put("c", col).put("k", style).put("f", font)
+    /** a sticker of [Stamp], or a drawing whose lines stand in [ink]; [text] is then only its name */ var art = ""; var ink = ""
+    val key get() = "$text|$size|$col|$style|$font|$art|${ink.hashCode()}"
+    fun grow(k: Float) { size = (size * k).coerceIn(if (art.isEmpty()) 0.02f else 0.04f, if (art.isEmpty()) 0.4f else 1.6f) }
+    fun copy() = Words(text, from, to).also { it.x = x; it.y = y; it.size = size; it.col = col; it.style = style; it.font = font; it.art = art; it.ink = ink }
+    fun json(): JSONObject = JSONObject().put("t", text).put("a", from).put("b", to).put("x", x.toDouble()).put("y", y.toDouble()).put("s", size.toDouble()).put("c", col).put("k", style).put("f", font).apply { if (art.isNotEmpty()) put("r", art); if (ink.isNotEmpty()) put("i", ink) }
     /** the words as a picture for a frame of this width */
-    fun picture(frame: Int): Bitmap { val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = max(6f, size * frame); typeface = face(font); color = col; textAlign = Paint.Align.CENTER }; val lines = text.split("\n").flatMap { wrap(it, p, frame * 0.94f) }; val m = p.fontMetrics; val lh = m.descent - m.ascent; val pad = p.textSize * 0.42f; val w = lines.maxOf { p.measureText(it) } + pad * 2; val h = lh * lines.size + pad
+    fun picture(frame: Int): Bitmap { if (art == Pad.ART) return Pad.picture(ink, size * frame); if (art.isNotEmpty()) return Stamp.picture(art, col, size * frame); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = max(6f, size * frame); typeface = face(font); color = col; textAlign = Paint.Align.CENTER }; val lines = text.split("\n").flatMap { wrap(it, p, frame * 0.94f) }; val m = p.fontMetrics; val lh = m.descent - m.ascent; val pad = p.textSize * 0.42f; val w = lines.maxOf { p.measureText(it) } + pad * 2; val h = lh * lines.size + pad
         val b = Bitmap.createBitmap(max(1, w.toInt() + 1), max(1, h.toInt() + 1), Bitmap.Config.ARGB_8888); val c = Canvas(b); val dark = Color.luminance(col) > 0.4f
         if (style == 1) c.drawRoundRect(RectF(0f, 0f, w, h), pad * 0.8f, pad * 0.8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) 0xB3000000.toInt() else 0xD9FFFFFF.toInt() }); if (style == 0) p.setShadowLayer(p.textSize * 0.1f, 0f, p.textSize * 0.03f, if (dark) 0xB3000000.toInt() else 0x99FFFFFF.toInt())
         lines.forEachIndexed { i, s -> val y = pad / 2 - m.ascent + lh * i; if (style == 2) { val q = Paint(p).apply { this.style = Paint.Style.STROKE; strokeWidth = p.textSize * 0.14f; strokeJoin = Paint.Join.ROUND; color = if (dark) Color.BLACK else Color.WHITE }; c.drawText(s, w / 2, y, q) }; c.drawText(s, w / 2, y, p) }; return b }
     private fun wrap(s: String, p: Paint, most: Float): List<String> { if (p.measureText(s) <= most) return listOf(s); val o = ArrayList<String>(); var now = ""; for (w in s.split(" ")) { val t = if (now.isEmpty()) w else "$now $w"; if (now.isNotEmpty() && p.measureText(t) > most) { o += now; now = w } else now = t }; if (now.isNotEmpty()) o += now; return o }
     companion object { val STYLES = listOf("Shadow", "Box", "Outline"); val FONTS = listOf("Bold", "Light", "Serif", "Typewriter", "Handwriting")
         fun face(i: Int): Typeface = when (i) { 1 -> Typeface.create("sans-serif-light", Typeface.NORMAL); 2 -> Typeface.create("serif", Typeface.BOLD); 3 -> Typeface.create("monospace", Typeface.BOLD); 4 -> Typeface.create("cursive", Typeface.BOLD); else -> Typeface.create("sans-serif-medium", Typeface.BOLD) }
-        fun of(o: JSONObject) = Words(o.getString("t"), o.getLong("a"), o.getLong("b")).apply { x = o.getDouble("x").toFloat(); y = o.getDouble("y").toFloat(); size = o.getDouble("s").toFloat(); col = o.getInt("c"); style = o.optInt("k"); font = o.optInt("f") } }
+        fun of(o: JSONObject) = Words(o.getString("t"), o.getLong("a"), o.getLong("b")).apply { x = o.getDouble("x").toFloat(); y = o.getDouble("y").toFloat(); size = o.getDouble("s").toFloat(); col = o.getInt("c"); style = o.optInt("k"); font = o.optInt("f"); art = o.optString("r"); ink = o.optString("i") } }
 }
 
 class Tune(val uri: String, val name: String, val dur: Long, var start: Long = 0, var vol: Float = 0.6f) { fun copy() = Tune(uri, name, dur, start, vol); fun json(): JSONObject = JSONObject().put("u", uri).put("n", name).put("d", dur).put("s", start).put("v", vol.toDouble()); companion object { fun of(o: JSONObject) = Tune(o.getString("u"), o.getString("n"), o.getLong("d"), o.optLong("s"), o.optDouble("v", 0.6).toFloat()) } }

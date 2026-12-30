@@ -91,7 +91,8 @@ object Gemini {
 
     /** a voice of Google's large list */
     class Found(val id: String, val name: String, val about: String)
-    fun library(key: String, lang: String, woman: Boolean?, words: String): List<Found> { fun q(s: String) = URLEncoder.encode(s, "UTF-8"); val p = StringBuilder("voices?type=prebuilt&page_size=200"); if (lang.isNotEmpty()) p.append("&language_code=${q(lang)}"); if (woman != null) p.append(if (woman) "&gender=female" else "&gender=male"); if (words.isNotBlank()) p.append("&search=${q(words.trim())}")
+    fun library(key: String, lang: String, woman: Boolean?, words: String): List<Found> { fun q(s: String) = URLEncoder.encode(s, "UTF-8")
+        val p = StringBuilder("voices?type=prebuilt&page_size=200"); if (lang.isNotEmpty()) p.append("&language_code=${q(lang)}"); if (woman != null) p.append(if (woman) "&gender=female" else "&gender=male"); if (words.isNotBlank()) p.append("&search=${q(words.trim())}")
         val a = talk(open(p.toString(), key), null) { JSONObject(it.bufferedReader().readText()) }.optJSONArray("voices") ?: return emptyList()
         return (0 until a.length()).map { a.getJSONObject(it) }.map { o -> val id = o.optString("id"); Found(id, (o.optString("display_name").ifEmpty { o.optString("displayName") }).ifEmpty { id }, o.optString("description").replace('\n', ' ').take(120)) }.filter { it.id.isNotEmpty() } }
 

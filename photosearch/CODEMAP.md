@@ -32,7 +32,7 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | What | File |
 |---|---|
 | **Full screen picture**, the buttons below, its **More** sheet (`more`), details, set as, slideshow | viewer/ViewerActivity.kt |
-| Live Photo; choosing a picture for another app | viewer/Live.kt; viewer/PickActivity.kt |
+| Live Photo; choosing a picture, video or sound for another app; Gallery as a place in the phone's Files page (`GalleryDocs`, read only). The phone's own photo picker takes no other app | viewer/Live.kt; viewer/PickActivity.kt; viewer/PickSound.kt; send/GalleryDocs.kt |
 | **Files of other apps**: "Gallery" in their share list, the sheet View, Play, Edit, Save, Send (test ArriveTest). Which kinds open with Gallery: the `intent-filter` lines in AndroidManifest.xml | send/Arrive.kt |
 | The phone's share list, **Secure Folder**, any number of files in parts | send/SendOut.kt |
 | What is done with chosen pictures: share, hide, move, delete, rename, wallpaper | send/Act.kt |
@@ -50,7 +50,7 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | What | File |
 |---|---|
 | Rules: groups, limits of Low, Medium, High, moments of a video (`SensRules`, test SensTest) | sensitive/SensRules.kt |
-| **Groups** (`KINDS`: a new group is one line), what the owner chose, the lists, what stays out of Photos (`veil`, used in photos/Lib.kt), moving into Pictures/Sensitive | sensitive/Sens.kt |
+| **Groups** (`KINDS`: a new group is one line), what the owner chose, the lists, what stays out of Photos (`veil`, used in photos/Lib.kt), moving into Pictures/Sensitive, how warm the battery may get (`HEATS`) | sensitive/Sens.kt |
 | The two models (assets/sensitive, licences beside them); what is remembered (sensitive.db: numbers, not verdicts); the scan, its service and its job on the charger | sensitive/SensFinder.kt; SensDb.kt; SensRun.kt |
 | Pages: first page, one group, one file, blur (`Fog`), what can be done (`SensAct`); settings | sensitive/SensPage.kt; SensOpt.kt |
 
@@ -58,6 +58,7 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | What | File |
 |---|---|
 | Photo editor: page; the picture on it; dials, colour pad, curves | edit/PhotoEditor.kt; Stage.kt; EditViews.kt |
+| **Stickers and shapes** of both editors, all drawn by our own lines (a new one is a name in `GROUPS` and a line in `draw`) | studio/Stamp.kt |
 | Editor: settings of one edit and the filter list; the colour work (shader); the full size file; colour page; same sums in numbers | edit/Edit.kt; Paintbox.kt; Darkroom.kt; ColourPanel.kt; Grade.kt |
 | Heal; what happens at saving (copy first); look of the dark editors | edit/Heal.kt; Save.kt; Dark.kt |
 | Cut out; collage | edit/Cutout.kt; Collage.kt |
@@ -72,9 +73,11 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | **Video player**: page, buttons, fingers, small window | video/VideoActivity.kt (57 KB: read by part); the line below: video/FilmBar.kt |
 | Subtitles: files; from the internet. Online links; the page Video player. Making a player; where a film was left | video/Subs.kt; SubNet.kt; Links.kt; OnlinePage.kt; Players.kt; Watch.kt |
 | Studio: first page and drafts; the editor; the strip and the words; a film in numbers; the saved file | studio/StudioPage.kt; StudioActivity.kt; Strip.kt; Film.kt; Maker.kt |
+| Studio: drawing with a finger; **soundtracks** (made by pack/tunes/make.py, fetched by commit; a changed file needs its new size and SHA-256) | studio/Pad.kt; Tunes.kt |
+| **Audio editor**: cutting by hand, sizes, quality, fades (the page itself is in MediaTools.java) | music/CutCard.kt |
 | Music page; song page; words; the bars; service; songs and lists | music/MusicPage.kt; SongActivity.kt; Lyrics.kt; Wave.kt; MusicService.kt; Song.kt |
 | Equalizer: sheet; sound work. Clean voice: page; work | music/EarPanel.kt; Ear.kt; HushPage.kt; Hush.kt |
-| Text to voice | module `voice/`: Screens.kt, Engines.kt (MODELS), PhoneVoice.kt, Store.kt; its look: module `skin/`, filled by `skinOf` in start/App.kt; only signs named in voice/build.gradle.kts are built in |
+| Text to voice | module `voice/`: Screens.kt, Engines.kt (ElevenLabs, MODELS), Gemini.kt (Google's voices: moods, speeds, limits, pieces of a long text), GeminiPage.kt, PhoneVoice.kt, Store.kt; its look: module `skin/`, filled by `skinOf` in start/App.kt; only signs named in voice/build.gradle.kts are built in |
 
 ## Camera, recorder
 | What | File |

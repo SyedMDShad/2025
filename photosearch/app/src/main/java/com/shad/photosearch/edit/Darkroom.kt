@@ -33,8 +33,11 @@ class Darkroom(val pic: Bitmap, /** white where a person is */ private val mask:
     private val ip = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private fun ink(c: Canvas, i: Ink, w: Float, h: Float, e: Edit) { ip.reset(); ip.flags = Paint.ANTI_ALIAS_FLAG; ip.strokeCap = Paint.Cap.ROUND; ip.strokeJoin = Paint.Join.ROUND; ip.color = i.col; ip.style = Paint.Style.STROKE; ip.strokeWidth = i.size * w
         if (i.kind == Ink.TEXT) { ip.style = Paint.Style.FILL; ip.textSize = i.size * w; ip.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); ip.textAlign = Paint.Align.CENTER; ip.setShadowLayer(i.size * w * 0.12f, 0f, i.size * w * 0.03f, 0x80000000.toInt()); i.text.split("\n").forEachIndexed { k, s -> c.drawText(s, i.x * w, i.y * h + k * i.size * w * 1.2f, ip) }; return }
+        if (i.kind == Ink.ART) { val s = i.size * w; Stamp.draw(c, i.text, i.col, RectF(i.x * w - s / 2, i.y * h - s / 2, i.x * w + s / 2, i.y * h + s / 2)); return }
         if (i.pts.isEmpty()) return; val a = i.pts.first(); val z = i.pts.last()
         when (i.kind) { Ink.BOX -> c.drawRoundRect(RectF(min(a.x, z.x) * w, min(a.y, z.y) * h, max(a.x, z.x) * w, max(a.y, z.y) * h), ip.strokeWidth, ip.strokeWidth, ip)
+            Ink.LINE -> c.drawLine(a.x * w, a.y * h, z.x * w, z.y * h + 0.1f, ip)
+            Ink.RING -> c.drawOval(RectF(min(a.x, z.x) * w, min(a.y, z.y) * h, max(a.x, z.x) * w, max(a.y, z.y) * h), ip)
             Ink.ARROW -> { val x = z.x * w; val y = z.y * h; c.drawLine(a.x * w, a.y * h, x, y, ip); val an = Math.atan2((y - a.y * h).toDouble(), (x - a.x * w).toDouble()); val r = ip.strokeWidth * 4; for (s in listOf(2.6, -2.6)) c.drawLine(x, y, (x + r * Math.cos(an + s)).toFloat(), (y + r * Math.sin(an + s)).toFloat(), ip) }
             else -> { val path = Path(); path.moveTo(a.x * w, a.y * h); for (k in 1 until i.pts.size) { val q = i.pts[k - 1]; val r = i.pts[k]; path.quadTo(q.x * w, q.y * h, (q.x + r.x) / 2 * w, (q.y + r.y) / 2 * h) }; path.lineTo(z.x * w + 0.1f, z.y * h)
                 if (i.kind == Ink.MARKER) { ip.alpha = 110; ip.strokeCap = Paint.Cap.SQUARE }

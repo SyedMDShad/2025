@@ -39,9 +39,9 @@ class Edit {
 }
 
 /** one thing drawn on the picture; all measures are parts of the picture's width */
-class Ink(val kind: Int, val col: Int, val size: Float, val pts: ArrayList<PointF> = ArrayList(), var text: String = "", var x: Float = 0.5f, var y: Float = 0.5f) { fun twin() = Ink(kind, col, size, ArrayList(pts), text, x, y)
+class Ink(val kind: Int, var col: Int, var size: Float, val pts: ArrayList<PointF> = ArrayList(), var text: String = "", var x: Float = 0.5f, var y: Float = 0.5f) { fun twin() = Ink(kind, col, size, ArrayList(pts), text, x, y)
     fun same(o: Ink) = kind == o.kind && col == o.col && size == o.size && text == o.text && x == o.x && y == o.y && pts.size == o.pts.size
-    companion object { const val PEN = 0; const val MARKER = 1; const val BLUR = 2; const val TEXT = 3; const val ARROW = 4; const val BOX = 5 } }
+    companion object { const val PEN = 0; const val MARKER = 1; const val BLUR = 2; const val TEXT = 3; const val ARROW = 4; const val BOX = 5; const val LINE = 6; const val RING = 7; /** a sticker of [Stamp], its name in text */ const val ART = 8 } }
 
 class Look2(val name: String, val sat: Float = 1f, val con: Float = 0f, val warm: Float = 0f, val tint: Float = 0f, val fade: Float = 0f, val low: Int = 0x808080, val high: Int = 0x808080, val expo: Float = 0f)
 

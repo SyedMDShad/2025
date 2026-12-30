@@ -32,7 +32,7 @@ import kotlin.math.min
 @UnstableApi class Maker(private val c: Context, private val f: Film, private val done: (File?, String) -> Unit) {
     private var tr: Transformer? = null; private val out = File(c.cacheDir, "Video_${Tools.stamp()}.mp4"); private val held = ProgressHolder(); @Volatile private var off = false; private val temp = ArrayList<File>()
     /** photos are made ready first (off the main thread), then the film starts on the main thread */
-    fun start() { bg { val shots = HashMap<String, Uri>(); try { for (k in f.cuts) if (k.photo && k.uri !in shots) { val b = Tools.load(c, Uri.parse(k.uri), 2560); val t = File(c.cacheDir, "still_${temp.size}_${Tools.stamp()}.jpg"); temp += t; t.outputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, 95, o) }; shots[k.uri] = Uri.fromFile(t) } } catch (x: Throwable) { com.shad.syed.core.ui { end(null, "A photo could not be opened") }; return@bg }
+    fun start() { bg { val shots = HashMap<String, Uri>(); try { for (k in f.cuts) if (k.photo && k.uri !in shots) { val b = Cut.still(c, k.uri, 2560).let { b -> if (k.blank) Bitmap.createScaledBitmap(b, 1280, 1280, false) else b }; val t = File(c.cacheDir, "still_${temp.size}_${Tools.stamp()}.jpg"); temp += t; t.outputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, 95, o) }; shots[k.uri] = Uri.fromFile(t) } } catch (x: Throwable) { com.shad.syed.core.ui { end(null, "A photo could not be opened") }; return@bg }
         com.shad.syed.core.ui { if (!off) try { run(shots) } catch (x: Exception) { end(null, x.message ?: "") } } } }
     private fun run(shots: Map<String, Uri>) { val (w, h) = f.size(); val items = f.cuts.indices.map { item(it, w, h, shots) }; val seq = arrayListOf(EditedMediaItemSequence(items))
         f.tune?.let { m -> val mi = MediaItem.Builder().setUri(m.uri).setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(m.start).build()).build(); seq += EditedMediaItemSequence(listOf(EditedMediaItem.Builder(mi).setRemoveVideo(true).setEffects(Effects(listOf<AudioProcessor>(Gain(m.vol, f.len, 1500)), emptyList<Effect>())).build()), true) }
@@ -49,7 +49,7 @@ import kotlin.math.min
         if (k.speed != 1f && !k.photo) { val s = Same(k.speed); sound += SpeedChangingAudioProcessor(s); see += SpeedChangeEffect(s) }
         if (k.vol != 1f && k.vol > 0f) sound += Gain(k.vol, 0, 1)
         if (k.turn != 0 || k.flip) see += ScaleAndRotateTransformation.Builder().setScale(if (k.flip) -1f else 1f, 1f).setRotationDegrees(((4 - k.turn) % 4) * 90f).build()
-        see += Presentation.createForWidthAndHeight(w, h, if (f.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
+        see += Presentation.createForWidthAndHeight(w, h, if (f.fill || k.blank) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT)
         if (!Grade.plain(k.look)) see += SingleColorLut.createFromCube(Grade.cube(k.look))
         val moves = k.zoom != 1f || k.dx != 0f || k.dy != 0f || k.move != 0 || k.enter > 2 || (f.cuts.getOrNull(i + 1)?.enter ?: 0) > 2; val fades = k.enter != 0 || (f.cuts.getOrNull(i + 1)?.enter ?: 0) != 0
         if (moves) see += Stand(f, i, from, w / h.toFloat()); if (fades) see += Dim(f, i, from)
