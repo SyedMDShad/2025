@@ -47,9 +47,9 @@ import java.util.List;
 
 /** Video editor, video compressor and audio editor, all built on Media3 Transformer. No length limit. */
 @OptIn(markerClass = UnstableApi.class)
-class MediaTools {
+public class MediaTools {
 
-    static class Clip {
+    public static class Clip {
         Uri uri;
         String name = "";
         long dur, start, end, bytes;
