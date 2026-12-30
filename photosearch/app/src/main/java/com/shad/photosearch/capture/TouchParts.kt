@@ -69,6 +69,13 @@ object Side {
                 addView(FrameLayout(c).apply { background = Ui.roundBg(c, 0xE6202226.toInt(), 12, 0x59FFFFFF); if (k.sign.isEmpty()) addView(IconView(c, k.icon, Color.WHITE, 14), FrameLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14), Gravity.CENTER)) else addView(Ui.label(c, k.sign, 10.5f, Color.WHITE, true), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)) }, FrameLayout.LayoutParams(s, s, Gravity.CENTER_VERTICAL or Gravity.START).apply { leftMargin = Ui.dp(c, 6); topMargin = up / 2; bottomMargin = low / 2 }) }, LinearLayout.LayoutParams(Ui.dp(c, 46), cell + up + low)) } }, LinearLayout.LayoutParams(-2, -2)) }
 }
 
+/** The question of Edit beside the small picture: the original itself, with its name, or a copy. */
+fun Side.ask(c: Context, pic: View, h: Int, name: String, left: Int, bottom: Int, own: () -> Unit, copy: () -> Unit, back: () -> Unit): LinearLayout = LinearLayout(c).apply { gravity = Gravity.BOTTOM; val q = Ui.dp(c, 12); setPadding(left + q, 0, q, bottom + q); addView(pic, LinearLayout.LayoutParams(Ui.dp(c, Side.WIDE), h).apply { marginEnd = Ui.dp(c, 10) })
+    addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Ui.roundBg(c, 0xF2202226.toInt(), 18, 0x59FFFFFF); val p = Ui.dp(c, 10); setPadding(p, p, p, p)
+        fun choice(icon: String, t: String, sub: String, f: () -> Unit) = addView(LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = Ui.dp(c, 50); val x = Ui.dp(c, 6); setPadding(x, x, x, x); isFocusable = true; contentDescription = "$t. $sub"; Ui.pressable(this); setOnClickListener { f() }; addView(IconView(c, icon, Color.WHITE, 20), LinearLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20)).apply { marginEnd = Ui.dp(c, 12) })
+            addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(Ui.label(c, t, 14f, Color.WHITE, true)); addView(Ui.label(c, sub, 11.5f, 0xFFC9CCD2.toInt()).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }) }, LinearLayout.LayoutParams(Ui.dp(c, 172), -2)) })
+        choice("edit", "Edit the original", name.ifEmpty { "Saving it…" }, own); choice("clone", "Edit a copy", "The original stays as it is", copy); choice("back", "Back", "To the other tools", back) }) }
+
 /** One short push of the phone under the finger. */
 object Buzz {
     /** Sent as the answer of an accessibility helper: Android lets this kind through while the phone is muted, with the touch vibration turned off and from an app that is not in front. While the phone saves power only the kind of its own buttons gets through. */

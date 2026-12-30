@@ -85,7 +85,7 @@ class VideoActivity : Host() {
     private val step get() = sp.getInt("film_step", 10) * 1000L
 
     override fun onCreate(b: Bundle?) { Api.init(this); restyle(this); super.onCreate(b); live?.get()?.let { if (it !== this) it.quit() }; live = WeakReference(this)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); window.setBackgroundDrawableResource(android.R.color.black); read(intent); if (secret) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); window.setBackgroundDrawableResource(android.R.color.black); read(intent); if (secret) veil(true)
         Ear.boost = 1f; p = Players.make(this, true); p.setSeekParameters(SeekParameters.CLOSEST_SYNC); p.addListener(listen); remote(); build(); size = sp.getInt("film_size", 0).coerceIn(0, 1); surface()
         androidx.core.content.ContextCompat.registerReceiver(this, taps, IntentFilter(DO), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         load(b?.getLong("pos", -1) ?: -1, b?.getBoolean("play", true) ?: true); if (intent.getBooleanExtra("over", false)) box.post { pip() } }

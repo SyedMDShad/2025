@@ -15,6 +15,7 @@
         <domain includeSubdomains="false">lrclib.net</domain>
         <!-- Text to voice, only while the owner uses it. -->
         <domain includeSubdomains="false">api.elevenlabs.io</domain>
+        <domain includeSubdomains="false">generativelanguage.googleapis.com</domain>
         <trust-anchors><certificates src="system" /></trust-anchors>
     </domain-config>
 </network-security-config>

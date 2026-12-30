@@ -154,6 +154,7 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "close" -> { ln(c, 6f, 6f, 18f, 18f); ln(c, 18f, 6f, 6f, 18f) }
             "info" -> { c.drawCircle(12f, 12f, 9f, p); ln(c, 12f, 11f, 12f, 16.5f); c.drawCircle(12f, 7.8f, 1.1f, f) }
             "edit" -> { val pa = Path(); pa.moveTo(4f, 20f); pa.lineTo(5f, 15.5f); pa.lineTo(16f, 4.5f); pa.lineTo(19.5f, 8f); pa.lineTo(8.5f, 19f); pa.close(); c.drawPath(pa, p); ln(c, 13.5f, 7f, 17f, 10.5f) }
+            "give" -> { val pa = Path(); pa.moveTo(13f, 5f); pa.lineTo(20.5f, 11.5f); pa.lineTo(13f, 18f); pa.lineTo(13f, 14.3f); pa.cubicTo(8.6f, 14.1f, 5.6f, 15.6f, 3.5f, 19f); pa.cubicTo(4f, 13.2f, 7.4f, 9.2f, 13f, 8.7f); pa.close(); c.drawPath(pa, p) }
             "send" -> { ln(c, 12f, 15f, 12f, 3.5f); ln(c, 8f, 7.5f, 12f, 3.5f); ln(c, 16f, 7.5f, 12f, 3.5f); val pa = Path(); pa.moveTo(8f, 10f); pa.lineTo(5f, 10f); pa.lineTo(5f, 20.5f); pa.lineTo(19f, 20.5f); pa.lineTo(19f, 10f); pa.lineTo(16f, 10f); c.drawPath(pa, p) }
             "dots" -> { for (x in listOf(5.5f, 12f, 18.5f)) c.drawCircle(x, 12f, 1.8f, f) }
             "restore" -> { c.drawArc(RectF(4f, 4f, 20f, 20f), 250f, 290f, false, p); ln(c, 9.3f, 2.6f, 8.6f, 5f); ln(c, 8.6f, 5f, 11.2f, 6f); ln(c, 12f, 8f, 12f, 12.5f); ln(c, 12f, 12.5f, 15f, 14f) }

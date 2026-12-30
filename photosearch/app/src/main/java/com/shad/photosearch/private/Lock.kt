@@ -15,6 +15,9 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
+/** Private pages may be photographed by their owner (his choice, 2.7), but the list of recent apps still shows nothing of them. Android 12 cannot tell the two apart, so there they stay shut. */
+fun Activity.veil(on: Boolean) { if (android.os.Build.VERSION.SDK_INT >= 33) try { setRecentsScreenshotEnabled(!on) } catch (e: RuntimeException) { android.util.Log.w("Gallery", "recents", e) } else if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+
 /** One PIN for the whole app and for everything private. The PIN itself is never saved, only a slow one-way sum of it. */
 object Lock {
     private val sp get() = Api.sp
@@ -42,7 +45,7 @@ object Lock {
         override fun onActivityStarted(x: Activity) { if (shown++ == 0) { App.visible = true; App.long = x is MainActivity && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > MainActivity.SHORT; PageClock.wake(); if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > maxOf(1200L, grace * 1000L)) { openApp = false; shut() } } }
         override fun onActivityStopped(x: Activity) { if (--shown <= 0) { shown = 0; App.visible = false; leftAt = SystemClock.elapsedRealtime(); if (!x.isChangingConfigurations) mainHandler.postDelayed({ if (!App.visible) Face.change(x.applicationContext) }, 2500) } }
         override fun onActivityResumed(x: Activity) { if (app && !openApp && x !is LockActivity) x.startActivity(Intent(x, LockActivity::class.java).putExtra("mode", "app").addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
-        override fun onActivityCreated(x: Activity, b: Bundle?) { if (app) x.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+        override fun onActivityCreated(x: Activity, b: Bundle?) { if (app && x !is LockActivity) x.veil(true) }
         override fun onActivityPaused(x: Activity) {}; override fun onActivitySaveInstanceState(x: Activity, b: Bundle) {}; override fun onActivityDestroyed(x: Activity) {} })
     /** Runs [then] once the owner has shown that it is them. Without a PIN yet, they make one first. [pin]: a finger is not enough */
     fun guard(a: Host, pin: Boolean = false, then: () -> Unit) { if (has && openPrivate && (!pin || byPin)) { then(); return }

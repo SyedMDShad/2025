@@ -47,7 +47,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
-    /** pictures are blurred; a finger that lies on one shows it as long as it lies there */
+    /** pictures are blurred; holding one marks it like everywhere else, and while marking a finger that lies on one shows it as long as it lies there */
     var fog = false
     /** extra words on a picture, for example the days left in the bin */
     var label: ((Media) -> String)? = null
@@ -138,7 +138,8 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
         if (choosing) onChoose() }
     /** to the first picture between two moments, or to the nearest one after them */
     fun jump(from: Long, to: Long) { val a0 = media.firstOrNull() ?: return; val newest = a0.taken >= media.last().taken; var i = cells.indexOfFirst { it is Media && if (newest) it.taken < to else it.taken >= from }; if (i < 0) i = cells.size - 1; if (i > 0 && cells[i - 1] is Head) i--; list.stopScroll(); lm.scrollToPositionWithOffset(i, 0); slider.moved(true) }
-    fun top() { if (lm.findFirstVisibleItemPosition() > 60) list.scrollToPosition(40); list.smoothScrollToPosition(0) }
+    /** to the first picture, from however far: near the top at once, the last part softly. A jump that is still to be laid out would stop a soft one, so that waits for it. */
+    fun top() { list.stopScroll(); if (lm.findFirstVisibleItemPosition() > 60) { lm.scrollToPositionWithOffset(30, 0); list.doOnNextLayout { list.post { list.smoothScrollToPosition(0) } } } else list.smoothScrollToPosition(0) }
     fun showItem(m: Media) { val i = cells.indexOfFirst { it is Media && it.id == m.id }; if (i >= 0 && (i < lm.findFirstCompletelyVisibleItemPosition() || i > lm.findLastCompletelyVisibleItemPosition())) lm.scrollToPositionWithOffset(i, height / 3) }
 
     private class Head(val key: Long, val text: String) { val items = ArrayList<Media>() }
@@ -155,7 +156,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             val box = Square(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(g, g, g, g) }; addView(pic, LayoutParams(-1, -1)); addView(time, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(q, q, q, q) }); addView(heart, LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.BOTTOM or Gravity.START).apply { setMargins(q, q, q, q) }); addView(mark, LayoutParams(-1, -1)) }
             val h = Cell(box, pic, time, heart, mark)
             box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it, box) } }
-            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (choosing || fog) { box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); peek(m); return@setOnLongClickListener true }; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
+            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (choosing) { box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); peek(m); return@setOnLongClickListener true }; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); if (m.video) { val w = Watch.of(m); h.mark.seen(w?.part ?: 0f, w?.done == true) } else h.mark.seen(0f, false); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }

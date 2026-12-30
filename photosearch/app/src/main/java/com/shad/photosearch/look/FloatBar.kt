@@ -67,7 +67,8 @@ class FloatBar(c: Context, private val labels: List<Pair<String, String>>, priva
     private fun cells() { removeAllViews(); labels.forEachIndexed { i, (icon, name) -> addView(cell(icon, name, tint(i), 20).apply { layoutParams = LayoutParams(0, Ui.dp(context, 50), 1f); isSelected = i == sel; contentDescription = name; isFocusable = true; setOnClickListener { choose(i) } }) } }
     /** the colours follow the pill, also while a finger moves it */
     private fun light(i: Int) { if (i == lit) return; lit = i; for (k in labels.indices) (getChildAt(k) as? LinearLayout)?.let { val col = tint(k); (it.getChildAt(0) as IconView).set(labels[k].first, col); (it.getChildAt(1) as android.widget.TextView).setTextColor(col) } }
-    private fun choose(i: Int) { val new = i != sel; select(i); if (new) pick(i) }
+    /** also told when the open page is touched again: Photos then goes to its first picture */
+    private fun choose(i: Int) { select(i); pick(i) }
     fun select(i: Int) { sel = i; at.to = i.toFloat(); light(i); for (k in 0 until childCount) getChildAt(k).isSelected = k == i; invalidate() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { clip.reset(); clip.addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, Path.Direction.CW); solid.clear() }
 

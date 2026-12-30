@@ -8,7 +8,7 @@ import java.util.concurrent.Executors
 
 /** The place for sensitive pictures and videos: what the owner chose, what was found, and what he says about it. Nothing here ever deletes. */
 object Sens {
-    const val UNSURE = 99; const val NOT = -1; const val NAME = "Sensitive"
+    const val UNSURE = 99; const val NOT = -1; /** everything that was found, on one page */ const val ALL = -2; const val NAME = "Sensitive"
     /** the groups, in the order in which they stand on the page; the first sure one gets the file */
     val KINDS = listOf(
         SensKind(1, "Body", "guest", { Ui.accent }, SensRules::body),
@@ -34,6 +34,11 @@ object Sens {
     var tell get() = Opt.bool("sens_tell", false); set(v) = Opt.set("sens_tell", v)
     var last get() = sp.getLong("sens_last", 0); set(v) = sp.edit().putLong("sens_last", v).apply()
     val dir get() = File(Safe.storage, "Pictures/$NAME")
+
+    /** a scan by hand goes on until the battery is this warm, in degrees; [ANY] = the owner wants no limit. The phone's own protection is not touched by it. */
+    const val ANY = 0; val HEATS = listOf(38, 40, 42, 44, 46, 48, ANY)
+    var heat get() = sp.getInt("sens_heat", 42); set(v) = sp.edit().putInt("sens_heat", v).apply()
+    fun heatName(t: Int) = if (t == ANY) "No limit" else "$t °C"
 
     // ── what was found ──
     class Found(val m: Media, val kind: Int, /** the moments of a video */ val at: List<Long>, val seen: Long, val home: String)

@@ -58,7 +58,7 @@ class ViewerActivity : Host() {
         if (l.isEmpty()) { finish(); return }
         // a video from another app goes straight into the player
         if (out != null && l[0].video) { VideoActivity.open(this, l[0]); finish(); return }
-        if (secret) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (secret) veil(true)
         if (android.os.Build.VERSION.SDK_INT >= 34) window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_HDR
         val box = FrameLayout(this).apply { background = back }; pager = ViewPager2(this).apply { adapter = Pages(); offscreenPageLimit = 1; setPageTransformer(androidx.viewpager2.widget.MarginPageTransformer(Ui.dp(this@ViewerActivity, 14))) }; box.addView(pager, FrameLayout.LayoutParams(-1, -1))
         fun shade(up: Boolean) = GradientDrawable(if (up) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xB3000000.toInt(), 0x00000000))

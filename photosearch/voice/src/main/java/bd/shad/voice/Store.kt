@@ -47,6 +47,27 @@ class Prefs(ctx: Context) {
     var free: Boolean
         get() = sp.getBoolean("free", accounts().isEmpty())
         set(v) = sp.edit().putBoolean("free", v).apply()
+    /** who makes the voice: 0 the phone, 1 ElevenLabs, 2 Gemini; before 2.7 only the first two were there */
+    var way: Int
+        get() = sp.getInt("way", if (free) 0 else 1)
+        set(v) { sp.edit().putInt("way", v).apply(); if (v != 2) free = v == 0 }
+
+    // ── Gemini ──
+    var gemKey: String
+        get() = sp.getString("gem_key", "")!!.let { if (it.isEmpty()) "" else runCatching { Secret.open(it) }.getOrDefault("") }
+        set(v) = sp.edit().putString("gem_key", if (v.isEmpty()) "" else Secret.lock(v)).apply()
+    var gemTold: Boolean
+        get() = sp.getBoolean("gem_told", false)
+        set(v) = sp.edit().putBoolean("gem_told", v).apply()
+    fun gemSay(): Say { val o = runCatching { JSONObject(sp.getString("gem_say", "{}")!!) }.getOrDefault(JSONObject()); val m = o.optString("m"); return Say(if (Gemini.MODELS.any { it.second == m }) m else Gemini.MODELS[0].second, o.optString("v", "Kore").ifEmpty { "Kore" }, o.optInt("f").coerceIn(0, Gemini.MOODS.size - 1), o.optInt("p", 2).coerceIn(0, Gemini.PACES.size - 1), o.optInt("l", 1).coerceIn(0, Gemini.FORCES.size - 1), o.optString("x"), o.optBoolean("t"), o.optString("a", "Rahim"), o.optString("b", "Karim"), o.optString("w", "Puck").ifEmpty { "Puck" }) }
+    fun gemSay(s: Say) = sp.edit().putString("gem_say", JSONObject().put("m", s.model).put("v", s.voice).put("f", s.mood).put("p", s.pace).put("l", s.force).put("x", s.extra).put("t", s.two).put("a", s.nameA).put("b", s.nameB).put("w", s.voiceB).toString()).apply()
+    /** the names of voices from the large list; their numbers say nothing to a person */
+    fun gemName(id: String): String = runCatching { JSONObject(sp.getString("gem_names", "{}")!!).optString(id) }.getOrDefault("").ifEmpty { id }
+    fun gemName(id: String, n: String) = sp.edit().putString("gem_names", runCatching { JSONObject(sp.getString("gem_names", "{}")!!) }.getOrDefault(JSONObject()).put(id, n).toString()).apply()
+    /** how often Google was asked today, by Google's own day */
+    val gemToday: Int get() = if (sp.getString("gem_day", "") == Gemini.day()) sp.getInt("gem_n", 0) else 0
+    @Synchronized fun gemCount() { val n = gemToday + 1; sp.edit().putString("gem_day", Gemini.day()).putInt("gem_n", n).apply() }
+
     var lang: String
         get() = sp.getString("lang", "bn")!!
         set(v) = sp.edit().putString("lang", v).apply()
@@ -272,6 +293,9 @@ object Player {
             mp = p; current = clip.id; playing = true; dur = p.duration; pos = 0
         }
     }
+
+    /** a sound that is not in the list */
+    fun file(f: File) { stop(); runCatching { val p = MediaPlayer(); p.setDataSource(f.absolutePath); p.prepare(); p.setOnCompletionListener { stop() }; p.start(); mp = p } }
 
     fun seek(ms: Int) { mp?.seekTo(ms); pos = ms }
 

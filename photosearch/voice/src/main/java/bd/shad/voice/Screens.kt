@@ -53,14 +53,21 @@ class AppState(ctx: Context) {
     var error by mutableStateOf("")
     var last by mutableStateOf<Clip?>(null)
     var theme by mutableStateOf(prefs.theme)
-    var free by mutableStateOf(prefs.free)
+    var way by mutableIntStateOf(prefs.way)
+    val free get() = way == 0
+    val gemini get() = way == 2
+    val gem = GemChoice(prefs)
+    var gemKey by mutableStateOf(prefs.gemKey.isNotEmpty())
+    fun gemKey(k: String) { prefs.gemKey = k; gemKey = k.isNotEmpty() }
+    var gemTold by mutableStateOf(prefs.gemTold)
+    fun told() { if (!gemTold) { gemTold = true; prefs.gemTold = true } }
     var model by mutableStateOf(prefs.model)
     var lang by mutableStateOf(prefs.lang)
     var woman by mutableStateOf(prefs.woman)
     /** what the phone can speak; null = not looked yet */
     var phone by mutableStateOf<Map<String, PhoneVoice.Has>?>(null)
 
-    fun way(f: Boolean) { free = f; prefs.free = f; error = "" }
+    fun maker(w: Int) { way = w; prefs.way = w; error = "" }
     fun choose(m: String) { model = m; prefs.model = m }
     fun tongue(l: String) { lang = l; prefs.lang = l; error = "" }
     fun who(w: Boolean) { woman = w; prefs.woman = w }
@@ -176,14 +183,17 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val c = V
     PlayerTicker()
-    LaunchedEffect(app.activeId, app.free) { if (!app.free) app.refreshAccount(scope) }
+    LaunchedEffect(app.activeId, app.way) { if (app.way == 1) app.refreshAccount(scope) }
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(app.text)) }
+    if (field.text != app.text) field = androidx.compose.ui.text.input.TextFieldValue(app.text, androidx.compose.ui.text.TextRange(app.text.length))
     // looked at again when the owner comes back from the phone's page
     androidx.lifecycle.compose.LifecycleResumeEffect(app.free) { if (app.free) app.lookAtPhone(ctx, scope); onPauseOrDispose { } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         BigTitle("Text to voice")
-        Segments(listOf("Free", "ElevenLabs"), if (app.free) 0 else 1) { app.way(it == 0) }
+        Segments(listOf("Free", "Gemini", "ElevenLabs"), if (app.free) 0 else if (app.gemini) 1 else 2) { app.maker(intArrayOf(0, 2, 1)[it]) }
         Spacer(Modifier.height(14.dp))
-        if (app.free) {
+        if (app.gemini) GeminiChoices(app, goSettings)
+        else if (app.free) {
             val has = app.phone?.get(app.lang)
             Chips(listOf("Bangla", "English") + if (has?.both == true) listOf("Woman", "Man") else emptyList(), { i -> when (i) { 0 -> app.lang == "bn"; 1 -> app.lang == "en"; 2 -> app.woman; else -> !app.woman } }) { i -> when (i) { 0 -> app.tongue("bn"); 1 -> app.tongue("en"); else -> app.who(i == 2) } }
             if (app.phone != null && has?.any == null) {
@@ -194,7 +204,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             Chips(Eleven.MODELS.map { it.first }, { Eleven.MODELS[it].second == app.model }) { app.choose(Eleven.MODELS[it].second) }
             Small(if (hasBangla(app.text) && Eleven.old(app.model)) "This model does not speak Bangla, so v3 reads it" else if (app.activeName.isBlank()) "Adam. Needs your ElevenLabs key" else "Adam, ${app.activeName}", modifier = Modifier.padding(start = 4.dp, top = 12.dp))
         }
-        if (!app.free && !app.hasKey) {
+        if (app.way == 1 && !app.hasKey) {
             Spacer(Modifier.height(8.dp))
             Pane(onClick = goSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,7 +220,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
-            value = app.text, onValueChange = { app.putText(it) },
+            value = field, onValueChange = { field = it; if (it.text != app.text) app.putText(it.text) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp),
             placeholder = { Text("Type or paste English or Bangla text here") },
             shape = RoundedCornerShape(20.dp), colors = voiceFieldColors(),
@@ -228,6 +238,7 @@ fun SpeakScreen(app: AppState, goSettings: () -> Unit) {
             Small(num(app.text.length.toLong()) + " characters" + if (hasBangla(app.text)) " · Bangla" else "", color = c.faint)
         }
 
+        if (app.gemini) { GeminiSigns { t -> val s = field.text; val i = field.selection.max.coerceIn(0, s.length); val put = (if (i > 0 && !s[i - 1].isWhitespace()) " " else "") + t + (if (i < s.length && s[i].isWhitespace()) "" else " "); field = androidx.compose.ui.text.input.TextFieldValue(s.substring(0, i) + put + s.substring(i), androidx.compose.ui.text.TextRange(i + put.length)); app.putText(field.text) }; Spacer(Modifier.height(16.dp)); GeminiMake(app); Spacer(Modifier.height(110.dp)); return@Column }
         Spacer(Modifier.height(16.dp))
         if (app.busy) {
             Pane {
@@ -360,6 +371,8 @@ fun SettingsScreen(app: AppState) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         BigTitle("Settings")
+
+        GeminiKey(app)
 
         Label("ElevenLabs accounts")
         if (app.accts.isNotEmpty()) Pane {
