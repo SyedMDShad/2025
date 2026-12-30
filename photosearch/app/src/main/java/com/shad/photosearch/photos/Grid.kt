@@ -47,6 +47,8 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
+    /** pictures are blurred; a finger that lies on one shows it as long as it lies there */
+    var fog = false
     /** extra words on a picture, for example the days left in the bin */
     var label: ((Media) -> String)? = null
     /** another time than the one it was taken, for the headlines, with a word before the day */
@@ -153,12 +155,12 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
             val box = Square(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(g, g, g, g) }; addView(pic, LayoutParams(-1, -1)); addView(time, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(q, q, q, q) }); addView(heart, LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.BOTTOM or Gravity.START).apply { setMargins(q, q, q, q) }); addView(mark, LayoutParams(-1, -1)) }
             val h = Cell(box, pic, time, heart, mark)
             box.setOnClickListener { (cells.getOrNull(h.bindingAdapterPosition) as? Media)?.let { tap(it, box) } }
-            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (choosing) { box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); peek(m); return@setOnLongClickListener true }; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
+            box.setOnLongClickListener { val i = h.bindingAdapterPosition; val m = cells.getOrNull(i) as? Media; if (m == null) return@setOnLongClickListener false; if (choosing || fog) { box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); peek(m); return@setOnLongClickListener true }; if (!canChoose || limit == 1) return@setOnLongClickListener false; box.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (limit == 0 || chosen.size < limit || m in chosen) pull(i, m, px, py); true }
             return h }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); if (m.video) { val w = Watch.of(m); h.mark.seen(w?.part ?: 0f, w?.done == true) } else h.mark.seen(0f, false); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) { when (val x = cells[i]) {
-            is Media -> { h as Cell; h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
+            is Media -> { h as Cell; if (fog) h.pic.showFog(x) else h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
             is Head -> { h as Line; h.text.text = x.text; h.count.text = x.items.size.toString(); h.itemView.setOnClickListener { if (choosing && limit == 0) { if (chosen.containsAll(x.items)) chosen.removeAll(x.items.toSet()) else chosen += x.items; marks(); onChoose() } } }
             is View -> { val f = h.itemView as FrameLayout; if (x.parent !== f) { (x.parent as? ViewGroup)?.removeView(x); f.removeAllViews(); f.addView(x) } } } }
         override fun onViewRecycled(h: RecyclerView.ViewHolder) { if (h is Cell && !a.isDestroyed) Glide.with(h.pic).clear(h.pic) }

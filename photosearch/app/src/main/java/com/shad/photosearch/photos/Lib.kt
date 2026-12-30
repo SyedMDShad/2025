@@ -62,13 +62,13 @@ object Lib {
         app.contentResolver.registerContentObserver(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), true, object : ContentObserver(mainHandler) { override fun onChange(self: Boolean) { mainHandler.removeCallbacks(later); if (App.visible) mainHandler.postDelayed(later, 700) }; private val later = Runnable { load(app) } }) }
     fun load(c: Context, force: Boolean = false, done: () -> Unit = {}) { val app = c.applicationContext
         line.execute { try { if (allowed(app)) { val now = try { MediaStore.getVersion(app) + MediaStore.getExternalVolumeNames(app).sorted().joinToString { "$it${MediaStore.getGeneration(app, it)}" } + Safe.allowed() } catch (_: Exception) { "" }
-                if (force || now.isEmpty() || now != stamp || !ready) { val a = Media.load(app.contentResolver, false); bin = Media.load(app.contentResolver, true).reversed(); raw = a.reversed(); stamp = now; build(); ready = true; version++; version0++; ui { ears.toList().forEach { it() } } } } } catch (_: Exception) { }
+                if (force || now.isEmpty() || now != stamp || !ready) { val a = Media.load(app.contentResolver, false); bin = Media.load(app.contentResolver, true).reversed(); raw = a.reversed(); Sens.early(app, raw); stamp = now; build(); ready = true; version++; version0++; ui { ears.toList().forEach { it() } } } } } catch (_: Exception) { }
             ui { done() } } }
     fun sort() { line.execute { build(); version++; ui { ears.toList().forEach { it() } } } }
-    private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); for (m in raw) by.getOrPut(m.bucket) { ArrayList() } += m
+    private fun build() { memo.clear(); val by = LinkedHashMap<Long, ArrayList<Media>>(); val veil = Sens.veil; val seen = if (veil.isEmpty()) raw else raw.filter { it.id !in veil }; for (m in seen) by.getOrPut(m.bucket) { ArrayList() } += m
         val l = by.map { (k, v) -> val f = v[0]; Album(k.toString(), f.album, f.path.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }, v) }
         albums = when (Opt.albumSort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { x -> x.items.sumOf { it.size } }; else -> l.sortedByDescending { it.items[0].taken } }
-        val out = l.filter { it.locked }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) raw else raw.filter { it.bucket !in out }; shut = if (out.isEmpty()) emptySet() else raw.filter { it.bucket in out }.mapTo(HashSet()) { it.id } }
+        val out = l.filter { it.locked }.map { it.key.toLong() }.toSet(); all = if (out.isEmpty()) seen else seen.filter { it.bucket !in out }; shut = if (out.isEmpty()) veil else raw.filter { it.bucket in out }.mapTo(HashSet(veil)) { it.id } }
     /** the numbers of all pictures that lie in locked albums */
     @Volatile var shut: Set<Long> = emptySet(); private set
     private val memo = java.util.concurrent.ConcurrentHashMap<String, Album>()
@@ -79,8 +79,8 @@ object Lib {
         "home" -> { val s = Opt.homeShots; val v = Opt.homeVideos; val off = Opt.quietNames().mapNotNull { it.toLongOrNull() }.toSet(); Album(key, "All", null, if (s && v && off.isEmpty()) all else all.filter { it.bucket !in off && (v || !it.video) && (s || !shot(it)) }) }
         "recent" -> Album(key, "Recent", null, Recent.list(all)); "day" -> Album(key, "On this day", null, OnThisDay.list(all))
         "camera" -> Album(key, "Camera", null, all.filter { it.folder.startsWith("DCIM/Camera", true) }); "all" -> Album(key, "All photos", null, all); else -> if (key.startsWith("g:")) Groups.of(key)?.let { Album(key, it.name, null, Groups.list(key, all)) } else if (key.startsWith("p:")) People.album(key, all) else albums.firstOrNull { it.key == key } }
-    /** everything but locked albums, also what is only left out of Photos */
-    fun open(): List<Media> { val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty()) raw else raw.filter { it.bucket !in out } }
+    /** everything but locked albums, also what is only left out of Photos; [veiled]: also what the page Sensitive keeps out of sight */
+    fun open(veiled: Boolean = false): List<Media> { val veil = if (veiled) emptySet() else Sens.veil; val out = albums.filter { it.locked }.map { it.key.toLong() }.toSet(); return if (out.isEmpty() && veil.isEmpty()) raw else raw.filter { it.bucket !in out && it.id !in veil } }
     /** a list in the order in which its page shows it */
     fun ordered(key: String, big: Boolean): List<Media> { val l = album(key)?.items ?: return emptyList(); return if (big) l.sortedByDescending { it.size } else if (!Opt.newest) l.reversed() else l }
     fun byPath(p: String) = raw.firstOrNull { it.path == p }

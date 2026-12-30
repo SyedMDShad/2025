@@ -32,7 +32,7 @@ open class MainActivity : Host() {
             if (b == null && keep && Viewing.kept() != null) startActivity(Intent(this, ViewerActivity::class.java).putExtra("again", true)) }
         if (!Lib.allowed(this)) askPictures(); if (b == null) from(intent) }
     /** a touch on one of the notifications leads to its page */
-    private fun from(i: Intent?) { if (i == null) return; if (i.getBooleanExtra("near", false)) { i.removeExtra("near"); if (page?.tag != "near") open("Send and receive", SharePage(this)) } else if (i.getBooleanExtra("music", false)) { i.removeExtra("music"); if (page !is MusicPage) MusicPage.open(this); if (Safe.allowed()) SongActivity.open(this) } }
+    private fun from(i: Intent?) { if (i == null) return; if (i.getBooleanExtra("near", false)) { i.removeExtra("near"); if (page?.tag != "near") open("Send and receive", SharePage(this)) } else if (i.getBooleanExtra("sens", false)) { i.removeExtra("sens"); if (stack.none { it.second is SensPage }) Sens.open(this) } else if (i.getBooleanExtra("music", false)) { i.removeExtra("music"); if (page !is MusicPage) MusicPage.open(this); if (Safe.allowed()) SongActivity.open(this) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); from(i) }
     /**
      * The app opens at the top of the Photos page. It opens where the owner was only when Android had closed it while they were for a short time
@@ -57,7 +57,7 @@ open class MainActivity : Host() {
     private fun choosing() = ((stack[0].second as Tabs).cur as? Chooser)?.choosing == true
     fun askPictures() = askPerms(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO, android.Manifest.permission.READ_EXTERNAL_STORAGE) { Lib.load(this, true); read(); if (!Safe.allowed()) Act.ready(this) {} }
     /** new pictures only, while the app is open; the slow part waits for the charger */
-    private fun read() { val app = applicationContext; Indexer.stoppedByUser = false; Indexer.start(this, Indexer.OPEN) { ScanJob.plan(app) } }
+    private fun read() { val app = applicationContext; Indexer.stoppedByUser = false; Indexer.start(this, Indexer.OPEN) { ScanJob.plan(app) }; SensJob.plan(app) }
     override fun onResume() { super.onResume(); Fresh.back(this); Fresh.quietly(this); Lib.load(this); if (Lib.allowed(this)) read(); if ((AppTheme.look?.key ?: "") != look) recreate() }
     override fun onStop() { super.onStop(); Indexer.stop(Indexer.OPEN) }
     override fun leave() { if (now != 0) { bar?.select(0); tab(0) } else { moveTaskToBack(true); photos.grid.home() } }

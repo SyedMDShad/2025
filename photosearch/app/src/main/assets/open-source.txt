@@ -3,6 +3,7 @@ Parts made by others that this app contains, with their licences. The licences a
 YuNet face finder (MIT)
 SFace face model (Apache 2.0)
 ONNX Runtime (MIT)
+Image Safety Classifier S by Owen Elliott (MIT) and NotSoSafety Vision Nano (Apache 2.0), texts in assets/sensitive/LICENCES.txt
 ZXing (Apache 2.0)
 Glide (BSD, MIT, Apache 2.0)
 AndroidX and Media3 (Apache 2.0)

@@ -48,6 +48,9 @@ class IconView(c: Context, var kind: String, var tint: Int = Ui.text, sizeDp: In
             "passport" -> { ur(c, -.8f, -1f, 1.6f, 2f, .25f); ua(c, 0f, -.25f, .32f); ua(c, 0f, .75f, .52f, 200f, 340f) }
             "twotimes" -> { ur(c, -1f, -.8f, 2f, 1.6f, .25f); un(c, 0f, -1.05f, 0f, 1.05f); un(c, -.65f, 0f, -.35f, 0f); un(c, .35f, 0f, .65f, 0f); un(c, .5f, -.15f, .5f, .15f) }
             "guest" -> { ua(c, 0f, -.45f, .45f); ua(c, 0f, 1.05f, .9f, 190f, 350f) }
+            "shield" -> { val pa = Path(); pa.moveTo(12f, 3f); pa.lineTo(19.5f, 5.8f); pa.lineTo(19.5f, 11.5f); pa.cubicTo(19.5f, 16.5f, 16f, 19.6f, 12f, 21.2f); pa.cubicTo(8f, 19.6f, 4.5f, 16.5f, 4.5f, 11.5f); pa.lineTo(4.5f, 5.8f); pa.close(); c.drawPath(pa, p); ln(c, 12f, 8.2f, 12f, 12.6f); c.drawCircle(12f, 15.9f, 1.15f, f) }
+            "drop" -> { val pa = Path(); pa.moveTo(12f, 3f); pa.cubicTo(14.5f, 6.8f, 18.5f, 10.8f, 18.5f, 14.8f); pa.cubicTo(18.5f, 18.6f, 15.6f, 21f, 12f, 21f); pa.cubicTo(8.4f, 21f, 5.5f, 18.6f, 5.5f, 14.8f); pa.cubicTo(5.5f, 10.8f, 9.5f, 6.8f, 12f, 3f); pa.close(); c.drawPath(pa, p) }
+            "ask" -> { val pa = Path(); pa.moveTo(7.5f, 8.3f); pa.cubicTo(7.5f, 2.4f, 16.5f, 2.4f, 16.5f, 8.2f); pa.cubicTo(16.5f, 11.6f, 12f, 11.8f, 12f, 15.4f); c.drawPath(pa, p); c.drawCircle(12f, 19.8f, 1.25f, f) }
             "usb" -> { ur(c, -.4f, -1f, .8f, .65f, .1f); ur(c, -.65f, -.35f, 1.3f, 1.35f, .25f) }
             "pie" -> { ua(c, 0f, 0f, .95f); un(c, 0f, -.95f, 0f, 0f, .8f, .5f) }
             "idcard" -> { ur(c, -1f, -.7f, 2f, 1.4f, .25f); ua(c, -.45f, -.1f, .22f); ua(c, -.45f, .5f, .32f, 205f, 335f); un(c, .15f, -.2f, .65f, -.2f); un(c, .15f, .2f, .65f, .2f) }

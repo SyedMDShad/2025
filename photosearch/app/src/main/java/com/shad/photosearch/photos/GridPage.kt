@@ -19,7 +19,9 @@ class Todo(val icon: String, val name: String, val act: (List<Media>) -> Unit)
 /** A page of pictures with a bar of things to do for the chosen ones. */
 abstract class GridPage(protected val a: MainActivity, override val title: String, heads: Boolean, top: View? = null, private val kind: Int = Viewing.NORMAL, fixed: View? = null, low: View? = null) : Screen, Chooser {
     private val box = FrameLayout(a); override val view: View = if (fixed == null) box else vbox(a).apply { addView(fixed); addView(box, LinearLayout.LayoutParams(-1, 0, 1f)) }
-    val grid: Grid = Grid(a, heads, top, low) { l, i, v -> opened(); a.view(l, i, kind, v, spot) }
+    val grid: Grid = Grid(a, heads, top, low) { l, i, v -> opened(); show(l, i, v) }
+    /** what a touch on a picture opens */
+    open fun show(l: List<Media>, i: Int, v: View?) = a.view(l, i, kind, v, spot)
     /** the name under which this list can be found again after Android closed the app; null = not */
     open val spot: String? get() = null
     private val days = heads
