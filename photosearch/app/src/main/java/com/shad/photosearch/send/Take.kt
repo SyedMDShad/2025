@@ -36,11 +36,11 @@ object Take {
         try { nm.notify(ASK, Notification.Builder(c, "takeask").setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("$from wants to send you ${n(n, "file")}").setContentText(fmtBytes(total.toDouble())).setContentIntent(page(c)).setAutoCancel(false).setTimeoutAfter(75_000).addAction(act(11, "no")).addAction(act(12, "yes")).build()) } catch (_: Exception) { }
         try { q.latch.await(75, TimeUnit.SECONDS) } catch (_: InterruptedException) { }; if (question === q) question = null; nm.cancel(ASK); return q.yes }
     fun page(c: Context): PendingIntent = PendingIntent.getActivity(c, 14, launchIntent(c).putExtra("near", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    @Synchronized fun save(c: Context, f: File, name: String, time: Long): File { val t = Round.type(name); val dir = (if (t.startsWith("image/") || t.startsWith("video/")) media else files).apply { mkdirs() }; var to = File(dir, name); var k = 1
+    @Synchronized fun save(c: Context, f: File, whole: String, time: Long): File { val name = whole.substringAfterLast('/'); val t = Round.type(name); val dir = (if ('/' in whole) File(files, whole.substringBeforeLast('/')) /* a folder stays together */ else if (t.startsWith("image/") || t.startsWith("video/")) media else files).apply { mkdirs() }; var to = File(dir, name); var k = 1
         while (to.exists()) to = File(dir, name.substringBeforeLast('.') + " (${k++})" + (if ('.' in name) "." + name.substringAfterLast('.') else ""))
         if (!f.renameTo(to)) { f.copyTo(to); if (to.length() != f.length()) { to.delete(); throw java.io.IOException("not saved") }; f.delete() }; if (time > 0) to.setLastModified(time); Past.came(c, to); MediaScannerConnection.scanFile(c, arrayOf(to.path), null, null); return to }
     /** the newest of what came in, also from days ago */
-    fun all(): List<File> = listOf(media, files).flatMap { it.listFiles()?.toList() ?: emptyList() }.filter { it.isFile && !it.name.startsWith(".") }
+    fun all(): List<File> = listOf(media, files).flatMap { it.walkTopDown().onEnter { d -> !d.name.startsWith(".") }.toList() }.filter { it.isFile && !it.name.startsWith(".") }
     fun last(c: Context, k: Int): List<Pair<File, Long>> { val t = Past.times(c); return Past.left(c, "take", all()).map { it to (t[it.path] ?: it.lastModified()) }.sortedByDescending { it.second }.take(k) }
     const val ASK = 44; const val RUN = 43; const val END = 45
 }

@@ -15,7 +15,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 
 /** One file on its way. It counts as arrived only after the other side sent back the right check sum. */
-class Give(val i: Int, val file: File, val name: String) {
+class Give(val i: Int, val file: File, val name: String, /** the folder it arrives in, such as "Trip/Day 1"; "" = none */ val at: String = "", /** its name in that folder; [name] is for a browser, which knows no folders */ val real: String = name) {
     val size = file.length(); val time = file.lastModified(); val sums = HashMap<Int, ByteArray>()
     @Volatile var state = WAIT; @Volatile var out = 0L; @Volatile var why = ""
     fun same() = file.isFile && file.length() == size && file.lastModified() == time
@@ -36,9 +36,9 @@ abstract class Door { val moved = AtomicLong(); @Volatile var lastAt = System.cu
 }
 
 /** A set of chosen files that is offered to one other device until it is done, cancelled or left alone. */
-class Round(files: List<File>, val from: String, private val page: () -> ByteArray, val code: String = newCode()) : Door() {
+class Round(files: List<File>, val from: String, private val page: () -> ByteArray, val code: String = newCode(), place: (File) -> String = { "" }) : Door() {
     val gives: List<Give>; val bytes: Long; @Volatile var visitors = 0; private var wrong = 0; @Volatile var pushing = false
-    init { val used = HashSet<String>(); gives = files.mapIndexed { i, f -> var nm = f.name; var k = 1; while (!used.add(nm.lowercase())) { nm = f.nameWithoutExtension + " ($k)" + (if (f.extension.isEmpty()) "" else "." + f.extension); k++ }; Give(i, f, nm) }; bytes = gives.sumOf { it.size } }
+    init { val used = HashSet<String>(); gives = files.mapIndexed { i, f -> var nm = f.name; var k = 1; while (!used.add(nm.lowercase())) { nm = f.nameWithoutExtension + " ($k)" + (if (f.extension.isEmpty()) "" else "." + f.extension); k++ }; val at = place(f); if (at.isEmpty()) Give(i, f, nm) else Give(i, f, nm, at, f.name) }; bytes = gives.sumOf { it.size } }
     val done get() = gives.count { it.state == Give.ARRIVED || it.state == Give.HANDED }
     val sent get() = gives.sumOf { if (it.state == Give.ARRIVED || it.state == Give.HANDED) it.size else minOf(it.out, it.size) }
     val checked get() = gives.isNotEmpty() && gives.all { it.state == Give.ARRIVED }
@@ -92,9 +92,15 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
             fun road(broken: MacTalk?): MacTalk? { if (broken == null || way !== broken) way?.let { return it }
                 synchronized(lock) { if (way !== broken) way?.let { return it }; val end = System.currentTimeMillis() + patience; waiting = true
                     try { while (!over) { find()?.let { way = it; return it }; if (System.currentTimeMillis() > end) break; Thread.sleep(pause * 2) } } finally { waiting = false }; return null } }
-            val first = way!!; val used = first.folder(dir).mapTo(HashSet()) { it.name.lowercase() }; val pieces = first.pieces()
-            class Trip(val g: Give, val name: String) { val job = java.util.UUID.randomUUID().toString(); val sum = HashMap<Long, Long>(); val left = java.util.concurrent.atomic.AtomicInteger(); var print = ""; @Volatile var there = name }
-            val trips = gives.filter { it.state != Give.ARRIVED }.map { g -> var nm = Inbox.clean(g.name); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; g.out = 0; Trip(g, nm) }
+            val first = way!!; val seen = HashMap<String, HashSet<String>>(); val made = HashMap<String, String>()
+            fun used(d: String) = seen.getOrPut(d) { first.folder(d).mapTo(HashSet()) { it.name.lowercase() } }
+            used(dir)
+            /** the folder there for [at], made when it is missing; when the computer does not make it, the file goes one folder higher and still arrives */
+            fun into(at: String): String = if (at.isEmpty()) dir else made.getOrPut(at) { val up = into(at.substringBeforeLast('/', "")); val nm = Inbox.clean(at.substringAfterLast('/')); val to = "$up/$nm"
+                try { if (nm.lowercase() !in used(up)) { first.make(up, nm); used(up) += nm.lowercase() }; used(to); to } catch (x: IOException) { android.util.Log.w("Gallery", "folder", x); up } }
+            val pieces = first.pieces()
+            class Trip(val g: Give, val name: String, val dir: String) { val job = java.util.UUID.randomUUID().toString(); val sum = HashMap<Long, Long>(); val left = java.util.concurrent.atomic.AtomicInteger(); var print = ""; @Volatile var there = name }
+            val trips = gives.filter { it.state != Give.ARRIVED }.map { g -> val to = into(g.at); val used = used(to); var nm = Inbox.clean(if (g.at.isEmpty()) g.name else g.real); var k = 1; val b = nm.substringBeforeLast('.'); val e = if ('.' in nm) "." + nm.substringAfterLast('.') else ""; while (!used.add(nm.lowercase())) nm = "$b (${k++})$e"; g.out = 0; Trip(g, nm, to) }
             fun lose(t: Trip, why: String) { t.g.why = why; t.g.state = Give.FAILED }
             /** one errand until it is done, refused, or the way is gone; what a broken try had counted is taken back */
             fun <T> keep(t: Trip, work: (MacTalk, (Int) -> Unit) -> T): T? { var bad: MacTalk? = null; var n = 0
@@ -104,7 +110,7 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
                         if (x is MacTalk.No && (x.code in 400..499 || x.code == 507)) { lose(t, if (x.code == 507) "$to has not enough space" else x.message!!); return null }
                         if (++n >= 12) { lose(t, if (x is MacTalk.No) x.message!! else "the connection broke"); return null }; bad = if (x is MacTalk.No) null else w; if (x is MacTalk.No) Thread.sleep(pause * n) } }
                 return null }
-            fun piece(t: Trip, at: Long, len: Long) = keep(t) { w, m -> if (!w.piece(t.g.file, dir, t.name, t.job, t.g.size, at, len, m)) throw IOException("the copy was not the same"); true } == true
+            fun piece(t: Trip, at: Long, len: Long) = keep(t) { w, m -> if (!w.piece(t.g.file, t.dir, t.name, t.job, t.g.size, at, len, m)) throw IOException("the copy was not the same"); true } == true
             /** the last piece is there: the computer puts the file together and says what it has */
             fun close(t: Trip) { for (k in 1..6) { val r = keep(t) { w, _ -> w.end(t.job) } ?: return; val miss = r.optJSONArray("missing")
                 if (miss == null) { if (r.optLong("size", -1) == t.g.size) { t.there = r.optString("name", t.name); t.g.state = Give.ARRIVED; t.g.why = "" } else lose(t, r.optString("error").ifEmpty { "did not arrive whole" }); return }
@@ -113,7 +119,7 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
                 lose(t, "did not arrive whole") }
             fun whole(t: Trip) { val r = keep(t) { w, m ->
                 // an answer that got lost: the file may be there already, then it must not go twice
-                if (t.print.isNotEmpty() && w.folder(dir).any { it.name == t.name && it.size == t.g.size }) "again" else { t.print = "?"; w.put(t.g.file, dir, t.name, { t.print = it }, m) } } ?: return
+                if (t.print.isNotEmpty() && w.folder(t.dir).any { it.name == t.name && it.size == t.g.size }) "again" else { t.print = "?"; w.put(t.g.file, t.dir, t.name, { t.print = it }, m) } } ?: return
                 if (r.isNotEmpty() && r != "again" && r != t.print) lose(t, "the copy was not the same") else { t.g.state = if (r == t.print) Give.ARRIVED else Give.HANDED; t.g.why = "" } }
             val work = java.util.concurrent.ConcurrentLinkedQueue<() -> Unit>()
             for (t in trips) if (pieces && t.g.size > big) { val l = (0 until t.g.size step big.toLong()).toList(); t.left.set(l.size); for (at in l) work += { val ok = t.g.state == Give.WAIT && piece(t, at, minOf(big.toLong(), t.g.size - at)); if (t.left.decrementAndGet() == 0 && ok && t.g.state == Give.WAIT) close(t) } } else work += { whole(t) }
@@ -123,7 +129,7 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
             // cancelled: the unfinished files do not stay there
             if (over) { for (t in trips) if (t.left.get() > 0 || t.g.state != Give.ARRIVED && pieces && t.g.size > big) try { way?.end(t.job, true) } catch (_: Exception) { }; return }
             // an app before 8.5 sends no proof with its answer, so it is asked for the finger print of each file; it reads the file for that
-            for (t in trips) if (t.g.state == Give.HANDED && !over) { val p = keep(t) { w, _ -> val x = w.folder(dir).firstOrNull { it.name == t.name }; if (x?.size != t.g.size) "" else try { w.print(x.path) } catch (_: MacTalk.No) { "-" } }; if (p == null && t.g.state != Give.FAILED) break
+            for (t in trips) if (t.g.state == Give.HANDED && !over) { val p = keep(t) { w, _ -> val x = w.folder(t.dir).firstOrNull { it.name == t.name }; if (x?.size != t.g.size) "" else try { w.print(x.path) } catch (_: MacTalk.No) { "-" } }; if (p == null && t.g.state != Give.FAILED) break
                 if (p == "") lose(t, "did not arrive whole") else if (p?.length == 64 && t.print.length == 64) { if (p == t.print) t.g.state = Give.ARRIVED else lose(t, "the copy was not the same") } }
             close(if (done == gives.size) "done" else "") } finally { pushing = false; lastAt = System.currentTimeMillis() } }
     /** the network is gone and it waits for it */
@@ -134,7 +140,7 @@ class Round(files: List<File>, val from: String, private val page: () -> ByteArr
     private class Answer(val code: Int, val text: String)
     private fun fail(why: String) { for (g in gives) if (g.state == Give.WAIT) { g.state = Give.FAILED; g.why = why }; close(why) }
     private fun one(dial: () -> Pipe, host: String, me: String, id: String, g: Give, taken: () -> Unit): Answer { val p = dial(); return held(p) { val o = p.output; val md = MessageDigest.getInstance("SHA-256")
-        o.write("PUT /nearby?name=${enc(g.name)}&dir=&from=${enc(me)}&fid=${enc(id)}&n=${gives.size}&total=$bytes HTTP/1.1\r\nHost: $host\r\nContent-Length: ${g.size}\r\nConnection: close\r\n\r\n".toByteArray())
+        o.write("PUT /nearby?name=${enc(if (g.at.isEmpty()) g.name else g.real)}&dir=&in=${enc(g.at)}&from=${enc(me)}&fid=${enc(id)}&n=${gives.size}&total=$bytes HTTP/1.1\r\nHost: $host\r\nContent-Length: ${g.size}\r\nConnection: close\r\n\r\n".toByteArray())
         var broke: IOException? = null
         try { FileInputStream(g.file).use { f -> val b = ByteArray(65536); var at = 0L; while (at < g.size) { val n = f.read(b, 0, minOf(b.size.toLong(), g.size - at).toInt()); if (n < 0) throw IOException("short"); o.write(b, 0, n); md.update(b, 0, n); at += n; count(n); g.out = at; if (at > 24L shl 20) taken() } }; o.flush() } catch (e: IOException) { broke = e }
         val i = BufferedInputStream(p.input); val l = try { line(i) } catch (e: IOException) { null } ?: throw broke ?: IOException("no answer"); val c = l.split(" ").getOrNull(1)?.toIntOrNull() ?: 0; val len = headers(i)["content-length"]?.toIntOrNull()?.coerceIn(0, 65536) ?: 0; val b = ByteArray(len); var n = 0; while (n < len) { val k = i.read(b, n, len - n); if (k < 0) break; n += k }

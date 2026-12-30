@@ -14,7 +14,7 @@ import java.security.MessageDigest
 class Got(val name: String, val size: Long, val from: String) { @Volatile var state = Give.WAIT; @Volatile var out = 0L; @Volatile var file: File? = null }
 
 /** Takes files from other phones and computers: from Gallery, SYED Drop and SyedPlus after a question, and from any browser that knows the code.
- *  [save] puts a finished file in its place and says where that is. */
+ *  [save] puts a finished file in its place and says where that is; its name can have folders in front, "Trip/Day 1/a.jpg". */
 class Inbox(private val part: File, private val me: String, private val id: String, private val page: () -> ByteArray, private val ask: (String, Int, Long) -> Boolean, private val save: (File, String, Long) -> File, val code: String = Round.newCode()) : Door() {
     private val l = ArrayList<Got>(); private val allowed = HashMap<String, Long>(); private val asking = Any(); private var wrong = 0; private val ups = HashMap<String, Up>()
     val gots: List<Got> get() = synchronized(l) { l.toList() }
@@ -40,7 +40,7 @@ class Inbox(private val part: File, private val me: String, private val id: Stri
         if (!room(len)) { json(o, 507, JSONObject().put("error", "Not enough space")); drain(i, len); return }
         val g = Got(clean(q["name"] ?: ""), len, from); add(g); val f = File(part, "in-${System.nanoTime()}"); val md = MessageDigest.getInstance("SHA-256")
         try { FileOutputStream(f).use { w -> val b = ByteArray(65536); var left = len; while (left > 0) { val n = i.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) throw IOException("broke off"); w.write(b, 0, n); md.update(b, 0, n); left -= n; g.out += n; count(n); synchronized(asking) { allowed[who] = System.currentTimeMillis() } }; w.fd.sync() }
-            g.file = save(f, g.name, 0L); g.state = Give.ARRIVED } catch (e: Exception) { f.delete(); g.state = Give.FAILED; throw e }
+            g.file = save(f, places(q["in"] ?: "") + g.name, 0L); g.state = Give.ARRIVED } catch (e: Exception) { f.delete(); g.state = Give.FAILED; throw e }
         synchronized(asking) { allowed[who] = System.currentTimeMillis() }; json(o, 200, JSONObject().put("ok", true).put("sha256", Round.hex(md.digest()))) }
 
     /** what is already on its way is read and dropped, or the other phone would see a broken line in place of the answer */
@@ -65,6 +65,8 @@ class Inbox(private val part: File, private val me: String, private val id: Stri
             else -> say(o, 404, "Not found") } }
 
     companion object {
+        /** the folder a file came with, made harmless: every part of it is only a name; "" or it ends with a stroke */
+        fun places(s: String): String = s.replace('\\', '/').split('/').filter { x -> x.any { it != '.' && it != ' ' } }.take(20).joinToString("") { clean(it) + "/" }
         /** only a name: no folders, no signs a phone or a computer cannot keep, never hidden, not too long */
         fun clean(s: String): String { val t = s.replace('\\', '/').substringAfterLast('/').map { if (it < ' ' || it in ":*?\"<>|") '_' else it }.joinToString("").trim().trimStart('.').trim(); val e = t.substringAfterLast('.', "").take(12); val b = (if (e.isEmpty()) t else t.substringBeforeLast('.')).take(70).trim().ifEmpty { "File" }; return if (e.isEmpty()) b else "$b.$e" }
     }

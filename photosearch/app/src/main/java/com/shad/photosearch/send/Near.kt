@@ -15,13 +15,15 @@ import java.io.File
 object Near {
     /** the next files go straight to the MacBook */
     var toMac = false
+    /** for files that go with their folder: the path of the file and the folder it arrives in */
+    var places: Map<String, String> = emptyMap()
     @Volatile var round: Round? = null; @Volatile var gates: List<Lan.Gate> = emptyList(); @Volatile var speed = 0L; @Volatile var trouble = ""
     val busy get() = round?.over == false
     private const val IDLE = 10 * 60_000L
 
     fun may(f: File) = f.isFile && f.canRead() && !f.path.startsWith(Safe.privateDir.path)
     fun begin(c: Context, l: List<File>): Round { val app = c.applicationContext; round?.close("Stopped, because something else is sent now"); gates.forEach { it.close() }; gates = emptyList(); speed = 0; trouble = ""; File(app.filesDir, "sent.json").delete()
-        val r = Round(l.filter { may(it) }.distinctBy { it.path }, Build.MODEL, { app.assets.open("near.html").use { it.readBytes() } }); round = r; trouble = "Opening the way…"; app.startForegroundService(Intent(app, NearService::class.java)); return r }
+        val r = Round(l.filter { may(it) }.distinctBy { it.path }, Build.MODEL, { app.assets.open("near.html").use { it.readBytes() } }, place = places.let { p -> { f -> p[f.path] ?: "" } }); round = r; trouble = "Opening the way…"; app.startForegroundService(Intent(app, NearService::class.java)); return r }
     /** a door on every local network the phone is on now; doors of networks that are gone close */
     @Synchronized fun open(r: Round) { if (r !== round || r.over) return; val n = Lan.nets(); val keep = gates.filter { g -> g.alive && n.any { it.ip == g.net.ip } }; gates.filter { it !in keep }.forEach { it.close() }
         if (n.isEmpty()) trouble = ""
@@ -58,6 +60,6 @@ object Near {
     /** "Nearby phone" first, the phone's own share list second. Files from Private only get the second one. */
     fun choose(a: Activity, l: List<File>, other: () -> Unit) { if (l.isEmpty() || l.any { !may(it) }) { other(); return }
         val s = Sheet(a, "Share ${n(l.size, "file")}"); s.box.addView(tiles(a, tile(a, "hotspot", "Nearby phone or computer", true, "Full quality, no internet") { s.close(); open(a, l) }, tile(a, "send", "Other apps", false, "WhatsApp, Messenger, mail") { s.close(); other() })); s.show() }
-    fun open(a: Activity, l: List<File>, mac: Boolean = false) { fun go() { NearActivity.give = l; toMac = mac; a.startActivity(Intent(a, NearActivity::class.java)) }
+    fun open(a: Activity, l: List<File>, mac: Boolean = false, at: Map<String, String> = emptyMap()) { fun go() { NearActivity.give = l; places = at; toMac = mac; a.startActivity(Intent(a, NearActivity::class.java)) }
         if (busy) Sheet(a, "Another transfer is still open", round?.let { "${it.done} of ${it.gives.size} files are sent." } ?: "").apply { row("next", "Show it") { NearActivity.give = null; a.startActivity(Intent(a, NearActivity::class.java)) }; row("close", "Stop it and send these", "", Ui.bad) { go() } }.show() else go() }
 }
