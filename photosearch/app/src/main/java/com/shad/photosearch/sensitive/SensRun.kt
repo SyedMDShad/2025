@@ -36,13 +36,14 @@ object SensRun {
     /** True when nothing is left. [go]: may it go on; it may also wait inside. */
     fun run(c: Context, hand: Boolean, go: () -> Boolean): Boolean { synchronized(this) { if (busy) return false; busy = true; byHand = hand; paused = false; stop = false; done = 0; total = 0; word = "Getting ready" }
         try { if (!Indexer.allowed(c)) return true
-            val l = Sens.db(c).left(Sens.files(c)).let { Sens.wanted(it) }; total = l.size; if (l.isEmpty()) { Sens.last = System.currentTimeMillis(); return true }
+            val todo = Sens.wanted(Sens.db(c).left(Sens.files(c))); val (had, met) = Sens.db(c).known(); val l = todo.sortedBy { it.uri.toString() !in had } // what was found by older rules comes first
+            total = l.size; if (l.isEmpty()) { Sens.last = System.currentTimeMillis(); Sens.rules = SensRules.NOW; return true }
             val d = Sens.db(c); var news = 0; var shown = System.currentTimeMillis()
             SensFinder(c).use { f -> for (m in l) { if (!on(c, go)) return false; word = ""
-                d.begin(m); try { val r = f.file(c, m) { on(c, go) }; if (r == null) { d.undo(m); return false }; d.put(m, r); news += r.size } catch (e: Exception) { android.util.Log.w("Gallery", "could not look at a file", e) } catch (e: OutOfMemoryError) { android.util.Log.w("Gallery", "too big to look at", e) }
+                d.begin(m); try { val r = f.file(c, m, m.uri.toString().let { "$it|${m.size}" in met && it !in had }) { on(c, go) }; if (r == null) { d.undo(m); return false }; d.put(m, r); news += r.size } catch (e: Exception) { android.util.Log.w("Gallery", "could not look at a file", e) } catch (e: OutOfMemoryError) { android.util.Log.w("Gallery", "too big to look at", e) }
                 done++; if (seen && news > 0 && System.currentTimeMillis() - shown > 20_000) { // reading all lists again is work too: only for somebody who looks, and not often
                     shown = System.currentTimeMillis(); news = 0; Sens.load(c) } } }
-            Sens.last = System.currentTimeMillis(); return true
+            Sens.last = System.currentTimeMillis(); Sens.rules = SensRules.NOW; return true
         } finally { busy = false; paused = false; resting = false; word = ""; Sens.load(c) { Sens.gather(c) } } }
     /** the warmth of the battery in degrees; every app may read it */
     fun warmth(c: Context): Float = (c.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f

@@ -51,7 +51,7 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 |---|---|
 | Rules: groups, limits of Low, Medium, High, moments of a video (`SensRules`, test SensTest) | sensitive/SensRules.kt |
 | **Groups** (`KINDS`: a new group is one line), what the owner chose, the lists, what stays out of Photos (`veil`, used in photos/Lib.kt), moving into Pictures/Sensitive, how warm the battery may get (`HEATS`) | sensitive/Sens.kt |
-| The two models (assets/sensitive, licences beside them); what is remembered (sensitive.db: numbers, not verdicts); the scan, its service and its job on the charger | sensitive/SensFinder.kt; SensDb.kt; SensRun.kt |
+| The three models (assets/sensitive, licences beside them; c.onnx finds bare parts of the body, `parts`; a new or changed model = raise `SensRules.NOW`, then all files are looked at once more, older finds first); what is remembered (sensitive.db: numbers, not verdicts); the scan, its service and its job on the charger | sensitive/SensFinder.kt; SensDb.kt; SensRun.kt |
 | Pages: first page, one group, one file, blur (`Fog`), what can be done (`SensAct`); settings | sensitive/SensPage.kt; SensOpt.kt |
 
 ## Photo tools

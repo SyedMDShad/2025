@@ -15,7 +15,6 @@ class SensOpt(private val a: MainActivity) : Screen, Hidden {
     private fun then(i: Int) { Sens.then = i; Sens.load(a) { Lib.sort(); Sens.gather(a) } }
 
     internal fun draw() { val y = (view as Roll).scrollY; box.removeAllViews()
-        part("What to look for", *Sens.KINDS.map { k -> sw(k.name, "", Sens.looksFor(k)) { Sens.looksFor(k, it); Sens.load(a) } }.toTypedArray())
         part("When to scan", chips(listOf("By hand", "By itself"), if (Sens.auto) 1 else 0, if (Sens.auto) "Only while charging, with the screen off. After the first full scan it looks at new files only, so the battery is not used up." else "Only when you touch Scan now.") { Sens.auto = it == 1; SensJob.plan(a.applicationContext) },
             chips(Sens.HEATS.map { if (it == Sens.ANY) "No limit" else "$it °C" }, Sens.HEATS.indexOf(Sens.heat), HEAT) { Sens.heat = Sens.HEATS[it] })
         part("What to do with what is found", *listOf("Only list them" to "They stay where they are", "Hide from Photos" to "Seen only on this page, not in Photos, Albums and search", "Move to a folder" to "Into Pictures, Sensitive, and hidden from Photos. Other apps can still see that folder").mapIndexed { i, (t, s) -> optRow(a, t, s, IconView(a, "check", if (Sens.then == i) Ui.accent else 0, 22)).apply { isFocusable = true; Ui.pressable(this); contentDescription = t + if (Sens.then == i) ", chosen" else ""; setOnClickListener { if (Sens.then != i) { if (i == Sens.MOVE) Act.ready(a) { then(i); draw() } else { then(i); draw() } } } } }.toTypedArray(),

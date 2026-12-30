@@ -8,26 +8,31 @@ import kotlin.math.max
  */
 class SensKind(val id: Int, val name: String, val icon: String, val ink: () -> Int, val test: (FloatArray, Int) -> Int)
 
-/** The numbers without the models, so they can be tested. A look is 7 numbers from 0 to 1, see the names below. */
+/** The numbers without the models, so they can be tested. A look is 9 numbers from 0 to 1, see the names below. */
 object SensRules {
-    /** first model: blood and wounds, naked, harmless (its surest answer is about 0.93). Second model: naked, blood and wounds, suggestive, is it a photo */
-    const val A_BLOOD = 0; const val A_BODY = 1; const val A_FINE = 2; const val B_BODY = 3; const val B_BLOOD = 4; const val B_SUGGEST = 5; const val B_PHOTO = 6; const val LEN = 7
+    /** goes up when a model comes or goes: then every file is looked at once more */
+    const val NOW = 2
+    /** first model: naked (its surest answer is about 0.93). Second model: naked, suggestive, is it a photo. Third model, which searches for parts of the body: breast or genitals bare, buttocks bare. The numbers of the first two for blood are not used any more. */
+    const val A_BODY = 1; const val B_BODY = 3; const val B_SUGGEST = 5; const val B_PHOTO = 6; const val C_PART = 7; const val C_BACK = 8; const val LEN = 9
     const val LOW = 0; const val MEDIUM = 1; const val HIGH = 2
 
     /** the limits of the second model's makers: 3 %, 1 % and 0.1 % false alarms, for photos and for drawings */
     private val PHOTO = floatArrayOf(0.0734f, 0.4252f, 0.9376f); private val DRAWN = floatArrayOf(0.8858f, 0.9346f, 0.9691f)
-    /** Both models have to agree to be sure. When only one of them is very sure, the owner decides (Not sure). */
-    fun body(s: FloatArray, strict: Int): Int { val t = if (s[B_PHOTO] >= 0.5f) PHOTO else DRAWN; val a = s[A_BODY]; val b = s[B_BODY]
-        return when (strict) { LOW -> if (a >= 0.7f && b >= t[1]) 2 else if (a >= 0.88f || b >= t[2]) 1 else 0
-            HIGH -> if (a >= 0.35f && b >= t[0]) 2 else if (a >= 0.5f || b >= t[1]) 1 else 0
-            else -> if (a >= 0.5f && b >= t[0]) 2 else if (a >= 0.75f || b >= t[2]) 1 else 0 } }
-    fun blood(s: FloatArray, strict: Int): Int { val a = s[A_BLOOD]; val b = s[B_BLOOD]
-        return when (strict) { LOW -> if (a >= 0.7f && b >= 0.6f) 2 else if (a >= 0.88f || b >= 0.95f) 1 else 0
-            HIGH -> if (a >= 0.3f && b >= 0.15f) 2 else if (a >= 0.5f || b >= 0.6f) 1 else 0
-            else -> if (a >= 0.5f && b >= 0.326f) 2 else if (a >= 0.75f || b >= 0.87f) 1 else 0 } }
+    private val PART = floatArrayOf(0.65f, 0.5f, 0.35f); private val HALF = floatArrayOf(0.45f, 0.3f, 0.2f); private val MAYBE = floatArrayOf(0.6f, 0.35f, 0.25f); private val BACK = floatArrayOf(0.75f, 0.6f, 0.4f)
+    /** Sure: a bare part of the body was found and another model says naked as well. Perhaps: a part alone, or both others very sure without a part (what happens may hide it). A drawing or a game figure needs the part and a very sure second model. */
+    fun body(s: FloatArray, strict: Int): Int { if (s.size < LEN) return 0; val a = s[A_BODY]; val b = s[B_BODY]; val p = s[C_PART]; val q = s[C_BACK]; val h = 2 - strict
+        if (s[B_PHOTO] < 0.5f) return if (p < PART[strict]) 0 else if (b >= DRAWN[h]) 2 else if (b >= DRAWN[max(0, h - 1)]) 1 else 0
+        val some = when (strict) { LOW -> a >= 0.5f || b >= PHOTO[1]; MEDIUM -> a >= 0.35f || b >= PHOTO[0]; else -> a >= 0.2f || b >= PHOTO[0] }; val much = b >= PHOTO[h]
+        if (p >= PART[strict] && some || (p >= HALF[strict] || q >= PART[strict]) && much) return 2
+        val both = when (strict) { LOW -> a >= 0.88f && b >= 0.9691f; MEDIUM -> a >= 0.75f && b >= PHOTO[2]; else -> a >= 0.5f && b >= PHOTO[1] }
+        return if (p >= MAYBE[strict] || q >= BACK[strict] || both) 1 else 0 }
+    /** what the rules before said was sure, of a file that was not looked at again yet: only so that it does not come back into Photos meanwhile */
+    fun before(s: FloatArray) = s.size < LEN && s[A_BODY] >= 0.5f && s[B_BODY] >= (if (s[B_PHOTO] >= 0.5f) PHOTO else DRAWN)[0]
 
     /** worth keeping: anything that could count at any strictness, now or for a later group */
-    fun keep(s: FloatArray) = s[A_BLOOD] >= 0.25f || s[A_BODY] >= 0.3f || s[B_BODY] >= 0.07f || s[B_BLOOD] >= 0.12f || s[B_SUGGEST] >= 0.5f
+    fun keep(s: FloatArray) = part(s[C_PART], s[C_BACK]) || s[A_BODY] >= 0.3f || s[B_BODY] >= 0.07f || s[B_SUGGEST] >= 0.5f
+    /** the third model saw something that the others should look at too */
+    fun part(p: Float, q: Float) = p >= 0.2f || q >= 0.3f
 
     /** the group of a file from all looks at it: the surest one wins; [Sens.UNSURE] when no group is sure, 0 when nothing was found */
     fun group(looks: List<FloatArray>, strict: Int, kinds: List<SensKind>): Int { var perhaps = false

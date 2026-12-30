@@ -26,3 +26,7 @@ License, Version 2.0 (https://huggingface.co/timm/convnext_femto.d1_in1k).
 Training dataset attributions:
   Attribution records for CC BY and CC BY-SA licensed source material used
   in training are shipped alongside this release in CREDITS.jsonl.gz.
+
+----
+
+c.onnx is the model 320n of NudeNet 3.4.2 by Bedapudi Praneeth, unchanged, taken from the package on pypi.org/project/nudenet. The package names the MIT licence, the file itself and its LICENSE name the GNU Affero General Public License 3.0 (made with Ultralytics YOLOv8); the stricter one is followed here. Its text is in AGPL-3.0.txt beside this file. Its source: github.com/notAI-tech/NudeNet. The source of this app: github.com/SyedMDShad/2025, folder photosearch.

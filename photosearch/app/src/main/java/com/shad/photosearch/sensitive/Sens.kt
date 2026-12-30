@@ -11,15 +11,15 @@ object Sens {
     const val UNSURE = 99; const val NOT = -1; /** everything that was found, on one page */ const val ALL = -2; const val NAME = "Sensitive"
     /** the groups, in the order in which they stand on the page; the first sure one gets the file */
     val KINDS = listOf(
-        SensKind(1, "Body", "guest", { Ui.accent }, SensRules::body),
-        SensKind(2, "Blood & wounds", "drop", { AppTheme.look?.c2 ?: Ui.accent }, SensRules::blood))
+        SensKind(1, "Body", "guest", { Ui.accent }, SensRules::body))
     val PERHAPS = SensKind(UNSURE, "Not sure", "ask", { AppTheme.look?.c4 ?: Ui.accent }) { _, _ -> 0 }
     fun kind(id: Int) = KINDS.firstOrNull { it.id == id } ?: PERHAPS
 
     // ── what the owner chose ──
     private val sp get() = Api.sp
-    fun looksFor(k: SensKind) = Opt.bool("sens_kind_${k.id}", true)
-    fun looksFor(k: SensKind, on: Boolean) = Opt.set("sens_kind_${k.id}", on)
+    /** the rules of the last whole scan; older ones ask for a new one */
+    var rules get() = sp.getInt("sens_rules", 0); set(v) = sp.edit().putInt("sens_rules", v).apply()
+    val old get() = last > 0 && rules < SensRules.NOW
     var strict get() = sp.getInt("sens_strict", SensRules.MEDIUM).coerceIn(0, 2); set(v) = sp.edit().putInt("sens_strict", v).apply()
     /** looks at new files by itself while the phone charges with a dark screen */
     var auto get() = Opt.bool("sens_auto", false); set(v) = Opt.set("sens_auto", v)
@@ -58,11 +58,11 @@ object Sens {
     fun wanted(l: List<Media>): List<Media> = if (everywhere) l else folders.let { f -> l.filter { it.bucket.toString() in f } }
 
     /** reads the lists again; [all] is what is on the phone now */
-    @Synchronized private fun read(c: Context, all: List<Media>) { val d = db(c); d.left(all); val by = HashMap<String, Media>(all.size * 2); for (m in all) by[m.uri.toString()] = m; val on = KINDS.filter { looksFor(it) }; val how = strict; val yes = ArrayList<Found>(); val no = ArrayList<Found>()
-        for (r in d.rows()) { val m = by[r.uri] ?: continue; if (r.said == NOT) { no += Found(m, NOT, emptyList(), r.at, r.home); continue }
+    @Synchronized private fun read(c: Context, all: List<Media>) { val d = db(c); d.left(all); val by = HashMap<String, Media>(all.size * 2); for (m in all) by[m.uri.toString()] = m; val on = KINDS; val back = HashSet<Long>(); val how = strict; val yes = ArrayList<Found>(); val no = ArrayList<Found>()
+        for (r in d.rows()) { val m = by[r.uri] ?: continue; if (r.said == 0 && r.looks.any { SensRules.before(it.s) }) back += m.id; if (r.said == NOT) { no += Found(m, NOT, emptyList(), r.at, r.home); continue }
             val k = if (r.said > 0) r.said else SensRules.group(r.looks.map { it.s }, how, on); if (k == 0 || r.said > 0 && on.none { it.id == k }) continue
             yes += Found(m, k, if (m.video) SensRules.places(r.looks.filter { SensRules.counts(it.s, how, on) }.map { it.at }, m.duration) else emptyList(), r.at, r.home) }
-        list = yes.sortedByDescending { it.seen }; not = no.sortedByDescending { it.seen }; veil = if (then == LIST) emptySet() else yes.filter { sure(it) }.mapTo(HashSet()) { it.m.id }; ready = true; turn++ }
+        list = yes.sortedByDescending { it.seen }; not = no.sortedByDescending { it.seen }; veil = if (then == LIST) emptySet() else yes.filter { sure(it) }.mapTo(back) { it.m.id }; ready = true; turn++ }
     /** in a real group, found there by both models or put there by the owner; "Not sure" is never hidden or moved by itself */
     fun sure(f: Found) = f.kind != UNSURE
     fun load(c: Context, then: () -> Unit = {}) { val app = c.applicationContext; line.execute { val was = veil; try { read(app, files(app)) } catch (e: Exception) { android.util.Log.w("Gallery", "sensitive", e) }; if (veil != was) Lib.sort(); ui { then() } } }
