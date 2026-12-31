@@ -11,9 +11,11 @@ class BinPage private constructor(a: MainActivity, private val files: LinearLayo
     override fun list() = Lib.bin
     override val nothing get() = if (FolderBin.count > 0) "No pictures in the bin" else "The bin is empty"
     /** folders and files that were deleted after sending stand above the pictures */
-    override fun start() { super.start(); bg { val l = FolderBin.all(a.applicationContext); ui { files.removeAllViews(); if (l.isNotEmpty()) files.addView(linkRow(a, "folder", "Folders and files", if (l.size == 1) l[0].name else "${l.size} in the bin") { a.open("Folders and files", FilesBinPage(a)) }) } } }
+    private var kept: List<FolderBin.Kept> = emptyList()
+    override fun start() { super.start(); bg { val l = FolderBin.all(a.applicationContext); ui { kept = l; files.removeAllViews(); if (l.isNotEmpty()) files.addView(linkRow(a, "folder", "Folders and files", if (l.size == 1) l[0].name else "${l.size} in the bin") { a.open("Folders and files", FilesBinPage(a)) }); draw() } } }
     override val ordered = false
     override fun sub(l: List<Media>) = if (l.isEmpty()) "" else "${n(l.size)}, ${Lib.size(l)}"
     override fun todos() = listOf(Todo("restore", "Bring back") { l -> Act.restore(a, l) { grid.choose(false) } }, Todo("trash", "Delete for good") { l -> Act.ready(a) { Act.erase(a, l, false) { grid.choose(false) } } })
-    override fun more(box: LinearLayout) { if (Lib.bin.isNotEmpty()) { box.addView(NamedBtn(a, "select", "Select") { grid.choose(true) }); box.addView(NamedBtn(a, "trash", "Empty", Ui.bad) { Act.ready(a) { Act.erase(a, Lib.bin, false) {} } }) } }
+    /** Empty takes all of it, the pictures and the folders and files; with no pictures, Select leads to the folders and files */
+    override fun more(box: LinearLayout) { if (Lib.bin.isEmpty() && kept.isEmpty()) return; box.addView(NamedBtn(a, "select", "Select") { if (Lib.bin.isNotEmpty()) grid.choose(true) else a.open("Folders and files", FilesBinPage(a)) }); box.addView(NamedBtn(a, "trash", "Empty", Ui.bad) { FilesBinPage.erase(a, kept, Lib.bin) { if (a.page === this) start() } }) }
 }
