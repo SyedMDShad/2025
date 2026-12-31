@@ -47,8 +47,6 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
     val chosen = LinkedHashSet<Media>(); var choosing = false; private set
     /** at most this many can be chosen; 0 = no limit */
     var limit = 0; var onChoose: () -> Unit = {}; var canChoose = true
-    /** pictures are blurred; holding one marks it like everywhere else, and while marking a finger that lies on one shows it as long as it lies there */
-    var fog = false
     /** extra words on a picture, for example the days left in the bin */
     var label: ((Media) -> String)? = null
     /** another time than the one it was taken, for the headlines, with a word before the day */
@@ -161,7 +159,7 @@ class Grid(private val a: Host, var heads: Boolean, private val topView: View? =
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int, l: MutableList<Any>) { if (l.isEmpty() || h !is Cell) onBindViewHolder(h, i) else mark(h, cells[i] as Media, true) }
         private fun mark(h: Cell, m: Media, move: Boolean) { val on = m in chosen; h.mark.set(choosing, on); if (m.video) { val w = Watch.of(m); h.mark.seen(w?.part ?: 0f, w?.done == true) } else h.mark.seen(0f, false); val z = if (on) 0.86f else 1f; if (h.pic.scaleX != z) { h.pic.animate().cancel(); if (move) h.pic.animate().scaleX(z).scaleY(z).setDuration(130).start() else { h.pic.scaleX = z; h.pic.scaleY = z } } }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) { when (val x = cells[i]) {
-            is Media -> { h as Cell; if (fog) h.pic.showFog(x) else h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
+            is Media -> { h as Cell; h.pic.show(x, cols <= 2); h.time.text = label?.invoke(x) ?: if (x.video) Media.clock(x.duration) else ""; h.heart.visibility = if (x.favorite) VISIBLE else GONE; h.itemView.contentDescription = (if (x.video) "Video " else "Photo ") + x.name; mark(h, x, false) }
             is Head -> { h as Line; h.text.text = x.text; h.count.text = x.items.size.toString(); h.itemView.setOnClickListener { if (choosing && limit == 0) { if (chosen.containsAll(x.items)) chosen.removeAll(x.items.toSet()) else chosen += x.items; marks(); onChoose() } } }
             is View -> { val f = h.itemView as FrameLayout; if (x.parent !== f) { (x.parent as? ViewGroup)?.removeView(x); f.removeAllViews(); f.addView(x) } } } }
         override fun onViewRecycled(h: RecyclerView.ViewHolder) { if (h is Cell && !a.isDestroyed) Glide.with(h.pic).clear(h.pic) }

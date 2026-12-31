@@ -36,7 +36,7 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | **Files of other apps**: "Gallery" in their share list, the sheet View, Play, Edit, Save, Send (test ArriveTest). Which kinds open with Gallery: the `intent-filter` lines in AndroidManifest.xml | send/Arrive.kt |
 | The phone's share list, **Secure Folder**, any number of files in parts | send/SendOut.kt |
 | What is done with chosen pictures: share, hide, move, delete, rename, wallpaper | send/Act.kt |
-| Choosing files and **whole folders** to send (`AllPage`; `Near.places` = which folder a file arrives in, `Give.at`, `Inbox.places`) | send/CameFiles.kt; Round.kt; Inbox.kt |
+| Choosing files and **whole folders** to send (`AllPage`: `at` = the open folder, `content`, `count`, `ORDERS`; `Near.places` = which folder a file arrives in, `Give.at`, `Inbox.places`) | send/CameFiles.kt; Round.kt; Inbox.kt |
 | Nearby phone or computer: choosing, page, service, the transfer, local networks | send/Near.kt; NearPage.kt; NearService.kt; Round.kt; Lan.kt |
 | Receiving: page Send and receive; receiver; service; one coming file; list of all; cleared lists | send/SharePage.kt; Take.kt; TakeService.kt; Inbox.kt; CameFiles.kt; Past.kt |
 | MacBook with 6 numbers: page; what is kept; talk; fetching files | send/MacPage.kt; Mac.kt; MacTalk.kt; MacService.kt |
@@ -46,14 +46,6 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | What | File |
 |---|---|
 | PIN rules; PIN page; hidden files, moving, bin; pages of Private; backup | private/Lock.kt; LockActivity.kt; Safe.kt; PrivatePage.kt; Backup.kt |
-
-## Sensitive (Tools)
-| What | File |
-|---|---|
-| Rules: groups, limits of Low, Medium, High, moments of a video (`SensRules`, test SensTest) | sensitive/SensRules.kt |
-| **Groups** (`KINDS`: a new group is one line), what the owner chose, the lists, what stays out of Photos (`veil`, used in photos/Lib.kt), moving into Pictures/Sensitive, how warm the battery may get (`HEATS`) | sensitive/Sens.kt |
-| The three models (assets/sensitive, licences beside them; c.onnx finds bare parts of the body, `parts`; a new or changed model = raise `SensRules.NOW`, then all files are looked at once more, older finds first); what is remembered (sensitive.db: numbers, not verdicts); the scan, its service and its job on the charger | sensitive/SensFinder.kt; SensDb.kt; SensRun.kt |
-| Pages: first page, one group, one file, blur (`Fog`), what can be done (`SensAct`); settings | sensitive/SensPage.kt; SensOpt.kt |
 
 ## Photo tools
 | What | File |

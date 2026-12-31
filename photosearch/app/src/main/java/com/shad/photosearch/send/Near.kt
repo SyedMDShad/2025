@@ -49,7 +49,7 @@ object Near {
     fun sent(c: Context): List<File> = try { val a = JSONArray(file(c).readText()); (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { o -> File(o.getString("p")).takeIf { it.isFile && it.length() == o.getLong("s") && it.lastModified() == o.getLong("t") } } } catch (_: Exception) { emptyList() }
 
     /** Asks about the files that arrived. Nothing is ever deleted without the answer, and all of it goes to the bin. */
-    fun askDelete(a: Activity, after: () -> Unit = {}) { val app = a.applicationContext; bg { val f = sent(app); val by = Lib.open(true).associateBy { it.path }; val m = f.mapNotNull { by[it.path] }; val rest = f.size - m.size; val size = m.sumOf { File(it.path).length() }
+    fun askDelete(a: Activity, after: () -> Unit = {}) { val app = a.applicationContext; bg { val f = sent(app); val by = Lib.open().associateBy { it.path }; val m = f.mapNotNull { by[it.path] }; val rest = f.size - m.size; val size = m.sumOf { File(it.path).length() }
         ui { if (a.isDestroyed || f.isEmpty()) return@ui
             if (m.isEmpty()) { forget(app); return@ui }
             Sheet(a, "Sent. What about this phone?", (if (f.size == 1) "The file" else "${f.size} files") + " arrived and the copy is the same, byte for byte." + (if (rest > 0) "\n\n${n(rest, "document")} always stay here, because the bin takes only pictures and videos." else "")).apply {

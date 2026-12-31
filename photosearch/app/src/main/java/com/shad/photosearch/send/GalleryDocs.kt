@@ -19,7 +19,7 @@ import java.io.FileNotFoundException
 
 /**
  * Gallery as a place in the phone's own page for choosing files, so that a browser or another app that opens that page finds the pictures, videos and sounds here too.
- * Read only. Locked albums, hidden files and what Sensitive keeps out of sight are not in it, and nothing at all while the whole app is locked.
+ * Read only. Locked albums and hidden files are not in it, and nothing at all while the whole app is locked.
  */
 class GalleryDocs : DocumentsProvider() {
     private companion object { const val ROOT = "gallery"; const val TOP = "top"; const val NEW = "new"; const val SOUNDS = "sounds"
@@ -29,14 +29,14 @@ class GalleryDocs : DocumentsProvider() {
     private val shut: Boolean get() { Api.init(app); return Lock.app }
     override fun onCreate() = true
     /** newest first */
-    private fun all(): List<Media> { if (shut || !Indexer.allowed(app)) return emptyList(); if (Lib.ready) return Lib.open(); val l = Media.load(app.contentResolver, false).asReversed(); Sens.early(app, l); val veil = Sens.veil; return l.filter { !Opt.locked(it.bucket.toString()) && it.id !in veil } }
+    private fun all(): List<Media> { if (shut || !Indexer.allowed(app)) return emptyList(); if (Lib.ready) return Lib.open(); val l = Media.load(app.contentResolver, false).asReversed(); return l.filter { !Opt.locked(it.bucket.toString()) } }
 
     override fun queryRoots(p: Array<String>?): Cursor { val c = MatrixCursor(p ?: ROOTS); if (!shut) c.newRow().add(Root.COLUMN_ROOT_ID, ROOT).add(Root.COLUMN_MIME_TYPES, "image/*\nvideo/*\naudio/*").add(Root.COLUMN_FLAGS, Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_RECENTS or Root.FLAG_SUPPORTS_SEARCH).add(Root.COLUMN_ICON, R.mipmap.ic_3).add(Root.COLUMN_TITLE, "Gallery").add(Root.COLUMN_DOCUMENT_ID, TOP); return c }
     private fun MatrixCursor.dir(id: String, name: String, at: Long = 0) = newRow().add(Document.COLUMN_DOCUMENT_ID, id).add(Document.COLUMN_MIME_TYPE, Document.MIME_TYPE_DIR).add(Document.COLUMN_DISPLAY_NAME, name).add(Document.COLUMN_LAST_MODIFIED, at.takeIf { it > 0 }).add(Document.COLUMN_FLAGS, Document.FLAG_DIR_PREFERS_GRID or Document.FLAG_DIR_PREFERS_LAST_MODIFIED)
     private fun MatrixCursor.pic(m: Media) = newRow().add(Document.COLUMN_DOCUMENT_ID, (if (m.video) "v:" else "i:") + m.id).add(Document.COLUMN_MIME_TYPE, m.mime).add(Document.COLUMN_DISPLAY_NAME, m.name).add(Document.COLUMN_LAST_MODIFIED, m.taken).add(Document.COLUMN_FLAGS, Document.FLAG_SUPPORTS_THUMBNAIL).add(Document.COLUMN_SIZE, m.size)
     private fun MatrixCursor.sound(s: Song) = newRow().add(Document.COLUMN_DOCUMENT_ID, "s:" + s.id).add(Document.COLUMN_MIME_TYPE, app.contentResolver.getType(s.uri) ?: "audio/mpeg").add(Document.COLUMN_DISPLAY_NAME, s.path.substringAfterLast('/').ifEmpty { s.name }).add(Document.COLUMN_LAST_MODIFIED, s.time).add(Document.COLUMN_FLAGS, 0).add(Document.COLUMN_SIZE, s.size)
     private fun uri(id: String): Uri { val n = id.substring(2).toLongOrNull() ?: throw FileNotFoundException(id); return ContentUris.withAppendedId(when (id.take(2)) { "v:" -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL); "s:" -> MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL); "i:" -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL); else -> throw FileNotFoundException(id) }, n) }
-    /** another app holds only what was chosen for it; the number of a file in a locked album or a veiled one opens nothing */
+    /** another app holds only what was chosen for it; the number of a file in a locked album opens nothing */
     private fun may(id: String): Media? { val n = id.substring(2).toLongOrNull() ?: throw FileNotFoundException(id); return all().firstOrNull { it.id == n } ?: throw FileNotFoundException(id) }
 
     override fun queryDocument(id: String, p: Array<String>?): Cursor { val c = MatrixCursor(p ?: DOCS); when { id == TOP -> c.dir(TOP, "Gallery"); id == NEW -> c.dir(NEW, "Recent"); id == SOUNDS -> c.dir(SOUNDS, "Sounds"); id.startsWith("a:") -> c.dir(id, all().firstOrNull { it.bucket.toString() == id.substring(2) }?.album ?: "Album"); id.startsWith("s:") -> c.sound(Song.all(app).firstOrNull { "s:${it.id}" == id } ?: throw FileNotFoundException(id)); else -> c.pic(may(id)!!) }; return c }
