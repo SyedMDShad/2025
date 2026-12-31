@@ -61,6 +61,16 @@ class NearTest {
     @Test fun galleryToGallery() { val b = inbox(); val port = door { b.serve(Net(it)) }; assertEquals("SyedPlus", JSONObject(String(ask(port, "/hello").body)).getString("app")); val l = arrayOf(make("ছবি 1.jpg", 300_000, 20), make("film.mov", 90_000_000, 21), make("empty.txt", 0, 22)); val r = round(*l)
         r.push({ Net(Socket("127.0.0.1", port)) }, "x", "Other", "id9", 20); assertTrue(r.end, r.checked); for (f in l) assertArrayEquals(Round.sha(f.readBytes()), Round.sha(File(dir, "in/" + f.name).readBytes())); assertEquals(3, b.gots.count { it.state == Give.ARRIVED }); assertEquals(0, File(dir, "part").list()!!.size) }
     /** a folder arrives as a folder, on a phone and on the MacBook; two files of the same name stay two */
+    /** 3.0 drew folders as files: the phone's media list holds rows for folders too, 3 KB each and with no kind. */
+    @Test fun foldersAsInMyFiles() { org.robolectric.shadows.ShadowEnvironment.addExternalDir("phone"); val c = org.robolectric.RuntimeEnvironment.getApplication(); val top = Safe.storage.path; val d = File(top, "Pick").apply { deleteRecursively(); mkdirs() }
+        fun put(p: String, k: Int) { val f = File(d, p); f.parentFile!!.mkdirs(); f.writeBytes(ByteArray(k)) }; put("Trip/Day 1/Beach/a.jpg", 9000); put("Trip/b.jpg", 500); put("7. Adobe/setup.bin", 700); put("B/deep/note", 5); put("4-2kw.PDF", 3000); put("no ending", 40); put("Album.jpg/x.jpg", 60); put(".hidden/x.txt", 3); File(d, "Empty").mkdirs(); File(d, "Trip/Nothing here").mkdirs(); File(d, "Android/data").mkdirs(); File(d, "Empty").setLastModified(1_000_000_000_000)
+        val rows = d.walkTopDown().filter { it != d }.map { listOf(it.path, if (it.isDirectory) 3452L else it.length(), 1_790_000_000L, if (it.isDirectory) null else if (it.name.endsWith("jpg")) "image/jpeg" else if (it.name.endsWith("PDF")) "application/pdf" else "application/octet-stream") }.toList(); assertTrue(rows.count { it[3] == null } >= 9); Rows.has = rows; org.robolectric.Robolectric.setupContentProvider(Rows::class.java, "media")
+        val all = AllPage.all(c); assertEquals("only files are files", listOf("4-2kw.PDF", "a.jpg", "b.jpg", "no ending", "note", "setup.bin", "x.jpg"), all.map { it.name }.sorted())
+        val l = AllPage.content(d.path)!!; assertEquals(listOf("7. Adobe", "Album.jpg", "Android", "B", "Empty", "Trip"), l.filter { it.folder }.map { it.name }.sorted()); assertEquals(listOf("4-2kw.PDF", "no ending"), l.filter { !it.folder }.map { it.name }.sorted())
+        val m = l.associateBy { it.name }; assertEquals(0, m["Empty"]!!.items); assertEquals(1_000_000_000_000, m["Empty"]!!.time); assertEquals(3, m["Trip"]!!.items); assertEquals(1, m["7. Adobe"]!!.items); assertEquals(3000L, m["4-2kw.PDF"]!!.size)
+        assertEquals(listOf("Day 1" to true, "Nothing here" to true, "b.jpg" to false), AllPage.content(d.path + "/Trip")!!.map { it.name to it.folder }.sortedBy { it.first }); assertEquals(emptyList<AllPage.F>(), AllPage.content(d.path + "/Empty")); assertNull(AllPage.content(d.path + "/not there"))
+        val b = AllPage.below(d.path) { true }!!; assertEquals(d.walkTopDown().onEnter { !it.name.startsWith(".") }.filter { it != d }.map { it.path to it.isDirectory }.toSet(), b.map { it.path to it.folder }.toSet()); assertEquals(3, b.first { it.name == "Trip" }.items); assertEquals(0, b.first { it.name == "Nothing here" }.items); assertNull(AllPage.below(d.path) { false })
+        for (n in listOf("Trip", "Empty", "B", "Album.jpg")) { val (x, _) = AllPage.inside(listOf(File(d, n))); val s = AllPage.measure(d.path + "/" + n) { true }!!; assertEquals("$n: what is counted is what goes", x.size to x.sumOf { it.length() }, s.count to s.size) }; d.deleteRecursively() }
     @Test fun foldersStayFolders() { val d = File(dir, "Trip/Day 1").apply { mkdirs() }; File(dir, "Trip/.x").mkdirs(); File(dir, "Trip/.x/no").writeText("no"); File(dir, "Trip/a.txt").writeText("one"); File(d, "a.txt").writeText("two"); val (l, at) = AllPage.inside(listOf(File(dir, "Trip"))); assertEquals(listOf("Trip", "Trip/Day 1"), at.values.sorted())
         fun r(): Round { return Round(l, "Test phone", { "page".toByteArray() }, place = { at[it.path] ?: "" }) }; val b = Inbox(File(dir, "part").apply { mkdirs() }, "My phone", "me1", { "page".toByteArray() }, { _, _, _ -> true }, { f, n, _ -> val to = File(dir, "in/$n"); to.parentFile!!.mkdirs(); assertTrue(f.renameTo(to)); to }); val port = door { b.serve(Net(it)) }
         val p = r(); p.push({ Net(Socket("127.0.0.1", port)) }, "x", "Other", "id9", 20); assertTrue(p.checked); assertEquals("one", File(dir, "in/Trip/a.txt").readText()); assertEquals("two", File(dir, "in/Trip/Day 1/a.txt").readText())
@@ -122,4 +132,15 @@ class NearTest {
     @Test fun aRefusalSaysWhy() { com.shad.syed.core.Api.init(org.robolectric.RuntimeEnvironment.getApplication()); assertTrue(Mac.reason(MacTalk.No(403, "x")).contains("refused")); assertTrue(Mac.reason(IOException("timed out")).contains("timed out")) }
     @Test fun aClearedHistoryKeepsTheFiles() { val c = org.robolectric.RuntimeEnvironment.getApplication(); val a = make("a.jpg", 10, 31); val b = make("b.jpg", 20, 32); assertEquals(2, Past.left(c, "x", listOf(a, b)).size); Past.clear(c, "x", listOf(a, b)); assertEquals(0, Past.left(c, "x", listOf(a, b)).size); assertTrue(a.isFile && b.isFile)
         val d = make("d.jpg", 5, 33); assertEquals(listOf(d), Past.left(c, "x", listOf(a, b, d))); Past.came(c, d, 77); assertEquals(77L, Past.times(c)[d.path]) }
+}
+
+/** the phone's media list as it is on a real phone: with rows for folders */
+class Rows : android.content.ContentProvider() {
+    companion object { @Volatile var has: List<List<Any?>> = emptyList() }
+    override fun onCreate() = true
+    override fun query(u: android.net.Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): android.database.Cursor { val c = android.database.MatrixCursor(p!!); for (r in has) c.addRow(p.map { when (it) { "_data" -> r[0]; "_size" -> r[1]; "date_modified" -> r[2]; "mime_type" -> r[3]; else -> null } }); return c }
+    override fun getType(u: android.net.Uri): String? = null
+    override fun insert(u: android.net.Uri, v: android.content.ContentValues?): android.net.Uri? = null
+    override fun delete(u: android.net.Uri, s: String?, a: Array<out String>?) = 0
+    override fun update(u: android.net.Uri, v: android.content.ContentValues?, s: String?, a: Array<out String>?) = 0
 }
