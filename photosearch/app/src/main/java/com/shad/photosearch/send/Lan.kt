@@ -25,7 +25,9 @@ object Lan {
     private const val SO_BINDTOIFINDEX = 62
     fun local(name: String) = listOf("tun", "ppp", "rmnet", "ccmni", "dummy", "ipsec", "wg", "v4-", "clat", "lo", "p2p", "ifb", "seth", "pdp").none { name.lowercase().startsWith(it) }
     private fun all() = try { NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp } } catch (_: Exception) { emptyList() }
-    fun nets(): List<Net> = all().filter { !it.isLoopback && local(it.name) }.flatMap { ni -> try { ni.interfaceAddresses.filter { it.address is Inet4Address && !it.address.isLinkLocalAddress && it.networkPrefixLength in 8..30 }.map { Net(ni.name, ni.index, it.address as Inet4Address, it.networkPrefixLength.toInt()) } } catch (_: Exception) { emptyList() } }.distinctBy { it.ip }
+    /** only for the build's own tests: no network at all */
+    @Volatile internal var off = false
+    fun nets(): List<Net> = if (off) emptyList() else all().filter { !it.isLoopback && local(it.name) }.flatMap { ni -> try { ni.interfaceAddresses.filter { it.address is Inet4Address && !it.address.isLinkLocalAddress && it.networkPrefixLength in 8..30 }.map { Net(ni.name, ni.index, it.address as Inet4Address, it.networkPrefixLength.toInt()) } } catch (_: Exception) { emptyList() } }.distinctBy { it.ip }
     fun vpn() = all().any { it.name.startsWith("tun") || it.name.startsWith("wg") || it.name.startsWith("ppp") }
 
     private class Wire(private val fd: java.io.FileDescriptor) : Pipe { private var shut = false; override val input = FileInputStream(fd); override val output = FileOutputStream(fd)

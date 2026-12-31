@@ -26,6 +26,8 @@ One page, box or tool = one file. Find the row for what is asked, open only that
 | Search page; speaking; reading words in pictures | photos/SearchPage.kt; photos/Speak.kt; Indexer.java, Reader.java, Db.java, ScanJob.java, ScanService.java |
 | Order; Recent; On this day; Fix date (old dates in files/dates.json, Undo) | photos/Order.kt; photos/Recent.kt; photos/OnThisDay.kt; photos/Dates.kt |
 | Albums page; one album; bin; groups (Documents, Medical ...); lock of one album | albums/AlbumsTab.kt; AlbumPage.kt; BinPage.kt; Groups.kt; AlbumLock.kt |
+| Bin for whole folders and other files (`.Gallery Bin`, 30 days): the files; its page | private/FolderBin.kt; albums/FilesBinPage.kt |
+| After a sending: keep or delete (`Near.askDelete`, `Near.remove`, `Report` = what is said at the end); the MacBook row (`Mac.word`, `NearPage.drawMac`) | send/Near.kt; send/Mac.kt; send/NearPage.kt |
 | People: page; what is known of faces; finding faces; their data | people/PeoplePage.kt; People.kt; FaceReader.kt; FaceDb.kt |
 
 ## Open picture, sending, other apps

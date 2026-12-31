@@ -13,7 +13,7 @@ class Box(val id: String, val name: String, val icon: String, val group: String 
 object Boxes {
     private fun album(id: String, name: String, icon: String) = Box(id, name, icon, "", { Lib.album(id)?.items?.size ?: 0 }, { Lib.album(id)?.items?.take(4) ?: emptyList() }) { a -> a.open(name, AlbumPage(a, id, name)) }
     val ALBUMS = listOf(Box("recent", "Recent", "clock", "", { Lib.album("recent")?.items?.size ?: 0 }, { Lib.album("recent")?.items?.take(4) ?: emptyList() }) { a -> a.open("Recent", RecentPage(a)) }, album("favorites", "Favorites", "heart"), album("videos", "Videos", "video"), album("screenshots", "Screenshots", "phone"), album("camera", "Camera", "image"),
-        Box("bin", "Bin", "trash", "", { Lib.bin.size }) { a -> a.open("Bin", BinPage(a)) })
+        Box("bin", "Bin", "trash", "", { Lib.bin.size + FolderBin.count }) { a -> a.open("Bin", BinPage(a)) })
     val GROUPS = listOf("Photo", "Video", "Audio", "Doc", "Extra")
     /** each group of tools has one colour */
     fun ink(group: String): Int { val l = AppTheme.look ?: return Ui.accent; return when (group) { "Photo" -> l.c3; "Audio" -> l.c2; "Doc" -> l.c4; "Extra" -> l.muted; else -> l.accent } }

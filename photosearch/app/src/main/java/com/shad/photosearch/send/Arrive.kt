@@ -35,6 +35,7 @@ object Arrive {
             if (one?.image == true) o += Sheet.Do("edit", "Edit") { left(); PhotoEditor.open(a, one.uri) }
             o += Sheet.Do("download", "Save", "In Gallery") { files(a, l) { f -> save(a, f) } }; s.part("Open", Boxes.ink("Photo"), o) }
         val to = arrayListOf(Sheet.Do("hotspot", "Nearby", "Phone or computer") { files(a, l) { f -> Near.open(a, f) } })
+        if (Mac.on) to.add(0, Sheet.Do("mac", "MacBook", "Straight to it") { files(a, l) { f -> Near.open(a, f, true) } })
         if (see.size == l.size) to += Sheet.Do("cloud", "Google Photos") { files(a, l) { f -> SendOut.go(a, f.map { uri(a, it) }, kind(f), Act.PHOTOS, "Google Photos is not on this phone") } }
         to += Sheet.Do("upload", "Drive") { files(a, l) { f -> if (Drive.send(a, f.map { Drive.of(a, it) }) && f.size > Drive.MOST) android.widget.Toast.makeText(a, "Drive takes ${Drive.MOST} at a time, the first ones go now", android.widget.Toast.LENGTH_LONG).show() } }
         to += Sheet.Do("secure", SendOut.SECURE, SendOut.SAMSUNG) { files(a, l) { f -> SendOut.go(a, f.map { uri(a, it) }, kind(f)) } }

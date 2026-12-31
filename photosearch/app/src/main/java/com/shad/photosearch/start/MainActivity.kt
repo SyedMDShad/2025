@@ -58,7 +58,7 @@ open class MainActivity : Host() {
     private fun choosing() = ((stack[0].second as Tabs).cur as? Chooser)?.choosing == true
     fun askPictures() = askPerms(android.Manifest.permission.READ_MEDIA_IMAGES, android.Manifest.permission.READ_MEDIA_VIDEO, android.Manifest.permission.READ_EXTERNAL_STORAGE) { Lib.load(this, true); read(); if (!Safe.allowed()) Act.ready(this) {} }
     /** new pictures only, while the app is open; the slow part waits for the charger */
-    private fun read() { val app = applicationContext; Indexer.stoppedByUser = false; Indexer.start(this, Indexer.OPEN) { ScanJob.plan(app) }; Gone.tidy(app) }
+    private fun read() { val app = applicationContext; Indexer.stoppedByUser = false; Indexer.start(this, Indexer.OPEN) { ScanJob.plan(app) }; Gone.tidy(app); bg { FolderBin.purge(app) } }
     override fun onResume() { super.onResume(); Fresh.back(this); Fresh.quietly(this); Lib.load(this); if (Lib.allowed(this)) read(); if ((AppTheme.look?.key ?: "") != look) recreate() }
     override fun onStop() { super.onStop(); Indexer.stop(Indexer.OPEN) }
     override fun leave() { if (now != 0) { bar?.select(0); tab(0) } else { moveTaskToBack(true); photos.grid.home() } }

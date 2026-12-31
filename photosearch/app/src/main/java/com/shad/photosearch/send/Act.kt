@@ -19,12 +19,14 @@ object Act {
         Sheet(a, "Allow all files access once", "Turn on Gallery on the next page, then come back. It is needed to delete, move and hide pictures here.").apply { buttons("Open settings") { try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }; true } }.show() }
 
     /** Runs a file job with its progress on the screen, and tells how it ended. */
-    fun job(a: Activity, name: String, count: Int, done: String, work: ((Int) -> Unit) -> Safe.Result, after: (Safe.Result) -> Unit) {
+    fun job(a: Activity, name: String, count: Int, done: String, work: ((Int) -> Unit) -> Safe.Result, after: (Safe.Result) -> Unit) = job(a, name, count, done, true, work, after)
+    /** [tell] = false: the caller itself says how it ended */
+    fun job(a: Activity, name: String, count: Int, done: String, tell: Boolean, work: ((Int) -> Unit) -> Safe.Result, after: (Safe.Result) -> Unit) {
         val s = Sheet(a, name, "Keep the app open until this is done."); val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = count; progressTintList = android.content.res.ColorStateList.valueOf(Ui.accent) }; val t = Ui.label(a, "0 of $count", 13f, Ui.muted).apply { setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 10)) }
         s.box.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(a, 10))); s.box.addView(t); s.d.setCancelable(false); var over = false; mainHandler.postDelayed({ if (!over) s.show() }, 350); val app = a.applicationContext
         Safe.worker.execute { val r = try { work { i -> ui { bar.progress = i; t.text = "$i of $count" } } } catch (e: Exception) { Safe.Result(0, emptyList(), e.message ?: "It did not work") }
             Lib.load(app, true) { over = true; s.close()
-                if (r.failed.isEmpty() && r.why.isEmpty()) android.widget.Toast.makeText(app, "${n(r.done)} $done", android.widget.Toast.LENGTH_SHORT).show()
+                if (!tell) { } else if (r.failed.isEmpty() && r.why.isEmpty()) android.widget.Toast.makeText(app, "${n(r.done)} $done", android.widget.Toast.LENGTH_SHORT).show()
                 else Sheet(a, if (r.done == 0) "That did not work" else "${r.done} $done, ${r.failed.size} not", "The files that failed are still in their place. " + r.why).apply { buttons("OK", no = "Close") { true } }.show()
                 after(r) } } }
 

@@ -11,6 +11,13 @@ object Mac {
     val on get() = key.isNotEmpty()
     /** null = not looked yet */
     @Volatile var here: Boolean? = null; @Volatile private var way: Pair<Lan.Net, String>? = null
+    /** it is being looked for in this moment */
+    val seeking get() = seek.get() > 0; private val seek = java.util.concurrent.atomic.AtomicInteger(); /** only for the build's own tests */ @Volatile internal var finder: (() -> MacTalk?)? = null
+    /** looks once whether it is there */
+    fun look() { if (!on || seeking) return; seek.incrementAndGet(); Thread { try { find() } catch (_: Throwable) { } finally { seek.decrementAndGet() } }.start() }
+    /** What stands under its name on the page of a sending. The row is there at all times; only these words change. */
+    fun word(r: Round?): String = when { !on -> "Not connected yet. Tap, then write its 6 numbers once"; r != null && r.pushing && r.mac.isNotEmpty() -> if (r.waiting) "The connection is gone, waiting for it" else "Sending to it now"; seeking || here == null -> "Looking for it…"; r != null && r.pushing -> "The other phone gets the files now"
+        here == true -> if (r != null && r.over && r.mac.isNotEmpty() && r.done == r.gives.size) "Connected. These files are there" else if (r == null) "Connected" else "Connected. Tap to send"; else -> "Not found now. SYED MacBook must be open there, on the same Wi-Fi or hotspot. Tap to try again.$vpnWord" }
     fun forget() { sp.edit().remove("mb_key").remove("mb_host").remove("mb_name").remove("mb_home").apply(); here = null; way = null }
     private fun talk(n: Lan.Net, h: String, k: String = key, ms: Long = 2500) = MacTalk(k) { wait -> Lan.dial(n, h, PORT, ms, wait) }
     /** every computer near this phone where the app answers */
@@ -22,13 +29,14 @@ object Mac {
         for ((n, h) in l) { val j = try { talk(n, h, "", 4000).pair(pin, "Gallery on ${Build.MODEL}") } catch (_: Exception) { null } ?: continue; sp.edit().putString("mb_key", j.getString("token")).putString("mb_host", h).putString("mb_name", j.optString("mac", "MacBook")).putString("mb_home", j.optString("home", "/")).apply(); way = n to h; here = true; return null }
         return "These numbers did not fit. They last 5 minutes: choose Pair a new phone on the MacBook again and write the new ones." }
     /** the open way to it, looked for again when its address changed */
-    @Synchronized fun find(): MacTalk? { if (!on) return null; way?.let { (n, h) -> if (talk(n, h).here()) { here = true; return talk(n, h) } }; val nets = Lan.nets(); val old = sp.getString("mb_host", "") ?: ""
+    fun find(): MacTalk? { seek.incrementAndGet(); try { return search() } finally { seek.decrementAndGet() } }
+    @Synchronized private fun search(): MacTalk? { if (!on) return null; finder?.let { return it().also { t -> here = t != null } }; way?.let { (n, h) -> if (talk(n, h).here()) { here = true; return talk(n, h) } }; val nets = Lan.nets(); val old = sp.getString("mb_host", "") ?: ""
         for (n in nets) if (old.startsWith(n.ip.substringBeforeLast('.') + ".") && talk(n, old).here()) { way = n to old; here = true; return talk(n, old) }
         for ((n, h) in near()) if (talk(n, h).here()) { way = n to h; sp.edit().putString("mb_host", h).apply(); here = true; return talk(n, h) }
         way = null; here = false; return null }
     const val PLACE = "Gallery"
     /** sends the files of this round into Downloads, Gallery on the MacBook */
-    fun send(r: Round) { if (r.pushing || r.over) return; Thread { try { r.pushing = true; val t = find(); if (t == null) { r.pushing = false; r.close("$name was not found on this network.$vpnWord"); return@Thread }
+    fun send(r: Round) { if (r.pushing || r.over) return; Thread { try { r.pushing = true; val t = find(); if (t == null) { r.lastAt = System.currentTimeMillis(); r.pushing = false; return@Thread }   // the round stays open: the row says so, and the next tap tries again
             val down = home.trimEnd('/') + "/Downloads"; val dir = try { t.folder("$down/$PLACE"); "$down/$PLACE" } catch (_: Exception) { try { t.make(down, PLACE); t.folder("$down/$PLACE"); "$down/$PLACE" } catch (_: Exception) { down } }
             r.haul(name, { find() }, dir) } catch (e: Throwable) { android.util.Log.w("SyedGallery", "mac", e); r.pushing = false; r.close(reason(e)) } }.start() }
     /** what stopped it, in words a person can use */

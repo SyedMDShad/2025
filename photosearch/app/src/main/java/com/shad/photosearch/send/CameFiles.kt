@@ -94,7 +94,15 @@ class AllPage(private val a: MainActivity, private val toMac: Boolean = false) :
     private val run = Runnable { show() }
     override fun head(box: LinearLayout) { box.addView(NamedBtn(a, "select", "All", about = "Choose all that show") { val free = l.filter { above(it) == null }; if (free.isNotEmpty() && chosen.containsAll(free)) chosen.removeAll(free.toSet()) else for (f in free.sortedBy { if (it.folder) it.path.length else 0 }) if (f !in chosen && above(f) == null) add(f); foot(); ad.notifyDataSetChanged() })
         box.addView(NamedBtn(a, "sort", "Order") { if (at == null) sortSheet(a, ORDERS + "Folder", order) { order = it; show() } else sortSheet(a, ORDERS, inner) { inner = it; Api.sp.edit().putInt("send_order", it).apply(); show() } }) }
-    override fun start() { box.setPadding(0, 0, 0, a.bottomInset); if (!Safe.allowed()) { none.text = "Allow all files access to see your files here."; Act.ready(a) {}; return }; if (got) { if (at != null) { tree = null; show(here()) } } else bg { val x = all(a.applicationContext); val y = folders(x); ui { got = true; all = x; for (f in y) if (f.path !in exact) sums[f.path] = f; show(if (at == null) 0 else here()) } } }
+    override fun start() { box.setPadding(0, 0, 0, a.bottomInset); if (!Safe.allowed()) { none.text = "Allow all files access to see your files here."; Act.ready(a) {}; return }; val again = got; val was = seen; seen = FolderBin.turn; val clean = was != seen
+        // what was marked is on its way: the next choice begins empty
+        if (sentWith != null && Near.round.let { it != null && it !== sentWith && (it.pushing || it.moved.get() > 0 || it.done > 0) }) { sentWith = null; chosen.clear(); foot(); ad.notifyDataSetChanged() }
+        if (again && at != null) { tree = null; show(here()) }
+        val marked = chosen.toList(); bg { val x = all(a.applicationContext); val y = folders(x); val gone = marked.filter { !File(it.path).exists() }.toSet()
+            ui { got = true; all = x; exact.clear(); if (clean) sums.clear(); for (f in y) sums[f.path] = f; chosen.removeAll(gone); for (f in chosen) if (f.folder) todo += f.path; foot(); settle(); show(if (at == null && !again) 0 else here()) } } }
+    /** the sending that was there before this page gave its files away, or [NONE]; null = nothing given */
+    private var sentWith: Any? = null; private var seen = FolderBin.turn; private val NONE = Any()
+    private fun give(l: List<File>, to: Map<String, String> = emptyMap()) { sentWith = Near.round ?: NONE; Near.open(a, l, toMac, to) }
     /** one folder up; from the top back to all files */
     override fun onBack(): Boolean { val d = at ?: return false; if (d == root) { at = null; find.setText(""); show() } else enter(up(d)); return true }
     private fun up(d: String) = d.substringBeforeLast('/').let { if (it == "/storage" || it.isEmpty()) root else it }
@@ -110,8 +118,8 @@ class AllPage(private val a: MainActivity, private val toMac: Boolean = false) :
     /** A marked folder is counted on the disk, so the button says what really goes. */
     private val todo = java.util.concurrent.ConcurrentLinkedQueue<String>(); private var settling = false
     private fun settle() { if (settling) return; settling = true; bg { try { while (!a.isDestroyed) { val p = todo.poll() ?: break; if (p in exact) continue; val m = measure(p) { !a.isDestroyed } ?: break; sums[p] = m; exact += p; ui { foot() } } } finally { ui { settling = false; ad.notifyDataSetChanged(); if (todo.isNotEmpty() && !a.isDestroyed) settle() } } } }
-    private fun send() { if (chosen.isEmpty() || busy) return; val files = chosen.filter { !it.folder }.map { File(it.path) }; val d = chosen.filter { it.folder }.map { File(it.path) }; if (d.isEmpty()) { Near.open(a, files, toMac); return }
-        busy = true; go.text = "Looking into the folders…"; bg { val (x, to) = try { inside(d) } catch (_: Exception) { Pair(emptyList<File>(), emptyMap<String, String>()) }; ui { busy = false; foot(); if (x.isEmpty() && files.isEmpty()) a.toast("There is nothing in these folders that can be sent") else if (!a.isDestroyed) Near.open(a, x + files, toMac, to) } } }
+    private fun send() { if (chosen.isEmpty() || busy) return; val files = chosen.filter { !it.folder }.map { File(it.path) }; val d = chosen.filter { it.folder }.map { File(it.path) }; if (d.isEmpty()) { give(files); return }
+        busy = true; go.text = "Looking into the folders…"; bg { val (x, to) = try { inside(d) } catch (_: Exception) { Pair(emptyList<File>(), emptyMap<String, String>()) }; ui { busy = false; foot(); if (x.isEmpty() && files.isEmpty()) a.toast("There is nothing in these folders that can be sent") else if (!a.isDestroyed) give(x + files, to) } } }
     private fun foot() { roots.clear(); var k = 0; var inIt = 0; var size = 0L; for (f in chosen) if (f.folder) { roots += f.path; k++; val s = sums[f.path] ?: f; inIt += maxOf(0, s.count); size += s.size } else size += f.size
         val single = chosen.size - k; val what = if (k == 0) n(single, "file") else n(k, "folder") + (if (single > 0) " and ${n(single, "file")}" else "") + (if (inIt > 0) " (${n(inIt + single, "file")})" else "")
         go.text = if (chosen.isEmpty()) "Mark what you want to send" else "Send $what, ${fmtBytes(size.toDouble())}"; go.alpha = if (chosen.isEmpty()) 0.5f else 1f }

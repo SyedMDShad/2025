@@ -31,7 +31,9 @@ object Safe {
     private const val TAG = "SyedGallery"
     val worker = Executors.newSingleThreadExecutor()
     val storage: File get() = Environment.getExternalStorageDirectory()
-    fun allowed() = Environment.isExternalStorageManager()
+    /** only for the build's own tests */
+    @Volatile internal var sure = false
+    fun allowed() = sure || Environment.isExternalStorageManager()
 
     class Result(val done: Int, val failed: List<Media>, val why: String = "")
     /** one job over many files; [each] says whether the file really is where it should be */
@@ -97,6 +99,9 @@ object Safe {
         if (!src.delete()) { copy.delete(); error("The original could not be moved") }   // both were there: the new copy goes, the original stays
         return copy
     }
+
+    /** for [FolderBin]: one file to another folder, checked; on any doubt it throws and the file is still in its place */
+    internal fun shift(src: File, dir: File, name: String) = moveFile(src, dir, name)
 
     fun move(c: Context, l: List<Media>, dir: File, step: (Int) -> Unit): Result { val touched = ArrayList<File>(); val hearts = ArrayList<Pair<File, Boolean>>()
         val r = run(l, step) { m -> val src = File(m.path); if (src.parentFile == dir) return@run true; val to = moveFile(src, dir); touched += src; touched += to; if (m.favorite) hearts += to to m.video; true }
