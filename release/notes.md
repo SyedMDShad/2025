@@ -1,6 +1,1 @@
-- New Home: network, today hour by hour, last 30 days, live speed and heat on one screen
-- New Tools page with 35 tools for internet, SIM, towers, apps and safety. Settings can show them merged
-- Any box can stand on several pages, in three heights
-- SIM details small and close together, with band and signal
-- The app tells by itself which VPN is on
-- Three themes: Soft, Soft glass and Neon, each light, dark or like the phone
+- The MacBook's data use now comes every 6 hours (12, 6, 12, 6) while the Mac is on, not once a day
