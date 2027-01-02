@@ -1,0 +1,3 @@
+shwapno items 352 secs 1437
+dam FAILED URLError(ConnectionResetError(104, 'Connection reset by peer'))
+sanity check dropped 41 rows; items left 349
